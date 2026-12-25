@@ -21,8 +21,8 @@ const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   era,
   cash: 1_000_000,
   mintTier: 6,
-  cabinet: { "fred-trump": { level: 3, earned: 0, served: 40, away: 0 } },
-  seats: ["fred-trump", null],
+  cabinet: { "fred-trump": { served: 40 } },
+  working: ["fred-trump"],
   ...patch,
 });
 const meet = (id: string, state = during(eraOf(id))): GameState => arrive(state, id);
@@ -159,7 +159,7 @@ describe("each one does something else", () => {
   });
 
   it("wants the five million back, but only what is left of it", () => {
-    const state = during("apprentice", { cash: 10, seats: [null, null] });
+    const state = during("apprentice", { cash: 10, working: [] });
     const lent = pressed(meet("orangutan", state), 1);
     expect(lent.cash).toBeGreaterThan(1000);
     expect(gone(lent).cash).toBeCloseTo(10);
@@ -197,13 +197,10 @@ describe("each one does something else", () => {
     expect(told(state)?.pay).toBeGreaterThan(0);
   });
 
-  it("makes the whole Cabinet loyal again", () => {
-    const state = during("second-term");
-    expect(pressed(meet("jesus", state), 1).cabinet["fred-trump"]?.served).toBe(0);
-  });
-
-  it("gives someone in the Cabinet a level for the shoes", () => {
-    expect(pressed(meet("shoes"), 1).cabinet["fred-trump"]?.level).toBe(4);
+  it("starts his cronies again from the day he hired them", () => {
+    for (const id of ["jesus", "shoes"]) {
+      expect(pressed(meet(id), 1).cabinet["fred-trump"]?.served).toBe(0);
+    }
   });
 
   it("turns Florida gold", () => {
@@ -211,7 +208,7 @@ describe("each one does something else", () => {
   });
 
   it("goes in whether he touches it or not", () => {
-    const state = meet("golf-ball", during("exile", { seats: [null, null] }));
+    const state = meet("golf-ball", during("exile", { working: [] }));
     expect(told(gone(state))?.pay).toBe(told(pressed(state, 1))?.pay);
   });
 

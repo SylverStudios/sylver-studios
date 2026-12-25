@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import "./set.ts";
 import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
+import { person, stayOf } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
@@ -158,6 +159,14 @@ describe("a dilemma", () => {
     expect(upgradeMint(open)).toBeNull();
     expect(hire(open, "fred-trump")).toBeNull();
     expect(wait({ ...open, cash: 0 }, 2).cash).toBeGreaterThan(0);
+  });
+
+  it("keeps his cronies where they are until it is put away", () => {
+    const served = { "fred-trump": { served: stayOf(person("fred-trump"), fresh.era) } };
+    const card = { ...asked("bonwit-teller"), cabinet: served, working: ["fred-trump"] };
+    const later = wait(card, 300);
+    expect([later.cabinet, later.gone]).toEqual([served, []]);
+    expect(wait(must(putAway(must(answer(later, 1)))), 31).gone).toHaveLength(1);
   });
 
   it("stays until it is answered, and no other opens meanwhile", () => {

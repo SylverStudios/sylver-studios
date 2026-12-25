@@ -27,9 +27,6 @@ type Shelf = {
   /** In seconds of this run: the last casino bought, and the mug shot. */
   casinoAt: number | null;
   bookedAt: number | null;
-  /** The last person hired, and when. */
-  hired: string | null;
-  hiredAt: number;
   /** Seconds he has sat in court without a click. */
   dozing: number;
 };
@@ -53,8 +50,6 @@ export const achievements = defineSlot<Shelf>(
     backdated: 0,
     casinoAt: null,
     bookedAt: null,
-    hired: null,
-    hiredAt: 0,
     dozing: 0,
   },
   object({
@@ -72,8 +67,6 @@ export const achievements = defineSlot<Shelf>(
     backdated: optional(pipe(number(), integer(), minValue(0)), 0),
     casinoAt: optional(nullable(amount), null),
     bookedAt: optional(nullable(amount), null),
-    hired: optional(nullable(string()), null),
-    hiredAt: optional(amount, 0),
     dozing: optional(amount, 0),
   }),
 );

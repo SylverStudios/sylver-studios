@@ -8,21 +8,14 @@ import {
   click,
   createGame,
   estate,
-  fire,
-  flipCost,
   hire,
-  member,
   nextSite,
-  personPrice,
   propertyPrice,
   rates,
-  severance,
-  standing,
   upgradeMint,
   upgradeProperty,
 } from "./economy.ts";
-import { AWAY_SECONDS, PEOPLE, person, SWEAT_SECONDS } from "./cabinet.ts";
-import type { GameState, Member } from "./economy.ts";
+import type { GameState } from "./economy.ts";
 import { gildedShare, isState } from "./territory.ts";
 
 const rich = (patch: Partial<GameState> = {}): GameState => ({
@@ -30,23 +23,6 @@ const rich = (patch: Partial<GameState> = {}): GameState => ({
   cash: 1e9,
   ...patch,
 });
-
-const hired = (level: number, patch: Partial<Member> = {}): Member => ({
-  level,
-  earned: 0,
-  served: 0,
-  away: 0,
-  ...patch,
-});
-
-/** Fred takes a seat with ten tenements paying $0.30 a second. */
-const withFred = (patch: Partial<Member> = {}): GameState =>
-  rich({
-    cabinet: { "fred-trump": hired(4, patch) },
-    seats: ["fred-trump", null],
-    properties: estate({ tenement: 10 }),
-  });
-const FRED = person("fred-trump");
 
 describe("clicking", () => {
   it("pays the current denomination", () => {
@@ -75,7 +51,6 @@ describe("buying", () => {
   });
 
   it("raises prices by the original game's ratios", () => {
-    expect(personPrice(rich({ cabinet: { "fred-trump": hired(2) } }), "fred-trump")).toBe(1.44);
     const one = buyProperty(rich(), "tenement")!;
     expect(propertyPrice(one, "tenement")).toBe(0.54);
     expect(one.cash).toBe(1e9 - 0.5);
@@ -94,14 +69,14 @@ describe("buying", () => {
 describe("passive income", () => {
   const owner = {
     ...createGame(),
-    cabinet: { "fred-trump": hired(4) },
-    seats: ["fred-trump", null],
+    cabinet: { "fred-trump": { served: 0 } },
+    working: ["fred-trump"],
     properties: estate({ tenement: 10 }),
   };
 
-  it("adds one click per scheme every four seconds, plus rent", () => {
+  it("adds one click of Father's every four seconds, plus rent", () => {
     const state = advance(owner, 10);
-    expect(state.cash).toBeCloseTo(0.1 + 3);
+    expect(state.cash).toBeCloseTo(0.025 + 3);
     expect(state.properties.tenement.revenue).toBeCloseTo(3);
     expect(state.clicks).toBe(0);
   });
@@ -111,7 +86,7 @@ describe("passive income", () => {
       { ...owner, effects: [{ id: "frenzy", target: "all", multiplier: 7, secondsLeft: 2 }] },
       10,
     );
-    expect(state.cash).toBeCloseTo(0.31 * (2 * 7 + 8));
+    expect(state.cash).toBeCloseTo(0.3025 * (2 * 7 + 8));
     expect(state.effects).toEqual([]);
   });
 
@@ -123,134 +98,9 @@ describe("passive income", () => {
       },
       1,
     );
-    expect(state.cash).toBeCloseTo(0.01 + 0.6);
+    expect(state.cash).toBeCloseTo(0.0025 + 0.6);
     expect(state.effects).toHaveLength(1);
     expect(rates(state).perClick).toBe(0.01);
-  });
-});
-
-describe("the Cabinet", () => {
-  const landlord = rich({ properties: estate({ tenement: 10 }) });
-
-  it("lets Roy Cohn multiply the rent and nothing else", () => {
-    const lawyered = hire(landlord, "roy-cohn")!;
-    expect(rates(lawyered).perSecond).toBeCloseTo(0.6);
-    expect(rates(lawyered).perClick).toBe(0.01);
-    expect(rates(hire(lawyered, "roy-cohn")!).perSecond).toBeCloseTo(0.9);
-  });
-
-  it("credits each person with what they alone brought in", () => {
-    let state = hire(hire(landlord, "roy-cohn")!, "fred-trump")!;
-    state = click(advance(state, 40));
-    expect(member(state, "fred-trump").earned).toBeCloseTo(0.1);
-    expect(member(state, "roy-cohn").earned).toBeCloseTo(12);
-  });
-
-  it("lets John Barron multiply clicks and Louise Sunshine multiply everything", () => {
-    const talking = hire(landlord, "john-barron")!;
-    expect(rates(talking).perClick).toBeCloseTo(0.015);
-    expect(rates(talking).perSecond).toBeCloseTo(0.3);
-    const connected = hire(landlord, "louise-sunshine")!;
-    expect(rates(connected).perClick).toBeCloseTo(0.015);
-    expect(rates(connected).perSecond).toBeCloseTo(0.45);
-  });
-
-  it("has fewer seats than people, so someone has to go", () => {
-    const full = hire(hire(rich(), "fred-trump")!, "roy-cohn")!;
-    expect(PEOPLE.length).toBeGreaterThan(full.seats.length);
-    expect(hire(full, "louise-sunshine")).toBeNull();
-    const after = hire(fire(full, "fred-trump")!, "louise-sunshine")!;
-    expect(after.seats).toEqual(["louise-sunshine", "roy-cohn"]);
-  });
-
-  it("does nothing for people who are not in office", () => {
-    const unseated = { ...landlord, cabinet: { "roy-cohn": hired(3) } };
-    expect(rates(unseated).perSecond).toBeCloseTo(0.3);
-  });
-});
-
-describe("turning on you", () => {
-  const { shelfLife } = FRED;
-
-  it("happens when loyalty runs out, and turns the buff into a cost", () => {
-    const loyal = advance(withFred(), shelfLife - 1);
-    expect(standing(loyal, FRED.id)).toBe("loyal");
-    expect(rates(loyal).perSecond).toBeCloseTo(0.31);
-    const turned = advance(loyal, 1);
-    expect(standing(turned, FRED.id)).toBe("turned");
-    expect(rates(turned).perSecond).toBeCloseTo(0.29);
-    expect(hire(turned, FRED.id)).toBeNull();
-  });
-
-  it("makes a multiplier divide instead", () => {
-    const sour = rich({
-      cabinet: { "roy-cohn": hired(2, { served: person("roy-cohn").shelfLife }) },
-      seats: ["roy-cohn", null],
-      properties: estate({ tenement: 10 }),
-    });
-    expect(rates(sour).perSecond).toBeCloseTo(0.1);
-  });
-
-  it("pays everything they made you if you fire them then, and a quarter if you jump early", () => {
-    const early = withFred({ earned: 80 });
-    expect(severance(early, FRED.id)).toBeCloseTo(20);
-    const turned = withFred({ earned: 80, served: shelfLife });
-    expect(severance(turned, FRED.id)).toBeCloseTo(80);
-    const after = fire(turned, FRED.id)!;
-    expect(after.cash - turned.cash).toBeCloseTo(80);
-    expect(after.seats).toEqual([null, null]);
-    expect(fire(after, FRED.id)).toBeNull();
-  });
-
-  it("stops counting what they made you once they turn", () => {
-    const turned = withFred({ earned: 80, served: shelfLife });
-    expect(member(advance(turned, 10), FRED.id).earned).toBe(80);
-  });
-
-  it("ends in a flip that costs what firing them would have paid", () => {
-    const turned = withFred({ earned: 80, served: shelfLife });
-    const flipped = advance(turned, SWEAT_SECONDS);
-    expect(flipped.seats).toEqual([null, null]);
-    expect(flipped.cash).toBeCloseTo(1e9 + 0.29 * SWEAT_SECONDS - 80, 4);
-    expect(member(flipped, FRED.id)).toEqual(hired(4, { away: AWAY_SECONDS.flipped }));
-  });
-
-  it("never takes more than half of what you have", () => {
-    expect(flipCost({ ...withFred({ earned: 80 }), cash: 50 }, FRED.id)).toBe(25);
-  });
-
-  it("keeps their level for when they come back, which takes a while", () => {
-    const gone = fire(withFred(), FRED.id)!;
-    expect(hire(gone, FRED.id)).toBeNull();
-    const later = advance(gone, AWAY_SECONDS.fired);
-    const back = hire(later, FRED.id)!;
-    expect(member(back, FRED.id)).toEqual(hired(5));
-    expect(personPrice(later, FRED.id)).toBe(2.07);
-  });
-
-  it("goes the same way in one step as in many", () => {
-    let stepped = withFred();
-    for (let i = 0; i < 1800; i++) {
-      stepped = advance(stepped, 0.1);
-    }
-    const once = advance(withFred(), 180);
-    expect(stepped.seats).toEqual(once.seats);
-    expect(stepped.cash).toBeCloseTo(once.cash, 1);
-  });
-
-  it("waits until you are watching", () => {
-    const loyal = advance(withFred(), 3600, { watching: false });
-    expect(standing(loyal, FRED.id)).toBe("loyal");
-    expect(member(loyal, FRED.id).served).toBe(0);
-    const turned = withFred({ served: shelfLife });
-    const later = advance(turned, 3600, { watching: false });
-    expect(standing(later, FRED.id)).toBe("turned");
-    expect(later.cash - turned.cash).toBeCloseTo(1080, 3);
-  });
-
-  it("makes hiring and firing on the spot worthless", () => {
-    const state = fire(hire(rich(), "fred-trump")!, "fred-trump")!;
-    expect(state.cash).toBe(1e9 - 1);
   });
 });
 

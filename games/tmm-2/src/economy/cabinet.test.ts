@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  AWAY_SECONDS,
-  isAround,
+  around,
+  CHANCE_SECONDS,
+  leavingOf,
+  PAYOFF,
   PEOPLE,
   person,
-  seatsIn,
-  SEVERANCE,
-  SWEAT_SECONDS,
-  TRANSITION,
-  TROUBLE,
-  UNPAID,
+  ROOM,
+  stayOf,
 } from "./cabinet.ts";
 import {
-  addEffect,
   advance,
   applicants,
   boost,
@@ -26,92 +23,43 @@ import {
   nextUpgrade,
   propertyPrice,
   rates,
-  secondsLeft,
   severance,
   standing,
 } from "./economy.ts";
-import type { GameState, Member } from "./economy.ts";
-import { era, ERAS, eraIndex } from "./eras.ts";
+import type { GameState } from "./economy.ts";
+import { era, ERAS } from "./eras.ts";
 import type { EraId } from "./eras.ts";
-import type { GameEvent } from "./mechanic.ts";
-import { defineMechanic, defineSlot } from "./mechanic.ts";
-import { emit, install } from "./mechanics.ts";
-import { catchUp, deserialize, serialize } from "./save.ts";
+import { deserialize } from "./save.ts";
 import { heat } from "../mechanics/heat/model.ts";
-import { grift } from "../mechanics/grift/model.ts";
-import { cabinet, DROPS_OFF } from "../mechanics/cabinet/model.ts";
-import { FRENZY } from "../mechanics/posting/model.ts";
-import { object } from "valibot";
+import { DROPS_OFF } from "../mechanics/cabinet/model.ts";
 
-/** A game in this era with these people in office. */
-function office(now: EraId, ...people: ReadonlyArray<[id: string, member?: Partial<Member>]>) {
-  const state: GameState = {
-    ...createGame(),
-    era: now,
-    cash: 1000,
-    properties: estate({ tenement: 100 }),
-    cabinet: Object.fromEntries(
-      people.map(([id, with_ = {}]) => [
-        id,
-        { level: 2, earned: 400, served: 0, away: 0, ...with_ },
-      ]),
-    ),
-    seats: Array.from({ length: seatsIn(now) }, (_, i) => people[i]?.[0] ?? null),
-  };
-  return state;
-}
-
-/** Everything the Cabinet tells the other mechanics while this happens. */
-function announced(run: () => void): Array<[string, number | undefined]> {
-  const heard: Array<GameEvent> = [];
-  const remove = install(
-    defineMechanic(defineSlot("ear", {}, object({})), {
-      unlock: "trust-fund-kid",
-      react(state, event) {
-        heard.push(event);
-        return state;
-      },
-    }),
-  );
-  try {
-    run();
-  } finally {
-    remove();
-  }
-  return heard.flatMap((event) =>
-    event.type === "mechanic" && event.from === "cabinet" ? [[event.what, event.amount]] : [],
-  );
-}
-
-const TURNED = (id: string) => ({ served: person(id).shelfLife });
-
-/** Half way to a trial, with nothing in the news. */
-const hot = (state: GameState): GameState => heat.put(state, { heat: 50, news: 1e6 });
+/** A game in this era with these people at work, for so many seconds. */
+const office = (now: EraId, people: Readonly<Record<string, number>> = {}): GameState => ({
+  ...createGame(),
+  era: now,
+  cash: 1000,
+  properties: estate({ tenement: 100 }),
+  cabinet: Object.fromEntries(Object.entries(people).map(([id, served]) => [id, { served }])),
+  working: Object.keys(people),
+});
+const ready = (now: EraId, id: string): number => stayOf(person(id), now);
+const rich = (state: GameState): GameState => ({ ...state, cash: 1e30 });
 
 describe("the roster", () => {
-  it("brings at least two new people in every era", () => {
-    for (const { id } of ERAS) {
-      expect(PEOPLE.filter(({ opens }) => opens === id).length, id).toBeGreaterThanOrEqual(2);
-    }
-  });
-
-  it("always has somebody left over, so firing to make room is a real choice", () => {
-    for (const { id } of ERAS) {
-      expect(PEOPLE.filter((def) => isAround(def, id)).length, id).toBeGreaterThan(seatsIn(id));
-    }
-  });
-
-  it("dates and sources every quote and every ending", () => {
-    for (const { id, quote, later, welcome, ended } of PEOPLE) {
+  it("dates and sources every quote, every ending and how everybody left", () => {
+    for (const { id, quote, later, welcome, ended, left, sources } of PEOPLE) {
       for (const said of [quote, later, welcome]) {
         expect(said?.source ?? "https://", id).toMatch(/^https:\/\//);
         expect(said?.date ?? "2000", id).toMatch(/^\d{4}(-\d\d-\d\d)?$/);
       }
-      expect(ended.date, id).toMatch(/^\d{4}(-\d\d-\d\d)?$/);
-      expect(ended.sources.length, id).toBeGreaterThan(0);
-      for (const source of ended.sources) {
-        expect(source, id).toMatch(/^https:\/\/(?!en\.wikipedia)/);
+      for (const told of [ended, ...(left ? [left] : [])]) {
+        expect(told.date, id).toMatch(/^\d{4}(-\d\d){0,2}$/);
+        expect(told.sources.length, id).toBeGreaterThan(0);
+        for (const source of [...told.sources, ...sources]) {
+          expect(source, id).toMatch(/^https:\/\/(?!en\.wikipedia)/);
+        }
       }
+      expect(left?.word.length ?? 0, "it has to fit on a small photograph").toBeLessThan(7);
     }
   });
 
@@ -119,15 +67,34 @@ describe("the roster", () => {
     expect(person("mike-lindell").quote).toBeUndefined();
     expect(person("the-children").quote).toBeUndefined();
   });
+
+  it("has somebody to fire in every era, and leaves nobody from it in the wrong one", () => {
+    for (const { id } of ERAS) {
+      expect(around(id).filter(({ shelfLife }) => shelfLife < Infinity).length).toBeGreaterThan(1);
+    }
+    for (const def of PEOPLE) {
+      expect(def.left ? around(def.left.era) : [def], def.id).toContain(def);
+    }
+  });
 });
 
 describe("what people do", () => {
+  const nobody = office("apprentice");
+
+  it("multiplies income, clicks or everything", () => {
+    const with_ = (id: string) => rates(office("casinos", { [id]: 0 }));
+    const plain = rates(office("casinos"));
+    expect(with_("roy-cohn").perSecond).toBeCloseTo(plain.perSecond * 2);
+    expect(with_("louise-sunshine").perSecond).toBeCloseTo(plain.perSecond * 1.5);
+    expect(rates({ ...office("trust-fund-kid", { "john-barron": 0 }) }).perClick).toBeCloseTo(
+      0.015,
+    );
+  });
+
   it("cuts prices for property, or for everything", () => {
-    const allen = office("apprentice", ["allen-weisselberg"]);
-    const elon = office("second-term", ["elon-musk"]);
-    const nobody = office("apprentice");
+    const allen = office("apprentice", { "allen-weisselberg": 0 });
+    const elon = office("second-term", { "elon-musk": 0 });
     const off = boost(allen, person("allen-weisselberg"));
-    expect(off).toBeGreaterThan(1);
     expect(propertyPrice(allen, "tenement")).toBeCloseTo(propertyPrice(nobody, "tenement") / off);
     expect(nextUpgrade(allen, "tenement")!.price).toBe(nextUpgrade(nobody, "tenement")!.price);
     expect(nextUpgrade(elon, "tenement")!.price).toBeLessThan(
@@ -135,267 +102,145 @@ describe("what people do", () => {
     );
   });
 
-  it("keeps everybody else loyal for longer, but not himself", () => {
-    const quiet = office("apprentice", ["michael-cohen"], ["omarosa"]);
-    const loud = office("apprentice", ["omarosa"]);
-    const calm = boost(quiet, person("michael-cohen"));
-    expect(secondsLeft(quiet, "omarosa")).toBeCloseTo(secondsLeft(loud, "omarosa") * calm);
-    expect(secondsLeft(quiet, "michael-cohen")).toBe(person("michael-cohen").shelfLife);
-    const later = advance(quiet, person("omarosa").shelfLife + 1);
-    expect(standing(later, "omarosa")).toBe("loyal");
-  });
-
-  it("makes every other firing pay more", () => {
-    const pete = office("golden-age", ["pete-hegseth"], ["mike-lindell"]);
-    const alone = office("golden-age", ["mike-lindell"]);
-    expect(severance(pete, "mike-lindell")).toBeCloseTo(severance(alone, "mike-lindell") * 2);
-  });
-
   it("pays while you sleep, and stops when you click", () => {
-    const awake = office("exile", ["mike-lindell"]);
+    const awake = office("exile", { "mike-lindell": 0 });
     const asleep = advance(awake, DROPS_OFF);
-    const times = boost(asleep, person("mike-lindell"));
-    expect(times).toBeGreaterThan(1);
-    expect(rates(asleep).perSecond).toBeCloseTo(rates(awake).perSecond * times);
+    expect(rates(asleep).perSecond).toBeCloseTo(rates(awake).perSecond * 3);
     expect(rates(click(asleep)).perSecond).toBeCloseTo(rates(awake).perSecond);
   });
 
-  it("stretches the frenzy after a post", () => {
-    const steve = office("first-term", ["steve-bannon"]);
-    const frenzied = addEffect(steve, {
-      id: "posting",
-      target: "all",
-      multiplier: FRENZY.multiplier,
-      secondsLeft: FRENZY.seconds,
-    });
-    const posted = emit(frenzied, { type: "mechanic", from: "posting", what: "posted" });
-    expect(posted.effects[0]!.secondsLeft).toBe(FRENZY.seconds + 6);
-    const unmoved = emit(steve, { type: "mechanic", from: "posting", what: "posted" });
-    expect(unmoved.effects).toEqual([]);
-  });
-
-  it("gets better or worse with time, for those who do", () => {
-    const def = person("jd-vance");
-    const fresh = boost(office("golden-age", ["jd-vance"]), def);
-    expect(boost(office("golden-age", ["jd-vance", { served: 150 }]), def)).toBeGreaterThan(fresh);
-    const mike = person("mike-lindell");
-    const old = office("exile", ["mike-lindell", { served: mike.shelfLife * 0.9 }]);
-    expect(boost(old, mike)).toBeLessThan(boost(office("exile", ["mike-lindell"]), mike));
-  });
-
-  /** Any longer and something may cross the screen, which is up to chance. */
   it("goes the same way in one step as in many", () => {
-    const start = hot(office("golden-age", ["jd-vance"], ["mike-lindell"], ["pete-hegseth"]));
-    const once = advance(start, 28);
+    const people = { "jd-vance": 0, "mike-lindell": 0, "pete-hegseth": 0 };
+    const start = heat.put(office("golden-age", people), { heat: 50, news: 1e6 });
     let often = start;
     for (let i = 0; i < 280; i++) {
       often = advance(often, 0.1);
     }
-    expect(often.cash / once.cash).toBeCloseTo(1, 4);
+    expect(often.cash / advance(start, 28).cash).toBeCloseTo(1, 4);
   });
 });
 
-describe("the ways to leave", () => {
-  it("fires people with a burst of cash, and says so", () => {
-    const state = office("first-term", ["mike-pence", TURNED("mike-pence")]);
-    const said = announced(() => {
-      const after = fire(state, "mike-pence")!;
-      expect(after.cash).toBe(1400);
-      expect(standing(after, "mike-pence")).toBe("away");
+describe("hiring", () => {
+  it("offers one at a time, cheapest first, and shows who comes next", () => {
+    const state = rich(office("trust-fund-kid"));
+    const { offered, next } = applicants(state);
+    expect([offered?.id, next?.id]).toEqual(["fred-trump", "roy-cohn"]);
+    expect(hire(state, "roy-cohn")).toBeNull();
+    expect(hire({ ...state, cash: 0 }, "fred-trump")).toBeNull();
+    const hired = hire(state, "fred-trump")!;
+    expect(hired.working).toEqual(["fred-trump"]);
+    expect(applicants(hired).offered?.id).toBe("roy-cohn");
+  });
+
+  it("never has more than eight in the room: the next one waits until somebody leaves", () => {
+    const eight = around("first-term").slice(0, ROOM);
+    const crowd = (count: number): GameState => ({
+      ...office("exile"),
+      working: eight.slice(0, count).map(({ id }) => id),
     });
-    expect(said).toEqual([["fired", TROUBLE.fired]]);
+    expect(Object.keys(applicants(crowd(ROOM - 2)))).toEqual(["offered", "next"]);
+    expect(Object.keys(applicants(crowd(ROOM - 1)))).toEqual(["offered"]);
+    expect(applicants(crowd(ROOM))).toEqual({});
+  });
+});
+
+describe("the chance to fire somebody", () => {
+  const roy = ready("casinos", "roy-cohn");
+  const open = office("casinos", { "roy-cohn": roy });
+
+  it("comes once they have served long enough, and not a moment before", () => {
+    const early = office("casinos", { "roy-cohn": roy - 1 });
+    expect([standing(early, "roy-cohn"), severance(early, "roy-cohn")]).toEqual(["working", 0]);
+    expect(fire(early, "roy-cohn")).toBeNull();
+    expect(standing(advance(early, 1), "roy-cohn")).toBe("chance");
   });
 
-  it("promotes them instead in the second term, and pays it as a transition", () => {
-    const state = {
-      ...office("second-term", ["elon-musk", TURNED("elon-musk")]),
-      properties: estate(),
-    };
-    let after = state;
-    expect(
-      announced(() => {
-        after = fire(state, "elon-musk")!;
-      }),
-    ).toEqual([["promoted", 0]]);
-    expect(after.seats).not.toContain("elon-musk");
-    expect(after.cash).toBe(1000);
-    const paid = 400 * SEVERANCE.turned * TRANSITION.bonus;
-    expect(advance(after, TRANSITION.seconds / 2).cash).toBeCloseTo(1000 + paid / 2);
-    const done = advance(after, TRANSITION.seconds * 2);
-    expect(done.cash).toBeCloseTo(1000 + paid);
-    expect(member(done, "elon-musk").transition).toBeUndefined();
+  it("pays more the longer they served and the longer you wait", () => {
+    const { perSecond } = rates(open);
+    expect(severance(open, "roy-cohn")).toBeCloseTo(perSecond * roy * PAYOFF.opens);
+    const late = advance(open, CHANCE_SECONDS - 1);
+    expect(severance(late, "roy-cohn")).toBeGreaterThan(severance(open, "roy-cohn") * 3);
+    const fired = fire(late, "roy-cohn")!;
+    expect(fired.cash - late.cash).toBeCloseTo(severance(late, "roy-cohn"));
+    expect(fired.gone).toEqual([{ id: "roy-cohn", how: "fired" }]);
   });
 
-  it("lets Allen Weisselberg go to jail for you, at no cost", () => {
-    const state = office("exile", ["allen-weisselberg", TURNED("allen-weisselberg")]);
-    expect(boost(state, person("allen-weisselberg"))).toBe(1);
-    let after = state;
-    const said = announced(() => {
-      after = advance(state, SWEAT_SECONDS);
-    });
-    expect(said).toEqual([["took-the-fall", TROUBLE.fall]]);
-    expect(after.cash).toBeGreaterThan(state.cash);
-    expect(member(after, "allen-weisselberg").away).toBe(AWAY_SECONDS.jailed);
-    expect(after.seats).not.toContain("allen-weisselberg");
+  it("pays nothing once they have walked out, and nobody comes back in that era", () => {
+    const { perSecond } = rates(open);
+    const left = advance(open, CHANCE_SECONDS);
+    expect(left.cash).toBeCloseTo(open.cash + perSecond * CHANCE_SECONDS);
+    expect(left.gone).toEqual([{ id: "roy-cohn", how: "left" }]);
+    expect(applicants(rich(left)).offered?.id).toBe("fred-trump");
+    expect(standing(left, "roy-cohn")).toBe("gone");
   });
 
-  it("stiffs Rudy Giuliani, who works on at half strength until he collapses", () => {
-    const state = office("first-term", ["rudy-giuliani", TURNED("rudy-giuliani")]);
-    const def = person("rudy-giuliani");
-    const full = boost(office("first-term", ["rudy-giuliani"]), def);
-    const stiffed = fire(state, "rudy-giuliani")!;
-    expect(stiffed.cash).toBe(1400);
-    expect(standing(stiffed, "rudy-giuliani")).toBe("unpaid");
-    expect(boost(stiffed, def)).toBeCloseTo(1 + (full - 1) * UNPAID.strength);
-    expect(fire(stiffed, "rudy-giuliani")).toBeNull();
-    expect(hire({ ...stiffed, cash: 1e30 }, "rudy-giuliani")).toBeNull();
-    let after = stiffed;
-    const said = announced(() => {
-      after = advance(stiffed, UNPAID.seconds);
-    });
-    expect(said).toEqual([["collapsed", 0]]);
-    expect(after.seats).not.toContain("rudy-giuliani");
+  it("waits while nobody is watching", () => {
+    const later = advance(open, 3600, { watching: false });
+    expect(member(later, "roy-cohn").served).toBe(roy);
+    expect(later.cash - open.cash).toBeCloseTo(rates(open).perSecond * 3600);
   });
 
-  it("never lets the children go", () => {
-    const state = office("apprentice", ["the-children"]);
-    expect(fire(state, "the-children")).toBeNull();
-    expect(severance(state, "the-children")).toBe(0);
-    const old = advance(state, 5000);
-    expect(standing(old, "the-children")).toBe("loyal");
-    expect(old.seats).toContain("the-children");
-  });
-
-  it("leaves Mike Lindell with nothing, and still on your side", () => {
-    const state = office("exile", ["mike-lindell", TURNED("mike-lindell")]);
-    const later = advance(state, 600);
-    expect(later.seats).toContain("mike-lindell");
-    expect(boost(later, person("mike-lindell"))).toBe(1);
+  it("never comes for family, nor for Mike Pence, who served his whole term", () => {
+    const state = advance(office("first-term", { "the-children": 0, "mike-pence": 0 }), 5000);
+    expect(state.working).toEqual(["the-children", "mike-pence"]);
+    expect(fire(state, "mike-pence")).toBeNull();
+    const after = closeEra({ ...state, cash: era("first-term").signature!.price })!;
+    expect(after.working).toEqual(["the-children"]);
   });
 
   it("gives Anthony Scaramucci eleven seconds", () => {
-    const state = office("first-term", ["anthony-scaramucci"]);
-    expect(standing(advance(state, 10.9), "anthony-scaramucci")).toBe("loyal");
-    expect(standing(advance(state, 11), "anthony-scaramucci")).toBe("turned");
-    expect(advance(state, 22).seats).not.toContain("anthony-scaramucci");
+    const state = office("first-term", { "anthony-scaramucci": 0 });
+    expect(standing(advance(state, 10.9), "anthony-scaramucci")).toBe("working");
+    expect(standing(advance(state, 11), "anthony-scaramucci")).toBe("chance");
+    expect(advance(state, 22).working).toEqual([]);
   });
 });
 
-/** How much of it there is after somebody has been here this long. */
-const heatAfter = (now: EraId, id: string, seconds: number, member?: Partial<Member>): number =>
-  heat.of(advance(hot(office(now, [id, member])), seconds)).heat;
-
-describe("Heat", () => {
-  it("comes down when Allen Weisselberg takes the fall, and goes up when others flip", () => {
-    const fell = heatAfter(
-      "exile",
-      "allen-weisselberg",
-      SWEAT_SECONDS,
-      TURNED("allen-weisselberg"),
-    );
-    expect(fell).toBe(50 - TROUBLE.fall);
-    const pence = heatAfter("first-term", "mike-pence", SWEAT_SECONDS, TURNED("mike-pence"));
-    const cohen = heatAfter("first-term", "michael-cohen", SWEAT_SECONDS, TURNED("michael-cohen"));
-    expect(pence).toBe(50 + TROUBLE.flipped);
-    expect(cohen).toBe(50 + person("michael-cohen").trouble!);
-  });
-
-  it("is hushed up by Michael Cohen, and stoked by Sidney Powell and Pete Hegseth", () => {
-    expect(heatAfter("first-term", "michael-cohen", 41)).toBe(40);
-    expect(heatAfter("exile", "sidney-powell", 61)).toBe(62);
-    expect(heatAfter("golden-age", "pete-hegseth", 31)).toBe(56);
-  });
-
-  it("goes up when you stiff somebody, who then works on", () => {
-    const state = hot(office("first-term", ["rudy-giuliani", TURNED("rudy-giuliani")]));
-    expect(heat.of(fire(state, "rudy-giuliani")!).heat).toBe(50 + TROUBLE.stiffed);
-  });
+it("tells how somebody really left only in the era in which they did", () => {
+  const allen = person("allen-weisselberg");
+  expect(leavingOf(allen, "casinos")).toBeUndefined();
+  expect(leavingOf(allen, "exile")?.word).toBe("JAILED");
 });
 
-it("makes grifts pay more too, while Mike Lindell has you asleep", () => {
-  const state = grift.put(office("exile", ["mike-lindell"]), { running: { bible: 0 } });
-  const asleep = cabinet.put(state, { idle: DROPS_OFF });
-  expect(rates(asleep).mechanics.grift!).toBeGreaterThan(rates(state).mechanics.grift! * 2);
+it("starts everybody afresh in a new era, and pays nothing for those it leaves behind", () => {
+  const state: GameState = {
+    ...office("casinos", { "fred-trump": 9, "allen-weisselberg": 90 }),
+    gone: [{ id: "ivana-trump", how: "fired" }],
+    cash: era("casinos").signature!.price,
+  };
+  const after = closeEra(state)!;
+  expect(after).toMatchObject({ working: ["allen-weisselberg"], gone: [], cash: 0 });
+  expect(member(after, "allen-weisselberg").served).toBe(0);
+  expect(standing(after, "fred-trump")).toBe("gone");
 });
 
-/** With the price of the next era in hand. */
-const rich = (state: GameState): GameState => ({
-  ...state,
-  cash: era(state.era).signature!.price,
+const heatAfter = (now: EraId, id: string, seconds: number): number =>
+  heat.of(advance(heat.put(office(now, { [id]: 0 }), { heat: 50, news: 1e6 }), seconds)).heat;
+
+it("makes a habit of Heat: Cohen hushes it up, Powell stokes it", () => {
+  expect(heatAfter("first-term", "michael-cohen", 41)).toBe(40);
+  expect(heatAfter("exile", "sidney-powell", 61)).toBe(62);
 });
 
-describe("a new era", () => {
-  it("sees off whoever did not live to see it, and pays you for them", () => {
-    const state = rich(office("casinos", ["fred-trump"], ["roy-cohn"]));
-    let after = state;
-    expect(
-      announced(() => {
-        after = closeEra(state)!;
-      }),
-    ).toEqual([
-      ["retired", 0],
-      ["retired", 0],
-    ]);
-    expect(after.seats).toEqual([null, null, null]);
-    expect(after.cash).toBeCloseTo(2 * 400 * SEVERANCE.loyal);
-    expect(standing(after, "fred-trump")).toBe("gone");
-    expect(hire({ ...after, cash: 1e30 }, "fred-trump")).toBeNull();
-    expect(applicants(after).map(({ id }) => id)).not.toContain("roy-cohn");
-  });
-
-  it("keeps everybody who was still there, and brings a chair", () => {
-    const state = rich(office("apprentice", ["the-children"], ["omarosa"]));
-    const after = closeEra(state)!;
-    expect(after.seats).toEqual(["the-children", "omarosa", null, null]);
-  });
-
-  it("puts nobody from 1975 in the White House", () => {
-    for (const { opens, leaves } of PEOPLE) {
-      if (opens === "trust-fund-kid") {
-        expect(eraIndex(leaves!)).toBeLessThan(eraIndex("first-term"));
-      }
-    }
-  });
-});
-
-describe("saves", () => {
-  it("keeps those who are unpaid and those who are in transition", () => {
-    const state = office("second-term", ["rudy-giuliani", { unpaid: 12 }]);
-    const moved = {
-      ...state,
-      cabinet: {
-        ...state.cabinet,
-        "elon-musk": {
-          level: 1,
-          earned: 0,
-          served: 0,
-          away: 40,
-          transition: { left: 5, perSecond: 3 },
-        },
-      },
-    };
-    const back = deserialize(serialize(moved, 0))!.state;
-    expect(back.cabinet).toEqual(moved.cabinet);
-    expect(back.seats).toEqual(moved.seats);
-  });
-
-  it("loads a save from before the roster, without the dead", () => {
-    const old = JSON.stringify({
-      version: 3,
-      savedAt: 0,
+it("carries over an old save: whoever had a seat still works, whoever was away has left", () => {
+  const { state } = deserialize(
+    JSON.stringify({
+      version: 4,
       state: {
         era: "first-term",
-        cabinet: { "roy-cohn": { level: 9 }, "louise-sunshine": { level: 4 } },
-        seats: ["roy-cohn", "louise-sunshine"],
+        cabinet: {
+          "roy-cohn": { level: 9 },
+          "mike-pence": { level: 7, earned: 5, served: 40, away: 0 },
+          "rudy-giuliani": { level: 2, served: 100, unpaid: 12 },
+          "steve-bannon": { level: 3, away: 40 },
+          omarosa: { level: 1, away: 0 },
+        },
+        seats: ["mike-pence", null, "rudy-giuliani", "roy-cohn"],
       },
-    });
-    const { state } = deserialize(old)!;
-    expect(state.seats).toEqual([null, null, null, null]);
-    expect(member(state, "roy-cohn").level).toBe(9);
-  });
-
-  it("does not collapse anybody while you are away", () => {
-    const state = office("first-term", ["rudy-giuliani", { unpaid: 12 }]);
-    expect(standing(catchUp(state, 0, 3_600_000).state, "rudy-giuliani")).toBe("unpaid");
-  });
+    }),
+  )!;
+  expect(state.working).toEqual(["mike-pence", "rudy-giuliani"]);
+  expect(state.gone).toEqual([{ id: "steve-bannon", how: "left" }]);
+  expect(member(state, "mike-pence")).toEqual({ served: 40 });
+  expect(standing(state, "omarosa")).toBe("available");
 });

@@ -22,6 +22,8 @@ export interface TipSpot {
   find?: (point: Point, reach: number) => Rect | null;
   /** There is nothing to press here, and it looks like there might be, so a click explains it. */
   clickToAsk?: boolean;
+  /** It is plain that it can be asked about, so it needs no dotted line. */
+  bare?: boolean;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
 }
@@ -313,7 +315,7 @@ export class Tips {
       return;
     }
     for (const spot of this.spots) {
-      const plain = !spot.mouseOnly && !spot.press && !spot.heldToUse && !spot.find;
+      const plain = !spot.bare && !spot.mouseOnly && !spot.press && !spot.heldToUse && !spot.find;
       const area = plain ? spot.bounds() : null;
       if (!area || (!spot.onCard && this.buried(area))) {
         continue;

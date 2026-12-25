@@ -1,4 +1,4 @@
-import { isAround, PEOPLE } from "../economy/cabinet.ts";
+import { PEOPLE } from "../economy/cabinet.ts";
 import {
   advance,
   canAfford,
@@ -121,6 +121,8 @@ export interface Run {
   dull: number;
 }
 
+/** He likes to see somebody new. Whatever they bring in, he hires them as if they paid for themselves in this many seconds. */
+const CURIOUS = 60;
 const STEP = 0.5;
 const NOON = 12;
 const TOO_LONG = 60 * 60;
@@ -131,12 +133,12 @@ const onShow = (state: GameState): ReadonlyArray<Thing> => [
 ];
 
 /** Whether there is anything at all that he could press besides himself. */
-const isBusy = (state: GameState): boolean =>
+export const isBusy = (state: GameState): boolean =>
   isHeld(state) ||
   visitors.of(state).now !== null ||
   onShow(state).some((thing) => canBuy(state, thing)) ||
   canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
-  PEOPLE.some((def) => isAround(def, state.era) && hire(state, def.id) !== null);
+  PEOPLE.some(({ id }) => standing(state, id) === "chance" || hire(state, id) !== null);
 
 /** Always buys whatever pays for itself soonest, and saves up for it if he must. */
 function shop(state: GameState, clicksPerSecond: number): GameState {
@@ -153,14 +155,17 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
     const last = next?.kind === "finale" || wanted.length === 1;
     const people = [
       ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
-      ...PEOPLE.filter((def) => isAround(def, now.era)).map(({ id }) => ({
-        price: personPrice(now, id),
+      ...PEOPLE.map(({ id }) => ({
+        price: personPrice(id),
         buy: (from: GameState) => hire(from, id),
       })),
     ].flatMap(({ price, buy }) => {
       const after = buy({ ...now, cash: Infinity });
-      const gain = after ? income(after) - was : 0;
-      return gain > 0 ? [{ price, buy, payback: price / gain }] : [];
+      if (!after) {
+        return [];
+      }
+      const gain = income(after) - was;
+      return [{ price, buy, payback: gain > 0 ? Math.min(CURIOUS, price / gain) : CURIOUS }];
     });
     const things = wanted.map((thing) => {
       const price = priceOf(now, thing);
@@ -233,7 +238,7 @@ export function run(
       reading = decides;
     }
     for (const { id } of PEOPLE) {
-      const waited = standing(state, id) === "turned" ? (sweating.get(id) ?? 0) + STEP : 0;
+      const waited = standing(state, id) === "chance" ? (sweating.get(id) ?? 0) + STEP : 0;
       sweating.set(id, waited);
       if (waited > firesAfter) {
         state = fire(state, id) ?? state;

@@ -11,6 +11,7 @@ import {
   number,
   object,
   optional,
+  parse,
   parseJson,
   picklist,
   pipe,
@@ -22,7 +23,7 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 import { ALL_THE_MONEY, DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
-import { isAround, PEOPLE, seatsIn } from "./cabinet.ts";
+import { isAround, PEOPLE } from "./cabinet.ts";
 import { advance, mapProperties, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
@@ -31,7 +32,7 @@ import type { Json } from "./mechanic.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const versioned = looseObject({ version: number(), state: optional(looseObject({}), {}) });
 type OldSave = InferOutput<typeof versioned>;
@@ -59,6 +60,28 @@ function renameVisitors(state: OldSave["state"]): OldSave["state"] {
   return { ...state, ...patch };
 }
 
+const oldCabinet = fallback(
+  record(string(), looseObject({ level: optional(number(), 0), away: optional(number(), 0) })),
+  {},
+);
+
+/** There used to be seats, levels to buy, and a wait before somebody came back. Whoever had a seat still works for him, and whoever was away has left. */
+function clearSeats(state: OldSave["state"]): OldSave["state"] {
+  const all = parse(oldCabinet, state["cabinet"]);
+  const met = Object.entries(all).filter(([, { level }]) => level >= 1);
+  const seats = is(array(nullable(string())), state["seats"])
+    ? state["seats"].filter((id) => id !== null)
+    : met.map(([id]) => id);
+  return {
+    ...state,
+    cabinet: Object.fromEntries(met),
+    working: seats.filter((id) => met.some(([each]) => each === id)),
+    gone: met
+      .filter(([id, { away }]) => away > 0 && !seats.includes(id))
+      .map(([id]) => ({ id, how: "left" })),
+  };
+}
+
 /**
  * How to read each old version as the next one. A new field needs no entry here, only a default in
  * the schema below. Raise `SAVE_VERSION` and add one when the meaning of a saved field changes.
@@ -69,6 +92,7 @@ const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
   // Before there were eras, everybody was a trust-fund kid.
   [2, ({ state }) => ({ ...state, era: FIRST_ERA, seconds: 0, eraStarts: [0] })],
   [3, ({ state }) => renameVisitors(state)],
+  [4, ({ state }) => clearSeats(state)],
 ]);
 
 function migrate(save: OldSave): OldSave {
@@ -120,12 +144,7 @@ const propertySchema = object({
 });
 
 const memberSchema = object({
-  level: optional(count, 0),
-  earned: optional(amount, 0),
   served: optional(amount, 0),
-  away: optional(amount, 0),
-  unpaid: optional(amount),
-  transition: optional(object({ left: amount, perSecond: amount })),
 });
 
 /** Drops anyone who no longer exists. */
@@ -136,23 +155,17 @@ const cabinetSchema = pipe(
   ),
 );
 
-const seatsSchema = array(nullable(string()));
+const goneSchema = array(object({ id: string(), how: picklist(["fired", "left"]) }));
 
-/** Seats only people who are here, hired and of this era, on as many chairs as the era has. A save from before there were seats gives them to whoever was hired first. */
-function seatsFor(
+/** Whoever is of this era and was hired, once each. */
+const workingIn = (
   era: EraId,
   cabinet: GameState["cabinet"],
-  saved: ReadonlyArray<string | null> | undefined,
-): Array<string | null> {
-  const hired = PEOPLE.filter((def) => (cabinet[def.id]?.level ?? 0) > 0 && isAround(def, era)).map(
-    ({ id }) => id,
+  saved: ReadonlyArray<string>,
+): Array<string> =>
+  [...new Set(saved)].filter(
+    (id) => id in cabinet && PEOPLE.some((def) => def.id === id && isAround(def, era)),
   );
-  const wanted = (saved ?? hired).map((id) => (id !== null && hired.includes(id) ? id : null));
-  return Array.from({ length: seatsIn(era) }, (_, i) => {
-    const id = wanted[i] ?? null;
-    return wanted.indexOf(id) === i ? id : null;
-  });
-}
 
 const gildedSchema = pipe(
   array(string()),
@@ -196,7 +209,8 @@ const saveSchema = object({
       clicks: optional(count, 0),
       mintTier: optional(count, 0),
       cabinet: optional(fallback(cabinetSchema, {}), {}),
-      seats: optional(fallback(optional(seatsSchema), undefined)),
+      working: optional(fallback(array(string()), []), []),
+      gone: optional(fallback(goneSchema, []), []),
       gilded: optional(fallback(gildedSchema, []), []),
       properties: optional(object(mapProperties(() => optional(propertySchema, {}))), {}),
       effects: optional(fallback(array(effectSchema), []), []),
@@ -208,7 +222,10 @@ const saveSchema = object({
     transform((state) => ({
       ...state,
       mintTier: Math.min(state.mintTier, tiersBy(state.era)),
-      seats: seatsFor(state.era, state.cabinet, state.seats),
+      working: workingIn(state.era, state.cabinet, state.working),
+      gone: state.gone.filter(
+        ({ id }) => PEOPLE.some((def) => def.id === id) && !state.working.includes(id),
+      ),
       eraStarts: startsFor(state.era, state.eraStarts, state.seconds),
       mechanics: slicesFor(state.mechanics),
     })),
@@ -257,7 +274,7 @@ export function unpack(code: string): string | null {
   }
 }
 
-/** Income for time away. Nobody turns or flips behind your back, and anyone who already had turned waits for you. */
+/** Income for time away. Nobody leaves behind your back. */
 export function catchUp(state: GameState, since: number, now: number): OfflineReport {
   const seconds = Math.min(OFFLINE_CAP_SECONDS, Math.max(0, (now - since) / 1000));
   const caughtUp = advance(state, seconds, { watching: false });

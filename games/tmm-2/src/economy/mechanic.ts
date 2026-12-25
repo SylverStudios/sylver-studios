@@ -13,7 +13,7 @@ export type GameEvent =
   | { type: "click" }
   | { type: "mint" }
   | { type: "buy" | "upgrade"; property: string }
-  | { type: "hire" | "fire" | "flip"; person: string }
+  | { type: "hire" | "fire" | "walk"; person: string }
   | { type: "era"; era: EraId }
   /**
    * One mechanic telling the others. `amount` means whatever its sender says it means, `who` is the

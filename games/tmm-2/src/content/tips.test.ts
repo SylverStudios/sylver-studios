@@ -1,54 +1,56 @@
 import { expect, test } from "vite-plus/test";
-import { PEOPLE, person } from "../economy/cabinet.ts";
+import { ERAS } from "../economy/eras.ts";
+import { around, PEOPLE, person, stayOf } from "../economy/cabinet.ts";
 import { createGame, estate } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { TIPS } from "./tips.ts";
 
-const office = (id: string, served = 0): GameState => ({
+const base: GameState = {
   ...createGame(),
-  cash: 1000,
+  era: "casinos",
   mintTier: 4,
-  cabinet: { [id]: { level: 2, earned: 400, served, away: 0 } },
-  seats: [id, null],
   properties: { ...estate(), tenement: { owned: 10, revenue: 55.5, upgrades: 0 } },
+};
+const office = (id: string, served = 0, from = base): GameState => ({
+  ...from,
+  cabinet: { [id]: { served } },
+  working: [id],
 });
 
-test("a rent multiplier says what it does and what it is worth now", () => {
-  const { title, body } = TIPS.perk(office("roy-cohn"), "roy-cohn");
-  expect(title).toBe("Income X3");
-  expect(body).toContain("multiplied by 3 while Roy is here");
-  expect(body).toContain("$0.60 a second more");
+test("a crony says what he brings, when to fire him and how he really left", () => {
+  const stay = stayOf(person("roy-cohn"), "casinos");
+  expect(TIPS.crony(office("roy-cohn"), "roy-cohn").body).toContain("Income X2: $0.30 a second");
+  const warning = TIPS.crony(office("roy-cohn", stay + 10), "roy-cohn").body;
+  expect(warning).toContain("in 0:20 he walks out and you get nothing");
+  const gone = { ...base, gone: [{ id: "roy-cohn", how: "left" as const }] };
+  expect(TIPS.crony(gone, "roy-cohn").body).toMatch(/walked out .*HOW HE REALLY LEFT/s);
+  const early = TIPS.crony({ ...gone, era: "trust-fund-kid" }, "roy-cohn").body;
+  expect(early).toContain("He will be back later in your life.");
 });
 
-test("the loyalty tip says when to fire, and the turned one what waiting costs", () => {
-  expect(TIPS.loyalty(office("roy-cohn", 100), "roy-cohn").body).toContain("In 0:50 he turns");
-  const turned = office("roy-cohn", person("roy-cohn").shelfLife + 10);
-  expect(TIPS.loyalty(turned, "roy-cohn").body).toContain("In 0:20 he flips on you and takes $400");
-  expect(TIPS.payout(turned, "roy-cohn").title).toBe("FIRE him FOR $400");
-  expect(TIPS.payout(office("roy-cohn"), "roy-cohn").title).toBe("FIRE him FOR $100");
-});
-
-test("every person has something to say about every label, loyal or not", () => {
-  for (const { id, shelfLife } of PEOPLE) {
-    for (const state of [
-      office(id),
-      office(id, shelfLife),
-      { ...office(id), seats: [null, null] },
-    ]) {
-      for (const tip of [TIPS.perk, TIPS.level, TIPS.loyalty, TIPS.payout, TIPS.fire, TIPS.hire]) {
-        const { title, body } = tip(state, id);
+test("everybody has something to say in every era, whatever they are doing", () => {
+  for (const { id: now } of ERAS) {
+    for (const def of around(now)) {
+      const { id } = def;
+      const from = { ...base, era: now };
+      for (const state of [
+        from,
+        office(id, 0, from),
+        office(id, Math.min(1e6, stayOf(def, now)), from),
+        { ...from, gone: [{ id, how: "fired" as const }] },
+      ]) {
+        const { title, body } = TIPS.crony(state, id);
         expect(`${title} ${body}`, id).not.toMatch(/undefined|NaN|Infinity|\$-|--/);
-        expect(body.length, body).toBeLessThan(230);
+        expect(body.length, body).toBeLessThan(290);
       }
     }
   }
 });
 
-test("the Cabinet's real events all carry a source", () => {
-  for (const { sources, deeds = [] } of PEOPLE) {
-    for (const source of [...sources, ...deeds.map((deed) => deed.source)]) {
+test("everything they really did carries a source", () => {
+  for (const { deeds = [] } of PEOPLE) {
+    for (const { source } of deeds) {
       expect(source).toMatch(/^https:/);
     }
-    expect(sources.length).toBeGreaterThan(0);
   }
 });

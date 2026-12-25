@@ -9,13 +9,7 @@ const says = (from: EraId, ...clips: ReadonlyArray<string>) => ({
 });
 
 const assets: MechanicAssets = {
-  sounds: [
-    "cabinet/cell",
-    "cabinet/medal",
-    "cabinet/stiffed",
-    "cabinet/collapse",
-    "cabinet/sendoff",
-  ],
+  sounds: ["cabinet/cell", "cabinet/collapse", "cabinet/sendoff"],
   voice: {
     "cabinet/children": {
       from: "apprentice",
@@ -27,7 +21,7 @@ const assets: MechanicAssets = {
     "cabinet/ivana-out": says("casinos", "wife-to-work", "wish-her-well"),
     "cabinet/allen-out": says("casinos", "very-innocent-man"),
     "cabinet/cohen-out": says("apprentice", "weak-person", "one-of-many-lawyers"),
-    "cabinet/pence": says("first-term", "hope-mike-right-thing", "fantastic-job"),
+    "cabinet/pence": says("first-term", "unbelievable-job", "fantastic-job"),
     "cabinet/pence-out": says("first-term", "very-sad", "weak-person"),
     "cabinet/bannon": says("first-term", "bannon-came-late", "well-see-bannon"),
     "cabinet/bannon-out": says("first-term", "well-see-bannon", "bannon-came-late"),

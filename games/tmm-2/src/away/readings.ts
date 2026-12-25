@@ -1,6 +1,7 @@
 import type { Quote } from "../economy/cabinet.ts";
 import { PEOPLE } from "../economy/cabinet.ts";
 import { dated, shortMoney } from "../economy/format.ts";
+import { PRONOUNS } from "../content/tips.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { cite } from "../mechanics/statistics/rows.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
@@ -67,12 +68,17 @@ const FIRST_CENT: Reading = {
   parts: [],
 };
 
-function aboutPerson(what: string, id: string, level: number, paid: number): Reading | null {
+function aboutPerson(
+  what: string,
+  id: string,
+  now: string | undefined,
+  paid: number,
+): Reading | null {
   const def = PEOPLE.find((each) => each.id === id);
   if (!def) {
     return null;
   }
-  const { name, quote, later, welcome, ended } = def;
+  const { name, quote, later, welcome, ended, left } = def;
   const about = (
     kicker: string,
     title: string,
@@ -95,25 +101,31 @@ function aboutPerson(what: string, id: string, level: number, paid: number): Rea
   switch (what) {
     case "hired":
       return about(`${name}, hired`, ...def.hired, welcome);
-    case "level": {
-      const milestone = def.milestones[level];
-      return milestone ? about(name, ...milestone) : null;
-    }
     case "turned":
-      return about(name, ...def.turned);
-    case "flipped":
-      return orTruth(about(name, ...def.flipped, later, quote));
-    case "fired":
-      return orTruth(about(name, "YOU'RE FIRED!", def.fired, quote, later));
+      return def.turned ? about(name, ...def.turned) : null;
     case "stiffed":
-      return orTruth(about(name, "STIFFED!", def.fired, quote, later));
-    case "promoted":
-      return orTruth(about(name, "PROMOTED!", `${def.promotion}. ${def.fired}`, quote, later));
+    case "fired":
+      return orTruth(about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later));
+    case "flipped":
+    case "left": {
+      const { They } = PRONOUNS[def.they];
+      const really = left && {
+        head: `HOW ${They.toUpperCase()} REALLY LEFT`,
+        text: left.text,
+        by: dated(left.date).toUpperCase(),
+      };
+      return left?.era === now && left && really
+        ? { ...about(name, ...left.news), parts: [really] }
+        : {
+            ...about(name, `${def.first.toUpperCase()} WALKED OUT`, "TOO SLOW! YOU GET NOTHING."),
+            parts: [really ?? truth],
+          };
+    }
     case "goodbye": {
       const last = about(name, `GOODBYE, ${def.first.toUpperCase()}`, "", quote);
       return {
         ...last,
-        note: paid > 0 ? `LEFT YOU ${shortMoney(paid).toUpperCase()}` : "",
+        note: paid > 0 ? `PAID YOU ${shortMoney(paid).toUpperCase()}` : "",
         parts: [{ text: ended.text }, ...last.parts],
       };
     }
@@ -204,6 +216,6 @@ export function readingOf({ id, paid }: Item): Reading | null {
         parts: [{ text: "Backdated. Press the trophy to see them." }],
       };
     default:
-      return aboutPerson(kind, which, first, paid);
+      return aboutPerson(kind, which, rest[0], paid);
   }
 }

@@ -3,7 +3,7 @@ import "./set.ts";
 import { advance, click, createGame, fire, hire, restart } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { deserialize, serialize } from "../economy/save.ts";
-import { PEOPLE } from "../economy/cabinet.ts";
+import { PEOPLE, person, stayOf } from "../economy/cabinet.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { THINGS, thingOf } from "./facts.ts";
@@ -47,14 +47,11 @@ describe("the pile", () => {
 
   it("does not warn about somebody who has gone", () => {
     const hired = readAll(hire(fresh, "fred-trump")!);
-    const { cabinet } = hired;
-    const sweating = {
-      ...hired,
-      cabinet: { ...cabinet, "fred-trump": { ...cabinet["fred-trump"]!, served: 1e4 } },
-    };
+    const served = stayOf(person("fred-trump"), hired.era);
+    const sweating = { ...hired, cabinet: { "fred-trump": { served } } };
     const warned = tell(tell(sweating, "thing/shore-haven"), "turned/fred-trump");
     const gone = fire(warned, "fred-trump")!;
-    expect(pile(gone)).toEqual(["thing/shore-haven", "fired/fred-trump"]);
+    expect(pile(gone)).toEqual(["thing/shore-haven", "fired/fred-trump/trust-fund-kid"]);
     expect(book(gone)).toContain("turned/fred-trump");
   });
 
@@ -80,10 +77,14 @@ describe("the pile", () => {
   });
 
   it("has words for everything there is to read", () => {
-    const kinds = ["hired", "turned", "flipped", "fired", "goodbye"];
+    const kinds = ["hired", "fired", "left", "goodbye"];
     const ids = [
       ...THINGS.map(({ id }) => `thing/${id}`),
       ...PEOPLE.flatMap(({ id }) => kinds.map((kind) => `${kind}/${id}`)),
+      ...PEOPLE.flatMap(({ id, turned, left }) => [
+        ...(turned ? [`turned/${id}`] : []),
+        ...(left ? [`left/${id}/${left.era}`] : []),
+      ]),
       ...VISITORS.flatMap(({ id, quotes }) => [
         `clipping/${id}`,
         ...quotes.map((_, i) => `clipping/${id}/${i}`),

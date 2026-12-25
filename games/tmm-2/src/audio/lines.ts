@@ -198,10 +198,6 @@ export const VOICE_LINES = {
     ...MOMENT,
   },
   "farewell-her": { clips: ["wish-her-well"], ...MOMENT },
-  flipped: {
-    clips: ["no-responsibility", "very-innocent-man", "its-a-hoax", "how-ridiculous"],
-    ...MOMENT,
-  },
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */
