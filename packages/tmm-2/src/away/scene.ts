@@ -2,7 +2,7 @@ import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
-import { shortMoney, tightRate } from "../economy/format.ts";
+import { shortMoney, tightMoney, tightRate } from "../economy/format.ts";
 import { GameScene } from "../scenes/game.ts";
 import achievements from "../mechanics/achievements/view.ts";
 import statistics from "../mechanics/statistics/view.ts";
@@ -14,19 +14,26 @@ import { above, below, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ShopItem } from "../ui/shop.ts";
-import { PLAYED, ROWS } from "./balance.ts";
+import { COUNT, PLAYED, ROWS } from "./balance.ts";
 import { THINGS, thingOf } from "./facts.ts";
 import { EraMap } from "./map.ts";
 import {
   admired,
   canOrder,
   FINALE,
+  gripOn,
+  holdDown,
   isOpen,
   jobIn,
+  letGo,
   nextIn,
   order,
+  peeledOff,
+  peeling,
   priceOf,
+  slipCost,
   stopFor,
+  tryState,
   works,
 } from "./model.ts";
 import type { Order } from "./model.ts";
@@ -39,6 +46,8 @@ const VERB = HOVERS ? "CLICK" : "TAP";
 const SAVE = "tmm2.away";
 /** Enough to know what a click does. */
 const CLICKS = 3;
+/** How far off a state a finger may land. */
+const FINGER = 5;
 
 /** Saves from the seven-era game are about another country. */
 class AwaySession extends Session {
@@ -58,6 +67,8 @@ export class AwayScene extends GameScene {
   private yard!: EraMap;
   private built = 0;
   private topped: string | null = null;
+  /** The mouse or finger that is holding a state down. */
+  private hand: Phaser.Input.Pointer | null = null;
 
   override preload(): void {
     super.preload();
@@ -69,6 +80,7 @@ export class AwayScene extends GameScene {
   override create(): void {
     super.create();
     this.built = works.of(this.session.state).told;
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchState(pointer));
   }
 
   protected override openSession(): Session {
@@ -116,6 +128,7 @@ export class AwayScene extends GameScene {
       this.trump.cheer(2400);
     }
     this.topped = last?.id ?? null;
+    this.watchCount(before);
     if (state.era !== before.era) {
       this.enterEra(before);
     }
@@ -169,6 +182,97 @@ export class AwayScene extends GameScene {
     return isOpen(state, FINALE) && canOrder(state, FINALE)
       ? say("signature", "MOVE UP IN LIFE", 4000, button(FINALE))
       : null;
+  }
+
+  /** Presses gold on a state that he lost, or puts his hand on one that is peeling. */
+  private touchState(pointer: Phaser.Input.Pointer): void {
+    const at = { x: pointer.worldX, y: pointer.worldY };
+    const card = this.floor.bounds;
+    const behind =
+      card &&
+      at.x >= card.x &&
+      at.x <= card.x + card.width &&
+      at.y >= card.y &&
+      at.y <= card.y + card.height;
+    if (this.covered || behind || this.input.hitTestPointer(pointer).length > 0) {
+      return;
+    }
+    const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER : 1);
+    if (name === null) {
+      return;
+    }
+    if (works.of(this.session.state).count) {
+      if (this.session.act((state) => holdDown(state, name))) {
+        this.hand = pointer;
+        this.audio.play("build-thud", 0.5);
+        const { rate } = works.of(this.session.state).count!;
+        this.say(name, `-${tightMoney(rate * COUNT.costs)} A SECOND`, PALETTE.red);
+      } else {
+        this.audio.play("denied", 0.45);
+        this.say(
+          name,
+          gripOn(this.session.state, name) > 0 ? "NO MONEY" : "IT WILL NOT STAY",
+          PALETTE.red,
+        );
+      }
+      return;
+    }
+    const cost = slipCost(this.session.state);
+    if (!this.session.act(tryState)) {
+      this.audio.play("denied", 0.45);
+      return;
+    }
+    const spot = this.yard.slip(name, this.settings.now.reducedMotion);
+    this.audio.play("bankruptcy/peel", 0.5);
+    this.juice.words(spot.x, spot.y - 14, `IT SLIDES OFF: -${tightMoney(cost)}`, {
+      font: "label",
+      tint: 0xff_ff_ff,
+      ms: 1500,
+      rise: 20,
+      as: "state",
+    });
+  }
+
+  private say(name: string, words: string, tint: number): void {
+    const { x, y } = this.yard.locate(name);
+    this.juice.words(x, y - 16, words, { font: "label", tint, ms: 1500, rise: 18, as: "state" });
+  }
+
+  /** Whatever the count has just done: a state begins to go, slips out from under his hand, or is gone. */
+  private watchCount(before: GameState): void {
+    const { state } = this.session;
+    const { count, left } = works.of(state);
+    if (left && !works.of(before).left && state.era === before.era) {
+      this.audio.play("bankruptcy/peel", 0.8);
+      this.audio.play("whoosh", 0.8);
+      this.audio.duck(4000);
+      this.juice.shake(0.6);
+    }
+    if (!count) {
+      this.hand = null;
+      return;
+    }
+    if (this.hand && !this.hand.isDown) {
+      this.hand = null;
+      this.session.act(letGo);
+    }
+    const [was, now] = [peeling(before), peeling(state)];
+    const { holding = null } = works.of(before).count ?? {};
+    if (holding !== null && count.holding === null && this.hand) {
+      this.hand = null;
+      this.audio.play("bankruptcy/peel", 0.6);
+      this.say(holding, gripOn(state, holding) > 0 ? "NO MONEY" : "IT LETS GO ANYWAY", PALETTE.red);
+    }
+    for (const name of COUNT.states) {
+      if (now.includes(name) && !was.includes(name)) {
+        this.audio.play("bankruptcy/peel", 0.5);
+        this.say(name, `${name.toUpperCase()} IS PEELING`, PALETTE.gold);
+      } else if (peeledOff(state, name) >= 1 && peeledOff(before, name) < 1) {
+        this.audio.play("heat/gavel", 0.6);
+        this.juice.shake(0.35);
+        this.say(name, `${name.toUpperCase()} IS GONE`, PALETTE.red);
+      }
+    }
   }
 
   private sellRow(which: Order, place: number, key?: string): void {

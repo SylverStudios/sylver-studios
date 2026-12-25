@@ -208,7 +208,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers three eras: Trust-Fund Kid, Casinos and The Apprentice. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers four eras: Trust-Fund Kid, Casinos, The Apprentice and the First Term. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
@@ -218,6 +218,14 @@ pnpm ready                                     # at the root: format and lint
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
 - **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. Any other outcome is only money, time or a row held up, and never a made-up headline or quote.
 - **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.
+
+### The First Term
+
+- **Gold.** `gilded` lists the gold states: those named in the `lights` of a finished thing. Only the 30 he won in 2016 are named, so the sign stops at 60%. Pressing one he lost calls `tryState`, which takes a few seconds of income and nothing more. The map shows a sheet of gold sliding off.
+- **The card that lies.** `claims` on an answer is printed in place of its odds. Only the 2020 election has it, and a test keeps it that way.
+- **The count.** An era whose last thing has a card does not end when it is built. Putting the card away starts `count` in the `works` slot, and `COUNT` in `balance.ts` has every number of it. Five states peel in turn. `holdDown` stops one for as long as he pays and his grip lasts, and then it goes. It runs only while somebody is watching, and nothing else stops for it.
+- **Noon.** When the last of the five has gone, `left` is set, all the gold falls and the era ends a few seconds later. From then on a thing with `office: true` in `things.json` pays nothing, in every later era too. Give that only to money that came to his own businesses because he was the president.
+- **Pieces of the map.** Besides `<state>`, `maps.json` has `<state> 1` to `4` and `<state> blue` for the five that peel, and `<state> sheet` for each one he lost.
 
 ### Adding an era
 

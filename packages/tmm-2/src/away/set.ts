@@ -12,7 +12,7 @@ import works from "./model.ts";
 
 /** What this game is played with. The rows and the line replace the shop, Heat and starting over. */
 playWith(cabinet, visitors, works, statistics, achievements);
-/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. */
+/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels. */
 loadOnly(cabinetAssets, visitorsAssets, achievementsAssets, bankruptcyAssets, {
-  sounds: ["heat/trial", "heat/gavel"],
+  sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel"],
 });

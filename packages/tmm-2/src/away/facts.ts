@@ -1,4 +1,4 @@
-import { array, number, object, optional, parse, string } from "valibot";
+import { array, boolean, number, object, optional, parse, string } from "valibot";
 import { PLAYED, ROWS, secondsFor } from "./balance.ts";
 import type { RowId } from "./balance.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -21,6 +21,8 @@ export interface Fact {
   at: { x: number; y: number };
   /** The parts of the map it fills in. */
   lights: ReadonlyArray<string>;
+  /** It only ever paid him because he was the president. */
+  office?: boolean | undefined;
 }
 
 const thing = object({
@@ -36,6 +38,7 @@ const thing = object({
   art: string(),
   at: object({ x: number(), y: number() }),
   lights: array(string()),
+  office: optional(boolean()),
 });
 
 const FACTS = parse(array(thing), list);

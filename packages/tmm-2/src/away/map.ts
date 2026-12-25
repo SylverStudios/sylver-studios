@@ -9,11 +9,21 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { ADMIRED, PLAYED } from "./balance.ts";
-import { thingOf, thingsOf } from "./facts.ts";
+import { ADMIRED, COUNT, PLAYED, STATES } from "./balance.ts";
+import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
-import { admired, FINALE, progress, stopFor, works } from "./model.ts";
+import {
+  admired,
+  FINALE,
+  gilded,
+  gripOn,
+  peeledOff,
+  peeling,
+  progress,
+  stopFor,
+  works,
+} from "./model.ts";
 import { litMap, onMap } from "./pictures.ts";
 
 interface Cut {
@@ -29,7 +39,7 @@ interface Cut {
 interface Sheet {
   /** Printed over everything that is lit. */
   labels?: string;
-  sign: (share: number) => string;
+  sign: (share: number, state: GameState) => string;
   /** What there will be is drawn in this colour, until there is. */
   blueprint: number;
 }
@@ -42,6 +52,20 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   },
   casinos: { sign: (share) => `THE EAST COAST: ${share}% LIT`, blueprint: 0xff_7a_d0 },
   apprentice: { sign: (share) => `AMERICA: ${share}% STICKERED`, blueprint: 0xff_e9_8a },
+  "first-term": {
+    sign: (_, state) => {
+      const { count, left } = works.of(state);
+      const share = `AMERICA: ${Math.round((gilded(state, COUNT.era).length * 100) / STATES)}%`;
+      return left
+        ? "JANUARY 20. NOON."
+        : count === null
+          ? `${share} GILDED`
+          : count.holding === null
+            ? `${share}. HOLD IT DOWN`
+            : `${share}. HOLDING ${count.holding.toUpperCase()}`;
+    },
+    blueprint: 0x1c_2c_54,
+  },
 };
 const CUTS: Readonly<Partial<Record<EraId, Readonly<Record<string, Cut>>>>> = maps;
 
@@ -51,9 +75,18 @@ function sheetOf(id: EraId) {
   return { ...SHEETS[id]!, cuts: CUTS[id]!, base: onMap(sheet), lit: litMap(sheet) };
 }
 
+/** How many pictures there are of a state's gold on its way off. */
+const PEELS = 4;
+/** While the votes are counted, what he built is no more than a shadow on the map. */
+const FADED = 0.16;
+const LEAF = [0xff_d7_66, 0xe8_a7_24, 0xff_f6_c8, 0xa8_69_0f];
+
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
 const MANHATTAN = 14;
+
+/** What the piece of a state that he lost is called: a sheet of gold in the shape of it. */
+const SHEET = " sheet";
 
 interface Site {
   thing: Thing;
@@ -79,6 +112,7 @@ export class EraMap implements TableMap {
   private dressed: EraId;
   private state: GameState | null = null;
   private found: { thing: Thing; area: Rect } | null = null;
+  private bare = false;
 
   constructor(scene: Phaser.Scene, id: EraId) {
     this.scene = scene;
@@ -142,6 +176,7 @@ export class EraMap implements TableMap {
       }
       this.lights.clear();
       this.sites.clear();
+      this.bare = false;
       if (this.state) {
         this.restore(this.state);
       }
@@ -165,12 +200,178 @@ export class EraMap implements TableMap {
     this.show(state);
   }
 
+  /**
+   * The state at a point that has gold to lose or to refuse: one that is peeling, or one that he lost.
+   * A finger may miss it by a little.
+   */
+  stateAt({ x, y }: Point, reach: number): string | null {
+    const { state } = this;
+    if (!state || this.dressed !== COUNT.era || works.of(state).left) {
+      return null;
+    }
+    const loose = peeling(state);
+    const names = works.of(state).count
+      ? loose
+      : Object.keys(this.sheet.cuts)
+          .filter((name) => name.endsWith(SHEET))
+          .map((name) => name.slice(0, -SHEET.length));
+    const built = this.find({ x, y });
+    if (built && loose.length === 0) {
+      return null;
+    }
+    for (let far = 0; far <= reach; far++) {
+      const hit = names.find((name) =>
+        [-far, 0, far].some((across) =>
+          [-far, 0, far].some((down) =>
+            this.covers(works.of(state).count ? name : name + SHEET, x + across, y + down),
+          ),
+        ),
+      );
+      if (hit !== undefined) {
+        return hit;
+      }
+    }
+    return null;
+  }
+
+  /** Whether a piece of the map is painted at a point on the screen. */
+  private covers(name: string, x: number, y: number): boolean {
+    const { lit, cuts } = this.sheet;
+    const { left, top, width, height } = cuts[name]!;
+    const at = this.locate({ x: left, y: top });
+    const [across, down] = [Math.floor(x - at.x), Math.floor(y - at.y)];
+    return (
+      across >= 0 &&
+      across < width &&
+      down >= 0 &&
+      down < height &&
+      (this.scene.textures.getPixelAlpha(across, down, lit, name) ?? 0) > 0
+    );
+  }
+
+  /** Lays gold on a state that he lost, and there it goes. */
+  slip(name: string, calm: boolean): Point {
+    const piece = name + SHEET;
+    const { left, top } = this.sheet.cuts[piece]!;
+    const at = this.locate({ x: left, y: top });
+    const image = this.scene.add
+      .image(at.x, at.y, this.sheet.lit, piece)
+      .setOrigin(0)
+      .setDepth(DEPTH.pins - 0.1);
+    this.fall(image, calm, 260);
+    return this.locate(name + SHEET);
+  }
+
+  /** A sheet of gold slides down the map, and is gone. */
+  private fall(image: Phaser.GameObjects.Image, calm: boolean, delay: number): void {
+    const { x, y } = image.getCenter();
+    if (!calm) {
+      this.flakes(x, y, delay);
+    }
+    this.scene.tweens.add({
+      targets: image,
+      y: image.y + (calm ? 0 : 46),
+      x: image.x + (calm ? 0 : -8),
+      angle: calm ? 0 : -9,
+      alpha: 0,
+      delay,
+      duration: 800,
+      ease: "Quad.easeIn",
+      onComplete: () => image.destroy(),
+    });
+  }
+
+  private flakes(x: number, y: number, delay = 0): void {
+    for (let i = 0; i < 9; i++) {
+      const flake = this.scene.add
+        .rectangle(
+          x + (Math.random() - 0.5) * 22,
+          y + (Math.random() - 0.5) * 12,
+          1 + Math.round(Math.random() * 3),
+          1 + Math.round(Math.random()),
+          LEAF[i % LEAF.length],
+        )
+        .setDepth(DEPTH.pins + 0.8);
+      this.scene.tweens.add({
+        targets: flake,
+        x: flake.x + (Math.random() - 0.5) * 40,
+        y: flake.y + 30 + Math.random() * 40,
+        alpha: 0,
+        delay: delay + Math.random() * 200,
+        duration: 700 + Math.random() * 600,
+        ease: "Quad.easeIn",
+        onComplete: () => flake.destroy(),
+      });
+    }
+  }
+
+  /** The gold on its way off, state by state, and at noon all that is left of it. */
+  private peel(state: GameState): void {
+    const { count, left } = works.of(state);
+    if (!count && !left) {
+      return;
+    }
+    for (const { thing, image, shine } of this.sites.values()) {
+      image.setAlpha(thing.row === null ? 1 : FADED);
+      shine?.setVisible(false);
+    }
+    for (const [name, image] of this.lights) {
+      if (isThing(name)) {
+        image.setAlpha(FADED);
+      }
+    }
+    for (const name of COUNT.states) {
+      const off = peeledOff(state, name);
+      const piece =
+        off >= 1 || (left && !count)
+          ? `${name} blue`
+          : off > 0
+            ? `${name} ${1 + Math.floor(off * PEELS)}`
+            : name;
+      this.swap(name, piece, off > 0 && off < 1);
+    }
+    const { holding = null } = count ?? {};
+    if (count && holding !== null) {
+      const { x, y } = this.locate(holding);
+      const wide = Math.round(26 * gripOn(state, holding));
+      this.work.lineStyle(2, PALETTE.ink).strokeEllipse(x, y, 38, 28);
+      this.work.lineStyle(1, 0xff_ff_ff).strokeEllipse(x, y, 36, 26);
+      this.work.fillStyle(PALETTE.ink).fillRect(x - 14, y + 16, 28, 5);
+      this.work.fillStyle(PALETTE.red).fillRect(x - 13, y + 17, wide, 3);
+    }
+    if (left && !this.bare) {
+      this.bare = true;
+      let turn = 0;
+      for (const [name, image] of this.lights) {
+        if (!isThing(name) && !(COUNT.states as ReadonlyArray<string>).includes(name)) {
+          this.lights.delete(name);
+          this.fall(image, count === null, count === null ? 0 : 90 * turn++);
+        }
+      }
+    }
+  }
+
+  private swap(name: string, piece: string, lifted: boolean): void {
+    const image = this.lights.get(name);
+    if (!image || image.frame.name === piece) {
+      return;
+    }
+    const cut = this.sheet.cuts[piece]!;
+    const { x, y } = this.locate({ x: cut.left, y: cut.top });
+    image
+      .setFrame(piece)
+      .setPosition(x, y)
+      .setDepth(DEPTH.map + (lifted ? 0.5 : 0.1));
+    const middle = this.locate(name);
+    this.flakes(middle.x, middle.y);
+  }
+
   /** Every frame. Whatever is being built goes up a little further. */
   show(state: GameState): void {
     this.state = state;
     const { done, of } = progress(state, this.dressed);
     const last = admired(state);
-    const text = this.sheet.sign(Math.floor(((done + (last ? 1 : 0)) / of) * 100));
+    const text = this.sheet.sign(Math.floor(((done + (last ? 1 : 0)) / of) * 100), state);
     if (this.title.text !== text) {
       this.title.setText(text);
       this.sign.setSize(this.title.width + 12, 13).setOrigin(0.5);
@@ -191,6 +392,9 @@ export class EraMap implements TableMap {
         this.raise(thing, 1 - (left - early) / (thing.seconds - early), stopFor(state, row) > 0);
       }
     }
+    if (this.dressed === COUNT.era) {
+      this.peel(state);
+    }
   }
 
   /** The last of it goes on, and the ground it stands on is his. */
@@ -207,6 +411,10 @@ export class EraMap implements TableMap {
   }
 
   find({ x, y }: Point): Rect | null {
+    if (this.state && works.of(this.state).count) {
+      this.found = null;
+      return null;
+    }
     const front = [...this.sites.values()].toSorted((a, b) => b.image.depth - a.image.depth);
     const near = front.filter(({ image: { x: across, y: foot, width, height } }) => {
       return x >= across - width / 2 && x <= across + width / 2 && y >= foot - height && y <= foot;
@@ -238,6 +446,9 @@ export class EraMap implements TableMap {
   }
 
   collect(): { at: Point } | null {
+    if (this.state && works.of(this.state).count) {
+      return null;
+    }
     const paying = [...this.sites.values()].filter(({ image }) => !image.isCropped);
     const site = paying[Math.floor(Math.random() * paying.length)];
     if (!site || this.scene.tweens.isTweening(site.image)) {
@@ -390,8 +601,8 @@ export class EraMap implements TableMap {
     const middle = { x: x + HALF, y: y + TABLE.land.top - 10 };
     this.sign.setPosition(middle.x, middle.y);
     this.title.setPosition(middle.x, middle.y);
-    for (const [name, image] of this.lights) {
-      const cut = cuts[name];
+    for (const image of this.lights.values()) {
+      const cut = cuts[image.frame.name];
       if (cut) {
         image.setPosition(x + cut.left, y + cut.top);
       }

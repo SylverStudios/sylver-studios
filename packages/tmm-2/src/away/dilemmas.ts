@@ -31,6 +31,8 @@ export interface Outcome {
 export interface Answer {
   /** What he would say or do. */
   says: string;
+  /** What the card says the odds are, when that is a lie. Only one card in the game tells one. */
+  claims?: string | undefined;
   outcomes: ReadonlyArray<Outcome>;
   /** What he really did. */
   really: boolean;
@@ -55,6 +57,7 @@ const schema = object({
   answers: array(
     object({
       says: string(),
+      claims: optional(string()),
       outcomes: array(
         object({
           odds: number(),

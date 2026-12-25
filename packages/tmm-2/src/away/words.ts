@@ -2,7 +2,8 @@ import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { money, rate, shortMoney, tightMoney } from "../economy/format.ts";
-import { PLAYED, ROWS } from "./balance.ts";
+import { COUNT, PLAYED, ROWS } from "./balance.ts";
+import { dilemmaOf } from "./dilemmas.ts";
 import type { Answer, Effects } from "./dilemmas.ts";
 import { THINGS, thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
@@ -46,18 +47,21 @@ function effects(state: GameState, effect: Effects): string {
 }
 
 /** The odds, as they are printed under an answer. */
-export const oddsOf = (state: GameState, { outcomes }: Answer): ReadonlyArray<string> =>
-  outcomes.map((each) =>
-    outcomes.length === 1
-      ? `FOR CERTAIN: ${effects(state, each.effects)}`
-      : `${each.odds}%: ${effects(state, each.effects)}`,
-  );
+export const oddsOf = (state: GameState, { outcomes, claims }: Answer): ReadonlyArray<string> =>
+  claims === undefined
+    ? outcomes.map((each) =>
+        outcomes.length === 1
+          ? `FOR CERTAIN: ${effects(state, each.effects)}`
+          : `${each.odds}%: ${effects(state, each.effects)}`,
+      )
+    : [claims];
 
 const titleOf = ({ name, place, year }: Thing): string =>
   [name, place === name ? "" : place, year].filter((part) => part !== "").join(", ");
 
 /** What a card is about, printed along the top. */
-export const aboutOf = ({ name, year }: Thing): string => `${name}, ${year}`.toUpperCase();
+export const aboutOf = ({ name, year }: Thing): string =>
+  (name.includes(year) ? name : `${name}, ${year}`).toUpperCase();
 
 export function rowTip(state: GameState, order: Order, thing: Thing): Tip {
   const [job, stop] = [jobIn(state, order), stopFor(state, order)];
@@ -67,7 +71,12 @@ export function rowTip(state: GameState, order: Order, thing: Thing): Tip {
       : job
         ? "Paid for. It pays you once it is finished."
         : `${shortMoney(priceOf(state, thing))} now, and ${thing.seconds} seconds to finish.`;
-  const last = order === FINALE ? " Then you move up in life." : "";
+  const last =
+    order !== FINALE
+      ? ""
+      : dilemmaOf(thing.id)
+        ? " Then they count the votes."
+        : " Then you move up in life.";
   return { title: titleOf(thing), body: `${thing.text} ${terms}${last}` };
 }
 
@@ -80,7 +89,7 @@ export function mapTip(state: GameState, thing: Thing): Tip {
       pays === null
         ? text
         : pays === 0
-          ? `${text} It is not yours any more.`
+          ? `${text} ${thing.office && works.of(state).left ? "It stopped paying at noon on January 20." : "It is not yours any more."}`
           : `${text} It pays ${perSecond(pays)}.`,
   };
 }
@@ -89,7 +98,7 @@ export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
   return {
     title: PLAYED.find(({ id }) => id === state.era)?.map ?? "",
-    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.`,
+    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : ""}`,
   };
 }
 

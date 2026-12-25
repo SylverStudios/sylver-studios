@@ -1,5 +1,6 @@
 import {
   array,
+  boolean,
   finite,
   integer,
   minValue,
@@ -31,17 +32,20 @@ import {
   ADMIRED,
   AFTER_VISITOR,
   CLICKS,
+  COUNT,
   GARNISH,
   LAST_ERA,
   OPENS_AFTER,
   PLAYED,
   QUIET,
   ROWS,
+  SLIP_COST,
 } from "./balance.ts";
 import type { RowDef, RowId } from "./balance.ts";
 import { dilemmaOf, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
+import usMap from "../content/us-map.json";
 import type { Thing } from "./facts.ts";
 
 /** Something being built. It is paid for already. One at a time in each row. */
@@ -58,6 +62,20 @@ type Open = {
   /** Where work would stop, or null when there is no work left to stop. */
   row: string | null;
   said: { answer: number; outcome: number } | null;
+};
+
+/** The count, from the moment he has said what he had to say about it. */
+type Count = {
+  /** What he was making in a second. Holding on is paid for by it. */
+  rate: number;
+  seconds: number;
+  /** By state, how many seconds of it have come off, and for how many he has held it down. */
+  peeled: Record<string, number>;
+  held: Record<string, number>;
+  /** Which one he is holding down now. */
+  holding: string | null;
+  /** Seconds since the last one went. */
+  after: number;
 };
 
 export type News = { n: number; thing: string };
@@ -79,6 +97,9 @@ type Works = {
   quiet: number;
   answers: ReadonlyArray<Said>;
   bankruptcies: number;
+  count: Count | null;
+  /** It is past noon on January 20. */
+  left: boolean;
   /** What has just been finished, for the screen. */
   news: ReadonlyArray<News>;
   told: number;
@@ -99,6 +120,8 @@ const START: Works = {
   quiet: 0,
   answers: [],
   bankruptcies: 0,
+  count: null,
+  left: false,
   news: [],
   told: 0,
   won: null,
@@ -106,26 +129,42 @@ const START: Works = {
 };
 
 const amount = pipe(number(), finite(), minValue(0));
-const count = pipe(number(), integer(), minValue(0));
+const whole = pipe(number(), integer(), minValue(0));
 const amounts = optional(record(string(), amount), {});
 
 const isSaid = ({ thing, answer, outcome }: Said): boolean =>
   dilemmaOf(thing)?.answers[answer]?.outcomes[outcome] !== undefined;
 
 const known = array(string());
-const said = object({ thing: string(), answer: count, outcome: count });
+const said = object({ thing: string(), answer: whole, outcome: whole });
 const open = object({
   thing: string(),
   rate: amount,
   row: nullable(string()),
-  said: nullable(object({ answer: count, outcome: count })),
+  said: nullable(object({ answer: whole, outcome: whole })),
+});
+
+const count = object({
+  rate: amount,
+  seconds: amount,
+  peeled: amounts,
+  held: amounts,
+  /** Nobody is holding anything when a game is opened. */
+  holding: optional(
+    pipe(
+      nullable(string()),
+      transform(() => null),
+    ),
+    null,
+  ),
+  after: amount,
 });
 
 export const works = defineSlot<Works>(
   "works",
   START,
   object({
-    seed: optional(count, UNDRAWN),
+    seed: optional(whole, UNDRAWN),
     done: optional(
       pipe(
         known,
@@ -172,7 +211,9 @@ export const works = defineSlot<Works>(
       ),
       [],
     ),
-    bankruptcies: optional(count, 0),
+    bankruptcies: optional(whole, 0),
+    count: optional(nullable(count), null),
+    left: optional(boolean(), false),
     /** Whatever was on its way to the screen when the game closed is old news. */
     news: optional(
       pipe(
@@ -181,18 +222,21 @@ export const works = defineSlot<Works>(
       ),
       [],
     ),
-    told: optional(count, 0),
+    told: optional(whole, 0),
     won: optional(nullable(amount), null),
     /** A time for fewer eras than there are now is not one to beat. */
     best: optional(
       pipe(
-        nullable(object({ seconds: amount, eras: optional(count, 2) })),
+        nullable(object({ seconds: amount, eras: optional(whole, 2) })),
         transform((best) => (best?.eras === PLAYED.length ? best : null)),
       ),
       null,
     ),
   }),
 );
+
+const STATE_NAMES = new Set(usMap.states);
+const isState = (name: string): boolean => STATE_NAMES.has(name);
 
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
@@ -285,8 +329,8 @@ export function order(state: GameState, which: Order): GameState | null {
 }
 
 /** What one thing brings in a second, before the multipliers that every rent shares. */
-export const yieldOf = (state: GameState, { id, income }: Thing): number =>
-  income * (works.of(state).shares[id] ?? 1);
+export const yieldOf = (state: GameState, { id, income, office }: Thing): number =>
+  office && works.of(state).left ? 0 : income * (works.of(state).shares[id] ?? 1);
 
 /** The dilemma on the table, with what came of it once he has answered. */
 export function onTheTable(
@@ -384,9 +428,93 @@ export function answer(state: GameState, which: number): GameState | null {
 /** He has seen what came of it, and the game goes on. */
 export function putAway(state: GameState): GameState | null {
   const { done, of } = progress(state);
-  return works.of(state).open?.said
-    ? works.put(state, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER })
+  const { open: card } = works.of(state);
+  if (!card?.said) {
+    return null;
+  }
+  const away = works.put(state, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
+  return thingOf(card.thing).row === null
+    ? works.put(away, {
+        count: { rate: card.rate, seconds: 0, peeled: {}, held: {}, holding: null, after: 0 },
+      })
+    : away;
+}
+
+/** The states whose first thing he has finished, less the ones that have come off since. */
+export function gilded(state: GameState, era: EraId = state.era): ReadonlyArray<string> {
+  const { left } = works.of(state);
+  const won = new Set(
+    thingsOf(era)
+      .filter(({ id }) => isDone(state, id))
+      .flatMap(({ lights }) => lights)
+      .filter((name) => isState(name)),
+  );
+  return left ? [] : [...won].filter((name) => peeledOff(state, name) < 1);
+}
+
+/** How much of a state's gold has come off in the count, from 0 to 1. */
+export const peeledOff = (state: GameState, name: string): number =>
+  Math.min(1, (works.of(state).count?.peeled[name] ?? 0) / COUNT.peels);
+
+/** The states that are peeling now, and have not come off yet. */
+export function peeling(state: GameState): ReadonlyArray<string> {
+  const { count: now } = works.of(state);
+  return now
+    ? COUNT.states.filter(
+        (name, i) => now.seconds >= COUNT.first + i * COUNT.every && peeledOff(state, name) < 1,
+      )
+    : [];
+}
+
+/** How much longer he can hold a state down, from 1 to 0. */
+export const gripOn = (state: GameState, name: string): number =>
+  1 - Math.min(1, (works.of(state).count?.held[name] ?? 0) / COUNT.holds);
+
+/** Puts his hand on a state that is peeling. Null if there is nothing to hold, or nothing to pay for it with. */
+export function holdDown(state: GameState, name: string): GameState | null {
+  const { count: now } = works.of(state);
+  return now && peeling(state).includes(name) && gripOn(state, name) > 0 && state.cash > 0
+    ? works.put(state, { count: { ...now, holding: name } })
     : null;
+}
+
+export function letGo(state: GameState): GameState | null {
+  const { count: now } = works.of(state);
+  return now?.holding ? works.put(state, { count: { ...now, holding: null } }) : null;
+}
+
+/** What it costs to press gold on a state that he lost. */
+export const slipCost = (state: GameState): number =>
+  round(Math.max(0, rates(state).perSecond) * SLIP_COST);
+
+/** Pays for a sheet of gold for a state that he lost. That is all it does. */
+export const tryState = (state: GameState): GameState | null =>
+  state.era === COUNT.era && works.of(state).count === null ? spend(state, slipCost(state)) : null;
+
+/** The gold comes off, whatever he does. At noon the rest of it goes, and so does whatever the office paid him. */
+function peelAway(state: GameState, seconds: number): GameState {
+  const { count: now } = works.of(state);
+  if (!now) {
+    return state;
+  }
+  const cost = now.rate * COUNT.costs * seconds;
+  const holding =
+    now.holding !== null && state.cash >= cost && gripOn(state, now.holding) > 0
+      ? now.holding
+      : null;
+  const loose = peeling(state).filter((name) => name !== holding);
+  const peeled = {
+    ...now.peeled,
+    ...Object.fromEntries(loose.map((name) => [name, (now.peeled[name] ?? 0) + seconds])),
+  };
+  const held = holding ? { ...now.held, [holding]: (now.held[holding] ?? 0) + seconds } : now.held;
+  const over = COUNT.states.every((name) => peeledOff(state, name) >= 1);
+  const after = over ? now.after + seconds : 0;
+  const next = works.put(holding ? { ...state, cash: state.cash - cost } : state, {
+    count: { ...now, seconds: now.seconds + seconds, peeled, held, holding, after },
+    left: after >= COUNT.waits,
+  });
+  return after >= COUNT.waits + COUNT.falls ? finish(next) : next;
 }
 
 /** Where work stops: the thing's own row, or else wherever something is going on. What ends the era is never held up. */
@@ -422,7 +550,7 @@ function deal(state: GameState, seconds: number): GameState {
 
 /** The last thing on the map. The era ends, or the game does. */
 function finish(state: GameState): GameState {
-  const fresh = works.put(state, { stops: {}, quiet: 0 });
+  const fresh = works.put(state, { stops: {}, quiet: 0, count: null });
   if (state.era !== LAST_ERA) {
     return moveOn(fresh) ?? fresh;
   }
@@ -456,9 +584,12 @@ function build(state: GameState, seconds: number, watching: boolean): GameState 
       told: told + 1,
     });
     const known = emit(built, { type: "buy", property: each.thing });
-    return which === FINALE ? finish(known) : known;
+    return which === FINALE && !decide ? finish(known) : known;
   }, state);
 }
+
+/** The count goes on in steps no longer than this. */
+const COUNT_STEP = 0.25;
 
 const later = (seconds: number): number => (seconds > 0 ? seconds : Infinity);
 
@@ -468,7 +599,7 @@ export default defineMechanic(works, {
   income: (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),
   holds: isHeld,
   nextChange(state, watching) {
-    const { jobs, stops, quiet } = works.of(state);
+    const { jobs, stops, quiet, count: counting } = works.of(state);
     const building = Object.entries(jobs)
       .filter(([which]) => stopFor(state, which) === 0 && (which !== FINALE || watching))
       .map(([, { left }]) => left);
@@ -477,6 +608,7 @@ export default defineMechanic(works, {
       ...building,
       ...Object.values(stops).map(later),
       watching && !isHeld(state) ? later(quiet) : Infinity,
+      watching && counting ? COUNT_STEP : Infinity,
     );
   },
   advance(state, seconds, watching) {
@@ -491,7 +623,10 @@ export default defineMechanic(works, {
           .filter(([, left]) => left > DRIFT),
       ),
     });
-    return watching && works.of(waited).won === null ? deal(waited, seconds) : waited;
+    if (!watching || works.of(waited).won !== null) {
+      return waited;
+    }
+    return works.of(waited).count ? peelAway(waited, seconds) : deal(waited, seconds);
   },
   keep: ({ best }) => ({ ...START, best }),
 });
