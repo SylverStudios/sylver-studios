@@ -1,5 +1,6 @@
 import { PALETTE } from "../art/art.ts";
 import { has } from "../economy/economy.ts";
+import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import type { Point } from "../juice/juice.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -8,22 +9,36 @@ import { UNDRAWN } from "../mechanics/visitors/slot.ts";
 import type { MakeView } from "../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Asked, Told } from "./card.ts";
-import { subjectOf } from "./dilemmas.ts";
+import { withYears, subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
 import { thingOf } from "./facts.ts";
 import { answer, costOf, dollarsFor, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "./readings.ts";
-import { aboutOf, oddsOf } from "./words.ts";
+import { Tray } from "./buff-tray.ts";
+import { aboutOf, changes, entails, oddsOf } from "./words.ts";
 
 const LAST_PAGE_MS = 2600;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
 
-const verdict = (table: OnTable): Told => {
+const verdict = (state: GameState, table: OnTable): Told => {
   const { stamp = "", good = true, result = "" } = table.outcome ?? {};
-  const { after, byline } = table.dilemma;
+  const { dilemma } = table;
+  const { byline } = dilemma;
+  const after = withYears(dilemma, dilemma.after);
   const onward = { says: "MOVE ON", under: [], key: "", ready: true };
-  return { stamp, good, result, after, byline, onward };
+  const said = withYears(dilemma, dilemma.answers[table.said?.answer ?? 0]?.says ?? "");
+  const came = changes(state);
+  return {
+    stamp: withYears(dilemma, stamp),
+    good,
+    result: withYears(dilemma, result),
+    said,
+    changes: came,
+    after,
+    byline,
+    onward,
+  };
 };
 
 /** The cards about his things, and the last page. */
@@ -62,6 +77,7 @@ const view: MakeView = (stage) => {
   };
 
   const card = new Card(scene, stage.floor, stage.tips, press);
+  const tray = new Tray(scene, stage.tips, () => stage.state);
 
   const veil = scene.add
     .rectangle(0, 0, 10, 10, PALETTE.ink, 0.6)
@@ -96,12 +112,16 @@ const view: MakeView = (stage) => {
       picture: pictureOf(subjectOf(thing).art),
       about: aboutOf(subjectOf(thing)),
       heading,
-      text,
+      text: withYears(dilemma, text),
+      era: stage.look,
       offers: answers.map((each, i) => {
         const ready = has(state, costOf(state, each));
         return {
-          says: each.says,
-          under: showsOdds ? oddsOf(state, each) : ready ? [] : ["YOU CANNOT PAY FOR THIS NOW"],
+          says: withYears(dilemma, each.says),
+          under: showsOdds
+            ? oddsOf(state, each)
+            : [entails(state, thing, i), ...(ready ? [] : ["YOU CANNOT PAY FOR THIS NOW"])],
+          bill: !showsOdds && entails(state, thing, i).includes("$"),
           key: `${i + 1}`,
           ready,
         };
@@ -119,7 +139,7 @@ const view: MakeView = (stage) => {
   };
 
   const conclude = (table: OnTable, quietly: boolean): void => {
-    card.tell(asked(table), verdict(table), quietly || calm(), () => {
+    card.tell(asked(table), verdict(stage.state, table), quietly || calm(), () => {
       const { outcome } = table;
       if (quietly || !outcome) {
         return;
@@ -192,6 +212,7 @@ const view: MakeView = (stage) => {
   return {
     place(layout) {
       ({ shop } = layout);
+      tray.place(layout.phone);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
       shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
       const table = onTheTable(stage.state);
@@ -209,6 +230,7 @@ const view: MakeView = (stage) => {
       const slice = works.of(state);
       since += deltaMs;
       deal(false);
+      tray.update(deltaMs, state, card.middle, calm());
       const table = onTheTable(state);
       if (table) {
         card.update(deltaMs, asked(table));

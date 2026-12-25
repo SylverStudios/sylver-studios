@@ -3,6 +3,7 @@ import "./set.ts";
 import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
 import { person, stayOf } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
+import { shortMoney, tightMoney } from "../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -17,6 +18,7 @@ import {
   QUIET,
   RETURN,
 } from "./balance.ts";
+import { running } from "./buffs.ts";
 import { CASES, dilemmaOf } from "./dilemmas.ts";
 import { finaleOf, THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
@@ -42,6 +44,7 @@ import {
   works,
   yieldOf,
 } from "./model.ts";
+import { changes, entails } from "./words.ts";
 
 const RICH = 1e20;
 let fresh: GameState;
@@ -246,6 +249,23 @@ describe("what comes of it", () => {
     const { rate } = works.of(open).open!;
     expect(payingOff(told)).toBeCloseTo(Math.min(GARNISH.longest, cost / rate / GARNISH.share));
     expect(payingOff(wait(told, GARNISH.longest + 1))).toBe(0);
+  });
+
+  it("does to his income what the answer and the outcome said it would, until its time is up", () => {
+    const open = asked("trump-soho");
+    const told = comesOut(open, 1, 0);
+    const { id, seconds } = onTheTable(told)!.outcome!.effects.buff!;
+    const { figure, unit } = changes(told).at(-1)!;
+    const away = must(putAway(told));
+    const lost = rates(told).perSecond - rates(away).perSecond;
+    expect(lost).toBeCloseTo(rates(told).perSecond / 2);
+    expect(entails(open, "trump-soho", 1)).toContain(
+      `LOSE ${tightMoney(lost)}/SEC FOR ${seconds} SECONDS`,
+    );
+    expect([figure, ...unit].join(" ")).toBe(`-${shortMoney(lost).toUpperCase()} A SECOND`);
+    const later = must(deserialize(serialize(wait(away, seconds - 1), 0))).state;
+    expect(running(later)).toMatchObject([{ thing: "trump-soho", buff: { id }, left: 1 }]);
+    expect(running(wait(later, 1.5))).toEqual([]);
   });
 
   it("halves what a casino pays when it goes bankrupt, and leaves everything else alone", () => {

@@ -43,6 +43,7 @@ import {
   RETURN,
   SLIP_COST,
 } from "./balance.ts";
+import { factor, give, SHORT } from "./buffs.ts";
 import { CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
@@ -57,7 +58,12 @@ type Open = {
   thing: string;
   /** What he was making in a second. */
   rate: number;
-  said: { answer: number; outcome: number } | null;
+  said: {
+    answer: number;
+    outcome: number;
+    /** What it changed for good, in dollars a second. */
+    gain?: number | undefined;
+  } | null;
 };
 
 /** The count, from the moment he has said what he had to say about it. */
@@ -140,7 +146,9 @@ const said = object({ thing: string(), answer: whole, outcome: whole });
 const open = object({
   thing: string(),
   rate: amount,
-  said: nullable(object({ answer: whole, outcome: whole })),
+  said: nullable(
+    object({ answer: whole, outcome: whole, gain: optional(pipe(number(), finite())) }),
+  ),
 });
 
 const count = object({
@@ -320,7 +328,7 @@ export const admired = (state: GameState): Thing | null =>
 
 /** What a thing costs now, with whoever gets him a discount. */
 export const priceOf = (state: GameState, { price }: Thing): number =>
-  price / discount(state, "property");
+  (price / discount(state, "property")) * factor(state, "prices");
 
 /** While there is something to decide, or the outcome is still on the table, nothing is for sale. */
 export const isHeld = (state: GameState): boolean => works.of(state).open !== null;
@@ -367,7 +375,8 @@ export function yieldOf(state: GameState, thing: Thing): number {
   }
   const sells = kind === "product" ? Math.ceil(runOf(state, thing) * FADES - DRIFT) / FADES : 1;
   const infamous = kind === "product" && era === RETURN.era ? 1 + infamyOf(state) / 100 : 1;
-  return income * sells * shareOf(state, id) * infamous;
+  const sold = kind === "product" ? factor(state, "merchandise") : 1;
+  return income * sells * shareOf(state, id) * infamous * sold * factor(state, "one", id);
 }
 
 /** How many percent of fame a thing gives him, once it is his. */
@@ -438,8 +447,6 @@ export function luckOf(state: GameState, thing: string): number {
   return chance((works.of(state).seed ^ name) >>> 0);
 }
 
-const SHORT = "works-short";
-
 /** Seconds for which half of what he makes goes on what he could not pay at once. */
 export const payingOff = (state: GameState): number =>
   state.effects.find(({ id }) => id === SHORT)?.secondsLeft ?? 0;
@@ -462,6 +469,27 @@ function charge(state: GameState, sum: number, rate: number): GameState {
 export const sellsAgain = ({ kind, era }: Thing): boolean =>
   kind === "product" && era === RETURN.era;
 
+/** What an outcome changes for good: what the thing pays, how often he was bankrupt, and his infamy. */
+export function settle(state: GameState, { thing, answer: which, outcome }: Said): GameState {
+  const slice = works.of(state);
+  const {
+    pays = 1,
+    infamy = 0,
+    bankrupt = false,
+  } = dilemmaOf(thing)!.answers[which]!.outcomes[outcome]!.effects;
+  const again = slice.done.map(thingOf).filter((each) => sellsAgain(each) && infamy > 0);
+  return works.put(state, {
+    runs: { ...slice.runs, ...Object.fromEntries(again.map(({ id, seconds }) => [id, seconds])) },
+    answers: [...slice.answers, { thing, answer: which, outcome }],
+    shares: pays === 1 ? slice.shares : { ...slice.shares, [thing]: pays },
+    bankruptcies: slice.bankruptcies + (bankrupt ? 1 : 0),
+  });
+}
+
+/** What an outcome would add for good to what he makes in a second. Less than nothing is a loss. */
+export const gainFrom = (state: GameState, said: Said): number =>
+  rates(settle(state, said)).perSecond - rates(state).perSecond;
+
 /** Answers the dilemma on the table. Null when it is answered already, or he has not got what it costs. */
 export function answer(state: GameState, which: number): GameState | null {
   const card = onTheTable(state);
@@ -471,34 +499,25 @@ export function answer(state: GameState, which: number): GameState | null {
   }
   const { thing, rate } = card;
   const picked = outcomeFor(chosen, luckOf(state, thing));
-  const { effects } = chosen.outcomes[picked]!;
-  const { money, pays, bankrupt, infamy } = {
-    pays: 1,
-    infamy: 0,
-    bankrupt: false,
-    ...effects,
-    money: dollarsFor(state, effects),
-  };
-  const settled = money >= 0 ? earn(state, money) : charge(state, -money, rate);
-  const slice = works.of(settled);
-  const again = slice.done.map(thingOf).filter((each) => sellsAgain(each) && infamy > 0);
+  const money = dollarsFor(state, chosen.outcomes[picked]!.effects);
+  const said = { thing, answer: which, outcome: picked };
+  const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
   return works.put(settled, {
-    runs: { ...slice.runs, ...Object.fromEntries(again.map(({ id, seconds }) => [id, seconds])) },
-    open: { thing, rate, said: { answer: which, outcome: picked } },
-    answers: [...slice.answers, { thing, answer: which, outcome: picked }],
-    shares: pays === 1 ? slice.shares : { ...slice.shares, [thing]: pays },
-    bankruptcies: slice.bankruptcies + (bankrupt ? 1 : 0),
+    open: { thing, rate, said: { answer: which, outcome: picked, gain: gainFrom(state, said) } },
   });
 }
 
-/** He has seen what came of it, and the game goes on. */
+/** He has seen what came of it, and the game goes on. Whatever it leaves behind begins now. */
 export function putAway(state: GameState): GameState | null {
   const { done, of } = progress(state);
   const { open: card } = works.of(state);
   if (!card?.said) {
     return null;
   }
-  const away = works.put(state, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
+  const { answer: which, outcome } = card.said;
+  const buff = dilemmaOf(card.thing)?.answers[which]?.outcomes[outcome]?.effects.buff;
+  const given = buff ? give(state, card.thing, buff) : state;
+  const away = works.put(given, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
   if (card.thing !== finaleOf(state.era)?.id) {
     return away;
   }
@@ -694,7 +713,9 @@ export default defineMechanic(works, {
   unlock: "trust-fund-kid",
   rent: true,
   income: (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),
-  modifiers: (state) => [{ target: works.id, multiplier: 1 + fameOf(state) / 100 }],
+  modifiers: (state) => [
+    { target: works.id, multiplier: 1 + (fameOf(state) * factor(state, "fame")) / 100 },
+  ],
   holds: isHeld,
   nextChange(state, watching) {
     const { runs, quiet, ending, returned, count: counting } = works.of(state);

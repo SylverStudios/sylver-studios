@@ -45,6 +45,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$1.2 million": "1966"
+    },
     "after": "Father used part of the money to buy the site of a shopping center. Then he had to give the $1.2 million back.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1966",
     "sources": [
@@ -132,7 +135,11 @@
             "good": true,
             "result": "The auditor asks you to call it $3 million.",
             "effects": {
-              "money": -5
+              "money": -5,
+              "buff": {
+                "id": "tax",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -149,6 +156,12 @@
         "really": true
       }
     ],
+    "years": {
+      "$17.1 million": "1981",
+      "$2.9 million": "1981",
+      "$3 million": "1981",
+      "$100,000": "1981"
+    },
     "after": "You put down $2.9 million. The auditor asked for $100,000 more.",
     "byline": "THE NEW YORK TIMES, 2018",
     "sources": [
@@ -182,7 +195,12 @@
             "stamp": "NOBODY LOOKED",
             "good": true,
             "result": "Nobody notices.",
-            "effects": {},
+            "effects": {
+              "buff": {
+                "id": "tax",
+                "seconds": 40
+              }
+            },
             "really": true
           },
           {
@@ -198,6 +216,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$250,000": "1976"
+    },
     "after": "You sent the city an option signed only by you. It gave you a tax break for 40 years.",
     "byline": "LOS ANGELES TIMES, 2011; THE NEW YORK TIMES, 2016",
     "sources": [
@@ -251,6 +272,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$4.4 million": "1978",
+      "$500,000": "1978"
+    },
     "after": "You offered to waive $4.4 million if they named it for Father. Then somebody read the contract. You were due about $500,000.",
     "byline": "NICK DAVIES, 1987; JEZEBEL",
     "sources": [
@@ -285,7 +310,12 @@
             "stamp": "SMASHED",
             "good": false,
             "result": "They are gone by the evening.",
-            "effects": {},
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 30
+              }
+            },
             "really": true
           },
           {
@@ -294,7 +324,11 @@
             "good": false,
             "result": "The city takes an interest in your next building.",
             "effects": {
-              "money": -9
+              "money": -2,
+              "buff": {
+                "id": "claim",
+                "seconds": 30
+              }
             }
           }
         ],
@@ -403,6 +437,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$575,846": "1980s"
+    },
     "after": "They sued. After three years of it, you had been paid $575,846.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1981",
     "sources": [
@@ -488,7 +525,12 @@
             "stamp": "NOT PAID",
             "good": false,
             "result": "He tries to get it from you, and gives up.",
-            "effects": {},
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 30
+              }
+            },
             "really": true
           },
           {
@@ -504,6 +546,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$83,600": "1984"
+    },
     "after": "You told him the work was inferior, and that he could work for you again. He never got the money.",
     "byline": "USA TODAY, 2016; CNN, 2016",
     "sources": [
@@ -539,7 +584,11 @@
             "good": true,
             "result": "He buys the chips and never plays them. You are fined.",
             "effects": {
-              "money": -7
+              "money": -7,
+              "buff": {
+                "id": "chips",
+                "seconds": 30
+              }
             },
             "really": true
           },
@@ -565,7 +614,11 @@
             "result": "The Castle goes to bankruptcy court.",
             "effects": {
               "pays": 0.5,
-              "bankrupt": true
+              "bankrupt": true,
+              "buff": {
+                "id": "credit",
+                "seconds": 45
+              }
             }
           },
           {
@@ -578,6 +631,11 @@
         ]
       }
     ],
+    "years": {
+      "$18.5 million": "1990",
+      "$3.5 million": "1990",
+      "$65,000": "1991"
+    },
     "after": "Father's lawyer bought $3.5 million in chips. The Castle was fined $65,000. In 1992 it went bankrupt anyway.",
     "byline": "CASINO CONTROL COMMISSION, 1991; UPI, 1992",
     "sources": [
@@ -667,7 +725,11 @@
             "result": "The bondholders take half the casino. You keep the rest.",
             "effects": {
               "pays": 0.5,
-              "bankrupt": true
+              "bankrupt": true,
+              "buff": {
+                "id": "credit",
+                "seconds": 45
+              }
             },
             "really": true
           },
@@ -709,6 +771,9 @@
         ]
       }
     ],
+    "years": {
+      "$94 million": "1990"
+    },
     "after": "It filed 15 months after it opened. The bondholders took lower interest and half the casino.",
     "byline": "LOS ANGELES TIMES, 1991; ASSOCIATED PRESS, 2016",
     "sources": [
@@ -746,8 +811,12 @@
             "result": "It goes through bankruptcy court. They tear up your guarantee.",
             "effects": {
               "pays": 0.5,
-              "money": 40,
-              "bankrupt": true
+              "bankrupt": true,
+              "money": 10,
+              "buff": {
+                "id": "bank",
+                "seconds": 50
+              }
             },
             "really": true
           },
@@ -786,6 +855,10 @@
         ]
       }
     ],
+    "years": {
+      "$300 million": "1992",
+      "$125 million": "1992"
+    },
     "after": "They canceled your $125 million and took 49 percent. The hotel went through bankruptcy court in 1992.",
     "byline": "THE NEW YORK TIMES, 1992; UPI, 1992",
     "sources": [
@@ -820,7 +893,11 @@
             "result": "You miss the interest. The lenders take the airline, and let you off most of the debt.",
             "effects": {
               "pays": 0,
-              "money": 40
+              "money": 10,
+              "buff": {
+                "id": "bank",
+                "seconds": 50
+              }
             },
             "really": true
           },
@@ -837,6 +914,11 @@
         "really": true
       }
     ],
+    "years": {
+      "$4 million": "1989",
+      "$1 million": "1989",
+      "$100 million": "1991"
+    },
     "after": "You did them up. In 1990 you missed the interest. The lenders took the airline and let you off at least $100 million.",
     "byline": "THE BOSTON GLOBE, 2016; THE NEW YORK TIMES, 1991",
     "sources": [
@@ -939,6 +1021,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$1.7 billion": "1986",
+      "$1": "1986"
+    },
     "after": "The jury found for your league and awarded it $1. The fall season was called off six days later.",
     "byline": "THE NEW YORK TIMES, 1986; U.S. COURT OF APPEALS, 1988",
     "sources": [
@@ -975,7 +1061,11 @@
             "good": false,
             "result": "The buyers sue. You settle with them in secret.",
             "effects": {
-              "money": -36
+              "money": -16,
+              "buff": {
+                "id": "refunds",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -990,6 +1080,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$32 million": "2009",
+      "$7.25 million": "2012"
+    },
     "after": "You said that you had only lent your name. The builders paid the buyers $7.25 million. In 2013 you settled with them too, and the terms are secret.",
     "byline": "LOS ANGELES TIMES, 2009 AND 2013",
     "sources": [
@@ -1026,7 +1120,11 @@
             "good": false,
             "result": "They find out, and most of their money goes back.",
             "effects": {
-              "money": -35
+              "money": -5,
+              "buff": {
+                "id": "refunds",
+                "seconds": 60
+              }
             },
             "really": true
           },
@@ -1182,7 +1280,11 @@
             "good": false,
             "result": "He sues, and takes a gift to charity instead.",
             "effects": {
-              "money": -21
+              "money": -25,
+              "buff": {
+                "id": "pocket",
+                "seconds": 20
+              }
             },
             "really": true
           },
@@ -1199,6 +1301,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$1 million": "2010",
+      "$158,000": "2012"
+    },
     "after": "The club agreed to give $158,000 to a charity he chose. The money came out of your own charity, the Trump Foundation.",
     "byline": "THE WASHINGTON POST, 2016",
     "sources": [
@@ -1234,7 +1340,11 @@
             "good": false,
             "result": "They sue. You have to pay it back, with interest.",
             "effects": {
-              "money": -55
+              "money": -35,
+              "buff": {
+                "id": "refunds",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -1249,6 +1359,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$210,000": "2012"
+    },
     "after": "In 2017 a federal judge ordered the club to pay them $5.7 million.",
     "byline": "ASSOCIATED PRESS AND NBC NEWS, 2017",
     "sources": [
@@ -1284,7 +1397,11 @@
             "good": false,
             "result": "You lose. You pay for the paint, and for the shop's lawyer.",
             "effects": {
-              "money": -40
+              "money": -35,
+              "buff": {
+                "id": "claim",
+                "seconds": 45
+              }
             },
             "really": true
           },
@@ -1299,6 +1416,11 @@
         "really": true
       }
     ],
+    "years": {
+      "$32,000": "2013",
+      "$26,000": "2014",
+      "$300,000": "2017"
+    },
     "after": "An appeals court made your company pay more than $300,000. Nearly all of it was for the shop's lawyer.",
     "byline": "NBC NEWS, 2017",
     "sources": [
@@ -1333,7 +1455,11 @@
             "good": false,
             "result": "You did not. The students sue, and so does the state.",
             "effects": {
-              "money": -50
+              "money": -44,
+              "buff": {
+                "id": "oath",
+                "seconds": 60
+              }
             },
             "really": true
           },
@@ -1350,6 +1476,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$35,000": "2005–2011"
+    },
     "after": "You had said that you picked the teachers by hand. Under oath, you did not recognize a single name. In 2016 you agreed to pay $25 million.",
     "byline": "CNN, 2016",
     "sources": [
@@ -1386,7 +1515,11 @@
             "good": true,
             "result": "You sue the bank for $3 billion. In the end most of the debt goes away.",
             "effects": {
-              "pays": 1.3
+              "pays": 1.3,
+              "buff": {
+                "id": "bank",
+                "seconds": 20
+              }
             },
             "really": true
           },
@@ -1403,6 +1536,12 @@
         "really": true
       }
     ],
+    "years": {
+      "$40 million": "2008",
+      "$3 billion": "2008",
+      "$270 million": "from 2010",
+      "$99 million": "2012"
+    },
     "after": "Your lenders forgave about $270 million. Then Deutsche Bank lent you another $99 million.",
     "byline": "THE NEW YORK TIMES, 2008 AND 2020",
     "sources": [
@@ -1457,6 +1596,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$16 million": "2011"
+    },
     "after": "You let the lawn go to seed, and put up signs that said \"No Trespassing.\" In 2012 the bank sold you the house for $6.7 million.",
     "byline": "BUSINESS INSIDER, 2011; FORBES, 2015",
     "sources": [
@@ -1492,7 +1634,11 @@
             "good": true,
             "result": "It is the only news for two days. That is two days of news about you.",
             "effects": {
-              "pays": 1.4
+              "pays": 1.35,
+              "buff": {
+                "id": "news",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -1543,7 +1689,12 @@
             "stamp": "NOTHING HAPPENS",
             "good": true,
             "result": "They send a reminder. You do not answer that either.",
-            "effects": {},
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 20
+              }
+            },
             "really": true
           },
           {
@@ -1552,13 +1703,20 @@
             "good": false,
             "result": "It is on the news every night until you pay.",
             "effects": {
-              "money": -30
+              "money": -15,
+              "buff": {
+                "id": "backlash",
+                "seconds": 30
+              }
             }
           }
         ],
         "really": true
       }
     ],
+    "years": {
+      "$35,129": "2018"
+    },
     "after": "Nine other cities were waiting too. In 2023 you came back to Erie, and the city said that you had still not paid.",
     "byline": "ERIE TIMES-NEWS, 2019; PENNLIVE, 2023",
     "sources": [
@@ -1699,7 +1857,11 @@
             "good": true,
             "result": "You own the bar, and you run the country. The country pays the bar.",
             "effects": {
-              "money": 25
+              "money": 5,
+              "buff": {
+                "id": "pocket",
+                "seconds": 20
+              }
             },
             "really": true
           },
@@ -1716,6 +1878,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$1,005.60": "2017"
+    },
     "after": "The State Department would not pay it, so the White House did.",
     "byline": "PROPUBLICA, 2019",
     "sources": [
@@ -1767,6 +1932,11 @@
         "really": true
       }
     ],
+    "years": {
+      "$50": "2019",
+      "$17,000": "2017",
+      "$8,500": "2017"
+    },
     "after": "They paid. No other house for rent in Bedminster cost more than $8,500 a month.",
     "byline": "THE WASHINGTON POST AND NEW YORK MAGAZINE, 2020",
     "sources": [
@@ -1802,7 +1972,11 @@
             "good": false,
             "result": "Nobody believes in free. It lasts two days.",
             "effects": {
-              "money": -25
+              "money": -12,
+              "buff": {
+                "id": "backlash",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -1871,6 +2045,11 @@
         "really": true
       }
     ],
+    "years": {
+      "$5,000": "2017",
+      "$175,000": "2017",
+      "$1 million": "2017"
+    },
     "after": "The committee paid your hotel more than $1 million. In 2022 your company and the committee paid $750,000 to end a lawsuit about it.",
     "byline": "NPR, 2020; D.C. ATTORNEY GENERAL, 2022",
     "sources": [
@@ -1958,7 +2137,11 @@
             "good": true,
             "result": "They laugh, and they clap, and it passes.",
             "effects": {
-              "pays": 1.6
+              "pays": 1.5,
+              "buff": {
+                "id": "tax",
+                "seconds": 30
+              }
             },
             "really": true
           },
@@ -2010,7 +2193,11 @@
             "good": true,
             "result": "The weather agency backs you, and tells off its own forecasters.",
             "effects": {
-              "pays": 1.4
+              "pays": 1.35,
+              "buff": {
+                "id": "news",
+                "seconds": 40
+              }
             },
             "really": true
           },
@@ -2117,7 +2304,11 @@
             "good": true,
             "result": "America can wait.",
             "effects": {
-              "pays": 1.5
+              "pays": 1.5,
+              "buff": {
+                "id": "pocket",
+                "seconds": 20
+              }
             },
             "really": true
           },
@@ -2395,6 +2586,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$1 billion": "2024",
+      "$75 million": "2024"
+    },
     "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and the rules that they would not have. The Times counted about $75 million from oil and gas.",
     "byline": "POLITICO AND THE NEW YORK TIMES, 2024",
     "sources": [

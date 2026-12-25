@@ -31,7 +31,11 @@
             "result": "The FBI comes to Mar-a-Lago and looks for itself.",
             "effects": {
               "infamy": 1,
-              "money": -10
+              "money": -15,
+              "buff": {
+                "id": "donors",
+                "seconds": 24
+              }
             },
             "really": true
           },
@@ -46,6 +50,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$1 million": "2022"
+    },
     "after": "The FBI found more than 100 classified papers. Your fund took in more than $1 million a day.",
     "byline": "ABC NEWS AND THE WASHINGTON POST, 2022",
     "sources": [
@@ -102,6 +109,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$1.6 million": "2023"
+    },
     "after": "Your lawyers told the jury again and again that \"Weisselberg did it for Weisselberg.\" Guilty on all 17 counts. The fine was $1.6 million, the most that the law allowed.",
     "byline": "CBS NEWS, 2022; ABC NEWS, 2023",
     "sources": [
@@ -143,7 +153,11 @@
             "result": "Not on Tuesday, but they do get there.",
             "effects": {
               "infamy": 1,
-              "money": -10
+              "money": -15,
+              "buff": {
+                "id": "donors",
+                "seconds": 24
+              }
             },
             "really": true
           },
@@ -158,6 +172,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$1.5 million": "2023",
+      "$36": "2023"
+    },
     "after": "You raised $1.5 million in three days, before anybody had charged you. Nobody took a mug shot either, so your campaign made one up and sold it on a T-shirt for $36.",
     "byline": "THE WASHINGTON TIMES AND VARIETY, 2023",
     "sources": [
@@ -200,7 +218,11 @@
             "result": "Nobody can find a piece of paper that says so.",
             "effects": {
               "infamy": 1,
-              "money": -15
+              "money": -15,
+              "buff": {
+                "id": "news",
+                "seconds": 48
+              }
             },
             "really": true
           },
@@ -215,6 +237,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$7 million": "2023"
+    },
     "after": "The charges say that boxes were kept in a ballroom, a bathroom and a shower. You raised $7 million in a week. A judge whom you had appointed threw the case out.",
     "byline": "PBS NEWS AND REUTERS, 2023; NPR, 2024",
     "sources": [
@@ -257,7 +282,11 @@
             "result": "It is the first mug shot of a president, and you look furious.",
             "effects": {
               "infamy": 2,
-              "money": -15
+              "money": -25,
+              "buff": {
+                "id": "donors",
+                "seconds": 48
+              }
             },
             "really": true
           },
@@ -272,6 +301,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$7.1 million": "2023"
+    },
     "after": "Your campaign put the picture on mugs and shirts. It said that it took in $7.1 million in two days. A new prosecutor later dropped every charge in Georgia.",
     "byline": "CNN, 2023; NPR, 2025",
     "sources": [
@@ -330,6 +362,10 @@
         "really": true
       }
     ],
+    "years": {
+      "$5 million": "2023",
+      "$83.3 million": "2024"
+    },
     "after": "One morning in January 2024 you posted more than 40 times in less than an hour, to attack her. That week a second jury told you to pay her $83.3 million more.",
     "byline": "CBS NEWS, 2023; FORBES AND THE NEW YORK TIMES, 2024",
     "sources": [
@@ -373,7 +409,11 @@
             "result": "Somebody measures it.",
             "effects": {
               "infamy": 2,
-              "money": -40
+              "money": -30,
+              "buff": {
+                "id": "credit",
+                "seconds": 45
+              }
             },
             "really": true
           },
@@ -390,6 +430,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$355 million": "2024"
+    },
     "after": "The judge ordered you to pay $355 million. The next day you were selling gold shoes. In 2025 a higher court kept the fraud and threw out the fine.",
     "byline": "NEW YORK ATTORNEY GENERAL, 2022; NPR, 2024; CNBC, 2025",
     "sources": [
@@ -433,7 +476,11 @@
             "result": "Guilty, 34 times. So many people send money that your website breaks.",
             "effects": {
               "infamy": 3,
-              "money": -15
+              "money": -20,
+              "buff": {
+                "id": "donors",
+                "seconds": 24
+              }
             },
             "really": true
           },
@@ -448,6 +495,9 @@
         "really": true
       }
     ],
+    "years": {
+      "$52.8 million": "2024"
+    },
     "after": "Your campaign said that $52.8 million came in within a day. The sentence, ten days before you were president again, was nothing at all.",
     "byline": "CBS NEWS AND THE NEW YORK TIMES, 2024; NPR, 2025",
     "sources": [

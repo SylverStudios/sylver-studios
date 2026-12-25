@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
+import { cashKey, stockKey } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import type { Floor } from "../ui/floor.ts";
@@ -8,11 +10,18 @@ import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "./portrait.ts";
 import type { Picture } from "./readings.ts";
+import { medallion } from "./buff-tray.ts";
+import type { Change } from "./words.ts";
 
 const PAD = 8;
 const STRIP = 15;
 const GAP = 3;
 const PAPER = 0xf6_f1_e4;
+/** What really happened is torn out of a newspaper. */
+const NEWSPRINT = 0xe6_e0_cf;
+const TEAR = [2, 4, 3, 5, 2, 3, 5, 4, 1, 3];
+/** What came of it, on green or on red. */
+const ROW = { good: 0xcd_eb_c0, bad: 0xf6_cb_c0, tall: 50, icon: 46 };
 const GREY = 0x6a_60_5a;
 /** At most this many answers, in the colours of the buttons on a case. */
 const COLOURS = [PALETTE.crimson, PALETTE.forest, 0x9a_5a_0a];
@@ -25,13 +34,17 @@ export interface Asked {
   heading: string;
   text: string;
   offers: ReadonlyArray<Offer>;
+  era: EraId;
 }
 
 /** And afterwards: what came of it, and then what really happened, under a heading of its own. */
 export interface Told {
   stamp: string;
   good: boolean;
+  /** What he answered. */
+  said: string;
   result: string;
+  changes: ReadonlyArray<Change>;
   after: string;
   byline: string;
   /** What puts the card away. */
@@ -49,6 +62,13 @@ export class Card {
   private readonly root: Phaser.GameObjects.Container;
   private readonly page: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
+  /** His side of the card, on the same stock as the counter of his money. */
+  private readonly stock: Phaser.GameObjects.TileSprite;
+  private readonly tear: Phaser.GameObjects.Graphics;
+  private readonly outcome: Phaser.GameObjects.Container;
+  private readonly said: Phaser.GameObjects.BitmapText;
+  /** Where the newspaper is torn off, from the top. */
+  private edge = 0;
   private readonly portrait: Portrait;
   private readonly about: Phaser.GameObjects.BitmapText;
   private readonly heading: Phaser.GameObjects.BitmapText;
@@ -71,7 +91,11 @@ export class Card {
     const print = (font: "title-plain" | "body" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
+    this.stock = scene.add.tileSprite(0, 0, 10, 10, "marble").setOrigin(0);
+    this.tear = scene.add.graphics();
+    this.outcome = scene.add.container(0, 0);
     this.portrait = new Portrait(scene);
+    this.said = print("label-plain", PALETTE.ink).setLineSpacing(2);
     this.about = print("label", 0xff_ff_ff).setOrigin(0.5);
     this.heading = print("title-plain", PALETTE.crimson).setLineSpacing(-7);
     this.text = print("body", PALETTE.ink).setLineSpacing(1);
@@ -85,7 +109,11 @@ export class Card {
     this.choices = COLOURS.map((colour, i) => new Choice(scene, colour, tips, () => press(i)));
     this.page = scene.add.container(0, 0, [
       this.paper,
+      this.stock,
+      this.tear,
       this.portrait.root,
+      this.said,
+      this.outcome,
       this.about,
       this.heading,
       this.text,
@@ -158,10 +186,12 @@ export class Card {
     this.floor.done("dilemma");
   }
 
-  /** What he can pay for changes while he thinks. */
+  /** What he can pay for changes while he thinks, and so does what it would do for him. */
   update(deltaMs: number, asked: Asked): void {
     this.choices.forEach((choice) => choice.update(deltaMs));
-    if (this.asked?.offers.some(({ ready }, i) => ready !== asked.offers[i]?.ready)) {
+    const lines = ({ offers }: Asked): string =>
+      offers.map(({ ready, under }) => [ready, ...under].join()).join();
+    if (this.asked && !this.told && lines(this.asked) !== lines(asked)) {
       this.rewrite(asked);
     }
   }
@@ -203,65 +233,151 @@ export class Card {
       .fillRect(-3, -3, width + 6, height + 6)
       .fillStyle(PALETTE.gold)
       .fillRect(-2, -2, width + 4, height + 4)
-      .fillStyle(PAPER)
+      .fillStyle(NEWSPRINT)
       .fillRect(0, 0, width, height)
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
-    if (this.told) {
-      this.paper.fillStyle(PALETTE.crimson).fillRect(PAD, this.head.y - 5, width - PAD * 2, 1);
-    }
+    this.divide(asked.era, width, height);
     this.root.setPosition(Math.round(across / 2), Math.round(tall / 2));
     this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
   }
 
-  /** Lays it out from the top left corner, and says how tall it came out. */
-  private lay(asked: Asked, small: boolean): number {
-    const { told } = this;
-    const { width } = this;
-    const room = width - PAD * 2;
-    const top = STRIP + 5;
-    this.about.setText(asked.about).setPosition(Math.round(width / 2), 8);
-    const frame = this.portrait.show(asked.picture, PAD, top, small);
-    const left = PAD + frame.width + 6;
-    const beside = width - left - 4;
-    this.heading
-      .setFont("title-plain", FONT_SIZE["title-plain"])
-      .setMaxWidth(beside)
-      .setText(asked.heading)
-      .setPosition(left, top - 4);
-    const under = top + frame.height + 3;
-    const next = Math.round(this.heading.y + this.heading.height) - 3;
-    this.text
-      .setMaxWidth(told ? room : beside)
-      .setText(told ? told.result : asked.text)
-      .setPosition(told ? PAD : left, told ? Math.max(under, next) + 3 : next + 3);
-    let y = Math.max(under, Math.ceil(this.text.y + this.text.height) + 5);
-    this.head.setVisible(told !== null);
-    this.after.setVisible(told !== null);
-    this.byline.setVisible(told !== null);
-    this.stamp.setVisible(told !== null);
-    if (told) {
-      this.head.setPosition(PAD, y + 6);
-      y += 20;
-      this.after.setMaxWidth(room).setText(told.after).setPosition(PAD, y);
-      y += Math.ceil(this.after.height) + 3;
-      this.byline.setMaxWidth(room).setText(told.byline).setPosition(PAD, y);
-      y += Math.ceil(this.byline.height) + 5;
-      this.mark(told, left - 6, top + frame.height - 18);
+  /** The real story is torn out of a newspaper, and the rest is on the stock of his own money. */
+  private divide(era: EraId, width: number, height: number): void {
+    const { stock, tear, told } = this;
+    const [from, to] = told ? [STRIP, this.edge] : [this.edge, height];
+    stock
+      .setTexture(stockKey(era))
+      .setPosition(0, from)
+      .setSize(width, to - from);
+    tear.clear();
+    for (let x = 0; x < width; x += 3) {
+      const deep = TEAR[(x / 3) % TEAR.length]!;
+      const wide = Math.min(3, width - x);
+      const top = told ? to - deep : from;
+      tear
+        .fillStyle(0, 0.28)
+        .fillRect(x, told ? top - 2 : top, wide, deep + 2)
+        .fillStyle(0xff_fd_f4)
+        .fillRect(x, top, wide, deep)
+        .fillStyle(NEWSPRINT)
+        .fillRect(x, told ? top + 1 : top, wide, deep - 1);
     }
+  }
+
+  /** What changed for him, one row each, in the lettering of his money. Says how tall it came out. */
+  private print({ changes }: Told, era: EraId, y: number, width: number): number {
+    const { scene, outcome } = this;
+    outcome.removeAll(true).setPosition(PAD, y);
+    changes.forEach(({ good, what, figure, unit, icon }, i) => {
+      const { tall, icon: from } = ROW;
+      const ink = good ? PALETTE.forest : PALETTE.crimson;
+      const plate = scene.add
+        .graphics()
+        .fillStyle(PALETTE.ink)
+        .fillRect(0, 0, width, tall)
+        .fillStyle(ink)
+        .fillRect(1, 1, width - 2, tall - 2)
+        .fillStyle(good ? ROW.good : ROW.bad)
+        .fillRect(3, 3, width - 6, tall - 6);
+      const picture =
+        icon === undefined
+          ? scene.add.image(0, 0, "bill").setScale(2)
+          : medallion(scene, icon, good, true).root;
+      picture.setPosition(from / 2, tall / 2);
+      const print = (x: number, y: number, words: string, tint: number) =>
+        scene.add
+          .bitmapText(x, y, "label-plain", words, FONT_SIZE["label-plain"])
+          .setTint(tint)
+          .setLineSpacing(1);
+      const says = print(from, 7, what, PALETTE.ink);
+      const sum = scene.add.bitmapText(from - 1, 9, cashKey(era), figure, FONT_SIZE.cash);
+      const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
+      of.setY(tall - 8 - Math.ceil(of.height));
+      outcome.add(scene.add.container(0, i * (tall + GAP), [plate, picture, sum, of, says]));
+    });
+    if (changes.length > 0) {
+      return changes.length * (ROW.tall + GAP);
+    }
+    const same = scene.add
+      .bitmapText(Math.round(width / 2), 0, "title-plain", "NOTHING CHANGES", 20)
+      .setOrigin(0.5, 0)
+      .setTint(PALETTE.ink);
+    outcome.add(same);
+    return Math.ceil(same.height) + GAP;
+  }
+
+  /** Lays it out from the top left corner, and says how tall it came out. */
+  private lay(asked: Asked, tight: boolean): number {
+    const { told, width } = this;
+    this.about.setText(asked.about).setPosition(Math.round(width / 2), 8);
+    for (const part of [this.head, this.after, this.byline, this.stamp, this.said, this.outcome]) {
+      part.setVisible(told !== null);
+    }
+    this.heading.setVisible(told === null);
+    this.portrait.root.setVisible(told === null || !tight);
+    let y = told ? this.layTold(asked, told, tight) : this.layAsked(asked, tight);
     const offers = told ? [told.onward] : asked.offers;
     this.choices.forEach((choice, i) => {
       const offer = offers[i];
       choice.root.setVisible(offer !== undefined);
       if (offer) {
-        y += choice.place(offer, PAD, y, room) + GAP;
+        y += choice.place(offer, PAD, y, width - PAD * 2) + GAP;
       }
     });
     return y + 3;
   }
 
-  /** Comes down beside the picture, or across the card if it is too wide for that. */
-  private mark({ stamp, good }: Told, left: number, y: number): void {
+  private layAsked(asked: Asked, tight: boolean): number {
+    const top = STRIP + 5;
+    const frame = this.portrait.show(asked.picture, PAD, top, tight);
+    const left = PAD + frame.width + 6;
+    const beside = this.width - left - 4;
+    this.heading
+      .setMaxWidth(beside)
+      .setText(asked.heading)
+      .setPosition(left, top - 4);
+    this.text
+      .setMaxWidth(beside)
+      .setText(asked.text)
+      .setPosition(left, Math.round(this.heading.y + this.heading.height));
+    this.edge = Math.max(top + frame.height, Math.ceil(this.text.y + this.text.height)) + 4;
+    return this.edge + 10;
+  }
+
+  /** What came of it comes first, and what really happened under that. Without the picture where there is no room. */
+  private layTold(asked: Asked, told: Told, tight: boolean): number {
+    const room = this.width - PAD * 2;
+    const top = STRIP + 5;
+    const frame = tight
+      ? { width: 0, height: 20 }
+      : this.portrait.show(asked.picture, PAD, top, true);
+    const left = PAD + (tight ? 0 : frame.width + 6);
+    this.said
+      .setMaxWidth(this.width - left - PAD)
+      .setText(`YOU: ${told.said.toUpperCase()}`)
+      .setPosition(left, top + 1);
+    const under = Math.max(top + frame.height, Math.ceil(this.said.y + this.said.height) + 28);
+    this.mark(told, left - 6, under - (tight ? 14 : 19), tight);
+    this.text
+      .setMaxWidth(room)
+      .setText(told.result)
+      .setPosition(PAD, under + 2);
+    let y = Math.ceil(this.text.y + this.text.height) + 4;
+    y += this.print(told, asked.era, y, room);
+    this.edge = y + 6;
+    this.head.setPosition(PAD, this.edge + 4);
+    this.after
+      .setMaxWidth(room)
+      .setText(told.after)
+      .setPosition(PAD, this.edge + 16);
+    y = this.edge + 16 + Math.ceil(this.after.height) + 3;
+    this.byline.setMaxWidth(room).setText(told.byline).setPosition(PAD, y);
+    return y + Math.ceil(this.byline.height) + 4;
+  }
+
+  /** Comes down beside the picture, or across the card if it is too wide for that. Without a picture, at the end of what he said. */
+  private mark({ stamp, good }: Told, left: number, y: number, tight: boolean): void {
     const colour = good ? PALETTE.forest : PALETTE.crimson;
     this.stampText.setText(stamp).setTint(colour);
     this.stampPlate
@@ -269,6 +385,8 @@ export class Card {
       .setOrigin(0.5)
       .setStrokeStyle(3, colour);
     const beside = this.stampPlate.width + 12 <= this.width - left;
-    this.stamp.setPosition(Math.round(((beside ? left : 0) + this.width) / 2), y);
+    const middle = Math.round(((beside ? left : 0) + this.width) / 2);
+    const edge = Math.round(this.width - PAD - this.stampPlate.width / 2);
+    this.stamp.setPosition(tight ? edge : middle, y);
   }
 }

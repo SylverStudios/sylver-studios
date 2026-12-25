@@ -18,6 +18,8 @@ import type { EraId } from "../economy/eras.ts";
 import { clock, factor, rate, shortMoney } from "../economy/format.ts";
 
 export interface Tip {
+  /** For something that runs out: what it does to him now, how long it has left and where it came from. */
+  running?: { icon: number; good: boolean; amount: string; left: string; from: string };
   title: string;
   body: string;
 }

@@ -1,22 +1,30 @@
 import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { money, rate, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
-import { COUNT, PLAYED, RETURN } from "./balance.ts";
-import { dilemmaOf } from "./dilemmas.ts";
-import type { Answer, Effects } from "./dilemmas.ts";
+import { money, rate, shortMoney, split, tightMoney, tightRate } from "../economy/format.ts";
+import { COUNT, INFAMY, PLAYED, RETURN } from "./balance.ts";
+import { BUFFS, buffOf, give, isGood, running, SHORT } from "./buffs.ts";
+import type { Buff, Given, Running } from "./buffs.ts";
+import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
+import type { Answer, Effects, Outcome } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf } from "./facts.ts";
 import type { Kind, Thing } from "./facts.ts";
 import {
   dollarsFor,
+  forSale,
+  gainFrom,
+  onTheTable,
+  priceOf,
   fameFrom,
   fameOf,
   infamyOf,
   progress,
   runOf,
+  settle,
   works,
   yieldOf,
 } from "./model.ts";
+import type { Said } from "./model.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
@@ -117,6 +125,204 @@ export const oddsOf = (state: GameState, { outcomes, claims }: Answer): Readonly
           : `${each.odds}%: ${effects(state, each.effects)}`,
       )
     : [claims];
+
+/** What one that lasts a while comes to, now: in dollars, and of what. */
+interface Impact {
+  amount: number;
+  /** For prices, which are a share of whatever he buys next. */
+  percent?: number;
+  per: "SECOND" | "CLICK" | "PRICE";
+}
+
+function impactOf(buff: Buff, off: GameState, on: GameState): Impact {
+  const [was, now] = [rates(off), rates(on)];
+  if (buff.target === "prices") {
+    const next = forSale(on, "build")[0] ?? forSale(on, "once")[0];
+    const amount = next ? priceOf(on, next) - priceOf(off, next) : 0;
+    return { amount, percent: Math.round((buff.multiplier - 1) * 100), per: "PRICE" };
+  }
+  return buff.target === "click"
+    ? { amount: now.perClick - was.perClick, per: "CLICK" }
+    : { amount: now.perSecond - was.perSecond, per: "SECOND" };
+}
+
+const without = (state: GameState, key: string): GameState => ({
+  ...state,
+  effects: state.effects.filter(({ id }) => id !== key),
+});
+
+const size = (amount: number): string => tightMoney(Math.abs(amount));
+const loud = (amount: number): string => shortMoney(Math.abs(amount)).toUpperCase();
+
+/** How long what a thing pays stays changed. Whatever he sells fades, and is gone in the end. */
+const lasts = (thing: string): string =>
+  isThing(thing) && thingOf(thing).kind === "product" ? "WHILE IT SELLS" : "FOR GOOD";
+
+/** What one would do, after "you will": to what he makes, to a click, or to prices. */
+function deed(state: GameState, thing: string, given: Given): string {
+  const {
+    amount,
+    percent: share = 0,
+    per,
+  } = impactOf(buffOf(given.id), state, give(state, thing, given));
+  const what =
+    per === "PRICE"
+      ? `PAY ${Math.abs(share)}% ${share > 0 ? "MORE" : "LESS"} FOR WHAT YOU BUY`
+      : `${amount < 0 ? "LOSE" : "GET"} ${size(amount)}${per === "CLICK" ? " MORE".repeat(amount < 0 ? 0 : 1) + " A CLICK" : "/SEC"}`;
+  return `${what} FOR ${given.seconds} SECONDS`;
+}
+
+/** Everything one outcome would do, each so that it can follow "you will". */
+function deeds(state: GameState, said: Said, { effects: all }: Outcome): ReadonlyArray<string> {
+  const { bankrupt = false, buff, infamy = 0 } = all;
+  const dollars = dollarsFor(state, all);
+  const gain = gainFrom(state, said);
+  const sum = `${size(gain)}/SEC`;
+  return [
+    bankrupt && "GO BANKRUPT",
+    dollars !== 0 && `${dollars > 0 ? "GET" : "PAY"} ${loud(dollars)}`,
+    infamy > 0
+      ? `SELL MERCHANDISE AGAIN FOR ${sum}`
+      : gain !== 0 &&
+        `${gain > 0 ? "GET" : "LOSE"} ${sum}${gain > 0 ? " MORE" : ""} ${lasts(said.thing)}`,
+    buff && deed(settle(state, said), said.thing, buff),
+  ].filter((part): part is string => typeof part === "string");
+}
+
+const listed = (parts: ReadonlyArray<string>): string =>
+  parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} AND ${parts.at(-1)}`;
+
+/**
+ * What an answer entails, in one line. What happens in any case is said outright, and the rest as what
+ * might. The better of two comes first, whichever is likelier, so the order gives nothing away.
+ */
+export function entails(state: GameState, thing: string, which: number): string {
+  const { outcomes } = dilemmaOf(thing)!.answers[which]!;
+  const all = outcomes
+    .map((outcome, i) => ({
+      good: outcome.good,
+      dollars: dollarsFor(state, outcome.effects),
+      parts: deeds(state, { thing, answer: which, outcome: i }, outcome),
+    }))
+    .toSorted((a, b) => Number(b.good) - Number(a.good) || b.dollars - a.dollars);
+  const [first, second] = all;
+  if (!first || !second) {
+    return listed(first?.parts ?? []) || "NOTHING CHANGES";
+  }
+  const sure = first.parts.filter((part) => second.parts.includes(part));
+  const [one = "", other = ""] = all.map(({ parts }) =>
+    listed(parts.filter((part) => !sure.includes(part))),
+  );
+  if (sure.length > 0) {
+    return `${listed(sure)}. MIGHT ALSO ${[one, other].filter((each) => each !== "").join(", OR ")}`;
+  }
+  return one === "" || other === ""
+    ? `MIGHT GET AWAY WITH IT, OR ${one || other}`
+    : `MIGHT ${one}, OR ${other}`;
+}
+
+/** One thing that came of an answer, for the card to print large. */
+export interface Change {
+  good: boolean;
+  /** What it is, in small capitals. */
+  what: string;
+  /** In the lettering of his money. */
+  figure: string;
+  /** Beside the figure: millions of what. */
+  unit: ReadonlyArray<string>;
+  /** Which picture of the sheet, for one that lasts a while. The rest have his own bill. */
+  icon?: number;
+}
+
+const change = (amount: number, per: string): Pick<Change, "good" | "figure" | "unit"> => {
+  const { figure, word } = split(Math.abs(amount));
+  const sign = amount < 0 ? "-" : "+";
+  return {
+    good: amount >= 0,
+    figure: `${sign}${word === "" ? shortMoney(Math.abs(amount)) : figure}`,
+    unit: [word.toUpperCase(), per].filter((each) => each !== ""),
+  };
+};
+
+const lasting = (
+  { id, name }: Buff,
+  { amount, percent: share, per }: Impact,
+  seconds: number,
+): Change => ({
+  ...(share === undefined
+    ? change(amount, `A ${per}`)
+    : { figure: `${share > 0 ? "+" : ""}${share}%`, unit: ["ON WHAT", "YOU BUY"] }),
+  good: isGood(buffOf(id)),
+  what: `${name}, FOR ${Math.ceil(seconds)} SECONDS`,
+  icon: BUFFS.findIndex((each) => each.id === id),
+});
+
+/** What came of the answer on the table, one line for each thing that changed. */
+export function changes(state: GameState): ReadonlyArray<Change> {
+  const table = onTheTable(state);
+  if (!table?.said || !table.outcome) {
+    return [];
+  }
+  const { thing, outcome } = table;
+  const { gain = 0 } = table.said;
+  const { buff, infamy = 0, pays, bankrupt } = outcome.effects;
+  const dollars = dollarsFor(state, outcome.effects);
+  const owed = running(state).find(({ key }) => key === SHORT);
+  const subject = isThing(thing) ? thingOf(thing) : null;
+  return [
+    dollars !== 0 && {
+      ...change(dollars, ""),
+      what:
+        dollars > 0
+          ? "YOU GET"
+          : owed
+            ? `YOU PAY IT OFF: -${size(impactOf(owed.buff, without(state, owed.key), state).amount)}/SEC FOR ${Math.ceil(owed.left)} SECONDS`
+            : "YOU PAY",
+    },
+    gain !== 0 && {
+      ...change(gain, "A SECOND"),
+      what:
+        infamy > 0
+          ? `MERCHANDISE SELLS AGAIN, FOR ${infamy * INFAMY}% MORE`
+          : pays === 0
+            ? `YOU LOSE ${subject?.name.toUpperCase()}`
+            : `${bankrupt ? "BANKRUPT. " : ""}${subject?.kind === "moment" ? "FAME" : subject?.name.toUpperCase()}, ${lasts(thing)}`,
+    },
+    buff &&
+      lasting(
+        buffOf(buff.id),
+        impactOf(buffOf(buff.id), state, give(state, thing, buff)),
+        buff.seconds,
+      ),
+  ].filter((each): each is Change => Boolean(each));
+}
+
+/** What one that is running does to him now, how long it has left and which decision it came from. */
+export function buffTip(state: GameState, { key, buff, thing, left }: Running): Tip {
+  const impact = impactOf(buff, without(state, key), state);
+  const sign = impact.amount < 0 ? "-" : "+";
+  const next = forSale(state, "build")[0] ?? forSale(state, "once")[0];
+  const said = works.of(state).answers.findLast((each) => thing === "" || each.thing === thing);
+  const card = said && dilemmaOf(said.thing);
+  return {
+    title: buff.name,
+    body: buff.does,
+    running: {
+      icon: BUFFS.indexOf(buff),
+      good: isGood(buff),
+      amount:
+        impact.per === "PRICE"
+          ? next
+            ? `${next.name}: ${sign}${loud(impact.amount)}`.toUpperCase()
+            : "NOTHING LEFT TO BUY"
+          : `${sign}${loud(impact.amount)} A ${impact.per}`,
+      left: `${Math.ceil(left)} SECONDS LEFT`,
+      from: card
+        ? `${aboutOf(subjectOf(said.thing))}\nYOU: ${withYears(card, card.answers[said.answer]!.says).toUpperCase()}`
+        : "",
+    },
+  };
+}
 
 const titleOf = ({ name, place, year }: Thing): string =>
   [name, place === name ? "" : place, year].filter((part) => part !== "").join(", ");

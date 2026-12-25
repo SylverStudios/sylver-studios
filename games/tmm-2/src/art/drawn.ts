@@ -129,6 +129,16 @@ const lip = (ctx: CanvasRenderingContext2D, { light, middle, dark }: Metal): voi
   box(ctx, dark, [0, 4, 32, 2], [6, 2, 1, 2], [22, 2, 1, 2]);
 };
 
+/** A dollar bill, small enough to stand in a line of print. */
+const bill: Draw = (ctx) => {
+  box(ctx, INK, [0, 0, 17, 10]);
+  box(ctx, "#2f7a3a", [1, 1, 15, 8]);
+  box(ctx, "#a8dc92", [2, 2, 13, 6]);
+  box(ctx, "#2f7a3a", [2, 2, 1, 1], [14, 2, 1, 1], [2, 7, 1, 1], [14, 7, 1, 1], [6, 3, 5, 5]);
+  box(ctx, "#ffd54a", [6, 2, 6, 2], [6, 4, 2, 1]);
+  box(ctx, "#dff5cc", [8, 4, 2, 3]);
+};
+
 /** A bead of sweat. */
 const sweat: Draw = (ctx) => {
   box(ctx, "#2a5a9a", [1, 0, 2, 1], [0, 2, 4, 3], [1, 5, 2, 1], [1, 1, 2, 1]);
@@ -356,6 +366,7 @@ export function drawLooks(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void
 }
 
 const DRAWN = {
+  bill: { width: 17, height: 10, frames: 1, draw: bill },
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
   mics: { width: 39, height: 28, frames: 1, draw: mics },
   seal: { width: 42, height: 44, frames: 1, draw: seal },

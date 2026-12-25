@@ -1,5 +1,7 @@
-import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
+import { array, boolean, number, object, optional, parse, picklist, record, string } from "valibot";
 import type { EraId } from "../economy/eras.ts";
+import { BUFFS } from "./buffs.ts";
+import type { Given } from "./buffs.ts";
 import caseList from "./cases.json";
 import list from "./dilemmas.json";
 import { thingOf } from "./facts.ts";
@@ -17,6 +19,8 @@ export interface Effects {
   infamy?: number | undefined;
   /** It went through bankruptcy court to get there. */
   bankrupt?: boolean | undefined;
+  /** What it leaves behind for a while, from the moment he puts the card away. */
+  buff?: Given | undefined;
 }
 
 export interface Outcome {
@@ -50,6 +54,8 @@ export interface Dilemma {
   /** Prints the odds under every answer. No other card says anything about them. */
   shows_odds?: boolean | undefined;
   answers: ReadonlyArray<Answer>;
+  /** Real sums on the card, and when each of them was real, where its sentence does not say. */
+  years?: Readonly<Record<string, string>> | undefined;
   /** What really happened, and who says so. */
   after: string;
   byline: string;
@@ -88,6 +94,7 @@ const card = {
             pays: optional(number()),
             infamy: optional(number()),
             bankrupt: optional(boolean()),
+            buff: optional(object({ id: picklist(BUFFS.map(({ id }) => id)), seconds: number() })),
           }),
           really: optional(boolean(), false),
         }),
@@ -95,6 +102,7 @@ const card = {
       really: optional(boolean(), false),
     }),
   ),
+  years: optional(record(string(), string())),
   after: string(),
   byline: string(),
   sources: array(string()),
@@ -134,3 +142,10 @@ export function outcomeFor({ outcomes }: Answer, luck: number): number {
   const found = outcomes.findIndex(({ odds }) => (left -= odds) < 0);
   return found < 0 ? outcomes.length - 1 : found;
 }
+
+/** Real money never stands on a card without its year, so that nobody takes it for his in the game. */
+export const withYears = ({ years = {} }: Pick<Dilemma, "years">, words: string): string =>
+  words.replaceAll(/\$[\d.,]*\d(?: [mb]illion)?/gi, (sum) => {
+    const year = years[sum.toLowerCase()];
+    return year === undefined ? sum : `${sum} (${year})`;
+  });
