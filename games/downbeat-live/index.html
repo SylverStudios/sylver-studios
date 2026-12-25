@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat Live</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <div id="safe" aria-hidden="true"></div>
+    <canvas id="game" aria-label="Downbeat fight. Q plays the left pad and W the right."></canvas>
+
+    <section data-screen="menu">
+      <h1 data-text="DOWNBEAT" data-color="#ffe680"></h1>
+      <div class="corner">
+        <button
+          class="timing"
+          type="button"
+          aria-label="Fix the timing"
+          data-icon="timing"
+        ></button>
+        <button class="mute" type="button"></button>
+      </div>
+      <div class="sheet">
+        <div class="group" role="group" aria-label="Weapon">
+          <button type="button" data-kit="shield" aria-label="Sword and shield">
+            <i data-icon="sword"></i><i data-icon="shield"></i>
+          </button>
+          <button type="button" data-kit="mace" aria-label="Twin maces">
+            <i data-icon="maceLow"></i><i data-icon="maceHigh"></i>
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Boss">
+          <button type="button" data-boss="gate" aria-label="The Bellwether">
+            <i data-face="gate"></i>
+          </button>
+          <button type="button" data-boss="moth" aria-label="The Velvet Moth">
+            <i data-face="moth"></i>
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Beats per minute">
+          <button type="button" data-tempo="80" aria-label="80 beats per minute">
+            <i data-text="80"></i>
+          </button>
+          <button type="button" data-tempo="96" aria-label="96 beats per minute">
+            <i data-text="96"></i>
+          </button>
+          <button type="button" data-tempo="116" aria-label="116 beats per minute">
+            <i data-text="116"></i>
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Length">
+          <button type="button" data-form="24" aria-label="Full song, 24 bars">
+            <i data-text="24 BARS"></i>
+          </button>
+          <button type="button" data-form="12" aria-label="Short warm-up, 12 bars">
+            <i data-text="WARM-UP"></i>
+          </button>
+        </div>
+        <div class="group go">
+          <button id="learn" type="button" aria-label="Play the first minute again">
+            <i data-icon="drum"></i><i data-text="LEARN"></i>
+          </button>
+          <button id="play" class="main first" type="button">
+            <i data-icon="play"></i><i data-text="PLAY"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen="play" hidden>
+      <button class="fight skip" type="button" aria-label="Skip to the fight">
+        <i data-text="SKIP"></i><i data-icon="skip"></i>
+      </button>
+    </section>
+    <p id="say" aria-live="polite"></p>
+
+    <section data-screen="ready" role="dialog" aria-label="Ready" hidden>
+      <div class="card row">
+        <button class="home" type="button" aria-label="Menu" data-icon="home"></button>
+        <button class="fight main first" type="button">
+          <i data-icon="play"></i><i data-text="FIGHT"></i>
+        </button>
+      </div>
+    </section>
+
+    <section data-screen="paused" role="dialog" aria-label="Paused" hidden>
+      <div class="card row">
+        <button class="home" type="button" aria-label="Menu" data-icon="home"></button>
+        <button class="again" type="button" aria-label="Restart" data-icon="again"></button>
+        <button class="mute" type="button"></button>
+        <button
+          id="resume"
+          class="main first"
+          type="button"
+          aria-label="Resume"
+          data-icon="play"
+        ></button>
+      </div>
+    </section>
+
+    <section data-screen="result" role="dialog" aria-label="Result" hidden>
+      <div class="card">
+        <h2 id="verdict"></h2>
+        <p id="cause" class="row" role="img" hidden><i id="blow"></i><i id="answer"></i></p>
+        <p class="row tally">
+          <i data-icon="drum"></i><b id="hits"></b><i data-text="X" data-color="#ff8561"></i
+          ><b id="misses"></b>
+        </p>
+        <p id="drift" class="row">
+          <b id="drift-text"></b><button id="fix" type="button"><i data-text="FIX"></i></button>
+        </p>
+        <div class="row">
+          <button class="home" type="button" aria-label="Menu" data-icon="home"></button>
+          <button
+            class="again main first"
+            type="button"
+            aria-label="Play again"
+            data-icon="again"
+          ></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="calibrate" data-screen="calibrate" data-done="false" aria-label="Timing" hidden>
+      <div class="card">
+        <h2 data-text="TAP WITH THE CLICK"></h2>
+        <div id="taps" class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="row done">
+          <button type="button" data-nudge="-5" aria-label="5 milliseconds earlier">
+            <i data-text="-"></i>
+          </button>
+          <b id="offset"></b>
+          <button type="button" data-nudge="5" aria-label="5 milliseconds later">
+            <i data-text="+"></i>
+          </button>
+        </div>
+        <div class="row">
+          <button class="home first" type="button" aria-label="Done" data-icon="home"></button>
+        </div>
+      </div>
+    </section>
+    <noscript>Downbeat Live needs JavaScript.</noscript>
+    <script type="module">
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

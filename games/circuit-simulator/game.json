@@ -1,0 +1,8 @@
+{
+  "title": "Circuit Simulator",
+  "slug": "circuit-simulator",
+  "description": "Flip the inputs and logic gates in a circuit and watch the signal change.",
+  "published": "2016-02-15",
+  "era": "archive",
+  "controls": ["mouse"]
+}

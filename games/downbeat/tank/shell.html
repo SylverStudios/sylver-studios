@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat · Tank Study</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <div class="brand">
+          <span aria-hidden="true">◈</span> DOWNBEAT <small> / TANK STUDY</small>
+        </div>
+        <div class="mast-actions">
+          <button id="back" class="quiet" type="button" hidden>Esc · Setup</button>
+          <button id="sound" class="quiet" type="button" aria-pressed="true">Sound on</button>
+        </div>
+      </header>
+
+      <div id="field" class="field setup">
+        <section id="setup" class="setup-panel" aria-labelledby="title">
+          <div class="overline"><i></i> PERCUSSION FIELD STUDY <b>01</b></div>
+          <h1 id="title">The tank<span>.</span></h1>
+          <p class="intro">
+            Read the bar. Pick your stance on the one. Play the rest with two hands.
+          </p>
+          <div class="kit-picker" role="group" aria-label="Tank kit">
+            <button id="shield" type="button" class="kit" aria-pressed="true">
+              <span><b>Sword &amp; Shield</b><small>Thump · rim · thump · rim</small></span>
+            </button>
+            <button id="mace" type="button" class="kit" aria-pressed="false">
+              <span><b>Twin Maces</b><small>Low hits · pairs · space</small></span>
+            </button>
+          </div>
+          <label class="encounter" for="boss"
+            >ENCOUNTER
+            <select id="boss">
+              <option value="gate">I · The Bellwether</option>
+              <option value="moth">II · The Velvet Moth</option>
+            </select>
+          </label>
+          <div class="setup-actions">
+            <button id="start" class="primary" type="button">
+              Start encounter <span aria-hidden="true">→</span>
+            </button>
+            <button id="practice" class="quiet" type="button">Hear &amp; try groove</button>
+          </div>
+        </section>
+
+        <section id="arena" class="arena" aria-label="Downbeat arena">
+          <canvas
+            id="scene"
+            width="960"
+            height="360"
+            role="img"
+            aria-label="The tank, cantor and archer face the boss on an underground stage"
+          ></canvas>
+          <div class="arena-top">
+            <div>
+              <div class="overline">THE ENSEMBLE</div>
+              <div class="arena-label">Two ally bots</div>
+              <div
+                id="party-health"
+                class="meter party"
+                role="meter"
+                aria-label="Party health"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <i></i>
+              </div>
+            </div>
+            <div>
+              <div id="act" class="overline">I · THE SUNKEN BELL</div>
+              <div id="boss-name" class="arena-label">The Bellwether</div>
+              <div
+                id="boss-health"
+                class="meter enemy"
+                role="meter"
+                aria-label="Boss health"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <i></i>
+              </div>
+            </div>
+          </div>
+          <div id="reaction" class="reaction" hidden></div>
+          <div class="arena-bottom">
+            <span id="stage-mode"><i></i> FOUNDRY BACKBEAT</span>
+            <span id="clock-tag">116 BPM <b>4/4</b></span>
+          </div>
+          <div id="finish" class="finish" hidden>
+            <p id="result-label" class="overline">SET COMPLETE</p>
+            <h2 id="result-title"></h2>
+            <p id="result-score"></p>
+            <button id="again" class="primary" type="button">
+              Play again <span aria-hidden="true">↻</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section class="score" aria-label="Tank sheet music">
+        <div class="score-header">
+          <div>
+            <div id="score-kicker" class="overline">THE TANK SCORE</div>
+            <h2 id="score-title">Read the groove</h2>
+          </div>
+          <div id="story" class="story"></div>
+        </div>
+        <div class="track">
+          <div id="bar" class="bar"></div>
+          <div id="needle" class="needle" aria-hidden="true" hidden></div>
+        </div>
+        <div id="next" class="next"></div>
+        <div class="score-footer">
+          <div id="hands" class="hands"></div>
+          <p id="timing">Tap when a mark lights up. <b>&amp;</b> is halfway between beats.</p>
+        </div>
+      </section>
+    </main>
+    <script>
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

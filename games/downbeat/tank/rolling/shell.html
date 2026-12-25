@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat · Rolling Tank Study</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <div class="wordmark"><b aria-hidden="true">◈</b> DOWNBEAT <span>/ ROLLING TANK</span></div>
+        <div class="mast-actions">
+          <button id="back" type="button" hidden>Esc · Setup</button>
+          <button id="sound" type="button" aria-pressed="true">Sound on</button>
+        </div>
+      </header>
+
+      <div id="field" class="field setup">
+        <section id="setup" class="setup-card" aria-labelledby="title">
+          <div class="mono overline">PERCUSSION FIELD STUDY <b>02</b></div>
+          <h1 id="title">Hold the groove<span>.</span></h1>
+          <p>Learn the hands at 80 BPM. Keep your stance until you choose to change it.</p>
+          <div class="kit-select" role="group" aria-label="Tank kit">
+            <button id="shield" type="button" class="kit" aria-pressed="true">
+              <b>Sword &amp; Shield</b><span>Thump · rim</span>
+            </button>
+            <button id="mace" type="button" class="kit" aria-pressed="false">
+              <b>Twin Maces</b><span>Low · pairs · rest</span>
+            </button>
+          </div>
+          <div class="setup-inputs">
+            <label
+              >Tempo<select id="tempo">
+                <option value="80">80 · Learn</option>
+                <option value="96">96 · Build</option>
+                <option value="116">116 · Full speed</option>
+              </select></label
+            >
+            <label
+              >Boss<select id="boss">
+                <option value="gate">The Bellwether</option>
+                <option value="moth">The Velvet Moth</option>
+              </select></label
+            >
+          </div>
+          <div class="setup-actions">
+            <button id="start" type="button" class="primary">
+              Start battle <span aria-hidden="true">→</span>
+            </button>
+            <button id="practice" type="button">Hear &amp; practice</button>
+          </div>
+        </section>
+
+        <section id="arena" class="arena" aria-label="Downbeat arena">
+          <canvas
+            id="scene"
+            width="960"
+            height="360"
+            role="img"
+            aria-label="Tank, Cantor and Archer face the boss"
+          ></canvas>
+          <div class="arena-plates">
+            <div>
+              <div class="mono">YOUR ENSEMBLE</div>
+              <strong>Two ally bots</strong
+              ><meter id="party" min="0" max="100" value="100" aria-label="Party health"></meter>
+            </div>
+            <div>
+              <div id="arena-title" class="mono"></div>
+              <strong id="boss-name"></strong
+              ><meter id="enemy" min="0" max="100" value="100" aria-label="Boss health"></meter>
+            </div>
+          </div>
+          <div id="stage-event" class="stage-event" hidden></div>
+          <div class="arena-caption mono">
+            <span id="kit-style"></span><span id="arena-tempo"></span>
+          </div>
+          <div id="finish" class="finish" hidden>
+            <div class="mono overline">END OF SET</div>
+            <h2 id="result"></h2>
+            <p id="result-stats"></p>
+            <button id="again" type="button" class="primary">Play again</button>
+          </div>
+        </section>
+      </div>
+
+      <section id="sheet" class="sheet" aria-label="Rolling 4/4 score">
+        <header class="score-head">
+          <div>
+            <p id="score-meta" class="mono overline">ROLLING SCORE / 4⁄4</p>
+            <h2 id="score-title">Play at the line</h2>
+          </div>
+          <div class="mode-display" id="mode-display"></div>
+        </header>
+        <div id="lane" class="lane" aria-label="Upcoming beat chart">
+          <div id="strip" class="strip"></div>
+          <div class="hit-line" aria-hidden="true"><span></span></div>
+          <div class="lane-fade" aria-hidden="true"></div>
+        </div>
+        <div class="action-deck">
+          <div id="hands" class="hands" aria-label="Play the regular notes"></div>
+          <div id="options" class="options" aria-label="Optional substitutions on beat one"></div>
+        </div>
+        <footer class="legend">
+          <span>Solid notes: play at the line. <b>&amp;</b> = halfway.</span
+          ><span>Dashed options replace notes. Fill trades cover for power.</span>
+        </footer>
+      </section>
+    </main>
+    <script>
+      /* SCRIPT */
+    </script>
+  </body>
+</html>
