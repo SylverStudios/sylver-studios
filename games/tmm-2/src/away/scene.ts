@@ -10,7 +10,7 @@ import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
-import { above, below, beside } from "../ui/guide.ts";
+import { above, after, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ListId } from "../ui/shop.ts";
@@ -20,6 +20,7 @@ import { thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import { DROP, EraMap } from "./map.ts";
 import {
+  isHeld,
   canBuy,
   fameOf,
   forSale,
@@ -35,14 +36,14 @@ import {
   works,
 } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
-import { pileView } from "./pile-view.ts";
+import { moments } from "./moments-view.ts";
+import type { Moments } from "./moments-view.ts";
 import { Press } from "./press.ts";
 import { moreOffers, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
-import { reading, warnUnsaved } from "./pile.ts";
-import { scrapbook } from "./scrapbook.ts";
-import type { Scrapbook } from "./scrapbook.ts";
+import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
+import { receipts } from "./book.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -91,7 +92,7 @@ const say = (at: Nudge["at"], says: string, afterMs: number, spot: Spot | null) 
 export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
-  private scrapbook!: Scrapbook;
+  private moments!: Moments;
   private press!: Press;
   /** The last piece of news that the screen has shown. */
   private told = 0;
@@ -127,21 +128,42 @@ export class AwayScene extends GameScene {
 
   protected override makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      build: { label: "BUILD" },
-      more: { label: "EXPAND", tip: () => MORE_TIP },
+      build: {
+        label: "BUILD",
+        lesson: () => {
+          const { state } = this.session;
+          return !HOVERS && !isHeld(state) && !reading.of(state).held;
+        },
+      },
+      more: {
+        label: "EXPAND",
+        tip: () => MORE_TIP,
+        count: (state) => moreOffers(state).length,
+      },
       once: { label: "PUBLICITY", tip: () => ONCE_TIP },
     });
   }
 
   protected override makeViews(): Views {
     const stage = this.stage();
-    this.scrapbook = scrapbook(stage);
+    this.moments = moments(stage, receipts(stage), (place, which) => {
+      switch (place) {
+        case "thing":
+          return this.yard.boundsOf(which);
+        case "crony":
+          return this.lineup.boundsOf(which);
+        case "crossing":
+          return { ...stage.crossed, width: 0, height: 0 };
+        default:
+          return null;
+      }
+    });
     return new Views(stage, {
       achievements,
       statistics,
       visitors,
       [works.id]: view,
-      [reading.id]: pileView(this.scrapbook),
+      [reading.id]: () => this.moments.view,
     });
   }
 
@@ -217,7 +239,7 @@ export class AwayScene extends GameScene {
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
     const point = (button: ShopButton | undefined): Spot | null =>
-      button?.visible ? (upright ? below(button.area) : beside(button.area)) : null;
+      button?.visible ? (upright ? after(button.area) : beside(button.area)) : null;
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
@@ -245,7 +267,7 @@ export class AwayScene extends GameScene {
       : null;
   }
 
-  /** Opens the scrapbook at a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
+  /** Opens the story of a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
   private touchMap(pointer: Phaser.Input.Pointer): void {
     const at = { x: pointer.worldX, y: pointer.worldY };
     const card = this.floor.bounds;
@@ -259,7 +281,7 @@ export class AwayScene extends GameScene {
       return;
     }
     const thing = this.yard.thingAt(at, pointer.wasTouch ? FINGER.thing : 0);
-    if (thing && this.scrapbook.showThing(thing.id)) {
+    if (thing && this.moments.open(thing.id, pointer)) {
       return;
     }
     const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER.state : 1);
@@ -351,7 +373,9 @@ export class AwayScene extends GameScene {
   private sell(list: ListId): ReadonlyArray<ShopButton> {
     return KEYS[list].map((key, i) => {
       const next = (): Offer | undefined =>
-        (list === "more" ? moreOffers(this.session.state) : newOffers(this.session.state, list))[i];
+        list === "more"
+          ? moreOffers(this.session.state)[this.shop.first + i]
+          : newOffers(this.session.state, list)[i];
       return this.shop.add({
         list,
         order: 1 + i,
@@ -364,13 +388,14 @@ export class AwayScene extends GameScene {
           return offer ? this.printed(state, offer) : null;
         },
         tips: {
+          story: () => void this.session.act(learnToHold),
           detail: () => {
             const offer = next();
             const { state } = this.session;
             return !offer
               ? { title: "", body: "" }
               : offer.how === "new"
-                ? shopTip(state, offer.thing)
+                ? shopTip(state, offer.thing, offer.back)
                 : moreTip(state, offer);
           },
         },
@@ -379,7 +404,7 @@ export class AwayScene extends GameScene {
   }
 
   private printed(state: GameState, offer: Offer): ButtonFace {
-    const { id, thing, how, price, back } = offer;
+    const { id, thing, how, price } = offer;
     const fresh = how === "new";
     const { name: upgrade = "", needs = 0 } = upgradeFor(thing.id) ?? {};
     const stake = stakeIn(state, thing);
@@ -392,11 +417,10 @@ export class AwayScene extends GameScene {
         price: priceBriefly(price),
         detail: fresh ? offersBriefly(state, thing) : addsBriefly(offer),
       },
-      back,
       golden: how === "upgrade",
-      ...(how === "more" && {
-        ...(stake > 1 && { owned: stake }),
-        ...(stake < needs && { steps: { done: stake, of: needs } }),
+      ...(!fresh && {
+        owned: stake,
+        ...(needs > 0 && { steps: { done: Math.min(stake, needs), of: needs } }),
       }),
       progress: state.cash / price,
       ready: canAfford(state, price),
@@ -465,7 +489,6 @@ export class AwayScene extends GameScene {
         this.trump.cheer(2400);
       }
     });
-    this.announce(at, thing.name.toUpperCase(), PALETTE.gold);
   }
 
   /** A stunt is over, and here is what it brought. */

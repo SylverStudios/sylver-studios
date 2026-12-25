@@ -29,6 +29,7 @@ import {
   works,
   yieldOf,
 } from "./model.ts";
+import { upClose } from "./pictures.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
@@ -68,6 +69,12 @@ export const MORE_TIP: Tip = {
   title: "Expand",
   body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and an upgrade may come up for sale.",
 };
+
+/** For whoever wants the sum done for him: what each dollar brings in, if all of them are back in so many seconds. */
+function perDollar(back: number): string {
+  const cents = 100 / back;
+  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
+}
 
 /** What a thing does, as the shop says it. */
 export function offers(state: GameState, thing: Thing): string {
@@ -386,20 +393,21 @@ const TERMS: Readonly<Record<Kind, (state: GameState, thing: Thing) => string>> 
 const famously = ({ fame }: Thing): string =>
   `Your fame makes everything you own pay ${percent(fame)} more, for good.`;
 
-export const shopTip = (state: GameState, thing: Thing): Tip => ({
+export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
-  body: `${thing.text} ${TERMS[thing.kind](state, thing)}`,
+  picture: upClose(thing.art),
+  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
 
 const times = (count: number): string => (count === 1 ? "once more" : `${count} more times`);
 
 /** What the shop says about putting more into something of his, or about its upgrade. */
-export function moreTip(state: GameState, { thing, how, gain }: Offer): Tip {
+export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
   const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
   if (how === "upgrade") {
     return {
       title: `${name}, ${thing.name}`,
-      body: `${text} ${thing.name} pays ${UPGRADE.times} times as much, for good. That is ${perSecond(gain)} more.`,
+      body: `${text} ${thing.name} pays ${UPGRADE.times} times as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
     };
   }
   const has = stakeIn(state, thing);
@@ -407,7 +415,7 @@ export function moreTip(state: GameState, { thing, how, gain }: Offer): Tip {
     has < needs ? ` Put money in ${times(needs - has)}, and an upgrade comes up for sale.` : "";
   return {
     title: `More of ${thing.name}`,
-    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more.${next}`,
+    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${next}`,
   };
 }
 

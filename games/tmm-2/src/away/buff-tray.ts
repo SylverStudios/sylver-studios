@@ -129,6 +129,8 @@ export class Tray {
   private list: ReadonlyArray<Running> = [];
   private size = LARGE;
   private him: Trump | null = null;
+  /** On a phone what they say goes on the table, clear of his cronies. */
+  private table: Rect | null = null;
   private places: ReadonlyArray<{ size: Size; spots: ReadonlyArray<Point> }> = [];
 
   constructor(scene: Phaser.Scene, tips: Tips, now: () => GameState) {
@@ -138,12 +140,18 @@ export class Tray {
         bounds: () => this.boundsOf(i),
         tip: () => buffTip(now(), this.list[i]!),
         clears: () => (this.him ? [this.him.face, this.him.grasp] : []),
+        put: ({ width, height }) =>
+          this.table && {
+            x: this.table.x + this.table.width - width - 2,
+            y: Math.max(this.table.y + 3, this.table.y + this.table.height - height - 3),
+          },
         clickToAsk: true,
       });
     }
   }
 
-  place({ trump }: Layout, him: Trump): void {
+  place({ trump, map }: Layout, him: Trump): void {
+    this.table = map.y + map.height <= trump.y ? map : null;
     this.him = him;
     this.places = [LARGE, SMALL].map((size) => ({ size, spots: spots(size, trump, him) }));
     this.clear();

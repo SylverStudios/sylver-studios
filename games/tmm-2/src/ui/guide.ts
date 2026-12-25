@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { overlap } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
 
@@ -15,11 +16,11 @@ export interface Nudge {
 export interface Spot {
   x: number;
   y: number;
-  way: "up" | "down" | "right";
+  way: "up" | "down" | "right" | "left";
 }
 
 const ARROW = "guide-arrow";
-const TURN = { up: 180, down: 0, right: -90 };
+const TURN = { up: 180, down: 0, right: -90, left: 90 };
 const SIZE = 19;
 /** An arrow pointing down, a row at a time: how far in from the left it starts. */
 const ROWS = [6, 6, 6, 6, 6, 6, 6, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -49,8 +50,13 @@ export class Guide {
       .setVisible(false);
   }
 
-  /** Every frame. It waits a while before it says anything, and goes the moment it is done. */
-  update(deltaMs: number, nudge: Nudge | null, spot: Spot | null): void {
+  /** Every frame. It waits a while before it says anything, and goes the moment it is done. `reading` is whatever is open to be read, which it is never half behind. */
+  update(
+    deltaMs: number,
+    nudge: Nudge | null,
+    spot: Spot | null,
+    reading: ReadonlyArray<Rect>,
+  ): void {
     this.time += deltaMs;
     const key = nudge ? `${nudge.at} ${nudge.says}` : "";
     if (key !== this.waiting) {
@@ -67,22 +73,38 @@ export class Guide {
     if (!shown) {
       return;
     }
-    this.words.setText(nudge.says);
-    const width = Math.ceil(this.words.width) + 12;
-    this.plate.setSize(width, 17).setOrigin(0.5);
-    const bob = this.calm() ? 0 : Math.round(Math.abs(Math.sin(this.time * 0.006)) * 5);
     const { way } = spot;
-    const [dx, dy] = way === "right" ? [-1, 0] : way === "up" ? [0, 1] : [0, -1];
+    this.words.setText(way === "left" ? inTwo(nudge.says) : nudge.says);
+    const width = Math.ceil(this.words.width) + 12;
+    const height = Math.ceil(this.words.height) + 9;
+    this.plate.setSize(width, height).setOrigin(0.5);
+    const bob = this.calm() ? 0 : Math.round(Math.abs(Math.sin(this.time * 0.006)) * 5);
+    const [dx, dy] =
+      way === "right" ? [-1, 0] : way === "left" ? [1, 0] : way === "up" ? [0, 1] : [0, -1];
     const back = SIZE / 2 + bob;
     this.arrow.setAngle(TURN[way]).setPosition(dx * back, dy * back);
     const far = SIZE + bob + 11;
-    const middle = way === "right" ? { x: -SIZE - bob - width / 2, y: 0 } : { x: 0, y: dy * far };
+    // Beside a phone's shop there is no room in line with the arrow, so the words go over it, clear of his hands, or under it at the top.
+    const over = spot.y > this.scene.scale.height * 0.7 ? -1 : 1;
+    const middle =
+      way === "right"
+        ? { x: -SIZE - bob - width / 2, y: 0 }
+        : way === "left"
+          ? { x: width / 2 + 3, y: over * ((SIZE + height) / 2 + 2) }
+          : { x: 0, y: dy * far };
     // On a narrow screen the words may have to slide along to stay on it.
     const reach = this.scene.scale.width - width / 2 - 3;
     const x = Math.min(reach, Math.max(width / 2 + 3, spot.x + middle.x)) - spot.x;
     this.plate.setPosition(Math.round(x), middle.y);
     this.words.setPosition(Math.round(x), middle.y + 1);
     this.root.setPosition(Math.round(spot.x), Math.round(spot.y));
+    const { x: left, y: top } = this.root;
+    const behind = [this.plate, this.arrow].some(({ x: toX, y: toY, width: w, height: h }) =>
+      reading.some((each) =>
+        overlap(each, { x: left + toX - w / 2, y: top + toY - h / 2, width: w, height: h }),
+      ),
+    );
+    this.root.setAlpha(behind ? 0 : 1);
   }
 
   private draw(): void {
@@ -114,6 +136,23 @@ export class Guide {
   }
 }
 
+const longest = (lines: ReadonlyArray<string>): number =>
+  Math.max(...lines.map((line) => line.length));
+
+/** Breaks a few words into two lines of about the same length. */
+function inTwo(says: string): string {
+  const words = says.split(" ");
+  const ways = words.map((_, i) => [words.slice(0, i), words.slice(i)].map((w) => w.join(" ")));
+  const [best = [says]] = ways.toSorted((a, b) => longest(a) - longest(b));
+  return best.filter((line) => line !== "").join("\n");
+}
+
+/** The right edge of a button. */
+export const after = ({ x, y, width, height }: Rect): Spot => ({
+  x: x + width + 2,
+  y: y + height / 2,
+  way: "left",
+});
 /** The left edge of a button, or the top of it, for the arrow to touch. */
 export const beside = ({ x, y, height }: Rect): Spot => ({
   x: x - 2,
@@ -121,9 +160,3 @@ export const beside = ({ x, y, height }: Rect): Spot => ({
   way: "right",
 });
 export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
-/** Under a tab, which is at the top of the screen. */
-export const below = ({ x, y, width, height }: Rect): Spot => ({
-  x: x + width / 2,
-  y: y + height + 2,
-  way: "up",
-});

@@ -92,6 +92,11 @@ export class UsMap {
     return boundsOf(this.title);
   }
 
+  hideNames(title: boolean): void {
+    this.title.setAlpha(title ? 0 : 1);
+    this.sign.setAlpha(title ? 0 : 1);
+  }
+
   /** Changes the colours of whatever is not gold yet, and the sign. */
   dress(id: EraId): void {
     this.dressed = id;

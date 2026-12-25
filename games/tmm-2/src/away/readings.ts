@@ -11,6 +11,8 @@ import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
 import { aboutOf } from "./words.ts";
 
+const REALLY = "WHAT REALLY HAPPENED";
+
 /** What hangs in the frame. `small` takes its place where there is little room. */
 export interface Picture {
   texture: string;
@@ -27,7 +29,7 @@ interface Part {
   by?: string;
 }
 
-/** One thing to read, however long he takes over it. */
+/** The whole story of one thing that happened. */
 export interface Reading {
   /** Along the top: where or who it is about. */
   kicker: string;
@@ -38,7 +40,7 @@ export interface Reading {
   parts: ReadonlyArray<Part>;
 }
 
-/** What waits to be read, or has been. The name says all there is to know: "thing/mar-a-lago". */
+/** Something that happened. The name says all there is to know: "thing/mar-a-lago". */
 export type Item = { id: string; paid: number };
 
 export const pictureOf = (art: string): Picture => ({
@@ -51,22 +53,18 @@ const said = ({ text, date }: Quote): Part => ({
   by: `DONALD TRUMP, ${dated(date).toUpperCase()}`,
 });
 
-const NEVER_SAVED: Reading = {
-  kicker: "THIS BROWSER",
-  title: "Not saved",
-  parts: [
-    {
-      text: "This browser refuses to save your fortune. Copy your save from Settings before you go.",
-    },
-  ],
-};
+/** The chapters of the book, and what goes into each. Anything else is only ever a moment. */
+const KINDS = {
+  bought: ["thing"],
+  decided: ["decision"],
+  cronies: ["hired", "stiffed", "fired", "flipped", "left", "goodbye"],
+  news: ["clipping"],
+} as const;
+export type Chapter = keyof typeof KINDS;
+export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "news"];
 
-const FIRST_CENT: Reading = {
-  kicker: "YOUR FIRST CENT",
-  title: "Self-made man!",
-  note: "ONE WHOLE CENT. NOBODY HELPED YOU.",
-  parts: [],
-};
+export const chapterOf = (id: string): Chapter | undefined =>
+  CHAPTERS.find((each) => KINDS[each].some((kind) => id.startsWith(`${kind}/`)));
 
 function aboutPerson(
   what: string,
@@ -94,26 +92,26 @@ function aboutPerson(
       parts: first ? [said(first)] : [],
     };
   };
-  /** Without a word from him, it tells the truth instead. */
-  const truth: Part = { text: ended.text, by: `${name}, ${dated(ended.date)}`.toUpperCase() };
-  const orTruth = (reading: Reading): Reading =>
-    reading.parts.length > 0 ? reading : { ...reading, parts: [truth] };
+  const truth: Part = {
+    head: REALLY,
+    text: ended.text,
+    by: dated(ended.date).toUpperCase(),
+  };
+  const really: Part | undefined = left && {
+    head: `HOW ${PRONOUNS[def.they].They.toUpperCase()} REALLY LEFT`,
+    text: left.text,
+    by: dated(left.date).toUpperCase(),
+  };
   switch (what) {
     case "hired":
       return about(`${name}, hired`, ...def.hired, welcome);
-    case "turned":
-      return def.turned ? about(name, ...def.turned) : null;
     case "stiffed":
-    case "fired":
-      return orTruth(about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later));
+    case "fired": {
+      const { parts, ...fired } = about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later);
+      return { ...fired, parts: [...parts, really ?? truth] };
+    }
     case "flipped":
     case "left": {
-      const { They } = PRONOUNS[def.they];
-      const really = left && {
-        head: `HOW ${They.toUpperCase()} REALLY LEFT`,
-        text: left.text,
-        by: dated(left.date).toUpperCase(),
-      };
       return left?.era === now && left && really
         ? { ...about(name, ...left.news), parts: [really] }
         : {
@@ -126,7 +124,7 @@ function aboutPerson(
       return {
         ...last,
         note: paid > 0 ? `PAID YOU ${shortMoney(paid).toUpperCase()}` : "",
-        parts: [{ text: ended.text }, ...last.parts],
+        parts: [...last.parts, truth],
       };
     }
     default:
@@ -134,19 +132,11 @@ function aboutPerson(
   }
 }
 
-/** Whether it is the postcard of a thing, or what was decided about it. */
-export const isAbout = (id: string, thing: string): boolean =>
-  id === `thing/${thing}` || id.startsWith(`decision/${thing}/`);
-
 /** Finds what a name stands for. Null for something that is not in the game any more. */
 export function readingOf({ id, paid }: Item): Reading | null {
   const [kind = "", which = "", ...rest] = id.split("/");
   const [first = 0, second = 0] = rest.map(Number);
   switch (kind) {
-    case "unsaved":
-      return NEVER_SAVED;
-    case "first-cent":
-      return FIRST_CENT;
     case "thing": {
       if (!isThing(which)) {
         return null;
@@ -156,7 +146,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
         kicker: (place === name || place === "" ? year : `${place}, ${year}`).toUpperCase(),
         title: name,
         picture: pictureOf(art),
-        parts: [{ text }],
+        parts: [{ head: REALLY, text }],
       };
     }
     case "decision": {
@@ -177,7 +167,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
             head: `YOU: ${withYears(card, answer.says).toUpperCase()}`,
             text: withYears(card, outcome.result),
           },
-          { head: "WHAT REALLY HAPPENED", text: withYears(card, card.after), by: card.byline },
+          { head: REALLY, text: withYears(card, card.after), by: card.byline },
         ],
       };
     }
@@ -212,12 +202,6 @@ export function readingOf({ id, paid }: Item): Reading | null {
           }
         : null;
     }
-    case "honors":
-      return {
-        kicker: "ACHIEVEMENTS",
-        title: `${which} ${which === "1" ? "honor" : "honors"} for past work`,
-        parts: [{ text: "Backdated. Press the trophy to see them." }],
-      };
     default:
       return aboutPerson(kind, which, rest[0], paid);
   }

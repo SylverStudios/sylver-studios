@@ -1,0 +1,95 @@
+import { beforeEach, describe, expect, it } from "vite-plus/test";
+import "./set.ts";
+import { advance, click, createGame, hire, restart } from "../economy/economy.ts";
+import type { GameState } from "../economy/economy.ts";
+import { deserialize, serialize } from "../economy/save.ts";
+import { PEOPLE } from "../economy/cabinet.ts";
+import { VISITORS } from "../mechanics/visitors/visitors.ts";
+import { visitors } from "../mechanics/visitors/slot.ts";
+import { CASES } from "./dilemmas.ts";
+import { THINGS, thingOf } from "./facts.ts";
+import { buy, putAway, works } from "./model.ts";
+import { momentOf } from "./moments.ts";
+import { readingOf } from "./readings.ts";
+import { reading, tell } from "./receipts.ts";
+
+let fresh: GameState;
+
+beforeEach(() => {
+  const seeded = works.put(visitors.put(createGame(), { seed: 7, wait: 1e6 }), { seed: 7 });
+  fresh = advance({ ...seeded, cash: 1e6 }, 0.1);
+});
+
+const news = (state: GameState) => reading.of(state).news.map(({ id }) => id);
+const book = (state: GameState) => reading.of(state).book.map(({ id }) => id);
+const own = (state: GameState, thing: string): GameState => buy(state, thingOf(thing))!;
+
+describe("receipts", () => {
+  it("shows whatever happens at once, and keeps what belongs in the book through a reload", () => {
+    const both = own(own(hire(click(fresh), "fred-trump")!, "shore-haven"), "beach-haven");
+    const kept = ["hired/fred-trump", "thing/shore-haven", "thing/beach-haven"];
+    expect(news(both)).toEqual(["first-cent", ...kept]);
+    const back = deserialize(serialize(both, 0))!.state;
+    expect([news(back), book(back), reading.of(back).fresh]).toEqual([[], kept, kept]);
+  });
+
+  it("says nothing twice in a run, and keeps the book for the next", () => {
+    const once = tell(tell(fresh, "thing/shore-haven"), "thing/shore-haven");
+    expect(news(once)).toEqual(["thing/shore-haven"]);
+    const again = tell(restart(once), "thing/shore-haven");
+    expect([news(again), book(again)]).toEqual([["thing/shore-haven"], ["thing/shore-haven"]]);
+  });
+
+  it("files a decision once its card is away, and the thing it came with at once", () => {
+    const said = { thing: "trump-village", answer: 0, outcome: 0 };
+    const card = { ...said, rate: 1, row: null, said };
+    const open = advance(works.put(fresh, { open: card, answers: [said] }), 1);
+    expect(book(open)).toEqual([]);
+    const away = advance(putAway(open)!, 0.1);
+    expect([news(away), book(away)]).toEqual([[], ["decision/trump-village/0/0"]]);
+    expect(book(own(fresh, "trump-village"))).toEqual(["thing/trump-village"]);
+  });
+
+  it("puts what an older save had waiting in the book, with everything he has", () => {
+    const mechanics = {
+      ...works.put(fresh, { done: ["shore-haven", "trump-village"] }).mechanics,
+      reading: {
+        pile: [{ id: "fired/fred-trump/trust-fund-kid" }, { id: "achievement/countersue" }],
+        book: [{ id: "thing/shore-haven" }, { id: "turned/fred-trump" }],
+      },
+    };
+    const old = deserialize(serialize({ ...fresh, mechanics }, 0))!.state;
+    expect(book(old)).toEqual([
+      "thing/trump-village",
+      "thing/shore-haven",
+      "fired/fred-trump/trust-fund-kid",
+    ]);
+    expect(news(advance(old, 1))).toEqual([]);
+  });
+
+  it("has words for everything that can happen", () => {
+    const kept = [
+      ...THINGS.map(({ id }) => `thing/${id}`),
+      ...PEOPLE.flatMap(({ id, left }) => [
+        ...["hired", "fired", "left", "goodbye"].map((kind) => `${kind}/${id}`),
+        ...(left ? [`left/${id}/${left.era}`] : []),
+      ]),
+      ...VISITORS.flatMap(({ id, quotes }) => [
+        `clipping/${id}`,
+        ...quotes.map((_, i) => `clipping/${id}/${i}`),
+      ]),
+    ];
+    for (const id of kept) {
+      const { title = "", parts = [] } = readingOf({ id, paid: 0 }) ?? {};
+      expect(title, id).not.toBe("");
+      parts.forEach(({ text }) => expect(text, id).not.toBe(""));
+    }
+    const brief = [...CASES.map(({ thing }) => `served/${thing}`), "first-cent", "unsaved"];
+    for (const id of [...kept, ...brief]) {
+      const { name = "", words = "" } = momentOf(fresh, { id, paid: 0 }) ?? {};
+      expect(name, id).not.toBe("");
+      expect(words.length, `${id}: ${words}`).toBeLessThan(90);
+    }
+    expect(readingOf({ id: "thing/greenland", paid: 0 })).toBeNull();
+  });
+});

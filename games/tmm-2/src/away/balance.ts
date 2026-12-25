@@ -73,8 +73,6 @@ export const DEALS = { good: 1.7, poor: 0.6 };
 
 /** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
 export const MORE = { first: 2, grows: 1.6 };
-/** He has to have bought into a thing this many times before it is gold all over on the map. */
-export const GOLD_AT = 6;
 /** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
 export const UPGRADE = { needs: 3, price: 12, times: 4 };
 

@@ -25,8 +25,6 @@ export interface Layout {
   dock: Rect;
   cabinet: Rect;
   ticker: Rect;
-  /** On a phone, what puts away the card on top of the pile: under the shop, by the thumb that is not on him. */
-  thumb?: Rect;
   /** The counter runs under Trump too, so the Cabinet starts where he ends. */
   cabinetFrom: number;
 }
@@ -108,6 +106,5 @@ export function layout(width: number, height: number): Layout {
     phone: { x: width - 34, y: stage + 4, width: 32, height: Math.min(76, trump.height - 40) },
     heat: { x: left + 2, y: body - PLATE - 2, width: trump.width - 6, height: PLATE },
     ticker,
-    thumb: { ...ticker, width: left - 1 },
   };
 }

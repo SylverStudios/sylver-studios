@@ -15,6 +15,8 @@ import type { Trump } from "../ui/trump.ts";
 /** Whatever map is lying on the table. */
 export interface TableMap {
   readonly titleBounds: Rect | null;
+  /** Takes its name away while something would cover part of it, and the names of the places on it while a story is over them. */
+  hideNames: (title: boolean, places: boolean) => void;
   /** What was last found under a finger or the mouse. */
   readonly pointed: { area: Rect } | null;
   dress: (id: EraId) => void;
@@ -48,6 +50,8 @@ export interface Stage {
   readonly look: EraId;
   /** Whether the letter that opens the game has been put away. */
   readonly started: boolean;
+  /** Where the last thing to cross the screen was when it went. */
+  crossed: Point;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
