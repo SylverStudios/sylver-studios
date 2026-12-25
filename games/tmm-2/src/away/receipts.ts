@@ -24,6 +24,7 @@ import { works } from "./model.ts";
 import type { Said } from "./model.ts";
 import { chapterOf, readingOf } from "./readings.ts";
 import type { Item } from "./readings.ts";
+import { secondTerm } from "./second-term/slot.ts";
 
 /** Something that has just happened. `n` counts them, so that the screen can tell which are new. */
 type News = Item & { n: number };
@@ -134,6 +135,14 @@ const ENDINGS = new Map([
   ["retired", "goodbye"],
 ]);
 
+/** What happens in his second term, and what is written about it. */
+const PAGES = new Map([
+  ["taken", "tribute"],
+  ["fight", "fight"],
+  ["blocked", "blocked"],
+  ["over", "ruled"],
+]);
+
 function hear(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case "click":
@@ -143,6 +152,10 @@ function hear(state: GameState, event: GameEvent): GameState {
     case "hire":
       return tell(state, `hired/${event.person}`);
     case "mechanic": {
+      if (event.from === secondTerm.id && event.who) {
+        const page = PAGES.get(event.what);
+        return page ? tell(state, `${page}/${event.who}`, event.paid) : state;
+      }
       const ending = event.from === "cabinet" ? ENDINGS.get(event.what) : undefined;
       return ending && event.who
         ? tell(state, `${ending}/${event.who}/${state.era}`, event.paid)

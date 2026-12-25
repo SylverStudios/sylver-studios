@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ballroom",
+    "thing": "ballroom",
+    "who": "Judge Richard Leon",
+    "did": "NOTHING ABOVE THE GROUND",
+    "waits": 6,
+    "seconds": 60,
+    "lifts": 30,
+    "end": "THE SUPREME COURT LIFTED IT, 5 TO 4",
+    "happened": "2026-03-31",
+    "text": "A judge stopped all building above the ground, because Congress had not agreed.",
+    "ended": "The Supreme Court lifted it, 5 to 4, on August 31, 2026.",
+    "sources": [
+      "https://www.scotusblog.com/2026/08/supreme-court-allows-construction-on-white-house-ballroom-to-continue/"
+    ]
+  },
+  {
+    "id": "arch",
+    "thing": "arch",
+    "who": "Judge Leonie Brinkema",
+    "did": "SHE CALLS IT A RUSHED JOB",
+    "waits": 8,
+    "seconds": 50,
+    "end": "STILL BLOCKED. YOU APPEALED",
+    "happened": "2026-11-20",
+    "text": "Two courts blocked the arch. One of the judges called it a rushed job.",
+    "ended": "It is still blocked. You appealed on December 14, 2026, and said that it was about national security.",
+    "sources": [
+      "https://www.huffpost.com/entry/trump-arch-construction-blocked_n_6b0077b9e4b0213d862693cd",
+      "https://www.theguardian.com/us-news/2026/dec/04/second-federal-judge-blocks-trumps-proposed-arch",
+      "https://www.pbs.org/newshour/politics/trump-administration-cites-national-security-in-asking-an-appeals-court-to-allow-arch-construction-to-begin"
+    ]
+  }
+]

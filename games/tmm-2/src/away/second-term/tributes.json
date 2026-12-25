@@ -1,0 +1,47 @@
+[
+  {
+    "id": "gold-bar",
+    "name": "The Gold Bar and the Rolex",
+    "happened": "2025-11-04",
+    "line": "Ten days before the tariff was cut, the Swiss brought a gold bar with your numbers on it, worth $130,000.",
+    "sources": [
+      "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
+      "https://www.bbc.com/news/articles/ce8zkrplpdyo"
+    ],
+    "seconds": 14,
+    "needs": "switzerland",
+    "money": 45
+  },
+  {
+    "id": "jet",
+    "name": "The Free Airplane",
+    "happened": "2025-05-11",
+    "line": "Qatar gave you a 747 worth about $400 million. In June 2026 it became Air Force One.",
+    "sources": [
+      "https://www.cbsnews.com/news/air-force-one-new-plane-trump-qatar/",
+      "https://www.theguardian.com/us-news/2026/jun/19/trump-air-force-one-qatar"
+    ],
+    "seconds": 16,
+    "buff": {
+      "id": "jet",
+      "seconds": 60
+    },
+    "works": 5
+  },
+  {
+    "id": "nobel",
+    "name": "Somebody Else's Nobel",
+    "happened": "2026-01-15",
+    "line": "She won the Nobel Peace Prize and gave you the medal. The committee said that you still had not won it.",
+    "sources": [
+      "https://www.bbc.com/news/articles/cx2w94wp4p1o",
+      "https://www.latimes.com/politics/story/2026-01-15/machado-says-she-presented-her-nobel-peace-prize-to-trump"
+    ],
+    "seconds": 15,
+    "buff": {
+      "id": "applause",
+      "seconds": 40
+    },
+    "fame": 10
+  }
+]

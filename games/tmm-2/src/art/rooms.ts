@@ -18,6 +18,9 @@ export interface Piece {
   from?: number;
   /** The width of screen from which something else takes its place. */
   to?: number;
+  /** What he has to have before it is there, and what takes its place once he has it. */
+  needs?: string;
+  until?: string;
 }
 
 /** Something that hangs from the ceiling. */
@@ -59,7 +62,15 @@ interface Standing {
   pieces: ReadonlyArray<Piece>;
 }
 
-export const partKey = ({ folder }: Parts, art: string): string => `rooms/${folder}/${art}`;
+/** A part of another room says which: "second-term/cups". */
+export const partKey = ({ folder }: Parts, art: string): string =>
+  art.includes("/") ? `rooms/${art}` : `rooms/${folder}/${art}`;
+
+/** Whether a piece is in the room, with what he has by now. */
+export const isThere = (
+  { needs, until }: Pick<Piece, "needs" | "until">,
+  has: ReadonlySet<string>,
+): boolean => (needs === undefined || has.has(needs)) && (until === undefined || !has.has(until));
 
 export function partKeys(parts: Parts): ReadonlyArray<string> {
   const { wall, floor, skirting, cornice, hung, aloft = [], wide, tall } = parts;
@@ -133,12 +144,12 @@ export function hang(
   spots: Layout,
   screen: { width: number; height: number },
   sizeOf: (art: string) => { width: number; height: number },
-): ReadonlyArray<{ art: string; at: Rect }> {
+): ReadonlyArray<Piece & { at: Rect }> {
   const top = floorLine(spots) > CEILING.over ? CEILING.down + 3 : 0;
   return hung.flatMap((piece) => {
     const at = settle(piece, spots, screen, sizeOf(piece.art));
     const shows = at && at.y >= top && at.x < screen.width && at.x + at.width > 0;
-    return shows ? [{ art: piece.art, at }] : [];
+    return shows ? [{ ...piece, at }] : [];
   });
 }
 

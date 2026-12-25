@@ -123,8 +123,12 @@ export const flashAfter = (rate: number, chance: number): number =>
 /** Names come round again this much further along, so that no two of the same stand side by side. */
 const SHIFT = 2;
 
+/** Whoever followed him last still does, in an era with no press of its own. */
+const LATEST = Object.keys(PRESS).at(-1)!;
+
 /** What each of them holds in an era. */
-function carried(era: EraId): Array<{ frame: number; camera: string | null }> {
+function carried(now: EraId): Array<{ frame: number; camera: string | null }> {
+  const era = now in PRESS ? now : LATEST;
   const mics = MICS.filter((each) => each.era === era);
   const cameras = PRESS[era];
   let [talks, shoots] = [0, 0];

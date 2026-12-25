@@ -1,16 +1,27 @@
 import type { VoiceMoment } from "../audio/voice.ts";
 import { leavingOf, person } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
+import { tightMoney } from "../economy/format.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { dateline } from "../mechanics/visitors/words.ts";
 import { subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import type { Item } from "./readings.ts";
-import { offers } from "./words.ts";
+import { fightWith, judgeOf, tributeOf } from "./second-term/facts.ts";
+import { gave, offers } from "./words.ts";
 
 /** What a moment points at. */
-export type Place = "thing" | "crony" | "trophy" | "gear" | "crossing" | "till" | "map" | "card";
+export type Place =
+  | "state"
+  | "thing"
+  | "crony"
+  | "trophy"
+  | "gear"
+  | "crossing"
+  | "till"
+  | "map"
+  | "card";
 
 /** Something that is on the screen for a few seconds. */
 export interface Moment {
@@ -32,7 +43,7 @@ const LONG = 7;
 const WARNING = 14;
 
 /** What the screen says when something happens. */
-export function momentOf(state: GameState, { id }: Item): Moment | null {
+export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
   const [kind = "", which = "", era] = id.split("/");
   switch (kind) {
     case "thing": {
@@ -77,6 +88,26 @@ export function momentOf(state: GameState, { id }: Item): Moment | null {
       const { name, happened } = VISITORS.find((each) => each.id === which)!;
       const speaks = `visitors/${which}` as const;
       return { name, words: dateline(happened), at: "crossing", which, seconds: SHORT, speaks };
+    }
+    case "tribute":
+      return {
+        name: tributeOf(which).name,
+        words: paid > 0 ? `+${tightMoney(paid)}` : gave(tributeOf(which)),
+        at: "crossing",
+        which,
+        seconds: LONG,
+      };
+    case "fight": {
+      const { name } = fightWith(which)!;
+      return { name, words: `${which.toUpperCase()} IS GOLD`, at: "state", which, seconds: SHORT };
+    }
+    case "blocked": {
+      const { thing, who, did } = judgeOf(which)!;
+      return { name: `${who} blocks it`, words: did, at: "thing", which: thing, seconds: LONG };
+    }
+    case "ruled": {
+      const { thing, end } = judgeOf(which)!;
+      return { name: thingOf(thing).name, words: end, at: "thing", which: thing, seconds: LONG };
     }
     case "achievement": {
       const { name } = ACHIEVEMENTS.find((each) => each.id === which)!;

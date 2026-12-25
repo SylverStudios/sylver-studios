@@ -9,7 +9,8 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { COUNT, PLAYED, RETURN, STATES } from "./balance.ts";
+import { COUNT, PLAYED, RETURN, STATES, WON_2024 } from "./balance.ts";
+import { BUFFS, buffOf, running } from "./buffs.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
@@ -28,6 +29,7 @@ import {
   yieldOf,
 } from "./model.ts";
 import { litMap, onMap } from "./pictures.ts";
+import { nextFight } from "./second-term/model.ts";
 
 interface Cut {
   /** Where it is in the sheet. */
@@ -69,6 +71,7 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
     },
   },
   exile: { sign: (_, state) => `AMERICA: ${goldShare(state, RETURN.era)}% GILDED` },
+  "second-term": { sign: (_, state) => `AMERICA: ${goldShare(state, WON_2024.era)}% GOLD` },
 };
 const CUTS: Readonly<Partial<Record<EraId, Readonly<Record<string, Cut>>>>> = maps;
 
@@ -91,6 +94,9 @@ export const DROP = { from: 34, ms: 150 };
 const GAUGE = 20;
 /** Whatever lies this far down is on the near edge of the table, with heads right under it, so its gauge goes over it. */
 const EDGE = 180;
+
+/** How far round a state its ring goes. */
+const RING = 9;
 
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
@@ -116,6 +122,8 @@ export class EraMap implements TableMap {
   private readonly work: Phaser.GameObjects.Graphics;
   private readonly lights = new Map<string, Phaser.GameObjects.Image>();
   private readonly sites = new Map<string, Site>();
+  /** Over whatever a judge has blocked. */
+  private readonly gavels = new Map<string, Phaser.GameObjects.Image>();
   /** The top left corner of the picture of the table, on the screen. */
   private corner: Point = { x: 0, y: 0 };
   private dressed: EraId;
@@ -208,6 +216,9 @@ export class EraMap implements TableMap {
   }
 
   restore(state: GameState): void {
+    if (this.dressed === WON_2024.era) {
+      gilded(state).forEach((name) => this.light(name, false));
+    }
     for (const thing of thingsOf(this.dressed)) {
       if (works.of(state).done.includes(thing.id)) {
         const site = this.site(thing);
@@ -412,6 +423,73 @@ export class EraMap implements TableMap {
     this.flakes(middle.x, middle.y);
   }
 
+  /** A ring round the state that there is a fight to pick with. Some of them are very small. */
+  private dare(state: GameState): void {
+    const fight = this.dressed === WON_2024.era ? nextFight(state) : null;
+    if (!fight) {
+      return;
+    }
+    const { x, y } = this.locate(fight.state);
+    const beat = (this.scene.time.now % 900) / 900;
+    this.work.lineStyle(3, PALETTE.ink).strokeCircle(x, y, RING);
+    this.work.lineStyle(1, PALETTE.gold).strokeCircle(x, y, RING);
+    this.work.lineStyle(1, PALETTE.gold, 1 - beat).strokeCircle(x, y, RING + beat * 9);
+    this.work.fillStyle(PALETTE.ink).fillRect(x - 3, y - 6, 7, 12);
+    this.work
+      .fillStyle(PALETTE.gold)
+      .fillRect(x - 1, y - 5, 3, 6)
+      .fillRect(x - 1, y + 3, 3, 2);
+  }
+
+  /** What a judge has blocked is grey, with a gavel on it. */
+  private block(state: GameState): void {
+    const blocked = new Set(
+      running(state)
+        .filter(({ buff }) => buff.id === "judge")
+        .map(({ thing }) => thing),
+    );
+    for (const [id, { image }] of this.sites) {
+      const gavel = this.gavels.get(id);
+      if (blocked.has(id)) {
+        image.setTint(0x6a_64_70);
+        const { x, y } = this.locate(thingOf(id).at);
+        const over =
+          gavel ??
+          this.scene.add
+            .image(0, 0, "buffs-tiny", BUFFS.indexOf(buffOf("judge")))
+            .setDepth(DEPTH.pins + 0.85);
+        this.gavels.set(id, over.setPosition(x, y - Math.round(image.height / 2)));
+      } else if (gavel) {
+        image.clearTint();
+        gavel.destroy();
+        this.gavels.delete(id);
+      }
+    }
+  }
+
+  /** The state with a fight to pick, if this is where its ring is. */
+  daredAt({ x, y }: Point, reach: number): string | null {
+    const fight =
+      this.state && this.dressed === WON_2024.era && !isCounting(this.state)
+        ? nextFight(this.state)
+        : null;
+    if (!fight) {
+      return null;
+    }
+    const at = this.locate(fight.state);
+    return Math.hypot(at.x - x, at.y - y) <= RING + reach ? fight.state : null;
+  }
+
+  /** Gold for good, on a state that he has just picked a fight with. */
+  gild(name: string, calm: boolean): Point {
+    this.light(name, !calm);
+    const at = this.locate(name);
+    if (!calm) {
+      this.flakes(at.x, at.y);
+    }
+    return at;
+  }
+
   /** Every frame. */
   show(state: GameState): void {
     this.state = state;
@@ -436,6 +514,8 @@ export class EraMap implements TableMap {
         this.gauge(thing, runOf(state, thing));
       }
     }
+    this.dare(state);
+    this.block(state);
     if (this.dressed === COUNT.era) {
       this.peel(state);
     }

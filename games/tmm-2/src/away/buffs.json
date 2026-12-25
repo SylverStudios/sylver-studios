@@ -82,5 +82,26 @@
     "does": "The banks let you off. Everything you own pays 50% more.",
     "target": "works",
     "multiplier": 1.5
+  },
+  {
+    "id": "judge",
+    "name": "BLOCKED",
+    "does": "A judge says that you may not use it. It pays you nothing.",
+    "target": "one",
+    "multiplier": 0
+  },
+  {
+    "id": "jet",
+    "name": "AIR FORCE FREE",
+    "does": "Nobody has given you a bigger present. Everything you own pays 25% more.",
+    "target": "works",
+    "multiplier": 1.25
+  },
+  {
+    "id": "applause",
+    "name": "PEACE PRIZE",
+    "does": "It is hers, but it is on your wall. Your fame counts double.",
+    "target": "fame",
+    "multiplier": 2
   }
 ]
