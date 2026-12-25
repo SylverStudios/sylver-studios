@@ -4,6 +4,7 @@ import type { AudioDirector } from "../audio/director.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
+import { PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 import { ShopButton } from "./button.ts";
@@ -12,14 +13,21 @@ import { share } from "./shelves.ts";
 import { boundsOf } from "./tips.ts";
 import type { Tips } from "./tips.ts";
 
-export type ListId = "build" | "once";
+/** What is new, what he can put more into, and what happens only once. */
+export type ListId = "build" | "more" | "once";
+const LISTS: ReadonlyArray<ListId> = ["build", "more", "once"];
 
-/** One of the two lists: what is printed over it, and what that means. */
+/** One of the lists: what is printed over it, and what that means. */
 export interface ListDef {
   id: ListId;
   label: string;
   tip?: () => Tip;
 }
+
+const BACK_TIP: Tip = {
+  title: "Back in",
+  body: "How long it takes to earn back its price. Green is the soonest there is in the shop now, then gold, then red.",
+};
 
 export interface ShopItem extends ButtonOptions {
   list: ListId;
@@ -35,7 +43,7 @@ interface Shelved {
   onShelf: boolean;
 }
 
-/** Everything for sale, in two lists, one under the other. Both can always be seen. */
+/** Everything for sale, in lists that stand one under the other. All of them can always be seen. */
 export class Shop {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
@@ -45,6 +53,7 @@ export class Shop {
     id: ListId;
     plate: Phaser.GameObjects.Rectangle;
     label: Phaser.GameObjects.BitmapText;
+    back: Phaser.GameObjects.BitmapText;
   }>;
   private readonly logo: Phaser.GameObjects.Image;
   private area: Rect = { x: 0, y: 0, width: 150, height: 200 };
@@ -64,17 +73,22 @@ export class Shop {
     this.audio = audio;
     this.tips = tips;
     this.state = state;
-    this.heads = (["build", "once"] as const).map((id) => {
+    this.heads = LISTS.map((id) => {
       const plate = scene.add.rectangle(0, 0, 10, 10).setOrigin(0).setDepth(DEPTH.shop);
       const label = scene.add
         .bitmapText(0, 0, "label", lists[id].label)
-        .setOrigin(0.5)
+        .setOrigin(0, 0.5)
         .setDepth(DEPTH.shop);
+      const back = scene.add
+        .bitmapText(0, 0, "label", "BACK IN")
+        .setOrigin(1, 0.5)
+        .setDepth(DEPTH.shop);
+      tips.add({ bounds: () => boundsOf(back), tip: () => BACK_TIP });
       const { tip } = lists[id];
       if (tip) {
         tips.add({ bounds: () => boundsOf(label), tip });
       }
-      return { id, plate, label };
+      return { id, plate, label, back };
     });
     this.logo = scene.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
   }
@@ -98,9 +112,10 @@ export class Shop {
       this.items.forEach(({ button }) => button.dress(id, stone));
     }
     const { tab, plate: sign } = look(id);
-    this.heads.forEach(({ plate, label }) => {
+    this.heads.forEach(({ plate, label, back }) => {
       plate.setFillStyle(tab.open).setStrokeStyle(1, sign.trim);
       label.setTint(0xff_ff_ff);
+      back.setTint(PALETTE.gold);
     });
   }
 
@@ -124,6 +139,9 @@ export class Shop {
       this.arrange();
       this.shelfKey = key;
     }
+    const seen = this.items.filter(({ button }) => button.visible);
+    const soonest = Math.min(...seen.map(({ button }) => button.back));
+    seen.forEach(({ button }) => button.compare(soonest));
   }
 
   /** Presses whatever is for sale under a key. */
@@ -148,9 +166,10 @@ export class Shop {
     const { x, y, width, height } = this.area;
     const shelf = (id: ListId) =>
       this.items.filter(({ item, onShelf }) => onShelf && item.list === id);
-    const shelves = { build: shelf("build"), once: shelf("once") };
+    const shelves = { build: shelf("build"), more: shelf("more"), once: shelf("once") };
     const { shown, head, tall, gap } = share(width, height, {
       build: shelves.build.length,
+      more: shelves.more.length,
       once: shelves.once.length,
     });
     for (const { button } of this.items) {
@@ -158,13 +177,17 @@ export class Shop {
     }
     const middle = Math.round(x + width / 2);
     let top = y;
-    for (const { id, plate, label } of this.heads) {
+    for (const { id, plate, label, back } of this.heads) {
       const seen = shown[id] > 0;
       plate
         .setPosition(x, top)
         .setSize(width - 1, head - 1)
         .setVisible(seen);
-      label.setPosition(middle, Math.round(top + head / 2)).setVisible(seen);
+      const line = Math.floor(top + head / 2);
+      label.setPosition(x + 6, line).setVisible(seen);
+      back
+        .setPosition(x + width - 7, line)
+        .setVisible(seen && shelves[id].some(({ button }) => button.back < Infinity));
       if (!seen) {
         continue;
       }

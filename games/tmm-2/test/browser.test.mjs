@@ -544,7 +544,7 @@ test(
         savedAt: Date.now(),
         state: {
           era: "casinos",
-          cash: 2e6,
+          cash: 2e7,
           lifetimeEarned: 5000,
           mechanics: {
             visitors: { now: "diet-coke", left: 8, seed: 7 },
@@ -563,6 +563,9 @@ test(
     assert.equal((await savedState(page)).mechanics.visitors.now, null, "it was crossed over");
     await page.keyboard.press("3");
     assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
+    await page.keyboard.press("4");
+    const { more } = (await savedState(page)).mechanics.works;
+    assert.equal(Object.values(more).length, 1, "and sells more of what he has");
     await page.keyboard.press("Enter");
     const { book } = (await savedState(page)).mechanics.reading;
     assert.deepEqual(book.at(-1), { id: "thing/mar-a-lago", paid: 0 });
@@ -739,7 +742,7 @@ test(
     );
     await page.keyboard.press("Enter");
     await play(page, 0.3);
-    await page.keyboard.press("6");
+    await page.keyboard.press("7");
     await play(page, 7);
     assert.equal(await cardUp(page), "dilemma");
     const asked = await savedState(page);

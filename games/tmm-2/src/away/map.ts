@@ -9,7 +9,7 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { COUNT, PLAYED, RETURN, STATES } from "./balance.ts";
+import { COUNT, GOLD_AT, PLAYED, RETURN, STATES } from "./balance.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
@@ -23,6 +23,7 @@ import {
   peeling,
   progress,
   runOf,
+  stakeIn,
   turnedGold,
   works,
   yieldOf,
@@ -92,6 +93,39 @@ const GAUGE = 20;
 /** Whatever lies this far down is on the near edge of the table, with heads right under it, so its gauge goes over it. */
 const EDGE = 180;
 
+/** A small star, in rectangles: across, down, how wide and how tall. */
+const STAR = [
+  [0, -3, 1, 7],
+  [-3, 0, 7, 1],
+  [-1, -1, 3, 3],
+] as const;
+
+/** The colours of the gold that he puts on things, from dark to light. */
+const GOLD = PALETTE.gilding.map((colour) => Phaser.Display.Color.HexStringToColor(colour));
+
+/** The same picture with every colour turned to gold, made the first time it is asked for. */
+function goldOf(scene: Phaser.Scene, key: string): string {
+  const gold = `${key}-gold`;
+  if (scene.textures.exists(gold)) {
+    return gold;
+  }
+  const { width, height } = scene.textures.getFrame(key);
+  const texture = scene.textures.createCanvas(gold, width, height)!;
+  const { context } = texture;
+  texture.drawFrame(key);
+  const picture = context.getImageData(0, 0, width, height);
+  const { data } = picture;
+  for (let i = 0; i < data.length; i += 4) {
+    const light = (data[i]! * 0.3 + data[i + 1]! * 0.59 + data[i + 2]! * 0.11) / 256;
+    const { red, green, blue } =
+      GOLD[Math.min(GOLD.length - 1, Math.floor(light * 1.25 * GOLD.length))]!;
+    data.set([red, green, blue], i);
+  }
+  context.putImageData(picture, 0, 0);
+  texture.refresh();
+  return gold;
+}
+
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
 const MANHATTAN = 14;
@@ -104,6 +138,9 @@ interface Site {
   image: Phaser.GameObjects.Image;
   /** What ends an era is the only thing here that shines. */
   shine?: Phaser.GameObjects.Image;
+  /** The same picture in gold, from the ground up, as far as he has gone into it. */
+  gold?: Phaser.GameObjects.Image;
+  stake: number;
 }
 
 /** The map of one era, as it lies on the table. Everything he has stands where it really stood. */
@@ -178,9 +215,10 @@ export class EraMap implements TableMap {
       for (const image of this.lights.values()) {
         image.destroy();
       }
-      for (const { image, shine } of this.sites.values()) {
+      for (const { image, shine, gold } of this.sites.values()) {
         image.destroy();
         shine?.destroy();
+        gold?.destroy();
       }
       this.lights.clear();
       this.sites.clear();
@@ -364,9 +402,10 @@ export class EraMap implements TableMap {
 
   /** Nothing he has may cover the states while they change. */
   private fade(): void {
-    for (const { thing, image, shine } of this.sites.values()) {
+    for (const { thing, image, shine, gold } of this.sites.values()) {
       image.setAlpha(thing.kind === "finale" ? 1 : FADED);
       shine?.setVisible(false);
+      gold?.setAlpha(FADED);
     }
     for (const [name, image] of this.lights) {
       if (isThing(name)) {
@@ -424,6 +463,12 @@ export class EraMap implements TableMap {
       .of(state)
       .waiting.filter(isThing)
       .forEach((id) => this.point(thingOf(id)));
+    for (const site of this.sites.values()) {
+      this.gild(site, state);
+      if (works.of(state).upgraded.includes(site.thing.id) && !isCounting(state)) {
+        this.star(site);
+      }
+    }
     for (const id of Object.keys(works.of(state).runs)) {
       const thing = thingOf(id);
       if (thing.era === this.dressed) {
@@ -526,6 +571,9 @@ export class EraMap implements TableMap {
       return null;
     }
     this.wobble(site.image, 0.8, 1.3);
+    if (site.gold) {
+      this.wobble(site.gold, 0.8, 1.3);
+    }
     const { x, y } = this.locate(site.thing.at);
     return { at: { x, y: y - site.image.height * 0.7 } };
   }
@@ -557,9 +605,55 @@ export class EraMap implements TableMap {
     const { x, y } = this.locate(thing.at);
     const depth = DEPTH.pins + thing.at.y / 1000;
     const image = this.scene.add.image(x, y, onMap(thing.art)).setOrigin(0.5, 1).setDepth(depth);
-    const site = { thing, image };
+    const site: Site = { thing, image, stake: 1 };
     this.sites.set(thing.id, site);
     return site;
+  }
+
+  /** More of it: another piece of it is gold. */
+  grow(thing: Thing, calm: boolean): Point {
+    const site = this.site(thing);
+    if (this.state) {
+      this.gild(site, this.state);
+    }
+    if (!calm) {
+      this.wobble(site.image, 1.25, 0.8);
+      if (site.gold) {
+        this.wobble(site.gold, 1.25, 0.8);
+      }
+    }
+    return this.locate(thing.at);
+  }
+
+  /** Turns as much of it to gold as he has put into it. */
+  private gild(site: Site, state: GameState): void {
+    const stake = stakeIn(state, site.thing);
+    if (stake <= 1 || (stake === site.stake && site.gold)) {
+      return;
+    }
+    site.stake = stake;
+    const { image } = site;
+    site.gold ??= this.scene.add
+      .image(image.x, image.y, goldOf(this.scene, onMap(site.thing.art)))
+      .setOrigin(0.5, 1)
+      .setDepth(image.depth + 0.0001)
+      .setAlpha(image.alpha);
+    const { width, height } = image;
+    const tall = Math.ceil((height * Math.min(stake, GOLD_AT)) / GOLD_AT);
+    site.gold.setCrop(0, height - tall, width, tall);
+  }
+
+  /** A star over whatever has its upgrade. */
+  private star({ image: { x, y, height } }: Site): void {
+    const [left, top] = [Math.round(x), Math.round(y - height - 5)];
+    for (const [across, down, wide, tall] of STAR) {
+      this.work
+        .fillStyle(PALETTE.ink)
+        .fillRect(left + across - 1, top + down - 1, wide + 2, tall + 2);
+    }
+    for (const [across, down, wide, tall] of STAR) {
+      this.work.fillStyle(PALETTE.gold).fillRect(left + across, top + down, wide, tall);
+    }
   }
 
   private polish(site: Site, calm: boolean): void {
@@ -646,11 +740,15 @@ export class EraMap implements TableMap {
         image.setPosition(x + cut.left, y + cut.top);
       }
     }
-    for (const { thing, image, shine } of this.sites.values()) {
+    for (const { thing, image, shine, gold } of this.sites.values()) {
       const spot = this.locate(thing.at);
       this.scene.tweens.killTweensOf(image);
       image.setPosition(spot.x, spot.y).setScale(1).setAlpha(1);
       shine?.setPosition(spot.x, spot.y);
+      if (gold) {
+        this.scene.tweens.killTweensOf(gold);
+        gold.setPosition(spot.x, spot.y).setScale(1).setAlpha(1);
+      }
     }
   }
 

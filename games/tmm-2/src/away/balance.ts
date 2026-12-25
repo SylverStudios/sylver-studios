@@ -21,7 +21,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "Fred's New York",
     sheet: "new-york",
     prices: [0.5, 1.2e5, 3e5],
-    payback: [10.5, 108],
+    payback: [14, 240],
     fame: 10,
   },
   {
@@ -29,7 +29,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The East Coast",
     sheet: "east-coast",
     prices: [3e5, 2.8e8, 4.5e8],
-    payback: [138, 441],
+    payback: [180, 465],
     fame: 20,
   },
   {
@@ -37,7 +37,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "America",
     sheet: "america",
     prices: [3.5e8, 3.5e10, 7e10],
-    payback: [301, 762],
+    payback: [385, 935],
     fame: 20,
   },
   {
@@ -45,7 +45,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2016",
     sheet: "electoral-map",
     prices: [9e10, 8e14, 1.6e15],
-    payback: [475, 3850],
+    payback: [530, 3700],
     fame: 30,
   },
   {
@@ -53,7 +53,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2020",
     sheet: "map-2020",
     prices: [4e14, 3e18, 7e18],
-    payback: [567, 2060],
+    payback: [760, 2450],
     fame: 20,
   },
 ];
@@ -68,6 +68,16 @@ export const ONCE = {
   /** It brings this many times its price in one go, when it is over. */
   stunt: { fame: 0.5, pays: 1.5, seconds: 30 },
 };
+/** What a building pays, in times what is usual for its price, if he did well or badly out of it. */
+export const DEALS = { good: 1.7, poor: 0.6 };
+
+/** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
+export const MORE = { first: 2, grows: 1.6 };
+/** He has to have bought into a thing this many times before it is gold all over on the map. */
+export const GOLD_AT = 6;
+/** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
+export const UPGRADE = { needs: 3, price: 12, times: 4 };
+
 /** A product loses what it pays in this many steps. */
 export const FADES = 20;
 

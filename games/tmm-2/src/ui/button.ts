@@ -7,11 +7,14 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { clock } from "../economy/format.ts";
 import { boundsOf } from "./tips.ts";
 import type { Tips } from "./tips.ts";
 import type { Tip } from "../content/tips.ts";
 
 export interface ButtonFace {
+  /** What it sells. A finger that holds the button down buys no more once this has changed. */
+  id?: string;
   title: string;
   price: string;
   detail: string;
@@ -19,6 +22,12 @@ export interface ButtonFace {
   brief?: { price: string; detail: string };
   /** How many you have, shown big. */
   owned?: number;
+  /** In how many seconds it earns its price back, if that can be said. */
+  back?: number;
+  /** How far it is to something better: so many of so many. */
+  steps?: { done: number; of: number };
+  /** Made of gold, because there is only one like it. */
+  golden?: boolean;
   progress: number;
   ready: boolean;
   frame: number;
@@ -46,6 +55,15 @@ const SHORT = 45;
 const TINY = 38;
 /** Below this one there are two lines: the name, and the price with what it does. */
 const SLIM = { below: 32, icon: 17, text: 34 };
+/** How it compares with the soonest that anything earns its price back: green up to this many times as long, then gold, then red. */
+const SHADES = [
+  { upTo: 1.15, fill: PALETTE.forest, print: 0xff_ff_ff },
+  { upTo: 2.5, fill: 0xe8_a7_24, print: PALETTE.ink },
+  { upTo: Infinity, fill: PALETTE.crimson, print: 0xff_ff_ff },
+];
+const TAG_HEIGHT = 11;
+const STEP = 5;
+const GOLDEN = 0xff_e0_80;
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
@@ -64,6 +82,10 @@ export class ShopButton {
   private readonly word: Phaser.GameObjects.BitmapText;
   private readonly detail: Phaser.GameObjects.BitmapText;
   private readonly owned: Phaser.GameObjects.BitmapText;
+  /** In how long it earns its price back, on a tag at the right. */
+  private readonly tag: Phaser.GameObjects.Rectangle;
+  private readonly time: Phaser.GameObjects.BitmapText;
+  private readonly steps: Phaser.GameObjects.Graphics;
   private readonly key: Phaser.GameObjects.BitmapText;
   private readonly scale = new Spring(1, 520, 17);
   private readonly shiver = new Spring(0, 900, 13);
@@ -80,6 +102,11 @@ export class ShopButton {
   private heldMs = -1;
   private failed = 0;
   private named = "";
+  private sells = "";
+  private golden = false;
+  private stepped = "";
+  /** In how many seconds it earns its price back. */
+  back = Infinity;
 
   constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, options: ButtonOptions) {
     this.scene = scene;
@@ -113,6 +140,9 @@ export class ShopButton {
     this.word = scene.add.bitmapText(0, 0, "label-plain", "");
     this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
     this.owned = scene.add.bitmapText(0, 0, "label", "").setOrigin(1, 1).setTint(PALETTE.gold);
+    this.tag = scene.add.rectangle(0, 0, 10, TAG_HEIGHT).setOrigin(1, 0.5).setVisible(false);
+    this.time = scene.add.bitmapText(0, 0, "label-plain", "").setOrigin(1, 0.5).setVisible(false);
+    this.steps = scene.add.graphics();
     this.key = scene.add
       .bitmapText(0, 0, "label-plain", options.key ?? "")
       .setOrigin(1, 0)
@@ -131,6 +161,9 @@ export class ShopButton {
         this.word,
         this.detail,
         this.owned,
+        this.steps,
+        this.tag,
+        this.time,
         this.key,
       ])
       .setDepth(DEPTH.shop);
@@ -238,17 +271,62 @@ export class ShopButton {
       left + textLeft,
       first + (roomy ? 18 : slim ? 10 : tiny ? 9 : short ? 7 : 14),
     );
-    this.owned.setPosition(left + TEXT_LEFT - 4, -top - 7);
+    this.owned.setPosition(left + textLeft - 3, -top - (slim ? 3 : 5));
+    this.steps.setPosition(left + 5, top + 5);
     this.name(this.named);
     this.detail.setPosition(
       left + textLeft,
-      slim ? top + 9 : tiny ? top + 16 : top + rect.height - (roomy ? 19 : short ? 18 : 15),
+      slim ? top + 9 : tiny ? top + 16 : top + rect.height - (roomy ? 19 : 18),
     );
     this.key.setPosition(-left - 5, top + 4);
-    this.fill.setPosition(left + 4, -top - 6);
+    this.fill.setPosition(left + 4, -top - (slim ? 3 : 6));
+    const line = Math.round(this.detail.y + 6);
+    this.tag.setPosition(-left - (slim ? 3 : 4), line);
+    this.time.setPosition(-left - (slim ? 5 : 7), line);
+  }
+
+  /** Colours the tag by how it compares with the best there is in the shop now. */
+  compare(soonest: number): void {
+    const shade = SHADES.find(({ upTo }) => this.back <= soonest * upTo);
+    if (shade) {
+      this.tag.setFillStyle(shade.fill);
+      this.time.setTint(shade.print);
+    }
+  }
+
+  /** Little squares, one for each time he has put money in, until there is an upgrade. */
+  private count(steps: ButtonFace["steps"]): void {
+    const key = steps ? `${steps.done}/${steps.of}` : "";
+    if (key === this.stepped) {
+      return;
+    }
+    this.stepped = key;
+    this.steps.clear();
+    for (let i = 0; steps && i < steps.of; i++) {
+      this.steps.fillStyle(PALETTE.ink).fillRect(0, i * STEP, 5, 5);
+      this.steps
+        .fillStyle(i < steps.done ? PALETTE.gold : 0x8a_7a_70)
+        .fillRect(1, i * STEP + 1, 3, 3);
+    }
   }
 
   show(face: ButtonFace): void {
+    const { id = "", back = Infinity, golden = false } = face;
+    if (id !== this.sells) {
+      this.sells = id;
+      this.heldMs = -1;
+      this.affordable = null;
+    }
+    this.back = back;
+    const timed = back < Infinity;
+    this.tag.setVisible(timed);
+    this.time.setVisible(timed).setText(timed ? (back < 3600 ? clock(back) : "1 HR+") : "");
+    this.tag.setSize(this.time.width + (this.slim ? 3 : 5), TAG_HEIGHT).setOrigin(1, 0.5);
+    this.count(face.steps);
+    if (golden !== this.golden) {
+      this.golden = golden;
+      this.ink();
+    }
     if (this.named !== face.title) {
       this.name(face.title);
     }
@@ -259,7 +337,7 @@ export class ShopButton {
     const { slim, textLeft } = this;
     const [figure = "", word = ""] =
       slim && face.brief ? [face.brief.price] : face.price.split(" ");
-    this.price.setText(figure);
+    this.price.setLetterSpacing(0).setText(figure);
     const tiny = this.rect.height < TINY;
     this.word
       .setLetterSpacing(0)
@@ -271,14 +349,23 @@ export class ShopButton {
     if (slim) {
       this.detail.setX(this.price.x + this.price.width + 5);
     }
-    const room = slim ? this.rect.width / 2 - 3 - this.detail.x : this.rect.width - textLeft - 4;
+    const tag = timed ? this.tag.width + 3 : 0;
+    const room =
+      (slim ? this.rect.width / 2 - 3 - this.detail.x : this.rect.width - textLeft - 4) - tag;
     const detail = slim && face.brief ? face.brief.detail : face.detail;
     this.detail.setLetterSpacing(0).setText(detail);
     if (this.detail.width > room) {
       this.detail.setText(detail.replace("/SEC", ""));
     }
+    if (this.detail.width > room && face.brief) {
+      this.detail.setText(face.brief.detail);
+    }
     if (this.detail.width > room) {
       this.detail.setLetterSpacing(-1);
+      if (slim) {
+        this.price.setLetterSpacing(-1);
+        this.detail.setX(this.price.x + this.price.width + 3);
+      }
     }
     this.owned.setText(face.owned ? `x${face.owned}` : "");
     if (this.icon.texture.frameTotal > 2) {
@@ -302,7 +389,9 @@ export class ShopButton {
   private ink(): void {
     const { ready } = this;
     const { title, price, good } = this.inks;
-    this.stone.setTint(ready ? 0xff_ff_ff : 0xb4_a8_a4);
+    this.stone.setTint(
+      this.golden ? (ready ? GOLDEN : 0xc0_a4_60) : ready ? 0xff_ff_ff : 0xb4_a8_a4,
+    );
     this.price.setTint(ready ? price : PALETTE.faded);
     this.word.setTint(ready ? price : PALETTE.faded);
     this.title.setTint(ready ? title : PALETTE.faded);
@@ -327,7 +416,7 @@ export class ShopButton {
       this.title
         .setText(title.toUpperCase())
         .setY(top + (this.slim ? 0 : this.rect.height < TINY ? 1 : short ? 2 : 4));
-      const fits = short ? room + 6 : room;
+      const fits = short && !this.key.visible ? room + 12 : room;
       if (this.title.width > fits) {
         this.title.setLetterSpacing(-1);
       }
