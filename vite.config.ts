@@ -2,14 +2,14 @@ import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 /** Downbeat Live's sound and art kits are built elsewhere and copied in as they are. */
-const kits = ["downbeat-live/src/percussion/*.js", "downbeat-live/src/stage/*.js"];
+const kits = ["games/downbeat-live/src/percussion/*.js", "games/downbeat-live/src/stage/*.js"];
 
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
   },
   fmt: {
-    ignorePatterns: ["packages/trio/trio.html", "downbeat-live/downbeat-live.html", ...kits],
+    ignorePatterns: ["games/trio/trio.html", "games/downbeat-live/downbeat-live.html", ...kits],
   },
   lint: {
     extends: [cloudflare],

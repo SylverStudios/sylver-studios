@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.ts",
+    "build": "node build.ts && mkdir -p dist && cp downbeat-live.html dist/index.html",
     "check": "node build.ts --check",
     "test": "node --test test/core.test.mjs",
     "test:browser": "node --test test/browser.test.mjs"

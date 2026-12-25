@@ -1,0 +1,8 @@
+{
+  "title": "Trio",
+  "slug": "trio",
+  "description": "A boss fight for a tank, a support and a striker, with bots in the empty seats.",
+  "published": null,
+  "era": "modern",
+  "controls": ["keyboard", "touch"]
+}
