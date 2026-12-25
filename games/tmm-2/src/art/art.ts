@@ -3,10 +3,17 @@ import { isAround, PEOPLE } from "../economy/cabinet.ts";
 import type { EraId } from "../economy/eras.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { loadedAssets } from "../mechanics/assets.ts";
-import { tableKey } from "./looks.ts";
+import { look, tableKey } from "./looks.ts";
+import { partKeys } from "./rooms.ts";
 
-/** The room behind Trump, one for each era. */
+/** The room behind Trump while it is one picture. */
 export const roomKey = (era: EraId): string => `room-${era}`;
+
+/** The pictures an era's room is made of. */
+export function roomKeys(era: EraId): ReadonlyArray<string> {
+  const { room } = look(era);
+  return "parts" in room ? partKeys(room.parts) : [roomKey(era)];
+}
 
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
 const IMAGES = ["marble", "frame", "logo", "logo-small"];
@@ -80,7 +87,7 @@ export function preloadArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): voi
   const people = new Set(PEOPLE.map(({ id }) => personSheet(id)));
   const images = new Set([
     ...IMAGES,
-    ...eras.flatMap((id) => [roomKey(id), tableKey(id)]),
+    ...eras.flatMap((id) => [...roomKeys(id), tableKey(id)]),
     ...loadedAssets().flatMap(({ images: own = [] }) => own),
     ...[...gallery].filter((art) => !people.has(art)),
   ]);
