@@ -8,8 +8,6 @@ import type { Settings } from "../settings.ts";
 
 const CLOSE_MS = 340;
 const OPEN_MS = 460;
-/** Long enough to read it all. A press moves it along. */
-const STAY_MS = 7500;
 /** So the click that bought the era does not also skip what it bought. */
 const LEAST_MS = 900;
 const FOLD = 26;
@@ -26,7 +24,8 @@ export class Curtain {
   private readonly lines: Readonly<
     Record<"years" | "name" | "quote" | "where" | "fact" | "go", Phaser.GameObjects.BitmapText>
   >;
-  private readMs = 0;
+  /** How long it has been there to read. Null while there is nothing on it. It stays until it is pressed. */
+  private readMs: number | null = null;
   private onOpen: (() => void) | null = null;
   private showing = false;
 
@@ -64,7 +63,7 @@ export class Curtain {
   /** `onClosed` runs behind the velvet, which is the time to change the room. */
   play(next: Exclude<EraId, "trust-fund-kid">, onClosed: () => void, onOpen: () => void): void {
     this.showing = true;
-    this.readMs = 0;
+    this.readMs = null;
     this.shade.setVisible(true);
     this.onOpen = onOpen;
     this.write(next);
@@ -82,14 +81,14 @@ export class Curtain {
         duration: 380,
         ease: "Back.easeOut",
       });
-      this.readMs = STAY_MS;
+      this.readMs = 0;
     });
   }
 
   /** Closed before anything has begun. `raise` opens it. */
   drop(): void {
     this.showing = true;
-    this.readMs = 0;
+    this.readMs = null;
     this.place();
     this.words.setVisible(false);
     this.halves.forEach((velvet) => velvet.setAlpha(1));
@@ -104,22 +103,16 @@ export class Curtain {
     this.part();
   }
 
-  /** Counts down the reading time. */
   update(deltaMs: number): void {
-    if (this.readMs > 0) {
-      this.readMs -= deltaMs;
-      this.lines.go.setAlpha(
-        STAY_MS - this.readMs < LEAST_MS ? 0 : 0.6 + 0.4 * Math.sin(this.readMs / 180),
-      );
-      if (this.readMs <= 0) {
-        this.part();
-      }
+    if (this.readMs !== null) {
+      this.readMs += deltaMs;
+      this.lines.go.setAlpha(this.readMs < LEAST_MS ? 0 : 0.6 + 0.4 * Math.sin(this.readMs / 180));
     }
   }
 
   skip(): void {
-    if (this.readMs > 0 && STAY_MS - this.readMs >= LEAST_MS) {
-      this.readMs = 0;
+    if (this.readMs !== null && this.readMs >= LEAST_MS) {
+      this.readMs = null;
       this.part();
     }
   }

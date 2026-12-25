@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { inShop, upClose } from "./pictures.ts";
+import type { Picture } from "./readings.ts";
 
 const LEAST = { width: 96, height: 106 };
 /** For a card that would not fit on the screen with the large picture. */
@@ -14,7 +14,7 @@ interface Size {
   height: number;
 }
 
-/** One of his things up close, in a frame. */
+/** Something up close, in a frame. */
 export class Portrait {
   readonly root: Phaser.GameObjects.Container;
   private readonly frame: Phaser.GameObjects.Graphics;
@@ -27,11 +27,16 @@ export class Portrait {
   }
 
   /** Hangs a picture with its top left corner at a point, and says how much room it takes. */
-  show(art: string, x: number, y: number, small = false): Size {
-    this.picture.setTexture(small ? inShop(art).icon : upClose(art));
+  show(
+    { texture, small: other = texture, frame, scale = 1 }: Picture,
+    x: number,
+    y: number,
+    small = false,
+  ): Size {
+    this.picture.setTexture(small ? other : texture, frame).setScale(scale);
     const least = small ? SMALLEST : LEAST;
-    const width = Math.max(least.width, this.picture.width) + EDGE * 2;
-    const height = Math.max(least.height, this.picture.height) + EDGE * 2;
+    const width = Math.max(least.width, this.picture.displayWidth) + EDGE * 2;
+    const height = Math.max(least.height, this.picture.displayHeight) + EDGE * 2;
     this.frame
       .clear()
       .fillStyle(PALETTE.goldDark)

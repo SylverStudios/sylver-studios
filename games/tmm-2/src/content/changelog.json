@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-25",
+    "lines": [
+      "Everything there is to read now waits in a pile until you put it away, and nothing stops while you read.",
+      "When you finish something, its card tells you the story behind it.",
+      "What you have read goes into a scrapbook. Open it from the book by the map, or press a thing on the map.",
+      "Cards that ask you to decide sit in the middle of the screen, and no longer tell you the odds."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-25",
     "lines": [

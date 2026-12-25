@@ -15,8 +15,18 @@ export type GameEvent =
   | { type: "buy" | "upgrade"; property: string }
   | { type: "hire" | "fire" | "flip"; person: string }
   | { type: "era"; era: EraId }
-  /** One mechanic telling the others. `amount` means whatever its sender says it means. */
-  | { type: "mechanic"; from: string; what: string; amount?: number };
+  /**
+   * One mechanic telling the others. `amount` means whatever its sender says it means, `who` is the
+   * person it is about, and `paid` is what they left behind.
+   */
+  | {
+      type: "mechanic";
+      from: string;
+      what: string;
+      amount?: number;
+      who?: string;
+      paid?: number;
+    };
 
 /** A multiplier that holds for as long as the mechanic says so. Timed ones go in `state.effects`. */
 export interface Modifier {
