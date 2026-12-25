@@ -1,7 +1,7 @@
 // Decides which tests a change needs, as a list of jobs for ci.yml. A game's tests run when its own
-// files changed. A change to anything the games share runs them all.
+// files changed. A change to anything the games share runs them all, and the website is not shared.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 
 /** Browser tests that are slow enough to share out between this many jobs. */
@@ -12,16 +12,13 @@ const BORROWS = { "downbeat-live": "downbeat" };
 const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
-/** Every folder with a package of its own, and the one game without. */
-const folders = git("ls-files", "*/package.json").map(dirname);
-if (existsSync("downbeat") && !folders.includes("downbeat")) {
-  folders.push("downbeat");
-}
-const games = folders.map((folder) => ({ folder, name: basename(folder) }));
+const games = git("ls-files", ":(glob)games/*/package.json")
+  .map(dirname)
+  .map((folder) => ({ folder, name: basename(folder) }));
 
 const [base] = process.argv.slice(2);
 const files = git("diff", "--name-only", "--no-renames", base, "HEAD").filter(
-  (file) => !file.endsWith(".md"),
+  (file) => !file.endsWith(".md") && !file.startsWith("site/"),
 );
 const changed = new Set(
   files.map((file) => games.find(({ folder }) => file.startsWith(`${folder}/`))?.name ?? "shared"),
@@ -30,9 +27,6 @@ const needed = ({ name }) =>
   changed.has("shared") || changed.has(name) || changed.has(BORROWS[name]);
 
 const jobs = games.filter(needed).flatMap(({ folder, name }) => {
-  if (!existsSync(`${folder}/package.json`)) {
-    return [{ name, run: `node --test "${folder}/**/*.test.mjs"` }];
-  }
   const { scripts = {} } = JSON.parse(readFileSync(`${folder}/package.json`, "utf8"));
   const unit = scripts.test && `pnpm --filter ${name} test`;
   const browser = scripts["test:browser"] && `pnpm --filter ${name} run test:browser`;

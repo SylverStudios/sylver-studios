@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Simulator</title>
+  <link rel="stylesheet" href="circuitgame.css">
+  <link rel="stylesheet" href="bootstrap-partial.css">
+</head>
+<body>
+<div class="circuit-game-webpage">
+  <!-- Original Publishing date: 2/15/16 -->
+  <div class="title-section">
+    <div class="title">
+      <i>Circuit Simulator</i>
+    </div>
+  </div>
+
+  <div id="main-left" class="col-md-3 main">
+    <div id="control-panel">
+      <div id="legend" class="panel panel-success">
+        <div class="panel-heading">Legend</div>
+        <div class="panel-body">Try another map.</div>
+        <input id="start-button" type="button" value="Next Map" />
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Icon</th>
+              <th>Gate</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">1</th>
+              <td><img src="OR.png" style=" width:50px;height:50px;"></td>
+              <td>OR</td>
+            </tr>
+            <tr>
+              <th scope="row">2</th>
+              <td><img src="AND.png" style=" width:50px;height:50px;"></td>
+              <td>AND</td>
+            </tr>
+            <tr>
+              <th scope="row">3</th>
+              <td><img src="NAND.png" style=" width:50px;height:50px;"></td>
+              <td>NAND</td>
+            </tr>
+            <tr>
+              <th scope="row">4</th>
+              <td><img src="NOR.png" style=" width:50px;height:50px;"></td>
+              <td>NOR</td>
+            </tr>
+            <tr>
+              <th scope="row">5</th>
+              <td><img src="XOR.png" style=" width:50px;height:50px;"></td>
+              <td>XOR</td>
+            </tr>
+            <tr>
+              <th scope="row">6</th>
+              <td><img src="XNOR.png" style=" width:50px;height:50px;"></td>
+              <td>XNOR</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 main">
+    <div id="game-container" />
+  </div>
+
+  <div id="main-right" class="col-md-3 main"></div>
+  <div class="publish-tag">Original Release: Feb 15, 2016</div>
+</div>
+
+<script src="circuitgame.js"></script>
+</body>
+</html>
