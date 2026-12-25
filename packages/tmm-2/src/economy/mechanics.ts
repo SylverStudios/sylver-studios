@@ -26,7 +26,7 @@ export function install(...extra: ReadonlyArray<Mechanic>): () => void {
   };
 }
 
-/** Plays with these and no others, for a game that is not the usual one. Call it before anything else. */
+/** Plays with these and no others, for a game that does not use them all. Call it before anything else. */
 export function playWith(...chosen: ReadonlyArray<Mechanic>): void {
   installed = chosen;
 }

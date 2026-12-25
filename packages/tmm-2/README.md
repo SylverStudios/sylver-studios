@@ -1,6 +1,8 @@
 # Trump Money Maker 2
 
-A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). Click the trust fund, mint bigger money, hire (and fire) the Cabinet, build on the map, and buy your way from one era of his life to the next.
+A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). Click the trust fund, mint bigger money, hire (and fire) the Cabinet, build what he really built, live with what you decide about it, and buy your way from one era of his life to the next.
+
+The game is at the plain address, `index.html`, and covers two eras so far. The seven-era game it replaced is at `classic.html`. `away.html` is the game's old address, and only sends you to the plain one.
 
 To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -12,7 +14,7 @@ pnpm test          # rules, saves, facts and pacing: a few minutes, because it p
 pnpm test:browser  # builds the game and plays it in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or hold a finger on it, to have it explained.
+Keys: Space clicks, `M` mints, `1` builds the next thing in the first row, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or hold a finger on it, to have it explained.
 
 ## Hosting it
 
@@ -20,18 +22,20 @@ Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hi
 
 - Link to the folder with its last slash (`/games/tmm-2/`), or the files are looked for one level up.
 - The names in `dist/assets` change with every build, so they can be cached for ever. Everything else keeps its name, so let browsers check those again.
-- For a picture when the link is shared, `og:image` in `index.html` needs the full address of `share.png`, which depends on where the game ends up.
+- For a picture when the link is shared, `og:image` in `index.html` and `classic.html` needs the full address of `share.png`, which depends on where the game ends up.
 - Read [CREDITS.md](CREDITS.md) first. The rights to the voice recordings are not cleared.
 
-The save is in the player's browser, under `tmm2.save`, and belongs to the address it was played at. Moving the game to another domain starts everybody over, unless they carry their save across from the settings.
+The save is in the player's browser, under `tmm2.away.save` (`tmm2.save` for `classic.html`), and belongs to the address it was played at. Moving the game to another domain starts everybody over, unless they carry their save across from the settings.
 
 ## Looking inside
 
 - `?regions` draws every region of the screen.
 - `document.body.dataset.ready` is `"true"` once the game can be played, and `dataset.card` says which card or banner is up. The browser tests wait for both.
-- To start from any point, put a save in `localStorage["tmm2.save"]` before the page loads. Only `version` and the fields you care about are needed: `{"version":3,"state":{"era":"exile","cash":1e16}}`. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
+- To start from any point, put a save in `localStorage["tmm2.save"]` before `classic.html` loads, or in `localStorage["tmm2.away.save"]` before the plain address does. Only `version` and the fields you care about are needed: `{"version":3,"state":{"era":"exile","cash":1e16}}`. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
 
 ## Where things live
+
+The rules of the game at the plain address are in `src/away`, on top of everything below. The numbers and rows named below are the seven-era game's.
 
 - `src/economy` is the whole game with no Phaser in it. State is plain data and every action returns a new state, or `null` when the check bounces. Timed or permanent multipliers go in `state.effects`; a new property goes in `balance.ts`, and the compiler lists what else it needs.
 - `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. How they turn, how they flip and their named levels (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.

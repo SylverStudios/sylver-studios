@@ -31,6 +31,8 @@ const TYPES = {
 let server;
 let browser;
 let url;
+/** The seven-era game. */
+let classic;
 /** What the server cannot find. */
 let missing = null;
 
@@ -48,6 +50,7 @@ before(async () => {
   });
   await once(server.listen(0, "127.0.0.1"), "listening");
   url = `http://127.0.0.1:${server.address().port}/`;
+  classic = `${url}classic.html`;
   browser = await chromium.launch({
     executablePath: execFileSync("which", [process.env.CHROMIUM_BIN || "chromium"], {
       encoding: "utf8",
@@ -102,7 +105,7 @@ async function open(viewport, save, { hasTouch = false, scale = 1 } = {}) {
       }
     }, JSON.stringify(save));
   }
-  await page.goto(url);
+  await page.goto(classic);
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   return { page, errors, context };
 }
@@ -181,7 +184,7 @@ test(
     await unseen(older, true);
     await context.clock.resume();
     const newer = await context.newPage();
-    await newer.goto(url);
+    await newer.goto(classic);
     await reopened(newer);
     await newer.keyboard.press("Enter");
     await newer.keyboard.press("Space");
@@ -216,7 +219,7 @@ test("plays without storage, and says that nothing is saved", { timeout: 90_000 
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto(url);
+  await page.goto(classic);
   await reopened(page);
   await page.keyboard.press("Enter");
   let card = "";
@@ -237,7 +240,7 @@ test("plays without its sounds or its news", { timeout: 90_000 }, async () => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   missing = /click-|whoosh|build-thud|news-bank|music-/;
-  await page.goto(url);
+  await page.goto(classic);
   await reopened(page);
   await page.keyboard.press("Enter");
   for (let i = 0; i < 5; i++) {
@@ -256,7 +259,7 @@ test(
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
     missing = /fonts\//;
-    await page.goto(url);
+    await page.goto(classic);
     await page.waitForFunction(() =>
       document.querySelector("#loading p")?.textContent.includes("walked out"),
     );
@@ -695,7 +698,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   assert.ok("eighth-wonder" in earned, "an old save is given what it shows it has done");
   assert.deepEqual(fresh, [], "in one notice, not one each");
 
-  await page.touchscreen.tap(72, 408);
+  await page.touchscreen.tap(60, 408);
   await play(page, 6);
   const read = (await savedState(page)).mechanics.achievements;
   assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
@@ -703,7 +706,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await page.touchscreen.tap(360, 254);
   await until(page, ({ mechanics }) => mechanics.achievements.fresh.length === 0);
 
-  await page.touchscreen.tap(52, 408);
+  await page.touchscreen.tap(43, 408);
   await play(page, 0.6);
   assert.deepEqual((await savedState(page)).mechanics.achievements.unread, []);
   await page.touchscreen.tap(360, 254);
@@ -876,8 +879,8 @@ const awaySave = {
   },
 };
 
-/** The game at away.html, with its clock stopped and its opening letter put away. */
-async function openAway(viewport, save) {
+/** The game at the plain address, with its clock stopped and its opening letter put away. */
+async function openAway(viewport, save, path = "") {
   const opened = await open(viewport, null);
   const { page } = opened;
   if (save) {
@@ -885,7 +888,7 @@ async function openAway(viewport, save) {
       localStorage.setItem("tmm2.away.save", JSON.stringify({ ...raw, savedAt: Date.now() }));
     }, save);
   }
-  await page.goto(`${url}away.html`);
+  await page.goto(url + path);
   await reopened(page);
   await page.keyboard.press("Enter");
   const tick = (seconds) => play(page, seconds);
@@ -899,10 +902,15 @@ async function openAway(viewport, save) {
 }
 
 test(
-  "the other game wants its money first, takes time to build, and keeps its own save",
+  "the game wants its money first, takes time to build, and keeps its own save",
   { timeout: 90_000 },
   async () => {
-    const { page, errors, context, tick, state } = await openAway({ width: 1280, height: 720 });
+    const { page, errors, context, tick, state } = await openAway(
+      { width: 1280, height: 720 },
+      null,
+      "away.html",
+    );
+    assert.equal(page.url(), url, "its old address leads here");
     const usual = await page.evaluate(() => localStorage.getItem("tmm2.save"));
     await page.keyboard.press("1");
     assert.deepEqual((await state()).mechanics.works.jobs, {}, "nothing without the money");

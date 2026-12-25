@@ -22,7 +22,7 @@ export interface Layout {
   /** The shop's tabs, with the open one's contents under them. */
   tabs: Rect;
   shop: Rect;
-  /** Small round-the-clock buttons: sound, music, achievements, statistics, settings. */
+  /** Small round-the-clock buttons: sound, music, achievements, statistics, settings, what's new. */
   dock: Rect;
   /** DECLARE BANKRUPTCY. */
   bankruptcy: Rect;
@@ -36,7 +36,17 @@ const TICKER = 24;
 const CABINET = 84;
 const CASH = 60;
 const TABS = 17;
-const DOCK = { width: 98, height: 18 };
+/** A phone has to fit the word BANKRUPTCY, or its abbreviation, beside the dock. */
+const DOCK = { wide: { width: 113, height: 18 }, upright: { width: 103, height: 18 } };
+const DOCK_BUTTONS = 6;
+const DOCK_BUTTON = 18;
+
+/** Where one button of the dock is, counting from the left. */
+export function dockButton({ x, y, width, height }: Rect, i: number): Rect {
+  const step = (width - DOCK_BUTTON) / (DOCK_BUTTONS - 1);
+  return { x: x + i * step, y, width: DOCK_BUTTON, height };
+}
+
 /** The eagle perches this far above the map frame, and this far to each side of its middle. */
 const EAGLE = { height: 21, reach: 33 };
 /** The nameplates are thinner on a phone, where there is no eagle to stand beside. */
@@ -51,7 +61,7 @@ export function layout(width: number, height: number): Layout {
     const left = width - right - middle;
     const plate = Math.floor((middle - 4) / 2) - EAGLE.reach;
     const cabinetFrom = Math.max(left, 236);
-    const dock = { x: 3, y: body - 20, ...DOCK };
+    const dock = { x: 3, y: body - 20, ...DOCK.wide };
     const column = { x: width - right, width: right - 4 };
     return {
       cash: { x: 0, y: 4, width: left, height: CASH },
@@ -72,7 +82,7 @@ export function layout(width: number, height: number): Layout {
         x: dock.x + dock.width + 4,
         y: dock.y,
         width: cabinetFrom - dock.x - dock.width - 8,
-        height: DOCK.height,
+        height: dock.height,
       },
       cabinet: { x: 0, y: body - CABINET, width: left + middle - 4, height: CABINET },
       cabinetFrom,
@@ -85,7 +95,7 @@ export function layout(width: number, height: number): Layout {
   const mapTop = CASH + stage + 2;
   const plate = Math.floor((width - 10) / 2);
   const column = { x: left, width: width - left - 4 };
-  const dock = { x: 3, y: CASH + stage - 19, ...DOCK };
+  const dock = { x: 0, y: CASH + stage - 19, ...DOCK.upright };
   return {
     cash: { x: 0, y: 2, width, height: CASH - 2 },
     trump: { x: 0, y: CASH, width: left, height: stage },
@@ -97,10 +107,10 @@ export function layout(width: number, height: number): Layout {
     shop: { ...column, y: CASH + TABS + 1, height: stage - TABS - 1 },
     dock,
     bankruptcy: {
-      x: dock.x + dock.width + 1,
+      x: dock.width,
       y: dock.y,
-      width: left - dock.x - dock.width - 2,
-      height: DOCK.height,
+      width: left - dock.width - 1,
+      height: dock.height,
     },
     cabinet: { x: 4, y: body - CABINET, width: width - 8, height: CABINET },
     cabinetFrom: 4,

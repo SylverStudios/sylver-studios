@@ -103,7 +103,7 @@ async function take(shotId, shot) {
     ],
   );
   await page.addInitScript(readFileSync(new URL("page.js", import.meta.url), "utf8"));
-  await page.goto(url);
+  await page.goto(`${url}classic.html`);
   await page.evaluate(() => window.rig.open());
   if (save && !shot.staged) {
     await page.evaluate(() => window.rig.key("Enter"));

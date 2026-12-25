@@ -25,7 +25,6 @@ export function settingsPage(
   openSave: () => void,
   /** Left out where there is no keyboard to speak of. */
   openKeys: (() => void) | null,
-  openChangelog: () => void,
 ): Page {
   return (card, area) => {
     const label = (x: number, y: number, text: string) => {
@@ -98,14 +97,14 @@ export function settingsPage(
     VOLUMES.forEach((volume, i) => slider(volume, area.y + 12 + i * ROW));
     SWITCHES.forEach((entry, i) => flip(entry, area.y + 18 + (VOLUMES.length + i) * ROW));
     const y = area.y + 30 + (VOLUMES.length + SWITCHES.length) * ROW;
-    const button = (x: number, wide: number, words: string, press: () => void, at = y): void => {
+    const button = (x: number, wide: number, words: string, press: () => void): void => {
       card.add([
         scene.add
-          .rectangle(x, at, wide, 24, PALETTE.gold)
+          .rectangle(x, y, wide, 24, PALETTE.gold)
           .setStrokeStyle(1, PALETTE.ink)
           .setInteractive({ useHandCursor: true })
           .on("pointerup", press),
-        scene.add.bitmapText(x, at, "label-plain", words).setOrigin(0.5).setTint(PALETTE.brown),
+        scene.add.bitmapText(x, y, "label-plain", words).setOrigin(0.5).setTint(PALETTE.brown),
       ]);
     };
     const wide = Math.min(190, area.width);
@@ -116,8 +115,6 @@ export function settingsPage(
       button(0, wide, "EXPORT OR IMPORT SAVE", openSave);
       label(0, y + 26, "HOLD A BUTTON TO SEE WHAT IT DOES").setOrigin(0.5);
     }
-    const foot = area.y + area.height - 14;
-    label(area.x, foot, RELEASE).setTint(PALETTE.dim);
-    button(area.x + area.width - 50, 100, "WHAT'S NEW", openChangelog, foot);
+    label(area.x, area.y + area.height - 14, RELEASE).setTint(PALETTE.dim);
   };
 }
