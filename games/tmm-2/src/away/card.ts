@@ -7,6 +7,7 @@ import type { Tips } from "../ui/tips.ts";
 import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "./portrait.ts";
+import type { Picture } from "./readings.ts";
 
 const PAD = 8;
 const STRIP = 15;
@@ -18,7 +19,7 @@ const COLOURS = [PALETTE.crimson, PALETTE.forest, 0x9a_5a_0a];
 
 /** What is written on it, before he answers. */
 export interface Asked {
-  art: string;
+  picture: Picture;
   /** Which of his things it is about. */
   about: string;
   heading: string;
@@ -26,7 +27,7 @@ export interface Asked {
   offers: ReadonlyArray<Offer>;
 }
 
-/** And afterwards: what came of it, and then what really happened. */
+/** And afterwards: what came of it, and then what really happened, under a heading of its own. */
 export interface Told {
   stamp: string;
   good: boolean;
@@ -37,15 +38,11 @@ export interface Told {
   onward: Offer;
 }
 
-export interface Spot {
-  /** How wide the card is, and how tall it may be. */
-  width: number;
-  tallest: number;
-  /** Where the middle of it goes, once it is known how tall it came out. */
-  middle: (height: number) => Point;
-}
+/** As wide as this, or as the screen. */
+const WIDEST = 300;
+const MARGIN = 5;
 
-/** Something about one of his things that he has to decide. It stays until he has. */
+/** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
 export class Card {
   private readonly scene: Phaser.Scene;
   private readonly floor: Floor;
@@ -56,6 +53,7 @@ export class Card {
   private readonly about: Phaser.GameObjects.BitmapText;
   private readonly heading: Phaser.GameObjects.BitmapText;
   private readonly text: Phaser.GameObjects.BitmapText;
+  private readonly head: Phaser.GameObjects.BitmapText;
   private readonly after: Phaser.GameObjects.BitmapText;
   private readonly byline: Phaser.GameObjects.BitmapText;
   private readonly stamp: Phaser.GameObjects.Container;
@@ -65,7 +63,7 @@ export class Card {
   private readonly choices: ReadonlyArray<Choice>;
   private asked: Asked | null = null;
   private told: Told | null = null;
-  private spot: Spot = { width: 240, tallest: 320, middle: () => ({ x: 320, y: 180 }) };
+  private width = WIDEST;
 
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
     this.scene = scene;
@@ -77,7 +75,8 @@ export class Card {
     this.about = print("label", 0xff_ff_ff).setOrigin(0.5);
     this.heading = print("title-plain", PALETTE.crimson).setLineSpacing(-7);
     this.text = print("body", PALETTE.ink).setLineSpacing(1);
-    this.after = print("body", PALETTE.crimson).setLineSpacing(1);
+    this.head = print("label-plain", PALETTE.crimson).setText("WHAT REALLY HAPPENED");
+    this.after = print("body", PALETTE.ink).setLineSpacing(1);
     this.byline = print("label-plain", GREY).setLineSpacing(2);
     this.stampPlate = scene.add.rectangle(0, 0, 10, 26, PAPER, 0.94);
     this.stampText = print("title-plain", PALETTE.crimson).setOrigin(0.5);
@@ -90,6 +89,7 @@ export class Card {
       this.about,
       this.heading,
       this.text,
+      this.head,
       this.after,
       this.byline,
       this.stamp,
@@ -103,9 +103,10 @@ export class Card {
     return { x: this.root.x, y: this.root.y };
   }
 
-  place(spot: Spot): void {
-    this.spot = spot;
+  /** The screen has another size, or an answer another price. */
+  rewrite(asked: Asked): void {
     if (this.asked) {
+      this.asked = asked;
       this.write();
     }
   }
@@ -157,11 +158,12 @@ export class Card {
     this.floor.done("dilemma");
   }
 
-  update(deltaMs: number, ready: ReadonlyArray<boolean>): void {
-    this.choices.forEach((choice, i) => {
-      choice.update(deltaMs);
-      choice.allow(this.told !== null || (ready[i] ?? true));
-    });
+  /** What he can pay for changes while he thinks. */
+  update(deltaMs: number, asked: Asked): void {
+    this.choices.forEach((choice) => choice.update(deltaMs));
+    if (this.asked?.offers.some(({ ready }, i) => ready !== asked.offers[i]?.ready)) {
+      this.rewrite(asked);
+    }
   }
 
   private turn(show: () => void): void {
@@ -185,11 +187,13 @@ export class Card {
     if (!asked) {
       return;
     }
+    const { width: across, height: tall } = this.scene.scale;
+    this.width = Math.min(WIDEST, across - MARGIN * 2);
     let height = this.lay(asked, false);
-    if (height > this.spot.tallest) {
+    if (height > tall - MARGIN * 2) {
       height = this.lay(asked, true);
     }
-    const { width } = this.spot;
+    const { width } = this;
     this.zone.setSize(width, height);
     this.paper
       .clear()
@@ -203,19 +207,21 @@ export class Card {
       .fillRect(0, 0, width, height)
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
-    const { x, y } = this.spot.middle(height);
-    this.root.setPosition(x, y);
+    if (this.told) {
+      this.paper.fillStyle(PALETTE.crimson).fillRect(PAD, this.head.y - 5, width - PAD * 2, 1);
+    }
+    this.root.setPosition(Math.round(across / 2), Math.round(tall / 2));
     this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
   }
 
   /** Lays it out from the top left corner, and says how tall it came out. */
   private lay(asked: Asked, small: boolean): number {
     const { told } = this;
-    const { width } = this.spot;
+    const { width } = this;
     const room = width - PAD * 2;
     const top = STRIP + 5;
     this.about.setText(asked.about).setPosition(Math.round(width / 2), 8);
-    const frame = this.portrait.show(asked.art, PAD, top, small);
+    const frame = this.portrait.show(asked.picture, PAD, top, small);
     const left = PAD + frame.width + 6;
     const beside = width - left - 4;
     this.heading
@@ -230,15 +236,18 @@ export class Card {
       .setText(told ? told.result : asked.text)
       .setPosition(told ? PAD : left, told ? Math.max(under, next) + 3 : next + 3);
     let y = Math.max(under, Math.ceil(this.text.y + this.text.height) + 5);
+    this.head.setVisible(told !== null);
     this.after.setVisible(told !== null);
     this.byline.setVisible(told !== null);
     this.stamp.setVisible(told !== null);
     if (told) {
+      this.head.setPosition(PAD, y + 6);
+      y += 20;
       this.after.setMaxWidth(room).setText(told.after).setPosition(PAD, y);
       y += Math.ceil(this.after.height) + 3;
       this.byline.setMaxWidth(room).setText(told.byline).setPosition(PAD, y);
       y += Math.ceil(this.byline.height) + 5;
-      this.mark(told, width, top + frame.height - 18);
+      this.mark(told, left - 6, top + frame.height - 18);
     }
     const offers = told ? [told.onward] : asked.offers;
     this.choices.forEach((choice, i) => {
@@ -251,13 +260,15 @@ export class Card {
     return y + 3;
   }
 
-  private mark({ stamp, good }: Told, width: number, y: number): void {
+  /** Comes down beside the picture, or across the card if it is too wide for that. */
+  private mark({ stamp, good }: Told, left: number, y: number): void {
     const colour = good ? PALETTE.forest : PALETTE.crimson;
     this.stampText.setText(stamp).setTint(colour);
     this.stampPlate
       .setSize(this.stampText.width + 18, 26)
       .setOrigin(0.5)
       .setStrokeStyle(3, colour);
-    this.stamp.setPosition(Math.round(width / 2), y);
+    const beside = this.stampPlate.width + 12 <= this.width - left;
+    this.stamp.setPosition(Math.round(((beside ? left : 0) + this.width) / 2), y);
   }
 }

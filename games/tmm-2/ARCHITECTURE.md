@@ -14,7 +14,7 @@ A run of the earlier game was seven eras (`src/economy/eras.ts`). Each ends when
 ## Words
 
 - **Visitors** cross the screen: the eagle, the windmill, the subpoena (`src/mechanics/visitors`). Some offer a choice. They leave on their own, and they never hold the game.
-- **Dilemmas** are cards that hold the game until they are answered, and print their odds: a building of his is finished, and somebody wants something (`src/away/dilemmas.ts`). They wait in a line of their own. While one is up no visitor comes, nothing can be bought, and time goes on. The word is ours alone, and never on the screen.
+- **Dilemmas** are cards that hold the game until they are answered, in the middle of the screen: a building of his is finished, and somebody wants something (`src/away/dilemmas.ts`). They wait in a line of their own. While one is up no visitor comes, nothing can be bought, and time goes on. The word is ours alone, and never on the screen.
 - **Events** are neither. A `GameEvent` is one part of the code telling the others what has just happened.
 
 ## Versions and the changelog
@@ -88,7 +88,9 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 - **The table.** The country lies on a table in the room. `src/ui/tilt.ts` is the only code that knows how it is tilted, so ask `stage.map.locate` where a state or a point in map pixels is, and never add an offset yourself. The table belongs to `Room` and the country to `UsMap`.
 - **An era's look** is a row in `src/art/looks.ts`: how the room is framed, the land before it is gold, and what the panels are made of. It needs `table-<era>.png`, painted so that the land fits `TABLE`. A view that has colours to match takes them in `dress(look)`.
 - **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
-- **Cards and banners.** One is up at a time. Ask for a turn with `stage.floor.ask({ kind, rank, lasts, show, hide, bounds })`, draw at `DEPTH.card`, and call `floor.done(kind)` when it is pressed away. A `court` card cuts in on an `alarm`, that on a `deed` (what the player just did), and that on `chatter`. The others wait, and are dropped once they are old. `fresh: Infinity` is for a hint that must be read. Give `bounds`, or a visitor's time runs out unseen behind the card. The curtain and the ending clear the floor. `banner.show` asks for you.
+- **Something to read** goes in the pile, with `tell` in `src/away/pile.ts`. See "Reading" under "The game itself". Nothing longer than a few words may leave the screen by itself.
+- **Cards.** One is up at a time. Ask for a turn with `stage.floor.ask({ kind, rank, lasts, show, hide, bounds })`, draw at `DEPTH.card`, and call `floor.done(kind)` when it is pressed away. A `court` card cuts in on an `alarm`, that on a `deed` (what the player just did), and that on `chatter`. The others wait, and are dropped once they are old. `fresh: Infinity` is for one that must be read. Give `bounds`, so that nothing under the card answers for it. While a `case` or a `dilemma` is up, whatever is crossing the screen stands still. The curtain and the ending clear the floor.
+- **Shouts.** `banner.show("YOU'RE FIRED!")` puts a few words across the screen for a moment, behind any card. The second line it can print is for mechanics that are not in the game yet. When one comes in, its hints go in the pile.
 - **Words.** Anything longer than a line is in the `body` font. Titles, prices and answers are in `title`, and labels in `label`. Where a description may be too long for its place, `fit` in `src/ui/fit.ts` steps it down to `body-small`, and then to small capitals.
 - **Money and words in the air.** `juice.burst` flies behind everything printed. `juice.words` stays on the screen and off the cash and the news. Give a run of them the same `as` and each takes the last one's place.
 - **Amounts.** `shortMoney` ("$1.25 quintillion") where there is room and in every tooltip, `tightMoney` ("$1.25QI") in small labels and floating words. There is no third way.
@@ -207,7 +209,7 @@ pnpm ready                                     # at the root: format and lint
 
 - **Adding an achievement.** Add an entry to `achievements.json` (the name and hint are ours, the fact is true and has a source), a trigger with the same id to `triggers.ts`, a way to earn it to `WAYS` in `model.test.ts`, and a 28 by 28 picture to the "achievements/icons" sheet, in the same place as in the JSON.
 - **Triggers.** `when` looks at the state, so an older save gets it too. `on` hears one event. The first look at a save from before achievements grants what it shows, with one notice for all of them.
-- **The notice** turns the news ticker over. It waits while anything covers the game, and nothing else may be drawn there.
+- **The notice** is a card in the pile, which takes each one out of `fresh` once the view has dated it.
 - **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Visitors says `missed` when one gets away unpressed.
 
 ## The game itself
@@ -220,13 +222,22 @@ pnpm ready                                     # at the root: format and lint
 - **Dilemmas.** `dilemmas.json` holds what each asks, its answers, and the odds and effects of every outcome. The outcome comes from the seed in the save and the name of the thing, so loading a save again changes nothing. What an outcome costs is fixed when the card opens, in seconds of what he makes. What he cannot pay comes out of half his income for a while.
 - **Holding the game.** A mechanic with `holds` returning true locks everything for sale, because `canAfford` says no, and stops visitors from coming. A view with `firstKey` gets every key before the shop does.
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
+- **Odds.** Every outcome has its odds in the data, and they decide the result, but a card says nothing about them unless it has `shows_odds`. An answer's `claims` is then printed in place of the real ones.
 - **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. Any other outcome is only money, time or a row held up, and never a made-up headline or quote.
 - **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.
+
+### Reading
+
+- **Two kinds of card.** One you must answer always comes first, and locks the shop. Everything else waits in the pile (`pile.ts`) in the order it happened, one at a time at the foot of the map, until it is put away. The pile stops nothing: the shop stays open, time goes on, and visitors cross in front of it. Only the count makes it wait, because he needs the map.
+- **An item** is a name and nothing else: `thing/mar-a-lago`, `fired/fred-trump`, `clipping/pizza/0`. `readings.ts` turns a name into words and a picture, `sheet.ts` prints it, and a save drops names that mean nothing any more. For something new to read, add its name there and `tell` it from `pile.ts`, which hears every event and looks at the state.
+- **Once a run.** `seen` keeps the same thing from coming up twice. Somebody who has gone is not warned about any more: that goes straight into the scrapbook.
+- **The scrapbook** (`scrapbook.ts`) has everything that was put away, newest first, and lasts from run to run. A decision goes in when its card is put away. It opens from the book at the corner of the map, and pressing a thing on the map opens it there. A finger gets the nearest thing within 9 pixels.
+- **What stays out:** the ticker, words and money in the air, shouts, and whatever has to be caught.
 
 ### The First Term
 
 - **Gold.** `gilded` lists the gold states: those named in the `lights` of a finished thing. Only the 30 he won in 2016 are named, so the sign stops at 60%. Pressing one he lost calls `tryState`, which takes a few seconds of income and nothing more. The map shows a sheet of gold sliding off.
-- **The card that lies.** `claims` on an answer is printed in place of its odds. Only the 2020 election has it, and a test keeps it that way.
+- **The card that lies.** The 2020 election is the only card with `shows_odds`, and every one of its answers has a `claims`. A test keeps it that way.
 - **The count.** An era whose last thing has a card does not end when it is built. Putting the card away starts `count` in the `works` slot, and `COUNT` in `balance.ts` has every number of it. Five states peel in turn. `holdDown` stops one for as long as he pays and his grip lasts, and then it goes. It runs only while somebody is watching, and nothing else stops for it.
 - **Noon.** When the last of the five has gone, `left` is set, all the gold falls and the era ends a few seconds later. From then on a thing with `office: true` in `things.json` pays nothing, in every later era too. Give that only to money that came to his own businesses because he was the president.
 - **Pieces of the map.** Besides `<state>`, `maps.json` has `<state> 1` to `4` and `<state> blue` for the five that peel, and `<state> sheet` for each one he lost.

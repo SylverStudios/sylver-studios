@@ -29,33 +29,20 @@ const day = (time: number): string => {
   return dated(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`);
 };
 
-export interface Gallery {
-  page: Page;
-  /** Which one is open when the gallery is. */
-  choose: (id: string) => void;
-}
-
 /** A wall of small pictures. The one you press tells its story underneath. */
-export function gallery(stage: Stage): Gallery {
+export function gallery(stage: Stage): Page {
   const { scene } = stage;
   let chosen = 0;
   let sheet = 0;
   let fresh: ReadonlyArray<string> = [];
   let turned = false;
 
-  const choose = (id: string): void => {
-    chosen = Math.max(
-      0,
-      ACHIEVEMENTS.findIndex((each) => each.id === id),
-    );
-    turned = false;
-  };
-
-  const page: Page = (card, area) => {
+  return (card, area) => {
     const { unread } = achievements.of(stage.state);
     if (unread.length > 0) {
       fresh = unread;
-      choose(unread.at(-1)!);
+      chosen = ACHIEVEMENTS.findIndex(({ id }) => id === unread.at(-1));
+      turned = false;
       stage.act(read);
     }
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
@@ -148,7 +135,6 @@ export function gallery(stage: Stage): Gallery {
           stage.overlays.build();
         });
   };
-  return { page, choose };
 }
 
 /** Its picture, its name, and what he really did. Or how to get it, if you have not. */

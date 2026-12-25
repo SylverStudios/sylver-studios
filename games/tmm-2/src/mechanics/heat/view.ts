@@ -411,9 +411,7 @@ const view: MakeView = (stage) => {
       last = state;
       if (greeting && state.seconds > began + 0.5) {
         greeting = false;
-        banner.show("HEAT", "TROUBLE PAYS. AT 100, IT COLLECTS. TAP THE METER.", {
-          fresh: Infinity,
-        });
+        banner.show("HEAT", "TROUBLE PAYS. AT 100, IT COLLECTS. TAP THE METER.");
       }
       const slice = heat.of(state);
       const hot = slice.trial !== null || slice.pending !== null;

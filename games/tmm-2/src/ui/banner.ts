@@ -1,32 +1,30 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
-import type { Floor, Turn } from "./floor.ts";
 
-/** Long enough to read the title and the joke under it. */
-const STAY_MS = 4200;
+/** Long enough for a few words. Anything longer goes in the pile. */
+const STAY_MS = 2400;
 
-/** A headline across the screen, under his chin. It takes its turn with the cards. */
+/** A shout across the screen, behind any card. The next one takes its place. */
 export class Banner {
   private readonly scene: Phaser.Scene;
-  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly stripe: Phaser.GameObjects.Rectangle;
   private readonly edge: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly note: Phaser.GameObjects.BitmapText;
   private foot = 0;
+  private leaving: Phaser.Time.TimerEvent | null = null;
 
-  constructor(scene: Phaser.Scene, floor: Floor) {
+  constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.floor = floor;
-    this.edge = scene.add.rectangle(0, 0, 10, 56, PALETTE.gold);
-    this.stripe = scene.add.rectangle(0, 0, 10, 50, 0x9c_11_1c);
+    this.edge = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold);
+    this.stripe = scene.add.rectangle(0, 0, 10, 10, 0x9c_11_1c);
     this.title = scene.add.bitmapText(0, -8, "cash", "").setOrigin(0.5);
     this.note = scene.add.bitmapText(0, 11, "label", "").setOrigin(0.5, 0).setCenterAlign();
     this.root = scene.add
       .container(0, 0, [this.edge, this.stripe, this.title, this.note])
-      .setDepth(DEPTH.banner)
+      .setDepth(DEPTH.shout)
       .setVisible(false);
   }
 
@@ -35,16 +33,11 @@ export class Banner {
     this.foot = foot;
   }
 
-  /** `how` says when it can be read, if not simply soon. */
-  show(title: string, note: string, how: Partial<Turn> = {}): void {
-    this.floor.ask({
-      kind: "banner",
-      rank: "deed",
-      lasts: STAY_MS,
-      show: () => this.unroll(title, note),
-      hide: () => this.roll(),
-      ...how,
-    });
+  /** `note` is for a mechanic that is not in the game yet, and has nowhere better to say it. */
+  show(title: string, note = ""): void {
+    this.leaving?.remove();
+    this.unroll(title, note);
+    this.leaving = this.scene.time.delayedCall(STAY_MS, () => this.roll());
   }
 
   private unroll(title: string, note: string): void {
@@ -55,11 +48,11 @@ export class Banner {
       this.title.setFont("title", FONT_SIZE.title);
     }
     this.note.setText(note).setMaxWidth(width - 16);
-    const extra = Math.max(0, Math.round(this.note.height) - 8);
-    this.edge.setSize(width + 40, 56 + extra).setPosition(0, extra / 2);
-    this.stripe.setSize(width + 40, 50 + extra).setPosition(0, extra / 2);
+    const under = note === "" ? 0 : Math.round(this.note.height) + 14;
+    this.edge.setSize(width + 40, 34 + under).setPosition(0, under / 2 - 8);
+    this.stripe.setSize(width + 40, 28 + under).setPosition(0, under / 2 - 8);
     this.root
-      .setPosition(width / 2, Math.round(this.foot - 28 - extra))
+      .setPosition(width / 2, Math.round(this.foot - 9 - under))
       .setScale(1, 0)
       .setAlpha(1)
       .setVisible(true);

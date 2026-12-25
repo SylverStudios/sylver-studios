@@ -532,8 +532,13 @@ export function hire(
 }
 
 /** Tells the other mechanics what became of someone, and how much Heat it is worth to those who care. */
-const announce = (state: GameState, what: string, amount: number): GameState =>
-  emit(state, { type: "mechanic", from: "cabinet", what, amount });
+const announce = (
+  state: GameState,
+  who: string,
+  what: string,
+  amount: number,
+  paid = 0,
+): GameState => emit(state, { type: "mechanic", from: "cabinet", what, amount, who, paid });
 
 function vacate(state: GameState, id: string, away: number): GameState {
   const { level } = member(state, id);
@@ -559,17 +564,17 @@ export function fire(state: GameState, id: string): GameState | null {
     );
   if (exit === "stiffed") {
     const unpaid = withMember(earn(clapped, pay), id, { unpaid: UNPAID.seconds, earned: 0 });
-    return announce(unpaid, "stiffed", TROUBLE.stiffed);
+    return announce(unpaid, id, "stiffed", TROUBLE.stiffed);
   }
   if (exit === "promoted") {
     const { seconds } = TRANSITION;
     const moved = withMember(vacate(clapped, id, AWAY_SECONDS.fired), id, {
       transition: { left: seconds, perSecond: pay / seconds },
     });
-    return announce(emit(moved, { type: "fire", person: id }), "promoted", 0);
+    return announce(emit(moved, { type: "fire", person: id }), id, "promoted", 0);
   }
   const gone = vacate(earn(clapped, pay), id, AWAY_SECONDS.fired);
-  return announce(emit(gone, { type: "fire", person: id }), "fired", TROUBLE.fired);
+  return announce(emit(gone, { type: "fire", person: id }), id, "fired", TROUBLE.fired);
 }
 
 export function upgradeMint(state: GameState): GameState | null {
@@ -665,10 +670,10 @@ export function moveOn(state: GameState): GameState | null {
 /** Sees off anyone who did not live to see this era, or did not last that long, with what firing them would have paid. Then brings in any new chairs. */
 function retire(state: GameState): GameState {
   const leaving = staff(state).filter((def) => !isAround(def, state.era));
-  const cleared = leaving.reduce(
-    (current, { id }) => announce(vacate(earn(current, severance(state, id)), id, 0), "retired", 0),
-    state,
-  );
+  const cleared = leaving.reduce((current, { id }) => {
+    const paid = severance(state, id);
+    return announce(vacate(earn(current, paid), id, 0), id, "retired", 0, paid);
+  }, state);
   const more = Math.max(0, seatsIn(state.era) - cleared.seats.length);
   return more > 0
     ? { ...cleared, seats: [...cleared.seats, ...Array.from({ length: more }, () => null)] }
@@ -688,7 +693,7 @@ function age(state: GameState, id: string, seconds: number): GameState {
   const { habit } = def;
   const times =
     habit && loyal ? Math.floor(now / habit.every) - Math.floor(served / habit.every) : 0;
-  return habit && times > 0 ? announce(aged, habit.what, habit.amount * times) : aged;
+  return habit && times > 0 ? announce(aged, id, habit.what, habit.amount * times) : aged;
 }
 
 /** Lets time pass for someone who has left. A promotion keeps paying for a while. */
@@ -721,15 +726,15 @@ function serve(state: GameState, seconds: number, watching: boolean): GameState 
 /** What comes of waiting too long. */
 function end(state: GameState, { id, exit, trouble = TROUBLE.flipped }: PersonDef): GameState {
   if (exit === "stiffed") {
-    return announce(vacate(state, id, AWAY_SECONDS.collapsed), "collapsed", 0);
+    return announce(vacate(state, id, AWAY_SECONDS.collapsed), id, "collapsed", 0);
   }
   if (exit === "fall") {
     const paid = earn(state, member(state, id).earned * SEVERANCE.loyal);
-    return announce(vacate(paid, id, AWAY_SECONDS.jailed), "took-the-fall", TROUBLE.fall);
+    return announce(vacate(paid, id, AWAY_SECONDS.jailed), id, "took-the-fall", TROUBLE.fall);
   }
   const cash = state.cash - flipCost(state, id);
   const flipped = vacate({ ...state, cash }, id, AWAY_SECONDS.flipped);
-  return announce(emit(flipped, { type: "flip", person: id }), "flipped", trouble);
+  return announce(emit(flipped, { type: "flip", person: id }), id, "flipped", trouble);
 }
 
 /** Seconds until someone who gets better or worse with time does. */

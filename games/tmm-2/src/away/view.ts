@@ -8,17 +8,12 @@ import { UNDRAWN } from "../mechanics/visitors/slot.ts";
 import type { MakeView } from "../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Asked, Told } from "./card.ts";
-import { dilemmaOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import { LastPage } from "./last-page.ts";
 import { answer, costOf, dollarsFor, onTheTable, putAway, works } from "./model.ts";
-import { Showing } from "./showing.ts";
+import { pictureOf } from "./readings.ts";
 import { aboutOf, oddsOf } from "./words.ts";
 
-/** How wide a card may be beside the map, depending on where the thing stands, and on a phone. */
-const WIDE = { least: 220, beside: 284, above: 300 };
-/** How far from the middle of the thing a card stays, so that the thing and the mark on it can be seen. */
-const CLEAR = 20;
 const LAST_PAGE_MS = 2600;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
@@ -26,20 +21,18 @@ type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
 const verdict = (table: OnTable): Told => {
   const { stamp = "", good = true, result = "" } = table.outcome ?? {};
   const { after, byline } = table.dilemma;
-  const onward = { says: "MOVE ON", odds: [], key: "", ready: true };
-  return { stamp, good, result, after: `Really: ${after}`, byline, onward };
+  const onward = { says: "MOVE ON", under: [], key: "", ready: true };
+  return { stamp, good, result, after, byline, onward };
 };
 
-/** The cards about his things, and whatever is held up when there is nothing to decide. */
+/** The cards about his things, and the last page. */
 const view: MakeView = (stage) => {
   const { scene, audio, juice, trump, settings } = stage;
   const calm = (): boolean => settings.reducedMotion;
-  let { told } = works.of(stage.state);
   let up = "";
   let since = 0;
   let lastPage: LastPage | null = null;
-  let map: Rect = { x: 0, y: 0, width: 10, height: 10 };
-  let shop: Rect = map;
+  let shop: Rect = { x: 0, y: 0, width: 10, height: 10 };
 
   if (works.of(stage.state).seed === UNDRAWN) {
     const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
@@ -68,7 +61,6 @@ const view: MakeView = (stage) => {
   };
 
   const card = new Card(scene, stage.floor, stage.tips, press);
-  const showing = new Showing(scene, stage.floor);
 
   const veil = scene.add
     .rectangle(0, 0, 10, 10, PALETTE.ink, 0.6)
@@ -96,56 +88,27 @@ const view: MakeView = (stage) => {
     }
   };
 
-  /** On a phone it hangs above the map. On a wide screen it goes where it does not cover what it is about. */
-  const settle = (thing: string): void => {
-    const { width: across } = scene.scale;
-    const foot = scene.scale.height - 24;
-    if (scene.scale.height > across) {
-      const width = Math.min(WIDE.above, across - 10);
-      const lowest = map.y + 34;
-      card.place({
-        width,
-        tallest: map.y + 34 - 5,
-        middle: (height) => ({
-          x: Math.round(across / 2),
-          y: Math.round(Math.max(height / 2 + 5, Math.min(lowest - height / 2, 62 + height / 2))),
-        }),
-      });
-      return;
-    }
-    const at = stage.map.locate(thingOf(thing).at);
-    const room = across - 4 - at.x - CLEAR;
-    const beside = room >= WIDE.least;
-    const width = Math.min(WIDE.beside, beside ? room : at.x - CLEAR - 4);
-    card.place({
-      width,
-      tallest: foot - 6,
-      middle: (height) => ({
-        x: Math.round(beside ? across - 4 - width / 2 : at.x - CLEAR - width / 2),
-        y: Math.round(Math.max(height / 2 + 5, foot / 2)),
-      }),
-    });
-  };
-
   const asked = ({ thing, dilemma }: OnTable): Asked => {
     const { state } = stage;
-    const { heading, text, answers } = dilemma;
+    const { heading, text, answers, shows_odds: showsOdds } = dilemma;
     return {
-      art: thingOf(thing).art,
+      picture: pictureOf(thingOf(thing).art),
       about: aboutOf(thingOf(thing)),
       heading,
       text,
-      offers: answers.map((each, i) => ({
-        says: each.says,
-        odds: oddsOf(state, each),
-        key: `${i + 1}`,
-        ready: has(state, costOf(state, each)),
-      })),
+      offers: answers.map((each, i) => {
+        const ready = has(state, costOf(state, each));
+        return {
+          says: each.says,
+          under: showsOdds ? oddsOf(state, each) : ready ? [] : ["YOU CANNOT PAY FOR THIS NOW"],
+          key: `${i + 1}`,
+          ready,
+        };
+      }),
     };
   };
 
   const open = (table: OnTable, quietly: boolean): void => {
-    settle(table.thing);
     card.ask(asked(table), quietly || calm());
     if (!quietly) {
       audio.duck(2500);
@@ -155,7 +118,6 @@ const view: MakeView = (stage) => {
   };
 
   const conclude = (table: OnTable, quietly: boolean): void => {
-    settle(table.thing);
     card.tell(asked(table), verdict(table), quietly || calm(), () => {
       const { outcome } = table;
       if (quietly || !outcome) {
@@ -220,14 +182,12 @@ const view: MakeView = (stage) => {
   return {
     place(layout) {
       const { tabs } = layout;
-      map = layout.map;
       shop = { ...tabs, height: layout.shop.y + layout.shop.height - tabs.y };
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
       shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 9);
-      showing.place(map);
-      const { open: table } = works.of(stage.state);
+      const table = onTheTable(stage.state);
       if (table) {
-        settle(table.thing);
+        card.rewrite(asked(table));
       }
       if (lastPage?.open) {
         lastPage.show();
@@ -239,19 +199,11 @@ const view: MakeView = (stage) => {
       const { state } = stage;
       const slice = works.of(state);
       since += deltaMs;
-      for (const { n, thing } of slice.news) {
-        const { era, at } = thingOf(thing);
-        if (n > told && era === stage.look && !dilemmaOf(thing)) {
-          showing.show(thingOf(thing), stage.map.locate(at).x, calm());
-        }
-      }
-      ({ told } = slice);
       deal(false);
       const table = onTheTable(state);
-      card.update(
-        deltaMs,
-        table?.dilemma.answers.map((each) => has(state, costOf(state, each))) ?? [],
-      );
+      if (table) {
+        card.update(deltaMs, asked(table));
+      }
       if (slice.won !== null && !lastPage) {
         lastPage = new LastPage(stage);
         audio.play("mint-upgrade", 0.8);

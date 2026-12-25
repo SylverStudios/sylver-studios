@@ -5,7 +5,7 @@ import type { KeyRow } from "../content/keys.ts";
 import type { EraId } from "../economy/eras.ts";
 import type { Page } from "./overlays.ts";
 
-const ROW = 20;
+const ROW = 19;
 
 /** Every key there is: what they do on the left, and who they hire on the right. */
 export const keysPage =

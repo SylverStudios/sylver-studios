@@ -22,8 +22,11 @@ export const DEPTH = {
   hud: 30,
   shop: 42,
   words: 45,
-  /** Whatever has the floor. Nothing flies over something that is there to be read. */
+  /** A few words across the screen, behind whatever there is to read. */
+  shout: 49,
+  /** Whatever has the floor. Only what has to be caught crosses in front of something to read. */
   card: 50,
+  crossing: 51,
   flash: 60,
   banner: 70,
   ejected: 75,
