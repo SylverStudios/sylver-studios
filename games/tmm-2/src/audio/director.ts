@@ -215,6 +215,12 @@ export class AudioDirector {
     return !this.settings.soundOn || this.settings.voice === 0;
   }
 
+  /** Whether the player has left anything switched on. */
+  get audible(): boolean {
+    const { soundOn, effects } = this.settings;
+    return !this.muzzled || (soundOn && effects > 0) || this.musicVolume > 0;
+  }
+
   /** Stops the music for a piece that plays once. */
   sting(name: StingName): void {
     this.band.play(name);

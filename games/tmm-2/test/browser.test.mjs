@@ -444,7 +444,12 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await page.addInitScript(() => {
     window.said = [];
     const his = new WeakSet();
+    Object.defineProperty(navigator, "audioSession", { value: { type: "auto" } });
     window.AudioContext = class extends AudioContext {
+      constructor(...args) {
+        super(...args);
+        window.context = this;
+      }
       // The effects are ready before the game is, so a short sound decoded later is him.
       async decodeAudioData(...args) {
         const buffer = await super.decodeAudioData(...args);
@@ -508,6 +513,21 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
     assert.ok(to > 0 && to <= said[i].from + 5, `line ${i} waited for the one before`);
   }
   assert.ok(fetched.size > 20 && fetched.size < 200, `${fetched.size} recordings fetched`);
+
+  const turns = (state) =>
+    page.evaluate(async (wanted) => {
+      while (window.context.state !== wanted) {
+        await new Promise((resolve) => {
+          window.context.addEventListener("statechange", resolve, { once: true });
+        });
+      }
+    }, state);
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), "playback");
+  await turns("running");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await turns("suspended");
+  await page.keyboard.press("Shift");
+  await turns("running");
   assert.deepEqual(errors, []);
   await context.close();
 });
