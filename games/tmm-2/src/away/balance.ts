@@ -76,6 +76,9 @@ export const MORE = { first: 2, grows: 1.6 };
 /** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
 export const UPGRADE = { needs: 3, price: 12, times: 4 };
 
+/** Once he has put more into things this often, nobody has to show him how. */
+export const LEARNED = 3;
+
 /** A product loses what it pays in this many steps. */
 export const FADES = 20;
 

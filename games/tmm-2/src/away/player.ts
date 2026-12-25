@@ -99,7 +99,7 @@ export const HOPELESS: Mind = (state, each) => -chances(state, each);
 /** Never gambles, if there is another way. */
 export const CAUTIOUS: Mind = (_, { outcomes }) => -outcomes.length;
 
-/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, or only what is new. */
+/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, or whatever is new and cheapest. */
 export type Buys = "best" | "order" | "new";
 
 export interface Habits {
@@ -198,13 +198,18 @@ function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
     const liked =
       buys === "best"
         ? seen.filter(({ how, back }) => how === "new" || back < (rest / was) * KEEN)
-        : buys === "order" && first
-          ? [first]
-          : seen.slice(0, 1);
+        : buys === "order"
+          ? [first ?? seen[0]].filter((offer) => offer !== undefined)
+          : seen.toSorted((a, b) => a.price - b.price).slice(0, 1);
     const things = liked.map((offer) => ({
       price: offer.price,
       buy: (from: GameState) => take(from, offer),
-      back: offer.how === "new" && last ? 60 : buys === "best" ? foresees(now, offer) : offer.back,
+      back:
+        offer.how === "new" && last
+          ? 60
+          : buys === "best"
+            ? foresees(now, offer)
+            : Math.min(CURIOUS, offer.back),
     }));
     const when = ({ back, price }: { back: number; price: number }): number =>
       back + Math.max(0, price - now.cash) / Math.max(was, 0.001);

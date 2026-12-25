@@ -39,7 +39,7 @@ import { inShop, preloadAway } from "./pictures.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
 import { Press } from "./press.ts";
-import { moreOffers, newOffers, take } from "./offers.ts";
+import { lesson, moreOffers, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
 import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
@@ -67,6 +67,8 @@ const VERB = HOVERS ? "CLICK" : "TAP";
 const SAVE = "tmm2.away";
 /** Enough to know what a click does. */
 const CLICKS = 3;
+/** Milliseconds without spending anything, with money for more of what he has, before he is shown where it goes. */
+const DITHERS = 8000;
 /** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
 const KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
   build: ["1", "2", "3"],
@@ -233,7 +235,7 @@ export class AwayScene extends GameScene {
 
   protected override hint(): { nudge: Nudge; spot: Spot | null } | null {
     const { state } = this.session;
-    if (state.era !== "trust-fund-kid" || works.of(state).open) {
+    if (works.of(state).open) {
       return null;
     }
     const him: Spot = { ...this.trump.chest, way: "up" };
@@ -243,10 +245,23 @@ export class AwayScene extends GameScene {
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
+    const { done, more, told } = works.of(state);
+    const { first } = this.shop;
+    const inSight = this.more.filter(({ visible }) => visible).length;
+    const row = lesson(state, moreOffers(state).slice(first, first + inSight));
+    const expand = (afterMs: number) => {
+      // It waits all over again whenever he has spent something.
+      const spent = [told, state.mintTier, Object.keys(state.cabinet).length].join();
+      return row === null
+        ? null
+        : say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(this.more[row]));
+    };
+    if (state.era !== "trust-fund-kid") {
+      return ready && next.kind === "finale" ? null : expand(DITHERS);
+    }
     if (state.clicks < CLICKS) {
       return say("him", state.clicks === 0 ? `${VERB} YOURSELF` : "AGAIN", 700, him);
     }
-    const { done } = works.of(state);
     if (done.length === 0) {
       return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
     }
@@ -254,9 +269,8 @@ export class AwayScene extends GameScene {
       const tag = this.lineup.offer("fred-trump");
       return say("fred", "HIRE FATHER", 2500, tag && above(tag));
     }
-    const [best] = moreOffers(state);
-    if (best && Object.keys(works.of(state).more).length === 0 && canAfford(state, best.price)) {
-      return say("more", "OR MORE OF THIS", 1500, point(this.more[0]));
+    if (row !== null && Object.keys(more).length === 0) {
+      return expand(1500);
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {
@@ -264,7 +278,7 @@ export class AwayScene extends GameScene {
     }
     return ready && next.kind === "finale"
       ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
-      : null;
+      : expand(DITHERS);
   }
 
   /** Opens the story of a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */

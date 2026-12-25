@@ -1,6 +1,6 @@
-import { rates } from "../economy/economy.ts";
+import { canAfford, rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { FADES, UPGRADE } from "./balance.ts";
+import { FADES, LEARNED, UPGRADE } from "./balance.ts";
 import { thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import {
@@ -123,6 +123,16 @@ export const moreOffers = once((state): ReadonlyArray<Offer> => [
   ...upgrades(state).slice(0, 1),
   ...stakes(state),
 ]);
+
+/** Which row of his own things to show him, out of those in sight: the one that earns its price back soonest. Null once he knows, or if he can pay for none. */
+export function lesson(state: GameState, inSight: ReadonlyArray<Offer>): number | null {
+  const { more, best } = works.of(state);
+  const times = Object.values(more).reduce((sum, each) => sum + each, 0);
+  const [soonest] = inSight
+    .filter(({ price }) => canAfford(state, price))
+    .toSorted((a, b) => a.back - b.back);
+  return soonest && best === null && times < LEARNED ? inSight.indexOf(soonest) : null;
+}
 
 const WAYS = { new: buy, more: putIn, upgrade };
 export const take = (state: GameState, { how, thing }: Offer): GameState | null =>
