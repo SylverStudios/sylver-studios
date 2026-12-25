@@ -9,12 +9,12 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { ADMIRED } from "./balance.ts";
+import { ADMIRED, PLAYED } from "./balance.ts";
 import { thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
 import { admired, FINALE, progress, stopFor, works } from "./model.ts";
-import { onMap } from "./pictures.ts";
+import { litMap, onMap } from "./pictures.ts";
 
 interface Cut {
   /** Where it is in the sheet. */
@@ -27,35 +27,30 @@ interface Cut {
   top: number;
 }
 interface Sheet {
-  base: string;
-  lit: string;
-  cuts: Readonly<Record<string, Cut>>;
   /** Printed over everything that is lit. */
-  labels: string | null;
+  labels?: string;
   sign: (share: number) => string;
+  /** What there will be is drawn in this colour, until there is. */
+  blueprint: number;
 }
 
 const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   "trust-fund-kid": {
-    base: "away/new-york",
-    lit: "away/new-york-lit",
-    cuts: maps["trust-fund-kid"],
     labels: "labels",
     sign: (share) => `FRED'S NEW YORK: ${share}% YOURS`,
+    blueprint: 0xe8_f4_ff,
   },
-  casinos: {
-    base: "away/east-coast",
-    lit: "away/east-coast-lit",
-    cuts: maps.casinos,
-    labels: null,
-    sign: (share) => `THE EAST COAST: ${share}% LIT`,
-  },
+  casinos: { sign: (share) => `THE EAST COAST: ${share}% LIT`, blueprint: 0xff_7a_d0 },
+  apprentice: { sign: (share) => `AMERICA: ${share}% STICKERED`, blueprint: 0xff_e9_8a },
 };
+const CUTS: Readonly<Partial<Record<EraId, Readonly<Record<string, Cut>>>>> = maps;
 
-const BLUEPRINT: Readonly<Partial<Record<EraId, number>>> = {
-  "trust-fund-kid": 0xe8_f4_ff,
-  casinos: 0xff_7a_d0,
-};
+/** Everything the map of one era is made of. */
+function sheetOf(id: EraId) {
+  const { sheet } = PLAYED.find((each) => each.id === id)!;
+  return { ...SHEETS[id]!, cuts: CUTS[id]!, base: onMap(sheet), lit: litMap(sheet) };
+}
+
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
 const MANHATTAN = 14;
@@ -88,7 +83,7 @@ export class EraMap implements TableMap {
   constructor(scene: Phaser.Scene, id: EraId) {
     this.scene = scene;
     this.dressed = id;
-    for (const { lit, cuts } of Object.values(SHEETS)) {
+    for (const { lit, cuts } of PLAYED.map((each) => sheetOf(each.id))) {
       const texture = scene.textures.get(lit);
       for (const [name, { x, y, width, height }] of Object.entries(cuts)) {
         if (!texture.has(name)) {
@@ -111,8 +106,8 @@ export class EraMap implements TableMap {
     this.dress(id);
   }
 
-  private get sheet(): Sheet {
-    return SHEETS[this.dressed] ?? SHEETS.casinos!;
+  private get sheet(): ReturnType<typeof sheetOf> {
+    return sheetOf(this.dressed);
   }
 
   get titleBounds(): Rect | null {
@@ -131,9 +126,9 @@ export class EraMap implements TableMap {
     this.title.setTint(text);
     const { base, lit, cuts, labels } = this.sheet;
     this.base.setTexture(base);
-    const cut = labels === null ? undefined : cuts[labels];
+    const cut = labels === undefined ? undefined : cuts[labels];
     this.labels.setVisible(cut !== undefined);
-    if (cut && labels !== null) {
+    if (cut && labels !== undefined) {
       this.labels.setTexture(lit, labels);
     }
     if (moved) {
@@ -281,7 +276,7 @@ export class EraMap implements TableMap {
     const draw = () =>
       this.scene.add.image(x, y, onMap(thing.art)).setOrigin(0.5, 1).setDepth(depth);
     const plan = draw()
-      .setTint(BLUEPRINT[thing.era] ?? 0xff_ff_ff)
+      .setTint(this.sheet.blueprint)
       .setTintMode(Phaser.TintModes.FILL)
       .setAlpha(0.5);
     const site = { thing, plan, image: draw() };
@@ -388,7 +383,7 @@ export class EraMap implements TableMap {
     const { x, y } = this.corner;
     this.base.setPosition(x, y);
     const { cuts, labels } = this.sheet;
-    const print = labels === null ? undefined : cuts[labels];
+    const print = labels === undefined ? undefined : cuts[labels];
     if (print) {
       this.labels.setPosition(x + print.left, y + print.top);
     }

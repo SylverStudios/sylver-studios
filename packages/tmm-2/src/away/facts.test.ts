@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vite-plus/test";
+import { PLAYED } from "./balance.ts";
 import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf } from "./facts.ts";
 import { inShop, onMap, upClose } from "./pictures.ts";
@@ -32,7 +33,7 @@ describe("everything he had", () => {
   });
 
   it("can all be seen on a finished map", () => {
-    for (const era of ["trust-fund-kid", "casinos"]) {
+    for (const { id: era } of PLAYED) {
       const shown = new Map<string, string>();
       const painted = THINGS.filter((each) => each.era === era)
         .toSorted((a, b) => a.at.y - b.at.y)
@@ -56,7 +57,7 @@ describe("everything he had", () => {
   });
 
   it("takes longer to build what costs more", () => {
-    for (const era of ["trust-fund-kid", "casinos"]) {
+    for (const { id: era } of PLAYED) {
       const all = THINGS.filter((each) => each.era === era).toSorted((a, b) => a.price - b.price);
       const seconds = all.map((each) => each.seconds);
       expect(seconds).toEqual(seconds.toSorted((a, b) => a - b));

@@ -767,5 +767,412 @@
       "y": 89
     },
     "lights": []
+  },
+  {
+    "row": "name-only",
+    "id": "trump-tampa",
+    "name": "Trump Tampa",
+    "place": "Tampa",
+    "year": "2005",
+    "text": "Your partners agreed to pay $4 million for your name. The 52-story tower was never built.",
+    "date": "2005-01-10",
+    "source": "https://www.propublica.org/article/pump-and-trump-the-tampa-files",
+    "second_source": "https://www.heraldnet.com/2005/01/10/trump-plans-monument-to-his-ego-in-tampa-fla/",
+    "art": "trump-tampa",
+    "at": {
+      "x": 230,
+      "y": 161
+    },
+    "lights": ["Florida", "trump-tampa"]
+  },
+  {
+    "row": "name-only",
+    "id": "new-orleans",
+    "name": "New Orleans",
+    "place": "New Orleans",
+    "year": "2005",
+    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
+    "date": "2005-08",
+    "source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
+    "second_source": "https://www.nola.com/news/donald-trumps-failed-new-orleans-tower-project-target-of-democratic-national-committee-digging/article_06fea918-af0d-5246-a001-2f8f8a7bb4cc.html",
+    "art": "new-orleans",
+    "at": {
+      "x": 198,
+      "y": 149
+    },
+    "lights": ["Louisiana", "new-orleans"]
+  },
+  {
+    "row": "name-only",
+    "id": "waikiki",
+    "name": "Trump Waikiki",
+    "place": "Honolulu",
+    "year": "2006",
+    "text": "More than 460 suites sold in a few hours, for $700 million. You did not build it. You rented it your name.",
+    "date": "2006-11",
+    "source": "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
+    "second_source": "https://www.hawaiimagazine.com/is-donald-trumps-name-still-on-waikikis-nearly-done-trump-hotel/",
+    "art": "waikiki",
+    "at": {
+      "x": 126,
+      "y": 154
+    },
+    "lights": ["Hawaii", "waikiki"]
+  },
+  {
+    "row": "name-only",
+    "id": "baja",
+    "name": "Trump Baja",
+    "place": "Mexico",
+    "year": "2006",
+    "text": "188 homes with a view of the sea sold in one day, at a hotel in San Diego. None of them was ever built.",
+    "date": "2006-12",
+    "source": "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
+    "second_source": "https://www.sandiegouniontribune.com/2012/10/05/investors-in-trump-ocean-baja-reach-725-million-settlement/",
+    "art": "baja",
+    "at": {
+      "x": 96,
+      "y": 145
+    },
+    "lights": ["Baja", "baja"]
+  },
+  {
+    "row": "name-only",
+    "id": "trump-soho",
+    "name": "Trump SoHo",
+    "place": "Manhattan",
+    "year": "2010",
+    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
+    "date": "2010",
+    "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
+    "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
+    "art": "trump-soho",
+    "at": {
+      "x": 301,
+      "y": 107
+    },
+    "lights": ["New York", "trump-soho"]
+  },
+  {
+    "row": "golf",
+    "id": "bedminster",
+    "name": "Bedminster",
+    "place": "New Jersey",
+    "year": "2004",
+    "text": "Eight goats and 113 acres of hay make part of your golf club a farm, which cuts the tax on it.",
+    "date": "2016-04",
+    "source": "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html",
+    "second_source": "https://www.wsj.com/articles/goat-herd-helps-trump-lower-tax-bite-1461191607",
+    "art": "bedminster",
+    "at": {
+      "x": 227,
+      "y": 106
+    },
+    "lights": ["New Jersey", "bedminster"]
+  },
+  {
+    "row": "golf",
+    "id": "palos-verdes",
+    "name": "Palos Verdes",
+    "place": "California",
+    "year": "2006",
+    "text": "You put up a 70-foot flagpole without asking. The flag on it is the size of a studio apartment.",
+    "date": "2006",
+    "source": "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
+    "art": "palos-verdes",
+    "at": {
+      "x": 78,
+      "y": 121
+    },
+    "lights": ["California", "palos-verdes"]
+  },
+  {
+    "row": "golf",
+    "id": "lowes-island",
+    "name": "Lowes Island",
+    "place": "Virginia",
+    "year": "2009",
+    "text": "You bought it for $13 million, and cut down more than 400 trees so that the golfers could see the river.",
+    "date": "2009",
+    "source": "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
+    "second_source": "https://www.virginiaplaces.org/parktour/oldgolfcourses.html",
+    "art": "lowes-island",
+    "at": {
+      "x": 256,
+      "y": 118
+    },
+    "lights": ["Virginia", "lowes-island"]
+  },
+  {
+    "row": "golf",
+    "id": "westchester",
+    "name": "Westchester",
+    "place": "New York",
+    "year": "2010",
+    "text": "A charity tournament here offered $1 million for a hole in one. Then somebody made one.",
+    "date": "2010-08",
+    "source": "https://golf.com/news/donald-trump-stiffed-winner-of-1m-hole-in-one-contest-report-says/",
+    "second_source": "https://www.cbsnews.com/news/donald-j-trump-foundation-accused-of-raising-charitable-money-to-pay-legal-fees/",
+    "art": "westchester",
+    "at": {
+      "x": 309,
+      "y": 66
+    },
+    "lights": ["New York", "westchester"]
+  },
+  {
+    "row": "golf",
+    "id": "jupiter",
+    "name": "Trump Jupiter",
+    "place": "Florida",
+    "year": "2012",
+    "text": "It cost only $5 million, because the members' deposits came with it. You might have to pay back $41 million.",
+    "date": "2012",
+    "source": "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
+    "second_source": "https://www.nbcnews.com/news/us-news/trump-jupiter-golf-club-loses-lawsuit-must-pay-ex-members-n715571",
+    "art": "jupiter",
+    "at": {
+      "x": 262,
+      "y": 145
+    },
+    "lights": ["Florida", "jupiter"]
+  },
+  {
+    "row": "golf",
+    "id": "doral",
+    "name": "Trump Doral",
+    "place": "Miami",
+    "year": "2012",
+    "text": "You paid $150 million for it, and planned to spend $200 million more on doing it up.",
+    "date": "2012-02-27",
+    "source": "https://www.foxsports.com/stories/golf/trump-plans-to-inject-200m-into-doral",
+    "second_source": "https://www.espn.com/golf/story/_/id/7625286/donald-trump-buying-doral-hotel-country-club-150-million",
+    "art": "doral",
+    "at": {
+      "x": 263,
+      "y": 170
+    },
+    "lights": ["Florida", "doral"]
+  },
+  {
+    "row": "golf",
+    "id": "ferry-point",
+    "name": "Ferry Point",
+    "place": "The Bronx",
+    "year": "2015",
+    "text": "New York City spent $127 million turning a garbage dump into a golf course. Then it let you run it.",
+    "date": "2015",
+    "source": "https://www.ndtvprofit.com/business/business-sags-at-trumps-new-york-golf-course-as-players-stay-away-1706959-10484434",
+    "second_source": "https://www.nytimes.com/2016/08/14/nyregion/golf-course-deal-with-donald-trump-leaves-new-york-city-in-the-rough.html",
+    "art": "ferry-point",
+    "at": {
+      "x": 303,
+      "y": 132
+    },
+    "lights": ["New York", "ferry-point"]
+  },
+  {
+    "row": "the-brand",
+    "id": "trump-university",
+    "name": "Trump University",
+    "place": "Manhattan",
+    "year": "2005",
+    "text": "The state wrote in 2005 to say that you could not call it a university. You called it one until 2010.",
+    "date": "2005-05-27",
+    "source": "https://www.nycourts.gov/reporter/3dseries/2016/2016_01430.htm",
+    "second_source": "https://ag.ny.gov/press-release/2013/ag-schneiderman-sues-donald-trump-trump-university-michael-sexton-defrauding",
+    "art": "trump-university",
+    "at": {
+      "x": 276,
+      "y": 97
+    },
+    "lights": ["New York", "trump-university"]
+  },
+  {
+    "row": "the-brand",
+    "id": "trump-vodka",
+    "name": "Trump Vodka",
+    "place": "Connecticut",
+    "year": "2006",
+    "text": "You do not drink. You said that everybody would be ordering the Trump and tonic.",
+    "date": "2006",
+    "source": "https://www.bloomberg.com/features/2016-trump-vodka/",
+    "second_source": "https://www.bizbash.com/corporate-swag/the-donald-hosts-spirited-vodka-launch",
+    "art": "trump-vodka",
+    "at": {
+      "x": 284,
+      "y": 70
+    },
+    "lights": ["Connecticut", "trump-vodka"]
+  },
+  {
+    "row": "the-brand",
+    "id": "walk-of-fame",
+    "name": "Walk of Fame",
+    "place": "Hollywood",
+    "year": "2007",
+    "text": "A star in the sidewalk costs about $15,000, and a promise to turn up when they unveil it.",
+    "date": "2007-01-16",
+    "source": "https://www.latimes.com/news/la-oe-long16jan16-story.html",
+    "second_source": "https://www.gettyimages.com/photos/donald-trump-honored-with-hollywood-walk-of-fame-star",
+    "art": "walk-of-fame",
+    "at": {
+      "x": 128,
+      "y": 115
+    },
+    "lights": ["California", "walk-of-fame"]
+  },
+  {
+    "row": "the-brand",
+    "id": "wrestlemania",
+    "name": "WrestleMania 23",
+    "place": "Detroit",
+    "year": "2007",
+    "text": "Your wrestler beat Vince McMahon's wrestler. So you shaved Vince McMahon's head.",
+    "date": "2007-04-01",
+    "source": "https://www.espn.com/espn/print?id=2821823&type=story",
+    "second_source": "https://corporate.wwe.com/f/docs/press-releases/04012007_854.pdf",
+    "art": "wrestlemania",
+    "at": {
+      "x": 229,
+      "y": 79
+    },
+    "lights": ["Michigan", "wrestlemania"]
+  },
+  {
+    "row": "the-brand",
+    "id": "trump-steaks",
+    "name": "Trump Steaks",
+    "place": "San Francisco",
+    "year": "2007",
+    "text": "A gadget shop sold them for two months. Its boss said, \"We literally sold almost no steaks.\"",
+    "date": "2007",
+    "source": "https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/",
+    "second_source": "https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html",
+    "art": "trump-steaks",
+    "at": {
+      "x": 78,
+      "y": 86
+    },
+    "lights": ["California", "trump-steaks"]
+  },
+  {
+    "row": "the-brand",
+    "id": "portrait",
+    "name": "The Portrait",
+    "place": "Palm Beach",
+    "year": "2014",
+    "text": "Your charity paid $10,000 for it at an auction. Nobody else had made a bid.",
+    "date": "2014",
+    "source": "https://thehill.com/homenews/administration/413200-trump-charity-had-to-buy-portrait-of-president-because-no-one-else/",
+    "second_source": "https://www.miaminewtimes.com/news/trump-portrait-cost-10000-because-no-one-else-wanted-it-attorneys-in-new-york-lawsuit-say-10858542/",
+    "art": "portrait",
+    "at": {
+      "x": 302,
+      "y": 176
+    },
+    "lights": ["Florida", "portrait"]
+  },
+  {
+    "row": "real-money",
+    "id": "maison",
+    "name": "Maison de l'Amitie",
+    "place": "Palm Beach",
+    "year": "2004",
+    "text": "You bought it at a bankruptcy auction for $41 million, and sold it four years later for $95 million.",
+    "date": "2004",
+    "source": "https://www.theguardian.com/world/2008/jul/17/donaldtrump.usa",
+    "second_source": "https://www.cnn.com/2018/02/10/politics/russia-trump-real-estate-deal-wyden",
+    "art": "maison",
+    "at": {
+      "x": 299,
+      "y": 154
+    },
+    "lights": ["Florida", "maison"]
+  },
+  {
+    "row": "real-money",
+    "id": "las-vegas",
+    "name": "Trump Las Vegas",
+    "place": "Nevada",
+    "year": "2008",
+    "text": "It is wrapped in 24-karat gold glass, 64 stories of it. It has no casino.",
+    "date": "2008-04-11",
+    "source": "https://www.travelagentcentral.com/destinations/trump-international-hotel-tower-las-vegas-open-for-business",
+    "second_source": "https://www.reviewjournal.com/business/lots-of-luxe/",
+    "art": "las-vegas",
+    "at": {
+      "x": 101,
+      "y": 109
+    },
+    "lights": ["Nevada", "las-vegas"]
+  },
+  {
+    "row": "real-money",
+    "id": "chicago",
+    "name": "Trump Chicago",
+    "place": "Illinois",
+    "year": "2008",
+    "text": "Deutsche Bank agreed to lend $640 million to build it. You promised $40 million of that yourself.",
+    "date": "2008",
+    "source": "https://www.bostonglobe.com/2020/10/28/nation/how-trump-maneuvered-his-way-out-trouble-chicago/",
+    "second_source": "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
+    "art": "chicago",
+    "at": {
+      "x": 199,
+      "y": 91
+    },
+    "lights": ["Illinois", "chicago"]
+  },
+  {
+    "row": "real-money",
+    "id": "the-757",
+    "name": "Your 757",
+    "place": "Seattle",
+    "year": "2011",
+    "text": "You bought it from Paul Allen of Microsoft for about $100 million. The seat belts are plated in gold.",
+    "date": "2011-02",
+    "source": "https://www.yahoo.com/news/politics/articles/day-trumps-private-plane-feared-090544803.html",
+    "second_source": "https://www.businessinsider.com/see-trumps-prized-100-million-boeing-757-vip-private-jet-2022-10",
+    "art": "the-757",
+    "at": {
+      "x": 92,
+      "y": 57
+    },
+    "lights": ["Washington", "the-757"]
+  },
+  {
+    "row": "real-money",
+    "id": "winery",
+    "name": "Trump Winery",
+    "place": "Virginia",
+    "year": "2011",
+    "text": "The vineyard cost you $6.2 million. For less than $500,000 more you got the land around the big house.",
+    "date": "2011-05",
+    "source": "https://www.forbesindia.com/article/checkin/the-art-of-the-steal/40563/1",
+    "second_source": "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",
+    "art": "winery",
+    "at": {
+      "x": 226,
+      "y": 130
+    },
+    "lights": ["Virginia", "winery"]
+  },
+  {
+    "row": "finale-apprentice",
+    "id": "escalator",
+    "name": "The Escalator",
+    "place": "Manhattan",
+    "year": "2015",
+    "text": "You rode it down to say that you were running for president. A casting agency had offered people $50 to come and cheer.",
+    "date": "2015-06-16",
+    "source": "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/",
+    "second_source": "https://www.nbcnews.com/news/latino/donald-trump-announces-presidential-bid-trashing-mexico-mexicans-n376521",
+    "art": "escalator",
+    "at": {
+      "x": 258,
+      "y": 68
+    },
+    "lights": ["New York", "escalator"]
   }
 ]

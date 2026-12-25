@@ -2,7 +2,7 @@ import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { money, rate, shortMoney, tightMoney } from "../economy/format.ts";
-import { ROWS } from "./balance.ts";
+import { PLAYED, ROWS } from "./balance.ts";
 import type { Answer, Effects } from "./dilemmas.ts";
 import { THINGS, thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
@@ -88,7 +88,7 @@ export function mapTip(state: GameState, thing: Thing): Tip {
 export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
   return {
-    title: state.era === "casinos" ? "The East Coast" : "Fred's New York",
+    title: PLAYED.find(({ id }) => id === state.era)?.map ?? "",
     body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.`,
   };
 }

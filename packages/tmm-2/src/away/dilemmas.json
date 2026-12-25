@@ -954,5 +954,526 @@
       "https://www.nytimes.com/1986/08/05/sports/usfl-calls-off-1986-fall-season.html",
       "https://www.washingtonpost.com/archive/politics/1986/07/30/usfl-is-awarded-1-in-suit-against-nfl/42dfac77-c55b-4e5f-818e-7ea27d1e6301/"
     ]
+  },
+  {
+    "thing": "baja",
+    "heading": "A hole in the ground",
+    "text": "The builders cannot raise the money. The buyers have paid $32 million in deposits, and it is gone.",
+    "answers": [
+      {
+        "says": "Give the deposits back",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID BACK",
+            "good": true,
+            "result": "Everybody has their money back. It is mostly your money.",
+            "effects": {
+              "money": -60
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say it was only my name",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "SETTLED",
+            "good": false,
+            "result": "The buyers sue. You settle with them in secret.",
+            "effects": {
+              "money": -30,
+              "stops": 20
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "NOT YOU",
+            "good": true,
+            "result": "The judge reads the small print, and it was only your name.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You said that you had only lent your name. The builders paid the buyers $7.25 million. In 2013 you settled with them too, and the terms are secret.",
+    "byline": "LOS ANGELES TIMES, 2009 AND 2013",
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
+      "https://www.latimes.com/business/la-fi-mo-donald-trump-settles-baja-mexico-condo-resort-lawsuit-20131127-story.html",
+      "https://www.sandiegouniontribune.com/2012/10/05/investors-in-trump-ocean-baja-reach-725-million-settlement/"
+    ]
+  },
+  {
+    "thing": "trump-soho",
+    "heading": "How many are sold?",
+    "text": "Buyers ask how many of the apartments have gone. About 16 in every 100 have.",
+    "answers": [
+      {
+        "says": "Tell them 16",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SLOW",
+            "good": false,
+            "result": "They go home to think about it.",
+            "effects": {
+              "stops": 30
+            }
+          }
+        ]
+      },
+      {
+        "says": "Tell them 60",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "REFUNDS",
+            "good": false,
+            "result": "They find out, and most of their money goes back.",
+            "effects": {
+              "money": -35
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "SOLD",
+            "good": true,
+            "result": "Nobody counts, and the rest go quickly.",
+            "effects": {
+              "pays": 1.5
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Buyers said that they had been told 60 percent. In 2011 they got back 90 percent of $3.16 million in deposits. Nobody admitted doing wrong.",
+    "byline": "THE REAL DEAL, 2011; THE NEW YORK TIMES, 2016",
+    "sources": [
+      "https://www.therealdeal.com/new-york/2011/11/03/bayrock-group-and-sapir-organization-settle-federal-lawsuit-at-trump-soho-at-246-spring-street-give-buyers-refunds/",
+      "https://www.nytimes.com/2016/04/06/us/politics/donald-trump-soho-settlement.html"
+    ]
+  },
+  {
+    "thing": "palos-verdes",
+    "heading": "54 feet too tall",
+    "text": "The city allows a pole of 16 feet. Yours is 70, and nobody gave you a permit.",
+    "answers": [
+      {
+        "says": "Take it down",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "DOWN",
+            "good": false,
+            "result": "You can see the ocean again. You cannot see your flag.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Nobody needs a permit for a flag",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "IT STAYS",
+            "good": true,
+            "result": "The council votes to let you keep it.",
+            "effects": {
+              "pays": 1.3
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "DOWN",
+            "good": false,
+            "result": "The council votes the other way.",
+            "effects": {
+              "money": -20,
+              "stops": 20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The council let the flagpole stand, by 3 votes to 2. The next year it ordered you to pull out a 10-foot hedge.",
+    "byline": "LOS ANGELES TIMES, 2008; ASSOCIATED PRESS, 2007",
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
+      "https://www.presstelegram.com/general-news/20071207/donald-trumps-hedge-at-rancho-palos-verdes-golf-club-to-be-removed/"
+    ]
+  },
+  {
+    "thing": "lowes-island",
+    "heading": "The river of blood",
+    "text": "You want a plaque to say that so many soldiers died at this spot that the river ran red. Historians say that nobody did.",
+    "answers": [
+      {
+        "says": "Leave it out",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NO PLAQUE",
+            "good": false,
+            "result": "It is only a very nice river.",
+            "effects": {
+              "stops": 15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Put it up",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "IT STANDS",
+            "good": true,
+            "result": "It is in stone, so it looks true.",
+            "effects": {
+              "pays": 1.25
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "IT GOES",
+            "good": false,
+            "result": "Somebody looks it up, and down it comes.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The plaque went up with your name on it. Told that historians disagreed, you asked, \"Were they there?\"",
+    "byline": "THE NEW YORK TIMES AND CBS NEWS, 2015",
+    "sources": [
+      "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
+      "https://www.cbsnews.com/news/report-plaque-on-trump-golf-course-historically-inaccurate/"
+    ]
+  },
+  {
+    "thing": "westchester",
+    "heading": "A hole in one",
+    "text": "A golfer has won the $1 million. But your club set the tee too close to the hole, and the insurers will not pay.",
+    "answers": [
+      {
+        "says": "Pay him",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "He has his prize.",
+            "effects": {
+              "money": -45
+            }
+          }
+        ]
+      },
+      {
+        "says": "Blame the insurers",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "SETTLED",
+            "good": false,
+            "result": "He sues, and takes a gift to charity instead.",
+            "effects": {
+              "money": -15,
+              "stops": 20
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "PAID",
+            "good": false,
+            "result": "He sues, and gets the whole million.",
+            "effects": {
+              "money": -60
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The club agreed to give $158,000 to a charity he chose. The money came out of your own charity, the Trump Foundation.",
+    "byline": "THE WASHINGTON POST, 2016",
+    "sources": [
+      "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html",
+      "https://www.cbsnews.com/news/donald-j-trump-foundation-accused-of-raising-charitable-money-to-pay-legal-fees/"
+    ]
+  },
+  {
+    "thing": "jupiter",
+    "heading": "65 people want to leave",
+    "text": "They asked to leave before you bought the club, and are waiting for their deposits. That is as much as $210,000 each.",
+    "answers": [
+      {
+        "says": "Give them back",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID BACK",
+            "good": true,
+            "result": "They leave with their money.",
+            "effects": {
+              "money": -45
+            }
+          }
+        ]
+      },
+      {
+        "says": "Shut them out and keep the money",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "JUDGMENT",
+            "good": false,
+            "result": "They sue. You have to pay it back, with interest.",
+            "effects": {
+              "money": -55
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "KEPT IT",
+            "good": true,
+            "result": "The judge says that they should have waited.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "In 2017 a federal judge ordered the club to pay them $5.7 million.",
+    "byline": "ASSOCIATED PRESS AND NBC NEWS, 2017",
+    "sources": [
+      "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
+      "https://www.nbcnews.com/news/us-news/trump-jupiter-golf-club-loses-lawsuit-must-pay-ex-members-n715571"
+    ]
+  },
+  {
+    "thing": "doral",
+    "heading": "The paint bill",
+    "text": "A small shop is still owed $32,000 for the paint. It will settle for $26,000.",
+    "answers": [
+      {
+        "says": "Pay for the paint",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "The paint is yours now.",
+            "effects": {
+              "money": -8
+            }
+          }
+        ]
+      },
+      {
+        "says": "I never settle",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "YOU PAY",
+            "good": false,
+            "result": "You lose. You pay for the paint, and for the shop's lawyer.",
+            "effects": {
+              "money": -40
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "YOU WIN",
+            "good": true,
+            "result": "The shop filled in a form wrongly. The paint is free.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "An appeals court made your company pay more than $300,000. Nearly all of it was for the shop's lawyer.",
+    "byline": "NBC NEWS, 2017",
+    "sources": [
+      "https://www.nbcnews.com/news/us-news/paint-shop-owner-juan-carlos-enriquez-took-trump-won-n747756"
+    ]
+  },
+  {
+    "thing": "trump-university",
+    "heading": "It is not a university",
+    "text": "New York State says that you may not call it one. You charge up to $35,000 for it.",
+    "answers": [
+      {
+        "says": "Call it something else",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "RENAMED",
+            "good": false,
+            "result": "It is a seminar in a hotel. People pay what that is worth.",
+            "effects": {
+              "pays": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say I picked the teachers",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "SUED",
+            "good": false,
+            "result": "You did not. The students sue, and so does the state.",
+            "effects": {
+              "money": -50
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "NOBODY ASKS",
+            "good": true,
+            "result": "Nobody asks you to name one.",
+            "effects": {
+              "pays": 1.5
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You had said that you picked the teachers by hand. Under oath, you did not recognize a single name. In 2016 you agreed to pay $25 million.",
+    "byline": "CNN, 2016",
+    "sources": [
+      "https://www.cnn.com/2016/05/27/news/trump-university",
+      "https://www.cnn.com/2016/11/18/news/trump-university-settlement",
+      "https://www.nycourts.gov/reporter/3dseries/2016/2016_01430.htm"
+    ]
+  },
+  {
+    "thing": "chicago",
+    "heading": "$40 million, and it is due",
+    "text": "It is 2008. The bank wants its loan back, and the $40 million that you promised yourself.",
+    "answers": [
+      {
+        "says": "Pay what I promised",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "The bank is surprised.",
+            "effects": {
+              "money": -60
+            }
+          }
+        ]
+      },
+      {
+        "says": "Call the crash an act of God",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "FORGIVEN",
+            "good": true,
+            "result": "You sue the bank for $3 billion. In the end most of the debt goes away.",
+            "effects": {
+              "pays": 1.3
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "IT IS DUE",
+            "good": false,
+            "result": "The judge finds no act of God in the contract.",
+            "effects": {
+              "money": -75,
+              "stops": 20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your lenders forgave about $270 million. Then Deutsche Bank lent you another $99 million.",
+    "byline": "THE NEW YORK TIMES, 2008 AND 2020",
+    "sources": [
+      "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
+      "https://www.bostonglobe.com/2020/10/28/nation/how-trump-maneuvered-his-way-out-trouble-chicago/"
+    ]
+  },
+  {
+    "thing": "winery",
+    "heading": "The house on your lawn",
+    "text": "The bank owns the big house, and wants $16 million for it. You own the lawn.",
+    "answers": [
+      {
+        "says": "Pay the $16 million",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOURS",
+            "good": true,
+            "result": "You have a house, and somewhere to put it.",
+            "effects": {
+              "money": -50,
+              "pays": 1.4
+            }
+          }
+        ]
+      },
+      {
+        "says": "Stop mowing",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "YOURS",
+            "good": true,
+            "result": "Nobody else wants a house in a field of weeds. It gets cheaper.",
+            "effects": {
+              "money": -20,
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "STILL THEIRS",
+            "good": false,
+            "result": "The bank buys a mower.",
+            "effects": {
+              "stops": 30
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You let the lawn go to seed, and put up signs that said \"No Trespassing.\" In 2012 the bank sold you the house for $6.7 million.",
+    "byline": "BUSINESS INSIDER, 2011; FORBES, 2015",
+    "sources": [
+      "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",
+      "https://www.forbesindia.com/article/checkin/the-art-of-the-steal/40563/1"
+    ]
   }
 ]

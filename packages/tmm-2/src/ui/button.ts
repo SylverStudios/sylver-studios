@@ -302,7 +302,7 @@ export class ShopButton {
         .setText(title.toUpperCase())
         .setMaxWidth(short ? 0 : room + 6)
         .setY(top + (short ? 2 : 4));
-      if (short && this.title.width > room + 6) {
+      if (this.title.width > (short ? room + 6 : room)) {
         this.title.setLetterSpacing(-1);
       }
     }

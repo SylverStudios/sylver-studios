@@ -1,5 +1,5 @@
 import { array, number, object, optional, parse, string } from "valibot";
-import { FINALES, ROWS, secondsFor } from "./balance.ts";
+import { PLAYED, ROWS, secondsFor } from "./balance.ts";
 import type { RowId } from "./balance.ts";
 import type { EraId } from "../economy/eras.ts";
 import list from "./things.json";
@@ -62,33 +62,34 @@ const between = ([first, last]: readonly [number, number], share: number): numbe
 
 const inRow = (id: string): ReadonlyArray<Fact> => FACTS.filter(({ row }) => row === id);
 
-/** Everything there is to have, row by row, and then what ends each era. */
-export const THINGS: ReadonlyArray<Thing> = [
-  ...ROWS.flatMap((def) =>
+/** Everything there is to have, era by era: row by row, and then what ends it. */
+export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap((era) => [
+  ...ROWS.filter((def) => def.era === era.id).flatMap((def) =>
     inRow(def.id).map((fact, i, all): Thing => {
       const share = all.length > 1 ? i / (all.length - 1) : 0;
       const price = round(def.price * def.ratio ** i);
       return {
         ...fact,
-        era: def.era,
+        era: era.id,
         row: def.id,
         price,
-        seconds: secondsFor(def.era, price),
+        seconds: secondsFor(era, price),
         income: price / between(def.payback, share),
       };
     }),
   ),
-  ...Object.entries(FINALES).flatMap(([era, { price, seconds }]) =>
-    inRow(`finale-${era}`).map((fact): Thing => ({
+  ...inRow(`finale-${era.id}`).map((fact): Thing => {
+    const [, price] = era.prices;
+    return {
       ...fact,
-      era: era === "casinos" ? "casinos" : "trust-fund-kid",
+      era: era.id,
       row: null,
       price,
-      seconds,
+      seconds: secondsFor(era, price),
       income: 0,
-    })),
-  ),
-];
+    };
+  }),
+]);
 
 const THINGS_BY_ID = new Map(THINGS.map((each) => [each.id, each]));
 
