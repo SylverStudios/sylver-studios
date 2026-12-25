@@ -3,6 +3,7 @@ import { PALETTE, preloadArt } from "../art/art.ts";
 import { composeArt, drawInterface, drawLooks } from "../art/drawn.ts";
 import type { EraId } from "../economy/eras.ts";
 import { AudioDirector } from "../audio/director.ts";
+import { keepSounding } from "../audio/phone.ts";
 import { fetchBank, trumpQuotes } from "../content/news.ts";
 import type { NewsItem } from "../content/news.ts";
 import { TRANSITIONS } from "../content/story.ts";
@@ -268,11 +269,16 @@ export abstract class GameScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, place);
     this.game.events.on(Phaser.Core.Events.HIDDEN, save);
     window.addEventListener("pagehide", save);
+    const letGo =
+      "context" in this.sound
+        ? keepSounding(this.sound.context, () => this.audio.audible)
+        : (): void => {};
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, place);
       this.game.events.off(Phaser.Core.Events.HIDDEN, save);
       window.removeEventListener("pagehide", save);
       window.removeEventListener("storage", checkTab);
+      letGo();
       this.sound.removeAll();
     });
   }
