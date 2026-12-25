@@ -93,6 +93,11 @@ export class Juice {
     return this.frozenMs > 0;
   }
 
+  /** Whether the whole screen is flashing. */
+  get flashing(): boolean {
+    return this.flashRect.alpha > 0;
+  }
+
   shake(amount: number): void {
     if (this.settings.shake) {
       this.trauma = Math.min(1, Math.max(this.trauma, amount));
