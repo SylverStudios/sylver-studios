@@ -7,7 +7,7 @@ import { dockButton, overlap } from "../layout.ts";
 import type { Layout, Rect } from "../layout.ts";
 import type { MechanicView, Stage } from "../stage/stage.ts";
 import type { Book } from "./book.ts";
-import { isCounting } from "./model.ts";
+import { isCounting, works } from "./model.ts";
 import { momentOf } from "./moments.ts";
 import type { Moment, Place } from "./moments.ts";
 import { chapterOf, readingOf } from "./readings.ts";
@@ -26,8 +26,8 @@ const PAD = 6;
 const BAR = { tall: 3, row: 13, more: 26 };
 /** Clear of the nameplate over the map. */
 const TOP = 5;
-/** One line of it, for the strip under the trophy. */
-const STRIP = 21;
+/** Room above a moment for its point, too. */
+const HEAD = 9;
 /** So that a line of his can be read to the end of it. */
 const AFTER_WORDS_MS = 2500;
 /** A finger down for longer than this was keeping it there, not opening it. */
@@ -93,6 +93,17 @@ const opens = ({ id }: Item): boolean => readingOf({ id, paid: 0 }) !== null;
 
 const inside = ({ x, y, width, height }: Rect, at: { worldX: number; worldY: number }): boolean =>
   at.worldX >= x && at.worldX <= x + width && at.worldY >= y && at.worldY <= y + height;
+
+/** A moment is always on the map, whatever it is about, so it never touches the news, the dock or his money. */
+const areaOf = ({ map }: Layout): Rect => ({
+  x: map.x + 3,
+  y: map.y + HEAD,
+  width: map.width - 6,
+  height: map.height - HEAD - 2,
+});
+
+const within = (at: number, least: number, most: number): number =>
+  Math.min(most, Math.max(least, at));
 
 /** With its frame, and a little air. */
 const framed = ({ x, y, width, height }: Rect): Rect => ({
@@ -169,19 +180,6 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
   tips.card = () => card() ?? open?.bounds ?? null;
-
-  /** The trophy and the gear are under him on a wide screen, where only the news has room for a moment. */
-  const isLow = (place: Place): boolean =>
-    layout !== null &&
-    (place === "trophy" || place === "gear") &&
-    layout.dock.y > layout.map.y + layout.map.height;
-
-  const areaFor = (place: Place): Rect => {
-    const { map, ticker } = layout!;
-    return isLow(place)
-      ? { x: 3, y: ticker.y + 2, width: ticker.width - 6, height: STRIP }
-      : { x: map.x + 3, y: map.y + TOP, width: map.width - 6, height: map.height - TOP - 2 };
-  };
 
   const targetOf = ({ at, which }: Moment): Rect => {
     const { map, dock } = layout!;
@@ -276,7 +274,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     const kept = chapterOf(item.id) !== undefined && button.visible;
     const to = kept
       ? { x: button.x + BUTTON.width / 2, y: button.y + 6, scale: 0.08 }
-      : { y: bounds.y - 6 };
+      : { y: Math.max(bounds.y - 6, layout ? areaOf(layout).y : 0) };
     scene.tweens.killTweensOf(root);
     scene.tweens.add({
       targets: root,
@@ -398,8 +396,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     again: boolean,
   ): Live => {
     const { moment, item, caption } = one;
-    const area = areaFor(moment.at);
-    const low = isLow(moment.at);
+    const area = areaOf(layout!);
     const widest = Math.min(WIDEST.moment, area.width) - PAD * 2;
     const text = (font: FontKey, tint: number, words: string, most: number) =>
       scene.add
@@ -408,30 +405,21 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         .setLineSpacing(1)
         .setMaxWidth(most)
         .setText(words);
-    const name = text("label-plain", PALETTE.crimson, moment.name.toUpperCase(), low ? 0 : widest);
-    const words = text("label-plain", PALETTE.ink, moment.words, low ? 0 : widest);
+    const name = text("label-plain", PALETTE.crimson, moment.name.toUpperCase(), widest);
+    const words = text("label-plain", PALETTE.ink, moment.words, widest);
     const quote = text("body-small", PALETTE.ink, caption === "" ? "" : `“${caption}”`, widest);
     const more =
       opens(item) || moment.at === "trophy"
         ? text("label-plain", PALETTE.crimson, "MORE", 0)
         : null;
-    let width: number;
-    let height: number;
-    if (low) {
-      name.setY(3);
-      words.setPosition(PAD + Math.ceil(name.width) + 8, 3);
-      width = words.x + Math.ceil(words.width) + PAD;
-      height = STRIP;
-    } else {
-      const widths = [name, words, quote].map((each) => (each.text === "" ? 0 : each.width));
-      width = Math.max(84, Math.ceil(Math.max(...widths)) + PAD * 2);
-      let y = 4;
-      for (const each of [name, words, quote]) {
-        each.setY(y);
-        y += each.text === "" ? 0 : Math.ceil(each.height) + 2;
-      }
-      height = y + BAR.row;
+    const widths = [name, words, quote].map((each) => (each.text === "" ? 0 : each.width));
+    const width = Math.max(84, Math.ceil(Math.max(...widths)) + PAD * 2);
+    let y = 4;
+    for (const each of [name, words, quote]) {
+      each.setY(y);
+      y += each.text === "" ? 0 : Math.ceil(each.height) + 2;
     }
+    const height = y + BAR.row;
     const target = targetOf(moment);
     const bounds = spotFor(area, { width, height }, target, shyOf());
     const track = {
@@ -477,8 +465,14 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     outline(made);
     drawBar(made);
     if (!again && !settings.reducedMotion) {
-      const from = { x: target.x + target.width / 2, y: target.y };
-      root.setPosition(from.x, from.y).setScale(0.2).setAlpha(0.4);
+      // Out of the thing, or out of the edge of the map nearest to it.
+      root
+        .setPosition(
+          within(target.x + target.width / 2, area.x, area.x + area.width - width * 0.2),
+          within(target.y, area.y, area.y + area.height - height * 0.2),
+        )
+        .setScale(0.2)
+        .setAlpha(0.4);
       scene.tweens.add({
         targets: root,
         x: bounds.x,
@@ -486,7 +480,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         scale: 1,
         alpha: 1,
         duration: 230,
-        ease: "Back.easeOut",
+        ease: "Cubic.easeOut",
       });
     }
     return made;
@@ -590,7 +584,8 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       all.findLast((each) => each.id.startsWith(`decision/${id}/`)) ??
       all.find((each) => each.id === `thing/${id}`);
     const target = find("thing", id);
-    if (!item || !target) {
+    // A card stops everything until it is answered, stories too.
+    if (!item || !target || floor.kind !== null) {
       return false;
     }
     if (closed.id === item.id && closed.at === scene.time.now) {
@@ -629,7 +624,11 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       dot.setVisible(fresh.length > 0);
       const here = live.map(({ bounds }) => bounds);
       const opened = [tips.bounds, floor.bounds].filter((each) => each !== null);
-      open?.root.setVisible(!isUnder(open.bounds, opened));
+      if (floor.kind !== null && open?.item.id.split("/")[1] === works.of(state).open?.thing) {
+        // The card tells the same story, and more of it.
+        close();
+      }
+      open?.root.setVisible(floor.kind === null && !isUnder(open.bounds, opened));
       const front = inFront();
       button.setVisible(all.length > 0 && !isUnder(buttonAt(), front));
       press.input!.enabled = button.visible;
@@ -656,7 +655,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       const { mousePointer, isOver } = scene.input;
       const mouse = isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
       for (const one of live) {
-        const under = isUnder(one.bounds, front);
+        const under = floor.kind !== null || isUnder(one.bounds, front);
         one.root.setVisible(!under);
         const held = !under && (one.pressed || (mouse !== null && inside(one.bounds, mouse)));
         if (held !== one.held) {
