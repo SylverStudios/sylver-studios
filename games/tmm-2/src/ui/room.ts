@@ -96,10 +96,17 @@ export class Room {
     for (const { art, at } of hang(parts, spots, scale, sizeOf)) {
       stand(art, at.x, at.y);
     }
+    for (const piece of parts.aloft ?? []) {
+      const at = settle(piece, spots, scale, sizeOf(piece.art));
+      if (at) {
+        stand(piece.art, at.x, at.y);
+      }
+    }
     const start = settle(row, spots, scale, { ...sizeOf(row.art), width: 0 });
     if (start) {
       const post = row.end ? sizeOf(row.end).width : 0;
-      this.cover(key(row.art), row.end ? start.x : -BLEED, start.y, start.height, start);
+      const from = row.by === "left" ? -BLEED : start.x;
+      this.cover(key(row.art), from, start.y, start.height, start);
       if (row.end) {
         stand(row.end, start.x - post, start.y);
       }

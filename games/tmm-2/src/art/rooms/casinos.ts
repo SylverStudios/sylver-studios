@@ -1,0 +1,81 @@
+import type { Parts } from "../rooms.ts";
+
+/**
+ * The floor of the Trump Taj Mahal, Atlantic City, 1990. Its Austrian crystal chandeliers, purple carpets,
+ * stone elephants, onion domes and the mirrors and tapestries bought in Morocco are in the Philadelphia
+ * Inquirer, 5 April 1990, and the Los Angeles Times, 6 April 1990 and 27 December 2015. The pictures are of
+ * what he bought in these years.
+ */
+export const CASINO_FLOOR: Parts = {
+  folder: "casinos",
+  wall: "wall",
+  floor: "floor",
+  skirting: "skirting",
+  cornice: "cornice",
+  hung: [
+    { art: "arch", by: "middle", x: 0, up: 116 },
+    { art: "neon-lamp", by: "middle", x: -178, up: 116 },
+    { art: "neon-elephant", by: "middle", x: -250, up: 116 },
+    { art: "neon-dice", by: "middle", x: -316, up: 116 },
+    { art: "neon-palm", by: "middle", x: 178, up: 116 },
+    { art: "poster", by: "middle", x: 252, up: 116 },
+    { art: "sconce-2", by: "middle", x: 156, up: 174 },
+    { art: "photo-empire-state", by: "middle", x: 307, up: 116 },
+    { art: "photo-worlds-fair", by: "middle", x: 364, up: 116 },
+    { art: "mirror-bulbs", by: "middle", x: -388, up: 116 },
+    { art: "photo-miss-universe", by: "middle", x: -318, up: 168 },
+    { art: "photo-wollman-rink", by: "middle", x: -457, up: 116 },
+    { art: "photo-taj-mahal", by: "middle", x: -1, up: 228 },
+    { art: "photo-trumps-castle", by: "middle", x: 143, up: 228 },
+    { art: "photo-mar-a-lago", by: "middle", x: -146, up: 228 },
+    { art: "photo-trump-the-game", by: "middle", x: -1, up: 378 },
+    { art: "photo-harrahs-trump-plaza", by: "middle", x: 132, up: 348 },
+    { art: "photo-plaza-hotel", by: "middle", x: -134, up: 356 },
+    { art: "photo-trump-air", by: "middle", x: 254, up: 212 },
+    { art: "sconce-1", by: "middle", x: -240, up: 212 },
+    { art: "photo-trump-shuttle", by: "middle", x: 0, up: 528 },
+    { art: "photo-tour-de-trump", by: "middle", x: 146, up: 490 },
+    { art: "mirror-1", by: "middle", x: 254, up: 258 },
+    { art: "photo-trump-princess", by: "middle", x: -153, up: 506 },
+    { art: "photo-the-727", by: "middle", x: -155, up: 576 },
+    { art: "tapestry-2", by: "middle", x: -268, up: 260 },
+    { art: "photo-nj-generals", by: "middle", x: -527, up: 116 },
+    { art: "photo-40-wall-street", by: "middle", x: -584, up: 116 },
+    { art: "tapestry-1", by: "middle", x: -650, up: 116 },
+    { art: "mirror-2", by: "middle", x: -725, up: 116 },
+  ],
+  aloft: [
+    { art: "chandelier-1", by: "middle", x: -100, down: -8 },
+    { art: "chandelier-2", by: "middle", x: 100, down: -8 },
+    { art: "chandelier-grand", by: "middle", x: 0, down: -24 },
+  ],
+  wide: {
+    row: { art: "machines", by: "middle", x: 128, up: 0 },
+    pieces: [
+      { art: "column", by: "gap", x: -60, up: -4, from: 850 },
+      { art: "machines-lit", by: "left", x: 47, up: -4 },
+      { art: "palm", by: "left", x: 186, up: -4, from: 1200 },
+      { art: "lion", by: "left", x: 128, up: -8, from: 850 },
+      { art: "elephant", by: "gap", x: -104, up: -14, from: 1200 },
+      { art: "vase-1", by: "gap", x: 0, up: -6, from: 850 },
+      { art: "champagne", by: "gap", x: 52, up: -10, from: 850 },
+      { art: "change-cart", by: "gap", x: 118, up: -10, from: 1200 },
+      { art: "roulette", by: "gap", x: -20, up: -92, from: 1200 },
+      { art: "ropes", by: "gap", x: 112, up: -84, from: 1200 },
+      { art: "cage", by: "right", x: -166, up: -6, from: 850 },
+      { art: "wheel", by: "right", x: -60, up: -8 },
+      { art: "blackjack", by: "right", x: -70, up: -70 },
+      { art: "coins", by: "right", x: -150, up: -76, from: 850 },
+    ],
+  },
+  tall: {
+    row: { art: "machines", by: "left", x: 0, up: 0 },
+    pieces: [
+      { art: "wheel", by: "left", x: 48, up: -14 },
+      { art: "vase-2", by: "left", x: 112, up: -18 },
+      { art: "palm", by: "right", x: -56, up: -6 },
+      { art: "lion", by: "right", x: -23, up: -18 },
+      { art: "elephant", by: "left", x: 70, up: -74 },
+    ],
+  },
+};
