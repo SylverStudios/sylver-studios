@@ -37,6 +37,9 @@ export const isGood = ({ target, multiplier }: Buff): boolean =>
 export const SHORT = "works-short";
 const KIND = "card";
 
+/** There is room for this many beside him. No card comes up that could leave him with more. */
+export const MOST = 6;
+
 /** One that is running now. */
 export interface Running {
   /** Its name in the save. */
@@ -70,6 +73,11 @@ export const factor = (state: GameState, target: Buff["target"], thing = ""): nu
       buff.target === target && (target !== "one" || from === thing) ? all * buff.multiplier : all,
     1,
   );
+
+export const without = (state: GameState, key: string): GameState => ({
+  ...state,
+  effects: state.effects.filter(({ id }) => id !== key),
+});
 
 export function give(state: GameState, thing: string, { id, seconds }: Given): GameState {
   const { target, multiplier } = buffOf(id);

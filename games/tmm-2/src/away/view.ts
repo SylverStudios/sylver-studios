@@ -12,10 +12,10 @@ import type { Asked, Told } from "./card.ts";
 import { withYears, subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
 import { thingOf } from "./facts.ts";
-import { answer, costOf, dollarsFor, onTheTable, putAway, sellsAgain, works } from "./model.ts";
+import { answer, costOf, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "./readings.ts";
 import { Tray } from "./buff-tray.ts";
-import { aboutOf, changes, entails, oddsOf } from "./words.ts";
+import { aboutOf, changes, entails } from "./words.ts";
 
 const LAST_PAGE_MS = 2600;
 
@@ -26,15 +26,14 @@ const verdict = (state: GameState, table: OnTable): Told => {
   const { dilemma } = table;
   const { byline } = dilemma;
   const after = withYears(dilemma, dilemma.after);
-  const onward = { says: "MOVE ON", under: [], key: "", ready: true };
+  const onward = { says: "MOVE ON", lines: [], key: "", ready: true };
   const said = withYears(dilemma, dilemma.answers[table.said?.answer ?? 0]?.says ?? "");
-  const came = changes(state);
   return {
     stamp: withYears(dilemma, stamp),
     good,
     result: withYears(dilemma, result),
     said,
-    changes: came,
+    changes: changes(state),
     after,
     byline,
     onward,
@@ -107,7 +106,7 @@ const view: MakeView = (stage) => {
 
   const asked = ({ thing, dilemma }: OnTable): Asked => {
     const { state } = stage;
-    const { heading, text, answers, shows_odds: showsOdds } = dilemma;
+    const { heading, text, answers } = dilemma;
     return {
       picture: pictureOf(subjectOf(thing).art),
       about: aboutOf(subjectOf(thing)),
@@ -118,10 +117,7 @@ const view: MakeView = (stage) => {
         const ready = has(state, costOf(state, each));
         return {
           says: withYears(dilemma, each.says),
-          under: showsOdds
-            ? oddsOf(state, each)
-            : [entails(state, thing, i), ...(ready ? [] : ["YOU CANNOT PAY FOR THIS NOW"])],
-          bill: !showsOdds && entails(state, thing, i).includes("$"),
+          lines: entails(state, thing, i),
           key: `${i + 1}`,
           ready,
         };
@@ -145,7 +141,7 @@ const view: MakeView = (stage) => {
         return;
       }
       const { good, effects } = outcome;
-      const dollars = dollarsFor(stage.state, effects);
+      const dollars = table.said?.cash ?? 0;
       const { till } = stage;
       const { x, y } = card.middle;
       if (effects.bankrupt) {
@@ -212,7 +208,7 @@ const view: MakeView = (stage) => {
   return {
     place(layout) {
       ({ shop } = layout);
-      tray.place(layout.phone);
+      tray.place(layout, trump);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
       shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
       const table = onTheTable(stage.state);
@@ -233,7 +229,7 @@ const view: MakeView = (stage) => {
       tray.update(deltaMs, state, card.middle, calm());
       const table = onTheTable(state);
       if (table) {
-        card.update(deltaMs, asked(table));
+        card.update(deltaMs, asked(table), table.said ? changes(state) : null);
       }
       if (slice.won !== null && !lastPage) {
         lastPage = new LastPage(stage);

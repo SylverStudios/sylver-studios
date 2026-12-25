@@ -139,6 +139,46 @@ const bill: Draw = (ctx) => {
   box(ctx, "#dff5cc", [8, 4, 2, 3]);
 };
 
+/** What he makes: bills on top of bills, and more of them all the time. */
+const income: Draw = (ctx) => {
+  for (const [x, y] of [
+    [4, 0],
+    [2, 3],
+    [0, 6],
+  ] as const) {
+    box(ctx, INK, [x, y, 13, 8]);
+    box(ctx, "#2f7a3a", [x + 1, y + 1, 11, 6]);
+    box(ctx, "#a8dc92", [x + 2, y + 2, 9, 4]);
+    box(ctx, "#2f7a3a", [x + 5, y + 2, 3, 4]);
+    box(ctx, "#ffd54a", [x + 5, y + 2, 3, 1]);
+  }
+};
+
+/** What he sells has a price tag on it. */
+const tag: Draw = (ctx) => {
+  box(ctx, INK, [5, 0, 12, 14], [3, 2, 2, 10], [1, 4, 2, 6], [0, 5, 1, 4]);
+  box(ctx, "#ffd54a", [5, 1, 11, 12], [3, 3, 2, 8], [1, 5, 2, 4]);
+  box(ctx, "#a8690f", [5, 12, 11, 1], [15, 1, 1, 12]);
+  box(ctx, INK, [3, 6, 2, 2]);
+  box(ctx, "#7a0d16", [8, 3, 5, 1], [7, 4, 2, 2], [8, 6, 4, 1], [11, 7, 2, 2], [7, 9, 5, 1]);
+  box(ctx, "#7a0d16", [10, 2, 1, 9]);
+};
+
+/** How long something lasts. */
+const timer: Draw = (ctx) => {
+  box(ctx, INK, [3, 0, 5, 11], [1, 1, 9, 9], [0, 3, 11, 5]);
+  box(ctx, "#fff6c8", [3, 1, 5, 9], [2, 2, 7, 7], [1, 3, 9, 5]);
+  box(ctx, INK, [5, 2, 1, 4], [5, 5, 3, 1]);
+};
+
+/** Signed and sealed: this happens in any case. */
+const sure: Draw = (ctx) => {
+  box(ctx, INK, [0, 0, 15, 14]);
+  box(ctx, "#ffd54a", [1, 1, 13, 12]);
+  box(ctx, "#a8690f", [1, 12, 13, 1]);
+  box(ctx, INK, [3, 6, 2, 3], [5, 8, 2, 3], [7, 6, 2, 3], [9, 4, 2, 3], [11, 2, 1, 3]);
+};
+
 /** A bead of sweat. */
 const sweat: Draw = (ctx) => {
   box(ctx, "#2a5a9a", [1, 0, 2, 1], [0, 2, 4, 3], [1, 5, 2, 1], [1, 1, 2, 1]);
@@ -367,6 +407,10 @@ export function drawLooks(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void
 
 const DRAWN = {
   bill: { width: 17, height: 10, frames: 1, draw: bill },
+  income: { width: 17, height: 14, frames: 1, draw: income },
+  tag: { width: 17, height: 14, frames: 1, draw: tag },
+  timer: { width: 11, height: 11, frames: 1, draw: timer },
+  sure: { width: 15, height: 14, frames: 1, draw: sure },
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
   mics: { width: 39, height: 28, frames: 1, draw: mics },
   seal: { width: 42, height: 44, frames: 1, draw: seal },
