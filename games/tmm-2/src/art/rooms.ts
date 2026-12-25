@@ -16,6 +16,14 @@ export interface Piece {
   up: number;
   /** The least width of screen that has a place for it. */
   from?: number;
+  /** The width of screen from which something else takes its place. */
+  to?: number;
+}
+
+/** Something that hangs from the ceiling. */
+interface Aloft extends Omit<Piece, "up"> {
+  /** From the ceiling, or the top of a screen that does not show it, down to the top of the piece. */
+  down: number;
 }
 
 /** A row of something that a real room has a row of, from here to the right edge of the screen. */
@@ -39,6 +47,8 @@ export interface Parts {
    * that would run into the ceiling is left out.
    */
   hung: ReadonlyArray<Piece>;
+  /** What hangs from the ceiling, in front of the wall. */
+  aloft?: ReadonlyArray<Aloft>;
   /** What stands in front of it, from the wall to the player. */
   wide: Standing;
   tall: Standing;
@@ -52,14 +62,15 @@ interface Standing {
 export const partKey = ({ folder }: Parts, art: string): string => `rooms/${folder}/${art}`;
 
 export function partKeys(parts: Parts): ReadonlyArray<string> {
-  const { wall, floor, skirting, cornice, hung, wide, tall } = parts;
+  const { wall, floor, skirting, cornice, hung, aloft = [], wide, tall } = parts;
   const set = [wide, tall].flatMap(({ row, pieces }) => [
     row.art,
     ...(row.end ? [row.end] : []),
     ...pieces.map(({ art }) => art),
   ]);
-  return [...new Set([wall, floor, skirting, cornice, ...hung.map(({ art }) => art), ...set])].map(
-    (art) => partKey(parts, art),
+  const high = [...hung, ...aloft].map(({ art }) => art);
+  return [...new Set([wall, floor, skirting, cornice, ...high, ...set])].map((art) =>
+    partKey(parts, art),
   );
 }
 
@@ -97,18 +108,21 @@ function spotOf(by: Spot, spots: Layout, width: number, height: number): number 
 
 /** Where a piece goes on this screen, or null when it has no place there. */
 export function settle(
-  piece: Piece,
+  piece: Piece | Aloft,
   spots: Layout,
   screen: { width: number; height: number },
   size: { width: number; height: number },
 ): Rect | null {
   const at = spotOf(piece.by, spots, screen.width, screen.height);
-  if (at === null || screen.width < (piece.from ?? 0)) {
+  const fits = screen.width >= (piece.from ?? 0) && screen.width < (piece.to ?? Infinity);
+  if (at === null || !fits) {
     return null;
   }
+  const line = floorLine(spots);
+  const ceiling = line > CEILING.over ? CEILING.down : 0;
   return {
     x: at + piece.x - Math.floor(size.width / 2),
-    y: floorLine(spots) - piece.up - size.height,
+    y: "down" in piece ? ceiling + piece.down : line - piece.up - size.height,
     ...size,
   };
 }

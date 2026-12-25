@@ -1,4 +1,8 @@
 import type { EraId } from "../economy/eras.ts";
+import { BOARDROOM } from "./rooms/apprentice.ts";
+import { CASINO_FLOOR } from "./rooms/casinos.ts";
+import { MAR_A_LAGO } from "./rooms/exile.ts";
+import { OVAL_OFFICE } from "./rooms/first-term.ts";
 import { FREDS_OFFICE } from "./rooms.ts";
 import type { Parts } from "./rooms.ts";
 
@@ -91,7 +95,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   },
   /** Atlantic City: pink neon, brass and felt. */
   casinos: {
-    room: { top: 40, low: 50, tint: 0xff_ff_ff },
+    room: { parts: CASINO_FLOOR, tint: 0xff_ff_ff },
     land: {
       ramp: ["#caa868", "#e2c890", "#f2e2b8", "#fff4d8"],
       border: "#7a1838",
@@ -118,7 +122,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   },
   /** The boardroom after dark: mahogany, steel and blue glass. */
   apprentice: {
-    room: { top: 60, low: 65, tint: 0xff_ff_ff },
+    room: { parts: BOARDROOM, tint: 0xff_ff_ff },
     land: {
       ramp: ["#a8683c", "#d09a5c", "#ecc890", "#ffecc4"],
       border: "#2a0e08",
@@ -145,7 +149,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   },
   /** The Oval Office as he found it: cream, navy and a little gold. */
   "first-term": {
-    room: { top: 40, low: 70, tint: 0xff_ff_ff },
+    room: { parts: OVAL_OFFICE, tint: 0xff_ff_ff },
     land: {
       ramp: ["#4a7a4a", "#74a068", "#a8c890", "#dcebc4"],
       border: "#14203e",
@@ -171,7 +175,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   },
   /** Mar-a-Lago: pink marble, held up by boxes of papers. */
   exile: {
-    room: { top: 55, low: 70, tint: 0xf4_ec_ec },
+    room: { parts: MAR_A_LAGO, tint: 0xff_ff_ff },
     land: {
       ramp: ["#5a7a58", "#86a078", "#b4c49c", "#dce4c4"],
       border: "#5a3a1a",
