@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { roomKey } from "../art/art.ts";
 import { wallpaper } from "../art/drawn.ts";
 import { look, tableKey } from "../art/looks.ts";
-import { floorLine, partKey, settle } from "../art/rooms.ts";
+import { CEILING, floorLine, hang, partKey, settle } from "../art/rooms.ts";
 import type { Parts } from "../art/rooms.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -13,8 +13,6 @@ import { middleOf, TABLE } from "./tilt.ts";
 const HALF = 160;
 /** It reaches past the screen, which shakes. */
 const BLEED = 20;
-/** A wall taller than this shows its ceiling, which comes down this far. */
-const CEILING = { over: 240, down: 14 };
 
 type Backdrop = Phaser.GameObjects.TileSprite | Phaser.GameObjects.Image;
 
@@ -62,7 +60,7 @@ export class Room {
     this.backdrop.forEach((part, i) => {
       part
         .setOrigin(0)
-        .setDepth(DEPTH.backdrop + i / 100)
+        .setDepth(DEPTH.backdrop + i / 1000)
         .setTint(room.tint);
     });
   }
@@ -78,7 +76,7 @@ export class Room {
   private build(parts: Parts, spots: Layout): void {
     const { scale, textures } = this.scene;
     const { width, height } = scale;
-    const { rug, row, pieces } = width >= height ? parts.wide : parts.tall;
+    const { row, pieces } = width >= height ? parts.wide : parts.tall;
     const line = floorLine(spots);
     const key = (art: string) => partKey(parts, art);
     const sizeOf = (art: string) => {
@@ -95,6 +93,9 @@ export class Room {
     if (line > CEILING.over) {
       strip(parts.cornice, CEILING.down - sizeOf(parts.cornice).height);
     }
+    for (const { art, at } of hang(parts, spots, scale, sizeOf)) {
+      stand(art, at.x, at.y);
+    }
     const start = settle(row, spots, scale, { ...sizeOf(row.art), width: 0 });
     if (start) {
       const post = row.end ? sizeOf(row.end).width : 0;
@@ -103,7 +104,7 @@ export class Room {
         stand(row.end, start.x - post, start.y);
       }
     }
-    for (const piece of [rug, ...pieces]) {
+    for (const piece of pieces) {
       const at = settle(piece, spots, scale, sizeOf(piece.art));
       if (at) {
         stand(piece.art, at.x, at.y);
