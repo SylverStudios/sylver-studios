@@ -1,6 +1,6 @@
 {
   "name": "tmm-2",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,5 +26,6 @@
     "us-atlas": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
-  }
+  },
+  "stage": "alpha"
 }

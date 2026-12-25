@@ -5,6 +5,7 @@ import { emit } from "../../economy/mechanics.ts";
 import type { Stage } from "../../stage/stage.ts";
 import { fit } from "../../ui/fit.ts";
 import type { Page } from "../../ui/overlays.ts";
+import { pager } from "../../ui/pager.ts";
 import { cite } from "../statistics/rows.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 import type { Achievement } from "./list.ts";
@@ -82,30 +83,12 @@ export function gallery(stage: Stage): Gallery {
         .setTint(PALETTE.gold),
     );
     if (sheets > 1) {
-      const turn = (x: number, words: string, by: number): void => {
-        add(
-          scene.add.bitmapText(x, area.y, "label", words).setOrigin(0.5, 0).setTint(PALETTE.gold),
-        );
-        add(
-          scene.add
-            .zone(x, area.y + 2, 34, 24)
-            .setInteractive({ useHandCursor: true })
-            .on("pointerdown", () => {
-              sheet = (sheet + by + sheets) % sheets;
-              turned = true;
-              stage.audio.play("ui-press", 0.4);
-              stage.overlays.build();
-            }),
-        );
-      };
-      turn(right - 58, "<", -1);
-      add(
-        scene.add
-          .bitmapText(right - 34, area.y, "label", `${sheet + 1}/${sheets}`)
-          .setOrigin(0.5, 0)
-          .setTint(PALETTE.dim),
-      );
-      turn(right - 10, ">", 1);
+      pager(scene, card, { right, y: area.y }, { page: sheet, pages: sheets }, (page) => {
+        sheet = page;
+        turned = true;
+        stage.audio.play("ui-press", 0.4);
+        stage.overlays.build();
+      });
     }
 
     const left = area.x + Math.floor((area.width - columns * CELL) / 2);
