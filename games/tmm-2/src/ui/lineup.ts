@@ -38,7 +38,7 @@ const FRONT = 5;
 const PLACE = { most: 70, children: 1.5 };
 /** From the counter up, a head and shoulders. */
 const TALL = 54;
-/** How many photographs hang here, with people at the back and without. The scrapbook has the others. */
+/** How many photographs hang here, with people at the back and without. RECEIPTS has the others. */
 const HUNG = { crowded: 3, roomy: 4, crowdedWidth: 36, width: 44 };
 /** They hold something out to the side, so they stand behind whoever is next to them. */
 const REACHES: ReadonlySet<string> = new Set([
@@ -458,6 +458,14 @@ export class Lineup {
   head(id: string): Point {
     const { x, base } = this.of(id) ?? { x: this.spot?.from ?? 0, base: this.top + SUNK };
     return { x, y: base - SUNK - 42 };
+  }
+
+  /** Their head and shoulders. Null for somebody who is not in the room. */
+  boundsOf(id: string): Rect | null {
+    const crony = this.of(id);
+    return crony && crony.width > 0
+      ? { x: crony.x - 18, y: crony.base - SUNK - 52, width: 36, height: 52 }
+      : null;
   }
 
   /** Somebody has heard the line. They stand there and take it in. */

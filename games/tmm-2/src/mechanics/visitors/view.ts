@@ -237,6 +237,7 @@ const view: MakeView = (stage) => {
       x: Math.min(width - 30, Math.max(30, last.x)),
       y: Math.min(height - 90, Math.max(104, last.y)),
     };
+    stage.crossed = spot;
     juice.ring(spot.x, spot.y, good ? 70 : 40, good ? PALETTE.gold : PALETTE.red);
     if (words !== "") {
       shout({ x: spot.x, y: spot.y - 24 }, words, good ? PALETTE.gold : PALETTE.red, SHOUT_MS);

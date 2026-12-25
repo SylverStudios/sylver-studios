@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { overlap } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
 
@@ -49,8 +50,13 @@ export class Guide {
       .setVisible(false);
   }
 
-  /** Every frame. It waits a while before it says anything, and goes the moment it is done. */
-  update(deltaMs: number, nudge: Nudge | null, spot: Spot | null): void {
+  /** Every frame. It waits a while before it says anything, and goes the moment it is done. `reading` is whatever is open to be read, which it is never half behind. */
+  update(
+    deltaMs: number,
+    nudge: Nudge | null,
+    spot: Spot | null,
+    reading: ReadonlyArray<Rect>,
+  ): void {
     this.time += deltaMs;
     const key = nudge ? `${nudge.at} ${nudge.says}` : "";
     if (key !== this.waiting) {
@@ -83,6 +89,13 @@ export class Guide {
     this.plate.setPosition(Math.round(x), middle.y);
     this.words.setPosition(Math.round(x), middle.y + 1);
     this.root.setPosition(Math.round(spot.x), Math.round(spot.y));
+    const { x: left, y: top } = this.root;
+    const behind = [this.plate, this.arrow].some(({ x: toX, y: toY, width: w, height: h }) =>
+      reading.some((each) =>
+        overlap(each, { x: left + toX - w / 2, y: top + toY - h / 2, width: w, height: h }),
+      ),
+    );
+    this.root.setAlpha(behind ? 0 : 1);
   }
 
   private draw(): void {

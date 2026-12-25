@@ -1,11 +1,16 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
+import { overlap } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 
-/** Long enough for a few words. Anything longer goes in the pile. */
+/** Long enough for a few words. Anything longer is a moment. */
 const STAY_MS = 2400;
+/** One that has waited behind something to read until this long after it was said is not said again. */
+const STALE_MS = 6000;
+const TALL = 34;
 
-/** A shout across the screen, behind any card. The next one takes its place. */
+/** A shout across the screen. It waits behind whatever he is reading, and the next one takes its place. */
 export class Banner {
   private readonly scene: Phaser.Scene;
   private readonly root: Phaser.GameObjects.Container;
@@ -14,7 +19,11 @@ export class Banner {
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly note: Phaser.GameObjects.BitmapText;
   private foot = 0;
-  private leaving: Phaser.Time.TimerEvent | null = null;
+  private tall = TALL;
+  private under = 0;
+  private leftMs = 0;
+  private age = 0;
+  private waits = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -28,16 +37,42 @@ export class Banner {
       .setVisible(false);
   }
 
-  /** Its bottom edge goes here. */
-  place(foot: number): void {
+  /** Its bottom edge goes here. It is as tall as it must be to hide whole whatever is behind it. */
+  place(foot: number, tall = TALL): void {
     this.foot = foot;
+    this.tall = tall;
+  }
+
+  /** Where it is, or null when nobody can see it. */
+  get bounds(): Rect | null {
+    return this.leftMs > 0 && !this.waits ? this.stripeAt() : null;
+  }
+
+  private stripeAt(): Rect {
+    const height = this.tall + this.under;
+    return { x: 0, y: this.foot - height, width: this.scene.scale.width, height };
+  }
+
+  /** `reading` is whatever is open to be read. */
+  update(deltaMs: number, reading: ReadonlyArray<Rect>): void {
+    if (this.leftMs <= 0) {
+      return;
+    }
+    this.age += deltaMs;
+    this.waits = reading.some((each) => overlap(each, this.stripeAt()));
+    this.root.setVisible(!this.waits);
+    this.leftMs = this.waits && this.age >= STALE_MS ? 0 : this.leftMs - (this.waits ? 0 : deltaMs);
+    if (this.leftMs <= 0 && !this.waits) {
+      this.roll();
+    }
   }
 
   /** `note` is for a mechanic that is not in the game yet, and has nowhere better to say it. */
   show(title: string, note = ""): void {
-    this.leaving?.remove();
     this.unroll(title, note);
-    this.leaving = this.scene.time.delayedCall(STAY_MS, () => this.roll());
+    this.leftMs = STAY_MS;
+    this.age = 0;
+    this.waits = false;
   }
 
   private unroll(title: string, note: string): void {
@@ -49,10 +84,12 @@ export class Banner {
     }
     this.note.setText(note).setMaxWidth(width - 16);
     const under = note === "" ? 0 : Math.round(this.note.height) + 14;
-    this.edge.setSize(width + 40, 34 + under).setPosition(0, under / 2 - 8);
-    this.stripe.setSize(width + 40, 28 + under).setPosition(0, under / 2 - 8);
+    this.under = under;
+    const middle = under / 2 - 8;
+    this.edge.setSize(width + 40, this.tall + under).setPosition(0, middle);
+    this.stripe.setSize(width + 40, this.tall - 6 + under).setPosition(0, middle);
     this.root
-      .setPosition(width / 2, Math.round(this.foot - 9 - under))
+      .setPosition(width / 2, Math.round(this.foot - this.tall / 2 + 8 - under))
       .setScale(1, 0)
       .setAlpha(1)
       .setVisible(true);

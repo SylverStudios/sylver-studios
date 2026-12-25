@@ -25,6 +25,7 @@ import {
   works,
   yieldOf,
 } from "./model.ts";
+import { upClose } from "./pictures.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
@@ -357,7 +358,8 @@ const famously = ({ fame }: Thing): string =>
 
 export const shopTip = (state: GameState, thing: Thing): Tip => ({
   title: titleOf(thing),
-  body: `${thing.text} ${TERMS[thing.kind](state, thing)}`,
+  picture: upClose(thing.art),
+  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}`,
 });
 
 /** What something of his does for him now. */

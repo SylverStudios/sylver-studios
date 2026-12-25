@@ -11,6 +11,8 @@ const SUNK = 12;
 /** From the middle of him to the edge of his hand, and from the top of his picture to his hair. */
 const HAND = 118;
 const HAIR = 8;
+/** How much further than that they go when he hops or throws them. */
+const HOP = { up: 20, out: 9 };
 /** The widest his hands go while he talks and holds them near. */
 const NEAR_REACH = 2;
 /** With nothing to do, he finds something. */
@@ -110,6 +112,12 @@ export class Trump {
 
   get handPoint(): Point {
     return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.6 };
+  }
+
+  /** Everywhere his hands go, hopping and all, so that nothing is ever put there. */
+  get reach(): Rect {
+    const { x, y, width, height } = this.grasp;
+    return { x: x - HOP.out, y: y - HOP.up, width: width + HOP.out * 2, height };
   }
 
   /** The knot of his tie. */

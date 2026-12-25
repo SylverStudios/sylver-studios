@@ -84,7 +84,7 @@ export class AudioDirector {
   private duckUntil = 0;
   private era: EraId = "trust-fund-kid";
   /** What he is saying. It has no sound until it has been decoded. */
-  private line: (Utterance & { sound: Track | null }) | null = null;
+  private line: (Utterance & { moment: VoiceMoment; sound: Track | null }) | null = null;
   private lineMs = 0;
   /** How loud what he is saying is, by how far into it he is. */
   private heard: (seconds: number) => number = () => 0;
@@ -139,7 +139,7 @@ export class AudioDirector {
       return false;
     }
     this.hush();
-    void this.say({ ...said, sound: null });
+    void this.say({ ...said, moment, sound: null });
     return true;
   }
 
@@ -201,6 +201,11 @@ export class AudioDirector {
   /** Whether he is saying something, or about to. */
   get talking(): boolean {
     return this.line !== null;
+  }
+
+  /** What he is saying, and what about, once it can be heard. */
+  get saying(): { moment: VoiceMoment; clip: string } | null {
+    return this.line?.sound ? this.line : null;
   }
 
   /** How loud his voice is right now, from 0 to 1, or null when nothing of his is playing. */

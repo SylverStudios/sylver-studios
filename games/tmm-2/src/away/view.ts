@@ -9,7 +9,7 @@ import { UNDRAWN } from "../mechanics/visitors/slot.ts";
 import type { MakeView } from "../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Asked, Told } from "./card.ts";
-import { withYears, subjectOf } from "./dilemmas.ts";
+import { isCase, withYears, subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
 import { thingOf } from "./facts.ts";
 import { answer, costOf, onTheTable, putAway, sellsAgain, works } from "./model.ts";
@@ -18,6 +18,8 @@ import { Tray } from "./buff-tray.ts";
 import { aboutOf, changes, entails } from "./words.ts";
 
 const LAST_PAGE_MS = 2600;
+/** Long enough to see that he has been served, before he is asked about it. */
+const SERVED_MS = 2000;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
 
@@ -75,6 +77,9 @@ const view: MakeView = (stage) => {
     }
   };
 
+  /** The case that has come, and how long until its card does. */
+  let serving = "";
+  let servedMs = 0;
   const card = new Card(scene, stage.floor, stage.tips, press);
   const tray = new Tray(scene, stage.tips, () => stage.state);
 
@@ -188,14 +193,25 @@ const view: MakeView = (stage) => {
   };
 
   /** Shows whatever is on the table now, if it is not what was there a frame ago. */
-  const deal = (quietly: boolean): void => {
+  const deal = (quietly: boolean, deltaMs = 0): void => {
     const table = onTheTable(stage.state);
     const now = table ? `${table.thing} ${table.said ? "told" : "asked"}` : "";
     if (now === up) {
       return;
     }
-    up = now;
     lock(table !== null);
+    if (!quietly && table && !table.said && isCase(table.thing)) {
+      if (serving !== now) {
+        serving = now;
+        servedMs = SERVED_MS;
+      }
+      servedMs -= deltaMs;
+      if (servedMs > 0) {
+        return;
+      }
+    }
+    servedMs = 0;
+    up = now;
     if (!table) {
       card.close();
     } else if (table.said) {
@@ -212,7 +228,7 @@ const view: MakeView = (stage) => {
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
       shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
       const table = onTheTable(stage.state);
-      if (table) {
+      if (table && servedMs <= 0) {
         card.rewrite(asked(table));
       }
       if (lastPage?.open) {
@@ -225,10 +241,10 @@ const view: MakeView = (stage) => {
       const { state } = stage;
       const slice = works.of(state);
       since += deltaMs;
-      deal(false);
+      deal(false, deltaMs);
       tray.update(deltaMs, state, card.middle, calm());
       const table = onTheTable(state);
-      if (table) {
+      if (table && servedMs <= 0) {
         card.update(deltaMs, asked(table), table.said ? changes(state) : null);
       }
       if (slice.won !== null && !lastPage) {
@@ -253,6 +269,9 @@ const view: MakeView = (stage) => {
       const table = onTheTable(stage.state);
       if (!table || key === " " || key === "?") {
         return false;
+      }
+      if (servedMs > 0) {
+        return true;
       }
       if (table.said) {
         if (key === "enter" && !repeat) {

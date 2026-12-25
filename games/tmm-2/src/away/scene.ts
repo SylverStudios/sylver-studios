@@ -19,6 +19,7 @@ import { thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import { DROP, EraMap } from "./map.ts";
 import {
+  isHeld,
   buy,
   canBuy,
   fameOf,
@@ -36,11 +37,11 @@ import {
 } from "./model.ts";
 import type { ListId } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
-import { pileView } from "./pile-view.ts";
+import { moments } from "./moments-view.ts";
+import type { Moments } from "./moments-view.ts";
 import { Press } from "./press.ts";
-import { reading, warnUnsaved } from "./pile.ts";
-import { scrapbook } from "./scrapbook.ts";
-import type { Scrapbook } from "./scrapbook.ts";
+import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
+import { receipts } from "./book.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -83,7 +84,7 @@ const say = (at: Nudge["at"], says: string, afterMs: number, spot: Spot | null) 
 export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
-  private scrapbook!: Scrapbook;
+  private moments!: Moments;
   private press!: Press;
   /** The last piece of news that the screen has shown. */
   private told = 0;
@@ -117,20 +118,37 @@ export class AwayScene extends GameScene {
 
   protected override makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      build: { label: "BUILD" },
+      build: {
+        label: "BUILD",
+        lesson: () => {
+          const { state } = this.session;
+          return !HOVERS && !isHeld(state) && !reading.of(state).held;
+        },
+      },
       once: { label: "PUBLICITY", tip: () => ONCE_TIP },
     });
   }
 
   protected override makeViews(): Views {
     const stage = this.stage();
-    this.scrapbook = scrapbook(stage);
+    this.moments = moments(stage, receipts(stage), (place, which) => {
+      switch (place) {
+        case "thing":
+          return this.yard.boundsOf(which);
+        case "crony":
+          return this.lineup.boundsOf(which);
+        case "crossing":
+          return { ...stage.crossed, width: 0, height: 0 };
+        default:
+          return null;
+      }
+    });
     return new Views(stage, {
       achievements,
       statistics,
       visitors,
       [works.id]: view,
-      [reading.id]: pileView(this.scrapbook),
+      [reading.id]: () => this.moments.view,
     });
   }
 
@@ -227,7 +245,7 @@ export class AwayScene extends GameScene {
       : null;
   }
 
-  /** Opens the scrapbook at a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
+  /** Opens the story of a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
   private touchMap(pointer: Phaser.Input.Pointer): void {
     const at = { x: pointer.worldX, y: pointer.worldY };
     const card = this.floor.bounds;
@@ -241,7 +259,7 @@ export class AwayScene extends GameScene {
       return;
     }
     const thing = this.yard.thingAt(at, pointer.wasTouch ? FINGER.thing : 0);
-    if (thing && this.scrapbook.showThing(thing.id)) {
+    if (thing && this.moments.open(thing.id, pointer)) {
       return;
     }
     const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER.state : 1);
@@ -360,6 +378,7 @@ export class AwayScene extends GameScene {
           };
         },
         tips: {
+          story: () => void this.session.act(learnToHold),
           detail: () => {
             const thing = next();
             return thing ? shopTip(this.session.state, thing) : { title: "", body: "" };
@@ -401,7 +420,6 @@ export class AwayScene extends GameScene {
         this.trump.cheer(2400);
       }
     });
-    this.announce(at, thing.name.toUpperCase(), PALETTE.gold);
   }
 
   /** A stunt is over, and here is what it brought. */
