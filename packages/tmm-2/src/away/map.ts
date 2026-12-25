@@ -411,6 +411,10 @@ export class EraMap implements TableMap {
   }
 
   find({ x, y }: Point): Rect | null {
+    if (this.state && works.of(this.state).count) {
+      this.found = null;
+      return null;
+    }
     const front = [...this.sites.values()].toSorted((a, b) => b.image.depth - a.image.depth);
     const near = front.filter(({ image: { x: across, y: foot, width, height } }) => {
       return x >= across - width / 2 && x <= across + width / 2 && y >= foot - height && y <= foot;
