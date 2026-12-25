@@ -233,7 +233,7 @@ pnpm ready                                     # at the root: format and lint
 - **Holding the game.** A mechanic with `holds` returning true locks everything for sale, because `canAfford` says no, and stops visitors from coming. A view with `firstKey` gets every key before the shop does.
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
 - **Odds.** Every outcome has its odds in the data, and they decide the result, but a card says nothing about them unless it has `shows_odds`. An answer's `claims` is then printed in place of the real ones.
-- **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. `also` changes what something else of his pays. Any other outcome is only money, or what the thing pays, and never a made-up headline or quote.
+- **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. `also` changes what something else of his pays, and `costs_job` names the crony who is out of work once the card is answered. Any other outcome is only money, or what the thing pays, and never a made-up headline or quote.
 - **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.
 
 ### Reading

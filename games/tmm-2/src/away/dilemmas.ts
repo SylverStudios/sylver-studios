@@ -56,6 +56,8 @@ export interface Dilemma {
   year?: string | undefined;
   heading: string;
   text: string;
+  /** Whichever crony loses his job over it, whatever the answer. */
+  costs_job?: string | undefined;
   /** Prints the odds under every answer. No other card says anything about them. */
   shows_odds?: boolean | undefined;
   answers: ReadonlyArray<Answer>;
@@ -84,6 +86,7 @@ const card = {
   year: optional(string()),
   heading: string(),
   text: string(),
+  costs_job: optional(string()),
   shows_odds: optional(boolean()),
   answers: array(
     object({

@@ -2763,6 +2763,7 @@
     "thing": "the-tape",
     "heading": "The microphone was on",
     "text": "There is a tape from 2005. You are telling Billy Bush what a star can do to women.",
+    "costs_job": "billy-bush",
     "answers": [
       {
         "says": "Say sorry, and nothing else",

@@ -408,6 +408,21 @@ const returning = (): GameState => {
   return must(putAway(must(answer(asking, 0))));
 };
 
+/** The Tape is on the table with these people at work, and he says sorry. */
+const sorry = (working: ReadonlyArray<string>): GameState => {
+  const taped = works.put(during("first-term"), { waiting: ["the-tape"] });
+  const said = must(answer(wait({ ...taped, working: [...working] }, OPENS_AFTER + 1), 0));
+  expect(said.working).toEqual(working);
+  return advance(must(putAway(said)), 0.1);
+};
+
+it("costs a crony his job when the card says so, and only if he works there", () => {
+  const out = sorry(["mike-pence", "billy-bush"]);
+  expect(out.working).toEqual(["mike-pence"]);
+  expect(out.gone).toEqual([{ id: "billy-bush", how: "left" }]);
+  expect(sorry(["mike-pence"]).gone).toEqual([]);
+});
+
 describe("Exile", () => {
   it("serves a case when he has enough, whatever he bought", () => {
     const first = CASES.find(({ era }) => era === "exile");

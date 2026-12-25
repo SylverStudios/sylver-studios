@@ -17,6 +17,7 @@ import {
   addEffect,
   canAfford,
   discount,
+  dismiss,
   earn,
   has,
   moveOn,
@@ -520,7 +521,8 @@ export function comeOut(state: GameState, said: Said): GameState {
   const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
   const seconds = payingOff(settled) - payingOff(state);
   const amount = rates(without(settled, SHORT)).perSecond - rates(settled).perSecond;
-  return works.put(settled, {
+  const job = dilemmaOf(thing)!.costs_job;
+  return works.put(job ? dismiss(settled, job) : settled, {
     open: {
       thing,
       rate,
