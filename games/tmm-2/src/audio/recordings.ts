@@ -32,7 +32,10 @@ export class Recordings {
     const next = ERAS[ERAS.findIndex(({ id }) => id === era) + 1]?.id;
     const curtain = next ? (ALL_LINES.get(`era-${next}`)?.clips ?? []) : [];
     const pools = [...ALL_LINES]
-      .filter(([moment, { from }]) => comesUp(moment) && (!from || reached(era, from)))
+      .filter(
+        ([moment, { from, only }]) =>
+          comesUp(moment) && (!from || (only ? era === from : reached(era, from))),
+      )
       .flatMap(([, lines]) => poolOf(lines, era));
     for (const clip of [...curtain, ...pools]) {
       if (!this.asked.has(clip)) {

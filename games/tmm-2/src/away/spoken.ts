@@ -13,7 +13,7 @@ export const SPOKEN = parse(
     object({
       /** The recording, in `public/audio/voice`. */
       clip: string(),
-      /** The first era it can come up in, so that nothing is fetched before. */
+      /** The era it comes up in. It is fetched then, and not before. */
       era: picklist(["trust-fund-kid", "casinos", "apprentice", "first-term", "exile"]),
     }),
   ),
@@ -31,6 +31,7 @@ export const MOMENTS: Readonly<Record<`${string}/${string}`, Lines>> = Object.fr
     {
       clips: [clip],
       from: era,
+      only: true,
       quietMs: 0,
       rank: about.startsWith("outcome/") ? "moment" : "remark",
       prompt: true,

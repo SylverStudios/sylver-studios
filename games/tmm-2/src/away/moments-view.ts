@@ -643,9 +643,11 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         return;
       }
       if (isCounting(state)) {
-        // He needs his map for that.
-        live.forEach((each) => leave(each));
-        shown = reading.of(state).told;
+        // He needs his map for that. All that comes up is what a card is about to ask him.
+        live.filter(({ moment }) => moment.at !== "card").forEach((each) => leave(each));
+        if (!works.of(state).open) {
+          shown = reading.of(state).told;
+        }
       }
       if (floor.kind === "dilemma") {
         live.filter(({ moment }) => moment.at === "card").forEach((each) => leave(each));

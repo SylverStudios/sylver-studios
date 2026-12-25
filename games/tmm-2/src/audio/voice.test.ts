@@ -4,8 +4,8 @@ import { ERAS } from "../economy/eras.ts";
 import { ALL_LINES, CHATTER, poolOf, Voice, VOICE_CLIPS } from "./voice.ts";
 import type { Situation } from "./voice.ts";
 
-/** About Ghislaine Maxwell, and kept for a story of its own. Nobody else may be sent off with it. */
-const KEPT = ["wish-her-well"];
+/** About Ghislaine Maxwell and James Comey, and kept for stories of their own. Nobody else may be sent off with them. */
+const KEPT = ["wish-her-well", "showboat"];
 
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
 

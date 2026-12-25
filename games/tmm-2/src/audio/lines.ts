@@ -72,7 +72,6 @@ export const VOICE_LINES = {
         "took-over-airports",
         "always-look-orange",
         "hair-perfect",
-        "like-a-miracle",
         "disinfectant",
         "slow-the-testing",
         "space-force",
@@ -185,7 +184,6 @@ export const VOICE_LINES = {
     ...CURTAIN,
   },
   "sound-check": { clips: ["im-really-rich"], quietMs: 0 },
-  "good-riddance": { clips: ["hell-out-of-here", "showboat", "thats-enough"], ...MOMENT },
   "era-casinos": { clips: ["building-like-this"], from: "casinos", ...CURTAIN },
   "era-apprentice": { clips: ["billions-in-debt"], from: "apprentice", ...CURTAIN },
   "era-first-term": { clips: ["wow-group-of-people"], from: "first-term", ...CURTAIN },
@@ -193,10 +191,6 @@ export const VOICE_LINES = {
   "era-second-term": { clips: ["golden-age"], from: "second-term", ...CURTAIN },
   "era-golden-age": { clips: ["golden-age-rally"], from: "golden-age", ...CURTAIN },
   "farewell-dad": { clips: ["own-money", "great-negotiator-dad"], ...MOMENT },
-  "farewell-self": {
-    clips: ["consultant-is-myself", "speaking-with-myself", "smart-person"],
-    ...MOMENT,
-  },
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */

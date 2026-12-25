@@ -1,5 +1,6 @@
 import type { EraId } from "../economy/eras.ts";
 import { ERAS } from "../economy/eras.ts";
+import { MOMENTS } from "../away/spoken.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import { PROPERTY_LINES, VOICE_LINES } from "./lines.ts";
 
@@ -16,6 +17,8 @@ export interface Lines {
   eras?: Readonly<Partial<Record<EraId, ReadonlyArray<string>>>>;
   /** The era it can first happen in, so nothing is fetched for it before. From the start, unless given. */
   from?: EraId;
+  /** It is all over with that era too, so nothing is fetched for it afterwards. */
+  only?: boolean;
   /** How long he must have been silent before this is worth saying. */
   quietMs: number;
   /** How often he bothers. Always, unless given. */
@@ -34,6 +37,7 @@ export type VoiceMoment = keyof typeof VOICE_LINES | `${string}/${string}`;
 export const ALL_LINES: ReadonlyMap<string, Lines> = new Map<string, Lines>([
   ...Object.entries(VOICE_LINES),
   ...PROPERTY_LINES,
+  ...Object.entries(MOMENTS),
   ...MECHANIC_ASSETS.flatMap(({ voice }) => Object.entries(voice ?? {})),
 ]);
 

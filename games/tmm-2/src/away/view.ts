@@ -168,6 +168,7 @@ const view: MakeView = (stage) => {
       }
       const line = spokenOn(outcomeName(table));
       if (line) {
+        audio.duck(4000);
         audio.speak(line);
       } else if (effects.bankrupt) {
         audio.speak("bankruptcy/declared");

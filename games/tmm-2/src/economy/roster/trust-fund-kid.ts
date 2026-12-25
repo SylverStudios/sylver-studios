@@ -284,8 +284,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
       ],
     },
-    bark: "cabinet/louise",
-    farewell: "cabinet/louise-out",
+    bark: "cabinet/hers",
     ended: {
       text: "Louise left in 1985, after a fight over a tax bill. She started her own company and sold New York without you.",
       date: "1985",
