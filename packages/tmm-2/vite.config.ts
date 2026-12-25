@@ -6,8 +6,6 @@ export default defineConfig({
   preview: { host: "127.0.0.1", port: 5274 },
   build: {
     chunkSizeWarningLimit: 2000,
-    // The game, and beside it the seven-era one it replaced.
-    rollupOptions: { input: ["index.html", "classic.html"] },
   },
   test: {
     include: ["src/**/*.test.ts"],
