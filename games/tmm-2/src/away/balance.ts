@@ -112,6 +112,8 @@ export const COUNT = {
   /** How long he can hold one down in all, and how many seconds of what he makes each second of it costs. */
   holds: 4,
   costs: 2,
+  /** From the last one gone, or from one card, until the next card before noon. */
+  asks: 2,
   /** From the last one gone until noon, and from noon until the end of the era. */
   waits: 5,
   falls: 7,

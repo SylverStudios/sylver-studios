@@ -424,6 +424,12 @@ const leave = (state: GameState, id: string, how: Gone["how"]): GameState => ({
   gone: [...state.gone, { id, how }],
 });
 
+/** Somebody else fires them: they walk out as soon as the clock moves again. */
+export const dismiss = (state: GameState, id: string): GameState =>
+  state.working.includes(id)
+    ? withMember(state, id, { served: stayOf(person(id), state.era) + chanceFor(person(id)) })
+    : state;
+
 /** Fires someone and pays out. Null unless the chance is open. */
 export function fire(state: GameState, id: string): GameState | null {
   if (standing(state, id) !== "chance") {

@@ -72,7 +72,6 @@ export const VOICE_LINES = {
         "took-over-airports",
         "always-look-orange",
         "hair-perfect",
-        "like-a-miracle",
         "disinfectant",
         "slow-the-testing",
         "space-force",
@@ -197,6 +196,20 @@ export const VOICE_LINES = {
     clips: ["consultant-is-myself", "speaking-with-myself", "smart-person"],
     ...MOMENT,
   },
+  /** What he really said about a card, once he has answered it the way he did. */
+  "card/full-page": { clips: ["both-sides-of-that"], from: "casinos", ...MOMENT },
+  "card/40-wall-street": { clips: ["and-now-its-the-tallest"], from: "casinos", ...MOMENT },
+  "card/charlottesville": { clips: ["largest-wineries"], from: "first-term", ...MOMENT },
+  "card/case-187": { clips: ["go-home-love-you"], from: "first-term", ...MOMENT },
+  /** What he said about a thing, when he buys it. */
+  "thing/fight-shoes": { clips: ["get-my-shoes"], from: "exile", ...MOMENT },
+  "card/the-tape": { clips: ["locker-room-talk"], from: "first-term", ...MOMENT },
+  "card/the-briefings": {
+    clips: ["like-a-miracle", "play-it-down", "no-responsibility"],
+    from: "first-term",
+    ...MOMENT,
+  },
+  "card/case-georgia": { clips: ["find-votes"], from: "first-term", ...MOMENT },
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */

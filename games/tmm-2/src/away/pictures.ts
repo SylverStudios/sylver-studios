@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PLAYED } from "./balance.ts";
-import { CASES } from "./dilemmas.ts";
+import { CASES, DILEMMAS } from "./dilemmas.ts";
 import { THINGS } from "./facts.ts";
 
 /** How a thing looks on the map, on its button, and up close. */
@@ -17,7 +17,9 @@ export function preloadAway(scene: Phaser.Scene): void {
   const keys = [
     ...PLAYED.flatMap(({ sheet }) => [onMap(sheet), litMap(sheet)]),
     ...THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]),
-    ...CASES.flatMap(({ art }) => [inShop(art).icon, upClose(art)]),
+    ...[...CASES, ...DILEMMAS].flatMap(({ art }) =>
+      art === undefined ? [] : [inShop(art).icon, upClose(art)],
+    ),
   ];
   for (const key of keys) {
     scene.load.image(key, `art/${key}.png`);
