@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { OFFLINE_CAP_SECONDS } from "./balance.ts";
+import { BUSY } from "./busy.ts";
 import { createGame, estate } from "./economy.ts";
 import { duration, money, rate, shortMoney, split, tightMoney, tightRate } from "./format.ts";
-import { play } from "./player.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
 
 const landlord = {
@@ -28,14 +28,9 @@ describe("saving", () => {
   });
 
   it("carries everything every mechanic remembers to another browser", () => {
-    let state = createGame();
-    for (const step of play({ clicksPerSecond: 6, firesAfter: 3 })) {
-      ({ state } = step);
-      if (state.era === "golden-age") {
-        break;
-      }
-    }
-    expect(Object.keys(state.mechanics).length).toBeGreaterThan(6);
+    const busy = { ...createGame(), era: "golden-age", mechanics: BUSY } as const;
+    const { state } = deserialize(serialize(busy, 0))!;
+    expect(state.mechanics).toMatchObject(BUSY);
     const code = pack(serialize(state, 1000));
     expect(deserialize(unpack(`\n ${code}\n`))).toEqual({ state, savedAt: 1000 });
   });

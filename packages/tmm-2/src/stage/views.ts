@@ -3,8 +3,6 @@ import { openMechanics } from "../economy/mechanics.ts";
 import type { Layout } from "../layout.ts";
 import type { MakeView, MechanicView, Stage } from "./stage.ts";
 
-const modules = import.meta.glob<{ default: MakeView }>("../mechanics/*/view.ts", { eager: true });
-
 /** Puts each mechanic on screen when its era comes, and keeps it running from then on. */
 export class Views {
   private readonly stage: Stage;
@@ -13,19 +11,19 @@ export class Views {
   /** What the views were last shown. Clicks and keys change the game between frames. */
   private before: GameState;
 
-  /** For a mechanic that lives somewhere else, by its id. */
-  private readonly others: Readonly<Record<string, MakeView>>;
+  /** What each mechanic looks like, by its id. One that is not here has nothing to show. */
+  private readonly makers: Readonly<Record<string, MakeView>>;
 
-  constructor(stage: Stage, others: Readonly<Record<string, MakeView>> = {}) {
+  constructor(stage: Stage, makers: Readonly<Record<string, MakeView>>) {
     this.stage = stage;
-    this.others = others;
+    this.makers = makers;
     this.before = stage.state;
   }
 
   /** Opens anything the current era has brought. */
   open(): void {
     for (const { slot } of openMechanics(this.stage.state)) {
-      const make = this.others[slot.id] ?? modules[`../mechanics/${slot.id}/view.ts`]?.default;
+      const make = this.makers[slot.id];
       if (!make || this.shown.has(slot.id)) {
         continue;
       }

@@ -869,10 +869,13 @@ export class Cabinet {
   }
 
   private createAnimations(): void {
-    const { anims } = this.scene;
+    const { anims, textures } = this.scene;
     const { act, shock, stand } = PERSON_FRAMES;
     for (const { id } of PEOPLE) {
       const sheet = personSheet(id);
+      if (!textures.exists(sheet)) {
+        continue;
+      }
       anims.create({
         key: `${id}-act`,
         frames: anims.generateFrameNumbers(sheet, { frames: [...act, stand] }),

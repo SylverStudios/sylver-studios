@@ -544,6 +544,51 @@ test(
   },
 );
 
+test(
+  "a state that is peeling is held for as long as it is pressed",
+  { timeout: 90_000 },
+  async () => {
+    const things = JSON.parse(
+      await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    );
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      {
+        version: 4,
+        savedAt: Date.now(),
+        state: {
+          era: "first-term",
+          cash: 1e6,
+          lifetimeEarned: 1e6,
+          mechanics: {
+            visitors: { seed: 7, wait: 900 },
+            works: {
+              seed: 7,
+              done: things.map(({ id }) => id),
+              count: { rate: 10, seconds: 4, peeled: { Arizona: 1 }, held: {}, after: 0 },
+            },
+          },
+        },
+      },
+    );
+    const count = async () => (await savedState(page)).mechanics.works.count;
+    await page.keyboard.press("Enter");
+    await play(page, 0.3);
+    await page.mouse.move(505, 370);
+    await page.mouse.down();
+    await play(page, 1);
+    const held = await count();
+    assert.equal(held.holding, "Arizona");
+    await page.mouse.up();
+    await play(page, 1);
+    const { holding, peeled } = await count();
+    assert.equal(holding, null);
+    assert.ok(peeled.Arizona > held.peeled.Arizona, "and then it goes on peeling");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 /** A building about to be finished, and to ask for a decision. */
 const deciding = {
   version: 4,

@@ -24,8 +24,6 @@ export interface Layout {
   shop: Rect;
   /** Small round-the-clock buttons: sound, music, achievements, statistics, settings, what's new. */
   dock: Rect;
-  /** DECLARE BANKRUPTCY. */
-  bankruptcy: Rect;
   cabinet: Rect;
   ticker: Rect;
   /** The counter runs under Trump too, so the Cabinet starts where he ends. */
@@ -36,7 +34,6 @@ const TICKER = 24;
 const CABINET = 84;
 const CASH = 60;
 const TABS = 17;
-/** A phone has to fit the word BANKRUPTCY, or its abbreviation, beside the dock. */
 const DOCK = { wide: { width: 113, height: 18 }, upright: { width: 103, height: 18 } };
 const DOCK_BUTTONS = 6;
 const DOCK_BUTTON = 18;
@@ -78,12 +75,6 @@ export function layout(width: number, height: number): Layout {
       tabs: { ...column, y: 3, height: TABS },
       shop: { ...column, y: 3 + TABS + 2, height: body - 8 - TABS },
       dock,
-      bankruptcy: {
-        x: dock.x + dock.width + 4,
-        y: dock.y,
-        width: cabinetFrom - dock.x - dock.width - 8,
-        height: dock.height,
-      },
       cabinet: { x: 0, y: body - CABINET, width: left + middle - 4, height: CABINET },
       cabinetFrom,
       ticker,
@@ -106,12 +97,6 @@ export function layout(width: number, height: number): Layout {
     tabs: { ...column, y: CASH, height: TABS },
     shop: { ...column, y: CASH + TABS + 1, height: stage - TABS - 1 },
     dock,
-    bankruptcy: {
-      x: dock.width,
-      y: dock.y,
-      width: left - dock.width - 1,
-      height: dock.height,
-    },
     cabinet: { x: 4, y: body - CABINET, width: width - 8, height: CABINET },
     cabinetFrom: 4,
     ticker,

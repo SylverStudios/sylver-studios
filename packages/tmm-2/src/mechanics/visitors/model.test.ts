@@ -6,7 +6,6 @@ import { ERAS } from "../../economy/eras.ts";
 import { install } from "../../economy/mechanics.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import { object } from "valibot";
-import { play } from "../../economy/player.ts";
 import { deserialize, serialize } from "../../economy/save.ts";
 import { factsOf, quoteFor, VISITORS, visitorsIn } from "./visitors.ts";
 import model, { arrive, crossing, press } from "./model.ts";
@@ -268,19 +267,6 @@ describe("quotes", () => {
     const texts = [0, 1, 2].map((times) => quoteFor(factsOf("shark"), "exile", times)?.text);
     expect(new Set(texts).size).toBe(3);
   });
-});
-
-/** Set aside for SYL-128: the eras are too short for eight visitors now. Back when the length is settled. */
-it.skip("is played by the simulated player, who catches most of what comes", () => {
-  const start = visitors.put(createGame(), { seed: 7 });
-  for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
-    const caught = Object.keys(visitors.of(state).caught).length;
-    if (caught >= 8) {
-      return;
-    }
-    expect(state.era, `${caught} caught`).not.toBe("golden-age");
-    expect(seconds, `${caught} caught`).toBeLessThan(3600);
-  }
 });
 
 const orderFor = (seed: number): string => {

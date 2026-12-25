@@ -27,7 +27,7 @@ import {
 import type { Job, PersonDef } from "./cabinet.ts";
 import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
-import type { Modifier, Purchase, Slice } from "./mechanic.ts";
+import type { Modifier, Slice } from "./mechanic.ts";
 import { emit, isHeld, mechanics, openMechanics } from "./mechanics.ts";
 import { gild, gildedCount } from "./territory.ts";
 
@@ -587,19 +587,6 @@ export function nextSite(state: GameState, id: PropertyId): Site {
   );
 }
 
-/** Everywhere his properties have been, oldest property first. */
-export function visited(state: GameState): ReadonlyArray<{ id: PropertyId; site: Site }> {
-  return Object.values(PROPERTIES).flatMap(({ id, opens }) =>
-    state.properties[id].owned > 0 && reached(state.era, opens)
-      ? SITES[id]
-          .filter((site) => !site.opens || reached(state.era, site.opens))
-          .filter((site) => state.gilded.includes(site.state))
-          .slice(0, state.properties[id].owned)
-          .map((site) => ({ id, site }))
-      : [],
-  );
-}
-
 /** What one more of a property would earn a second, with everything that multiplies it. */
 export function yieldOf(state: GameState, id: PropertyId, active = multipliers(state)): number {
   return (
@@ -686,43 +673,6 @@ function retire(state: GameState): GameState {
   return more > 0
     ? { ...cleared, seats: [...cleared.seats, ...Array.from({ length: more }, () => null)] }
     : cleared;
-}
-
-/** Everything for sale, whether or not there is money for it. */
-export function purchases(state: GameState): ReadonlyArray<Purchase> {
-  const mint = nextDenomination(state);
-  const { signature } = era(state.era);
-  return [
-    ...(mint ? [{ id: "mint", price: mint.price, buy: upgradeMint }] : []),
-    ...(signature ? [{ id: "era", price: signature.price, buy: closeEra }] : []),
-    ...Object.values(PROPERTIES)
-      .filter(({ opens }) => reached(state.era, opens))
-      .flatMap(({ id }) => {
-        const next = nextUpgrade(state, id);
-        return [
-          {
-            id,
-            price: propertyPrice(state, id),
-            buy: (from: GameState) => buyProperty(from, id),
-          },
-          ...(next && state.properties[id].owned >= next.needs
-            ? [
-                {
-                  id: `${id} upgrade ${next.step + 1}`,
-                  price: next.price,
-                  buy: (from: GameState) => upgradeProperty(from, id),
-                },
-              ]
-            : []),
-        ];
-      }),
-    ...PEOPLE.filter((def) => isAround(def, state.era)).map(({ id }) => ({
-      id,
-      price: personPrice(state, id),
-      buy: (from: GameState) => hire(from, id),
-    })),
-    ...openMechanics(state).flatMap((mechanic) => mechanic.purchases?.(state) ?? []),
-  ];
 }
 
 /** Moves someone in office on by this much. The hushed age more slowly. */

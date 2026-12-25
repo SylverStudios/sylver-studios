@@ -1,18 +1,15 @@
 import Phaser from "phaser";
-import { PALETTE, preloadArt, shopArt, upgradeArt } from "../art/art.ts";
+import { PALETTE, preloadArt } from "../art/art.ts";
 import { composeArt, drawInterface, drawLooks } from "../art/drawn.ts";
 import type { EraId } from "../economy/eras.ts";
 import { AudioDirector } from "../audio/director.ts";
 import { fetchBank, trumpQuotes } from "../content/news.ts";
 import type { NewsItem } from "../content/news.ts";
-import { FACTS, FIRSTS, TENEMENT_MILESTONES, TRANSITIONS } from "../content/story.ts";
+import { TRANSITIONS } from "../content/story.ts";
 import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import type { Tip } from "../content/tips.ts";
-import { nudge } from "../content/guide.ts";
-import type { Nudge } from "../content/guide.ts";
-import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
-import type { PropertyId } from "../economy/balance.ts";
+import { DENOMINATIONS } from "../economy/balance.ts";
 import { calledBy, PEOPLE, person } from "../economy/cabinet.ts";
 import {
   canAfford,
@@ -20,18 +17,13 @@ import {
   flipCost,
   member,
   nextDenomination,
-  nextSite,
-  nextUpgrade,
-  propertyPrice,
   rates,
   severance,
   staff,
   standing,
-  yieldOf,
 } from "../economy/economy.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { era, reached } from "../economy/eras.ts";
-import { duration, factor, money, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
+import { duration, money, shortMoney, tightMoney } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -40,8 +32,8 @@ import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
 import { showRegions } from "../stage/region-guide.ts";
 import type { Stage, TableMap } from "../stage/stage.ts";
-import { Views } from "../stage/views.ts";
-import { Session } from "../session.ts";
+import type { Views } from "../stage/views.ts";
+import type { Session } from "../session.ts";
 import { Banner } from "../ui/banner.ts";
 import type { ShopButton } from "../ui/button.ts";
 import { Cabinet } from "../ui/cabinet.ts";
@@ -52,8 +44,8 @@ import type { DockButton } from "../ui/dock.ts";
 import { EraBar } from "../ui/era-bar.ts";
 import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
-import { above, below, beside, Guide } from "../ui/guide.ts";
-import type { Spot } from "../ui/guide.ts";
+import { Guide } from "../ui/guide.ts";
+import type { Nudge, Spot } from "../ui/guide.ts";
 import { changelogPage } from "../ui/changelog-page.ts";
 import { keysPage } from "../ui/keys-page.ts";
 import { Letter } from "../ui/letter.ts";
@@ -64,18 +56,15 @@ import { openSaveBox } from "../ui/save-box.ts";
 import { SendOff } from "../ui/send-off.ts";
 import type { Leaver } from "../ui/send-off.ts";
 import { settingsPage } from "../ui/settings-page.ts";
-import { Shop } from "../ui/shop.ts";
+import type { Shop } from "../ui/shop.ts";
 import { Ticker } from "../ui/ticker.ts";
 import { Tips } from "../ui/tips.ts";
 import { Trump } from "../ui/trump.ts";
-import { UsMap } from "../ui/us-map.ts";
 import { Verdict } from "../ui/verdict.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
 const VERB = HOVERS ? "CLICK" : "TAP";
 const IDLE_MS = 25_000;
-/** You hear of a property once you have earned this share of what it costs. */
-const HEARSAY = 0.4;
 const RENT_MS = 1600;
 /** The numbers off each click take turns, so that none lands on the last. */
 const COLUMNS = [-34, 38, 2, -58, 62];
@@ -88,8 +77,11 @@ const FRENZY = { at: 0.9, over: 0.4 };
 /** Below this, time away is too short to be worth a letter. */
 const WORTH_MENTIONING_SECONDS = 60;
 
-export class GameScene extends Phaser.Scene {
+/** Him, his money, his people and everything round them. What there is to buy, and the map it stands on, are up to the game. */
+export abstract class GameScene extends Phaser.Scene {
   protected readonly session = this.openSession();
+  /** The eras there are to play, whose rooms and people are loaded. */
+  protected abstract readonly eras: ReadonlyArray<EraId>;
   protected readonly settings = new SettingsStore();
   protected floor!: Floor;
   protected audio!: AudioDirector;
@@ -99,7 +91,6 @@ export class GameScene extends Phaser.Scene {
   protected trump!: Trump;
   private cash!: CashReadout;
   private map!: TableMap;
-  private country!: UsMap;
   protected cabinet!: Cabinet;
   private ticker!: Ticker;
   private banner!: Banner;
@@ -138,7 +129,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.load.on(Phaser.Loader.Events.PROGRESS, showProgress);
-    preloadArt(this);
+    preloadArt(this, this.eras);
     AudioDirector.preload(this);
   }
 
@@ -147,8 +138,8 @@ export class GameScene extends Phaser.Scene {
     this.firing = false;
     this.floor = new Floor();
     drawInterface(this);
-    composeArt(this);
-    drawLooks(this);
+    composeArt(this, this.eras);
+    drawLooks(this, this.eras);
     const offline = this.session.load();
     this.look = this.session.state.era;
     this.audio = new AudioDirector(this, this.settings.now);
@@ -252,22 +243,21 @@ export class GameScene extends Phaser.Scene {
     doneLoading();
   }
 
-  protected openSession(): Session {
-    return new Session();
-  }
-
-  protected makeMap(): TableMap {
-    this.country = new UsMap(this, this.look);
-    return this.country;
-  }
-
-  protected makeShop(): Shop {
-    return new Shop(this, this.audio, this.tips, this.session.state);
-  }
-
-  protected makeViews(): Views {
-    return new Views(this.stage());
-  }
+  protected abstract openSession(): Session;
+  protected abstract makeMap(): TableMap;
+  protected abstract makeShop(): Shop;
+  protected abstract makeViews(): Views;
+  /** Everything the shop has besides bigger money. */
+  protected abstract sellThings(): void;
+  /** What his buildings bring in a second. */
+  protected abstract rent(income: Rates): number;
+  /** What somebody new should press next, and where that is. */
+  protected abstract hint(): { nudge: Nudge; spot: Spot | null } | null;
+  protected abstract explainRate(): Tip;
+  /** What the sign over the map says. */
+  protected abstract explainSign(): Tip;
+  /** Whatever is pointed at on the map. */
+  protected abstract explainMap(): Tip;
 
   /** Listens to the window for as long as this scene runs. */
   private listen(): void {
@@ -406,39 +396,10 @@ export class GameScene extends Phaser.Scene {
     this.collectRent(delta, this.rent(income));
   }
 
-  protected rent({ properties }: Rates): number {
-    return Object.values(properties).reduce((sum, each) => sum + each, 0);
-  }
-
   /** Shows somebody new what to press next. */
   private pointOut(delta: number): void {
     const next = this.covered ? null : this.hint();
     this.guide.update(delta, next && next.nudge, next && next.spot);
-  }
-
-  protected hint(): { nudge: Nudge; spot: Spot | null } | null {
-    const next = nudge(this.session.state, this.shop.offers("upgrades"), VERB, this.tips.asked);
-    return next && { nudge: next, spot: this.spot(next) };
-  }
-
-  private spot({ at }: Nudge): Spot | null {
-    if (at === "him") {
-      return { ...this.trump.chest, way: "up" };
-    }
-    if (at === "fred") {
-      const seat = this.cabinet.offer("fred-trump");
-      return seat && above(seat);
-    }
-    const way =
-      at === "upgrades"
-        ? this.shop.way("upgrades", null)
-        : this.shop.way(
-            "build",
-            { tenement: shopArt("tenement"), mint: "mint", signature: "seal" }[at],
-          );
-    // On a phone he stands where the arrow would.
-    const upright = this.scale.height > this.scale.width;
-    return way && (way.to === "tab" || upright ? below(way.at) : beside(way.at));
   }
 
   /** Nothing is read behind a card, and nothing is left lying under a curtain or the ending. */
@@ -548,91 +509,6 @@ export class GameScene extends Phaser.Scene {
         detail: () => TIPS.clickPays(this.session.state),
         key: () => TIPS.hotkey("the next bill", "M"),
       },
-    });
-  }
-
-  /** Everything the shop has besides bigger money. */
-  protected sellThings(): void {
-    const properties = Object.values(PROPERTIES);
-    properties.forEach(({ id }, i) => this.sell(id, properties.length - i));
-    this.shop.add({
-      tab: "build",
-      order: 10,
-      icon: "seal",
-      smallIcon: "seal",
-      buy: () => this.closeEra(),
-      face: (state) => {
-        const { signature } = era(state.era);
-        return (
-          signature && {
-            title: signature.name,
-            price: shortMoney(signature.price),
-            detail: "NEXT ERA",
-            progress: state.cash / signature.price,
-            ready: canAfford(state, signature.price),
-            frame: 0,
-          }
-        );
-      },
-      tips: { detail: () => TIPS.signature(this.session.state) },
-    });
-  }
-
-  /** A property's button, and in the next tab the one for whatever improves it. */
-  private sell(id: PropertyId, order: number): void {
-    const def = PROPERTIES[id];
-    const icons = { smallIcon: id };
-    this.shop.add({
-      tab: "build",
-      order: 20 + order,
-      icon: shopArt(id),
-      ...icons,
-      key: def.hotkey,
-      buy: () => this.buyProperty(id),
-      face: (state) => {
-        const { owned } = state.properties[id];
-        const heard = owned > 0 || state.lifetimeEarned >= def.basePrice * HEARSAY;
-        if (!reached(state.era, def.opens) || !heard) {
-          return null;
-        }
-        const price = propertyPrice(state, id);
-        return {
-          title: def.name,
-          price: shortMoney(price),
-          detail: `+${tightRate(yieldOf(state, id))}`,
-          owned,
-          progress: state.cash / price,
-          ready: canAfford(state, price),
-          frame: 0,
-        };
-      },
-      tips: {
-        detail: () => TIPS.propertyRate(this.session.state, id),
-        owned: () => TIPS.propertyCount(this.session.state, id),
-        key: () => TIPS.hotkey(def.name, def.hotkey),
-      },
-    });
-    this.shop.add({
-      tab: "upgrades",
-      order,
-      icon: upgradeArt(id),
-      smallIcon: upgradeArt(id),
-      buy: () => this.upgradeProperty(id),
-      face: (state) => {
-        const next = nextUpgrade(state, id);
-        if (!next || state.properties[id].owned < next.needs) {
-          return null;
-        }
-        return {
-          title: FACTS[id].upgrades[next.step]!.name,
-          price: shortMoney(next.price),
-          detail: `${def.name.toUpperCase()} ${factor(next.multiplier)}`,
-          progress: state.cash / next.price,
-          ready: canAfford(state, next.price),
-          frame: 0,
-        };
-      },
-      tips: { detail: () => TIPS.upgrade(this.session.state, id) },
     });
   }
 
@@ -1025,77 +901,6 @@ export class GameScene extends Phaser.Scene {
     this.exits.remark(id, 2000);
   }
 
-  private buyProperty(id: PropertyId): boolean {
-    const site = nextSite(this.session.state, id);
-    if (!this.session.buyProperty(id)) {
-      return false;
-    }
-    const { state } = this.session;
-    const { owned } = state.properties[id];
-    const milestone =
-      owned === 1 ? FIRSTS[id] : id === "tenement" ? TENEMENT_MILESTONES.get(owned) : undefined;
-    if (!milestone) {
-      this.audio.speak("buy");
-    }
-    this.audio.play("buy-property", 0.6);
-    this.audio.play("whoosh", 0.35);
-    this.country.build(state, id, this.juice, (at) => {
-      this.audio.play("build-thud", 0.7);
-      this.juice.shake(0.42);
-      this.juice.burst(at.x, at.y - 6, {
-        frame: this.session.state.mintTier,
-        count: 7,
-        power: 0.75,
-      });
-      const { width } = this.scale;
-      const label = site.year ? `${site.name}, ${site.year}` : site.name;
-      const half = label.length * 3.6;
-      this.juice.words(
-        Math.min(width - half, Math.max(half, at.x)),
-        at.y - 26,
-        label.toUpperCase(),
-        {
-          font: "label",
-          tint: PALETTE.gold,
-          ms: 1300,
-          rise: 24,
-          as: "place",
-        },
-      );
-      if (milestone) {
-        this.audio.speak(owned === 1 ? `property/${id}` : "tenement-milestone");
-      }
-      this.celebrate(milestone);
-    });
-    return true;
-  }
-
-  private upgradeProperty(id: PropertyId): boolean {
-    const step = this.session.state.properties[id].upgrades;
-    if (!this.session.upgradeProperty(id)) {
-      return false;
-    }
-    const { name, text } = FACTS[id].upgrades[step]!;
-    this.audio.speak(`property/${id}`);
-    this.audio.play("raise", 0.7);
-    this.audio.play("fanfare", 0.45);
-    this.audio.duck(1500);
-    this.country.boast(id, this.juice);
-    this.juice.flash(0xff_f2_b0, 0.5, 260);
-    this.juice.shake(0.4);
-    this.banner.show(name.toUpperCase(), text.toUpperCase());
-    return true;
-  }
-
-  private closeEra(): boolean {
-    const before = this.session.state;
-    if (!this.session.closeEra()) {
-      return false;
-    }
-    this.enterEra(before);
-    return true;
-  }
-
   /** Closes the curtain on the last era, and opens it on this one. */
   protected enterEra(before: GameState): void {
     const next = this.session.state.era;
@@ -1145,26 +950,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.views.dress();
     this.runQuotes();
-  }
-
-  protected explainRate(): Tip {
-    return TIPS.cashRate(this.session.state);
-  }
-
-  protected explainSign(): Tip {
-    return TIPS.gilded(this.session.state);
-  }
-
-  /** What the building or the state pointed at on the map is. */
-  protected explainMap(): Tip {
-    const { state } = this.session;
-    const { pointed } = this.country;
-    if (!pointed) {
-      return { title: "", body: "" };
-    }
-    return "building" in pointed
-      ? TIPS.building(state, pointed.building)
-      : TIPS.ground(state, pointed.state);
   }
 
   /** Puts what he said in this era on the ticker, and nothing from any other. */

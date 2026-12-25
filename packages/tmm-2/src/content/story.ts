@@ -36,13 +36,6 @@ export const FIRSTS: Readonly<Record<PropertyId, Milestone>> = {
   ballroom: ["THE BALLROOM!", "THE EAST WING WAS IN THE WAY."],
 };
 
-export const TENEMENT_MILESTONES: ReadonlyMap<number, Milestone> = new Map([
-  [10, ["10 TENEMENTS", "THE TENANTS HAVE FORMED A COMMITTEE. ADORABLE."]],
-  [25, ["25 TENEMENTS", "HOT WATER REMAINS A PREMIUM FEATURE."]],
-  [50, ["50 TENEMENTS", "THE RATS HAVE UNIONIZED. YOU FIRED THE RATS."]],
-  [100, ["100 TENEMENTS", "TECHNICALLY, THIS IS A CITY NOW."]],
-]);
-
 export interface Transition {
   /** His real words, and where they are from. */
   quote: string;

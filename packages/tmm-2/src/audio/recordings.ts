@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { EraId } from "../economy/eras.ts";
 import { ERAS, reached } from "../economy/eras.ts";
+import { loadedAssets } from "../mechanics/assets.ts";
 import { ALL_LINES, poolOf } from "./voice.ts";
 
 /** Few enough at a time to leave room for the music. */
@@ -8,6 +9,10 @@ const LANES = 3;
 
 const keyOf = (clip: string): string => `voice-${clip}`;
 const fileOf = (clip: string): string => `audio/voice/${clip}.mp3`;
+
+/** Whether anything in this game can make him say it: a moment of the game itself, or of something it loads. */
+const comesUp = (moment: string): boolean =>
+  !moment.includes("/") || loadedAssets().some(({ voice = {} }) => moment in voice);
 
 /**
  * His recordings, kept as the small files they arrive as. Decoded, they would take ten times the
@@ -26,9 +31,9 @@ export class Recordings {
   open(era: EraId): void {
     const next = ERAS[ERAS.findIndex(({ id }) => id === era) + 1]?.id;
     const curtain = next ? (ALL_LINES.get(`era-${next}`)?.clips ?? []) : [];
-    const pools = [...ALL_LINES.values()]
-      .filter(({ from }) => !from || reached(era, from))
-      .flatMap((lines) => poolOf(lines, era));
+    const pools = [...ALL_LINES]
+      .filter(([moment, { from }]) => comesUp(moment) && (!from || reached(era, from)))
+      .flatMap(([, lines]) => poolOf(lines, era));
     for (const clip of [...curtain, ...pools]) {
       if (!this.asked.has(clip)) {
         this.asked.add(clip);

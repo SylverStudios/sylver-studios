@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-25",
+    "lines": [
+      "The game now goes on to a fourth era, the First Term, from the 2016 campaign to January 20, 2021.",
+      "There are 28 new things to buy, and 12 of them ask you to decide something.",
+      "On the new map a state turns gold when you finish the first thing in it, but only the 30 states you won will take it.",
+      "You can press gold on a state you lost. It costs you money and slides off.",
+      "The last thing you buy is the 2020 election, and you can press a state and hold it while the votes are counted.",
+      "When you leave office, what only paid you because you were president stops paying.",
+      "If you had already finished the game, your save goes straight on into the new era.",
+      "Best times start again, because the game is longer."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-25",
     "lines": [

@@ -1,16 +1,4 @@
-import type { PropertyId } from "./economy/balance.ts";
-import {
-  advance,
-  buyProperty,
-  click,
-  closeEra,
-  createGame,
-  fire,
-  hire,
-  restart,
-  upgradeMint,
-  upgradeProperty,
-} from "./economy/economy.ts";
+import { advance, click, createGame, fire, hire, restart, upgradeMint } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
 import type { OfflineReport } from "./economy/save.ts";
@@ -38,8 +26,8 @@ export class Session {
   private lastTick = Date.now();
   private lastSave = Date.now();
 
-  /** Two games in one browser need two names, or they would write over each other. */
-  constructor(name = "tmm2") {
+  /** Two games in one browser need two names, or they would write over each other. "tmm2" was the game before this one. */
+  constructor(name: string) {
     this.keys = {
       save: `${name}.save`,
       // Where a save goes when this version cannot read it, rather than being written over.
@@ -151,10 +139,6 @@ export class Session {
     this.act(restart);
   }
 
-  closeEra(): boolean {
-    return this.act(closeEra);
-  }
-
   click(): void {
     this.state = click(this.state);
   }
@@ -169,14 +153,6 @@ export class Session {
 
   upgradeMint(): boolean {
     return this.commit(upgradeMint(this.state));
-  }
-
-  buyProperty(id: PropertyId): boolean {
-    return this.commit(buyProperty(this.state, id));
-  }
-
-  upgradeProperty(id: PropertyId): boolean {
-    return this.commit(upgradeProperty(this.state, id));
   }
 
   private commit(next: GameState | null): boolean {

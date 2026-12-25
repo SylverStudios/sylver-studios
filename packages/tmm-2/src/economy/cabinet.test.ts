@@ -25,7 +25,6 @@ import {
   member,
   nextUpgrade,
   propertyPrice,
-  purchases,
   rates,
   secondsLeft,
   severance,
@@ -342,7 +341,6 @@ describe("a new era", () => {
     expect(standing(after, "fred-trump")).toBe("gone");
     expect(hire({ ...after, cash: 1e30 }, "fred-trump")).toBeNull();
     expect(applicants(after).map(({ id }) => id)).not.toContain("roy-cohn");
-    expect(purchases(after).map(({ id }) => id)).not.toContain("roy-cohn");
   });
 
   it("keeps everybody who was still there, and brings a chair", () => {

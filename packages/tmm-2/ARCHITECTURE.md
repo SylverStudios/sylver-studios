@@ -2,7 +2,12 @@
 
 Two halves. `src/economy` is the whole game as plain data and pure functions, with no Phaser. The rest shows it. A `GameState` goes in, a new one comes out, and `null` means the check bounced.
 
-The game is `src/away`, described under "The game itself". It is built on an earlier game with seven eras, which can no longer be played. The rest of this page covers what the two share, and also what only the earlier one used and is kept for the eras to come: `heat`, `posting`, `grift`, `bankruptcy` and `golden-age` in `src/mechanics`, the properties, and the map of the states.
+The game is `src/away`, described under "The game itself". It is built on an earlier game with seven eras, which can no longer be played. The rest of this page covers what the two share, and what is kept for the eras to come although the game does not use it yet:
+
+- **`heat`, `posting`, `grift` and `golden-age`** in `src/mechanics`. Achievements and statistics read their rules. Their views are not in the build, and their files and lines are not loaded, until they are listed as "Adding a mechanic" says.
+- **`bankruptcy`.** Only its rules and the record of his six filings are left.
+- **The properties:** their rules, places, facts and pictures. Nothing sells them.
+- **The map of the states** (`src/ui/us-map.ts`), which turns states gold and finds the one under a finger, and `src/ui/foil.ts`, which cuts the gold off a state and lets it fall.
 
 A run of the earlier game was seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
 
@@ -25,7 +30,7 @@ Every pull request that changes the game raises it, from 0.MINOR.PATCH:
 
 ## Adding a mechanic
 
-A mechanic is a folder in `src/mechanics`. The folders are found on their own, so you should not have to edit a shared file. They take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
+A mechanic is a folder in `src/mechanics`. List its rules and its files in `src/away/set.ts` and its view in `makeViews` in `src/away/scene.ts`, or the game goes without it. They take turns there in the order they are listed. The tests find every folder on their own, and there they take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
 
 | File            | What it holds                                                             |
 | --------------- | ------------------------------------------------------------------------- |
@@ -56,7 +61,7 @@ export default defineMechanic(cans, {
 - **The map.** `gild(state, "Alaska")` turns states gold, and each one raises every rent by 2% (`GILDED_BONUS`). The properties can reach 35 states. The other fifteen are left for the Golden Age. Only gild a state for something of his that was really there, and give its source.
 - **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does. If yours keeps something, add it to `SURVIVES` in `src/mechanics/bankruptcy/model.test.ts`, which checks every mechanic.
 - **Interruptions.** `wake` runs once on a save that has just been read. Use it to finish something the game was closed in the middle of.
-- **Pacing.** `purchases` lists what you sell and `autoplay` does what a sensible player would. The simulated player in `player.ts` uses both, so the pacing tests include your mechanic.
+- **Pacing.** `src/away/player.ts` plays the whole game in a second. If a sensible player would use your mechanic, have him do it there.
 
 Nothing here runs before the `unlock` era.
 
@@ -77,8 +82,8 @@ export default view;
 
 It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `floor`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
 
-- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `tabs` and `shop` on the right, `dock` and `bankruptcy` at the bottom left. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
-- **Selling things.** `stage.shop.add({ tab, order, face, buy, ... })` puts a button in `build`, `upgrades` or `grifts`. `face` returns null to keep it off the shelf. The shop handles pages, its `key`, holding a button down and the green dot on a tab with something affordable.
+- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `tabs` and `shop` on the right, `dock` at the bottom left. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
+- **Selling things.** `stage.shop.add({ tab, order, face, buy, ... })` puts a button in a tab, `build` or `grifts`. The tabs there are come from `makeShop`. `face` returns null to keep it off the shelf. The shop handles pages, its `key`, holding a button down and the green dot on a tab with something affordable.
 - **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
 - **The table.** The country lies on a table in the room. `src/ui/tilt.ts` is the only code that knows how it is tilted, so ask `stage.map.locate` where a state or a point in map pixels is, and never add an offset yourself. The table belongs to `Room` and the country to `UsMap`.
 - **An era's look** is a row in `src/art/looks.ts`: how the room is framed, the land before it is gold, and what the panels are made of. It needs `table-<era>.png`, painted so that the land fits `TABLE`. A view that has colours to match takes them in `dress(look)`.
@@ -111,13 +116,13 @@ Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and 
 - **Rank.** `bark`, `remark`, `moment`, `showpiece`. A line only cuts off one that matters less, and is dropped otherwise. Use `moment` for something the player did, and `showpiece` for a firing or a curtain.
 - **Silence.** `quietMs` is how long he must have been quiet first. After four lines in 75 seconds the barks stop for a while.
 - **Loading.** A moment's clips are fetched when the era in its `from` opens, or at the start without one, and decoded as he says them. One that has not arrived is passed over.
-- **A visitor** speaks if `visitors/<id>` has lines, **a Heat case** if it has a `voice`, and **a property** from `property/<id>` in `lines.ts`.
+- **A visitor** speaks if `visitors/<id>` has lines, and **a Heat case** if it has a `voice`. What suits each property is in `property/<id>` in `lines.ts`, which nothing says now.
 - **His hands** play the accordion while a clip sounds (`src/ui/accordion.ts`), under whatever face he is making. `audio.voice` says how loud he is, or null, and moves his mouth. Nothing has to start or stop them. A frame added to `trump.png` needs its head in `trump-talk.png`, and `trump-small.png` likewise.
 - **Every clip** is a real recording, trimmed and never spliced. The tests want each one used, and accounted for in a sources file with its exact words, date and link.
 
 ## Bankruptcy
 
-`src/mechanics/bankruptcy` is the loop. `declare` sets `filing` in its slice, with the terms fixed at that moment. The view sees that, takes the gold off the map, and calls `stage.restart()`. A save made in between has `filing` set, and `wake` finishes the job on loading.
+`src/mechanics/bankruptcy` was the loop of the earlier game: `declare` sets `filing` in its slice, with the terms fixed at that moment, and `restart` starts the next run. Nothing in the game declares it now. A card can still end in bankruptcy, which is `works`' own business. `record.ts` has his six real filings and the people he did not pay.
 
 `filings`, `stiffed` and `runs` (every run's time, and whether it gilded all fifty states) last for ever. `declare` emits `{ from: "bankruptcy", what: "declared", amount }`, where the amount is which bankruptcy it is, so the sixth is 6.
 
@@ -158,10 +163,10 @@ People are rows in `src/economy/roster`, one file per era, plus a sheet at `publ
 
 ## Properties and eras
 
-- **Prices** are in `src/economy/balance.ts` and `eras.ts`. After changing one, run `player.test.ts`: it plays the whole run as five kinds of player.
+- **Prices** are in `src/economy/balance.ts` and `eras.ts`. The game's own prices are in `src/away/balance.ts`.
 - **Facts.** `src/content/properties.json` has what each property cost and its three upgrades, `sites.json` where each copy goes, and `story.ts` the words on the curtain between eras. Everything has a source.
 - **Pictures.** A property is `<id>.png` on the map and `<id>-shop.png` in the shop. An era's room is `room-<era>.png`.
-- **The curtain.** `closeEra` in `scenes/game.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed.
+- **The curtain.** `enterEra` in `scenes/game.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed.
 
 ## Music
 
@@ -203,9 +208,9 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers three eras: Trust-Fund Kid, Casinos and The Apprentice. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers four eras: Trust-Fund Kid, Casinos, The Apprentice and the First Term. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
 
-- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to what they share still reaches it.
+- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
 - **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number.
 - **Dilemmas.** `dilemmas.json` holds what each asks, its answers, and the odds and effects of every outcome. The outcome comes from the seed in the save and the name of the thing, so loading a save again changes nothing. What an outcome costs is fixed when the card opens, in seconds of what he makes. What he cannot pay comes out of half his income for a while.
@@ -213,6 +218,14 @@ pnpm ready                                     # at the root: format and lint
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
 - **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. Any other outcome is only money, time or a row held up, and never a made-up headline or quote.
 - **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.
+
+### The First Term
+
+- **Gold.** `gilded` lists the gold states: those named in the `lights` of a finished thing. Only the 30 he won in 2016 are named, so the sign stops at 60%. Pressing one he lost calls `tryState`, which takes a few seconds of income and nothing more. The map shows a sheet of gold sliding off.
+- **The card that lies.** `claims` on an answer is printed in place of its odds. Only the 2020 election has it, and a test keeps it that way.
+- **The count.** An era whose last thing has a card does not end when it is built. Putting the card away starts `count` in the `works` slot, and `COUNT` in `balance.ts` has every number of it. Five states peel in turn. `holdDown` stops one for as long as he pays and his grip lasts, and then it goes. It runs only while somebody is watching, and nothing else stops for it.
+- **Noon.** When the last of the five has gone, `left` is set, all the gold falls and the era ends a few seconds later. From then on a thing with `office: true` in `things.json` pays nothing, in every later era too. Give that only to money that came to his own businesses because he was the president.
+- **Pieces of the map.** Besides `<state>`, `maps.json` has `<state> 1` to `4` and `<state> blue` for the five that peel, and `<state> sheet` for each one he lost.
 
 ### Adding an era
 

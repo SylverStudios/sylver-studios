@@ -1,5 +1,3 @@
-import { CLICK_SHARE, PROPERTIES } from "../economy/balance.ts";
-import type { PropertyId } from "../economy/balance.ts";
 import {
   AWAY_SECONDS,
   FLIP_LIMIT,
@@ -19,26 +17,19 @@ import {
   member,
   clickShare,
   nextDenomination,
-  nextSite,
-  nextUpgrade,
   personPrice,
   rates,
   secondsLeft,
   severance,
   standing,
-  statesBonus,
   strengthAt,
-  visited,
   worth,
-  yieldOf,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { era, reached } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
-import { gildedCount } from "../economy/territory.ts";
 import { DROPS_OFF } from "../mechanics/cabinet/model.ts";
-import { FACTS } from "./story.ts";
-import { clock, factor, money, rate, shortMoney } from "../economy/format.ts";
+import { clock, factor, rate, shortMoney } from "../economy/format.ts";
 
 export interface Tip {
   title: string;
@@ -123,25 +114,6 @@ function heating({ habit, they }: PersonDef, state: GameState): string {
 }
 
 export const TIPS = {
-  cashRate: (state: GameState): Tip => {
-    const { perSecond: total, withdrawal } = rates(state);
-    const rent = Object.values(rates(state).properties).reduce((sum, each) => sum + each, 0);
-    const hands = withdrawal / SECONDS_PER_WITHDRAWAL;
-    const title = "INCOME WITHOUT CLICKING";
-    if (total === 0 && rent === 0) {
-      return {
-        title,
-        body: "None yet. Hire Fred or buy a tenement, and money comes in on its own.",
-      };
-    }
-    const parts = [
-      rent > 0 && `${perSecond(rent)} in rent`,
-      hands > 0 && `${perSecond(hands)} from Dad`,
-      hands < 0 && `minus ${perSecond(hands)} that Dad is taking back`,
-    ].filter(Boolean);
-    return { title, body: `Right now: ${parts.join(", ")}. Clicks are extra.` };
-  },
-
   clickPays: (state: GameState): Tip => {
     const next = nextDenomination(state);
     const { perClick } = rates(state);
@@ -157,61 +129,6 @@ export const TIPS = {
       body: `${now}${then}${fame} Dad withdraws the same bills.`,
     };
   },
-
-  propertyRate: (state: GameState, id: PropertyId): Tip => {
-    const { plural, name } = PROPERTIES[id];
-    const { owned } = state.properties[id];
-    const each = yieldOf(state, id);
-    const total = owned > 0 ? ` Your ${owned} bring in ${perSecond(each * owned)}.` : "";
-    return {
-      title: name,
-      body: `${FACTS[id].paid.text} One more of your ${plural} earns ${perSecond(each)}.${total}`,
-    };
-  },
-
-  propertyCount: (state: GameState, id: PropertyId): Tip => {
-    const { owned, revenue } = state.properties[id];
-    const { name, state: where } = nextSite(state, id);
-    const dearer = Math.round((PROPERTIES[id].priceRatio - 1) * 100);
-    const gilds = state.gilded.includes(where) ? "" : `, which turns ${where} gold`;
-    return {
-      title: `YOU OWN ${owned}`,
-      body: `They have made you ${money(revenue)}. Each one makes the next cost ${dearer}% more. Next stop: ${name}${gilds}.`,
-    };
-  },
-
-  upgrade: (state: GameState, id: PropertyId): Tip => {
-    const next = nextUpgrade(state, id);
-    const fact = FACTS[id].upgrades[next?.step ?? 0]!;
-    return { title: `${fact.name}, ${fact.date.slice(0, 4)}`, body: fact.text };
-  },
-
-  /** A building on the map. */
-  building: (state: GameState, id: PropertyId): Tip => {
-    const { name } = PROPERTIES[id];
-    const { owned, revenue } = state.properties[id];
-    return {
-      title: owned === 1 ? name : `${name} x${owned}`,
-      body: `${owned === 1 ? "It earns" : "Together they earn"} ${perSecond(yieldOf(state, id) * owned)}, and ${owned === 1 ? "has" : "have"} made you ${money(revenue)}.`,
-    };
-  },
-
-  /** A state on the map. */
-  ground: (state: GameState, name: string): Tip => {
-    const sites = visited(state).filter(({ site }) => site.state === name);
-    const what = [...new Set(sites.map(({ site }) => site.name))].join(", ");
-    return {
-      title: name,
-      body: state.gilded.includes(name)
-        ? `Gold${what ? `: ${what}` : ""}.`
-        : "Not gold yet. That takes something of yours that was really there.",
-    };
-  },
-
-  gilded: (state: GameState): Tip => ({
-    title: "GILDING AMERICA",
-    body: `A state turns gold when something of yours has really been there. ${gildedCount(state.gilded)} of 50 so far, and together they raise every rent by ${Math.round((statesBonus(state) - 1) * 100)}%.`,
-  }),
 
   seats: (state: GameState): Tip => {
     const waiting = applicants(state).filter(({ id }) => standing(state, id) === "available");
@@ -459,14 +376,6 @@ export const TIPS = {
       body: signature
         ? `Buy ${signature.name} for ${shortMoney(signature.price)} to move on to the next part of your life. ${time}`
         : `Turn all 50 states gold. ${time}`,
-    };
-  },
-
-  signature: (state: GameState): Tip => {
-    const { name, signature } = era(state.era);
-    return {
-      title: signature?.name ?? name,
-      body: `${signature?.note ?? ""} Ends this era, opens new things to buy, and every click pays another ${CLICK_SHARE * 100}% of a second's income.`,
     };
   },
 
