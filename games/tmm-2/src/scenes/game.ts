@@ -11,14 +11,13 @@ import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import type { Tip } from "../content/tips.ts";
 import { DENOMINATIONS } from "../economy/balance.ts";
-import { calledBy, PEOPLE, person } from "../economy/cabinet.ts";
+import { calledBy, chanceFor, leavingOf, person } from "../economy/cabinet.ts";
 import {
   canAfford,
   denomination,
-  flipCost,
-  member,
   nextDenomination,
   rates,
+  secondsLeft,
   severance,
   standing,
 } from "../economy/economy.ts";
@@ -36,7 +35,6 @@ import type { Views } from "../stage/views.ts";
 import type { Session } from "../session.ts";
 import { Banner } from "../ui/banner.ts";
 import type { ShopButton } from "../ui/button.ts";
-import { Cabinet } from "../ui/cabinet.ts";
 import { CashReadout } from "../ui/cash.ts";
 import { Curtain } from "../ui/curtain.ts";
 import { Dock } from "../ui/dock.ts";
@@ -49,6 +47,7 @@ import type { Nudge, Spot } from "../ui/guide.ts";
 import { changelogPage } from "../ui/changelog-page.ts";
 import { keysPage } from "../ui/keys-page.ts";
 import { Letter } from "../ui/letter.ts";
+import { Lineup } from "../ui/lineup.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
 import { Room } from "../ui/room.ts";
@@ -67,6 +66,8 @@ const RENT_MS = 1600;
 const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
+/** The last seconds of a chance to fire somebody are counted out loud. */
+const COUNTDOWN = 10;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
 const FRENZY = { at: 0.9, over: 0.4 };
 /** Below this, time away is too short to be worth a letter. */
@@ -86,7 +87,7 @@ export abstract class GameScene extends Phaser.Scene {
   protected trump!: Trump;
   private cash!: CashReadout;
   private map!: TableMap;
-  protected cabinet!: Cabinet;
+  protected lineup!: Lineup;
   private ticker!: Ticker;
   private banner!: Banner;
   private letter!: Letter;
@@ -166,21 +167,13 @@ export abstract class GameScene extends Phaser.Scene {
         tip: () => this.explainMap(),
       },
     );
-    this.cabinet = new Cabinet(this, this.audio, this.tips, this.session.state, {
-      hire: (id, seat) => this.hire(id, seat),
+    this.lineup = new Lineup(this, this.audio, this.tips, this.session.state, {
+      hire: (id) => this.hire(id),
       fire: (id) => this.fire(id),
-      refuse: ({ x, y }, why) =>
-        this.juice.words(x, y, why, { font: "label", tint: PALETTE.red, ms: 1300, rise: 20 }),
       calm: () => this.settings.now.reducedMotion,
-      boast: ({ x, y }, what, good) =>
-        this.juice.words(x, y, what, {
-          font: "label",
-          tint: good ? PALETTE.gold : PALETTE.red,
-          ms: 1500,
-          rise: 20,
-        }),
+      hung: (at, fired) => this.hang(at, fired),
     });
-    this.cabinet.onWithdraw = (at) => this.withdrawal(at);
+    this.lineup.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this);
     this.banner = new Banner(this);
     this.exits = new Exits({
@@ -188,9 +181,7 @@ export abstract class GameScene extends Phaser.Scene {
       audio: this.audio,
       juice: this.juice,
       banner: this.banner,
-      cabinet: this.cabinet,
-      trump: this.trump,
-      money: () => ({ frame: this.session.state.mintTier, till: this.cash.point }),
+      lineup: this.lineup,
     });
     this.letter = new Letter(this, () => this.settings.now.reducedMotion);
     this.letter.onStamp = () => {
@@ -335,7 +326,7 @@ export abstract class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Whether a card is covering the game. Nobody turns or flips behind one. */
+  /** Whether a card is covering the game. Nobody leaves behind one. */
   protected get covered(): boolean {
     return (
       !this.started ||
@@ -364,7 +355,7 @@ export abstract class GameScene extends Phaser.Scene {
     if (idle && !this.covered) {
       this.audio.speak("idle");
     }
-    this.cabinet.show(state);
+    this.lineup.show(state);
     this.eraBar.show(state);
     this.map.show(state);
     this.curtain.update(delta);
@@ -372,7 +363,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.overlays.update(delta);
     this.tips.enabled = !this.covered;
     this.tips.update(delta);
-    this.noticeTraitors(before);
+    this.noticeLeavers(before);
     this.views.update(delta);
     this.keepFloor(delta);
     if (this.juice.frozen) {
@@ -385,7 +376,7 @@ export abstract class GameScene extends Phaser.Scene {
       return;
     }
     this.pointOut(delta);
-    this.cabinet.update(delta);
+    this.lineup.update(delta);
     this.collectRent(delta, this.rent(income));
   }
 
@@ -407,66 +398,52 @@ export abstract class GameScene extends Phaser.Scene {
     document.body.dataset.card = floor.kind ?? "";
   }
 
-  /** Spots anyone who turned or flipped since the last frame. */
-  private noticeTraitors(before: GameState): void {
+  /** Spots anyone who can be fired since the last frame, or who has just left by themselves. */
+  private noticeLeavers(before: GameState): void {
     const { state } = this.session;
-    before.seats.forEach((id, seat) => {
-      if (id === null || !this.started) {
-        return;
-      }
+    if (!this.started || state.era !== before.era) {
+      return;
+    }
+    for (const id of before.working) {
       const now = standing(state, id);
-      if (now === "turned" && standing(before, id) === "loyal") {
-        this.turn(id);
-      } else if (now === "away") {
-        this.leave(id, seat, flipCost(before, id));
+      if (now === "chance" && standing(before, id) === "working") {
+        this.warn(id);
+      } else if (state.gone.some((each) => each.id === id && each.how === "left")) {
+        this.exits.leave(id, leavingOf(person(id), state.era));
+      } else if (now === "chance") {
+        this.tickDown(secondsLeft(before, id), secondsLeft(state, id));
       }
-    });
+    }
   }
 
-  private turn(id: string): void {
-    const { x, y } = this.cabinet.head(id);
+  /** There is a chance to fire somebody. */
+  private warn(id: string): void {
+    const { x, y } = this.lineup.head(id);
+    const [news] = person(id).turned ?? [];
     this.audio.duck(1500);
     this.audio.play("turn", 0.8);
     this.juice.shake(0.35);
     this.juice.ring(x, y, 70, PALETTE.red);
-    this.banner.show(person(id).turned[0]);
-  }
-
-  /** What comes of waiting too long depends on who it is. */
-  private leave(id: string, seat: number, cost: number): void {
-    const { exit } = person(id);
-    if (exit === "fall") {
-      this.exits.fall(id, seat);
-    } else if (exit === "stiffed") {
-      this.exits.collapse(id, seat);
-    } else {
-      this.flip(id, seat, cost);
+    if (news) {
+      this.banner.show(news);
     }
   }
 
-  /** What waiting too long costs: they talk to the press, and the money goes with them. */
-  private flip(id: string, seat: number, cost: number): void {
-    const { point } = this.cash;
-    this.cabinet.betray(id, seat);
-    this.audio.duck(3000);
-    this.audio.play("flip", 0.9);
-    this.banner.show(person(id).flipped[0]);
-    this.juice.hitPause(120);
-    this.juice.flash(0xff_ff_ff, 0.8, 380);
-    this.juice.shake(0.9);
-    this.juice.burst(point.x, point.y, {
-      frame: this.session.state.mintTier,
-      count: 34,
-      power: 1.2,
-      spread: 2.4,
-    });
-    this.juice.words(point.x, point.y + 34, `-${tightMoney(cost)}`, {
-      tint: PALETTE.red,
-      scale: 1.6,
-      ms: 2600,
-      rise: -14,
-    });
-    this.time.delayedCall(1300, () => this.audio.speak("flipped"));
+  /** The last seconds can be heard. */
+  private tickDown(was: number, now: number): void {
+    const second = Math.ceil(now);
+    if (second !== Math.ceil(was) && second > 0 && second <= COUNTDOWN) {
+      this.audio.play("coin-land", 0.4, 1 + (COUNTDOWN - second) * 0.06);
+    }
+  }
+
+  /** The photograph goes up on the wall. */
+  private hang({ x, y }: Point, fired: boolean): void {
+    this.audio.play("build-thud", fired ? 0.8 : 0.45);
+    if (fired) {
+      this.juice.shake(0.45);
+      this.juice.ring(x, y, 40, PALETTE.red);
+    }
   }
 
   private createButtons(): void {
@@ -559,7 +536,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
     this.cash.place(spots.cash);
     this.map.place(spots.map);
-    this.cabinet.place(spots.cabinet, spots.cabinetFrom);
+    this.lineup.place(spots.cabinet, spots.cabinetFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     if (this.curtain.open) {
@@ -616,7 +593,9 @@ export abstract class GameScene extends Phaser.Scene {
       } else if (!this.shop.key(key, event.repeat)) {
         const hire = calledBy(key, this.session.state.era);
         if (hire) {
-          this.cabinet.press(hire.id, event.repeat);
+          if (!event.repeat) {
+            this.lineup.press(hire.id);
+          }
         } else {
           this.views.key(key, event.repeat);
         }
@@ -772,111 +751,75 @@ export abstract class GameScene extends Phaser.Scene {
     return true;
   }
 
-  private hire(id: string, seat: number): boolean {
-    const wasIn = this.session.state.seats.includes(id);
-    if (!this.session.hire(id, seat)) {
+  private hire(id: string): boolean {
+    if (!this.session.hire(id)) {
       return false;
     }
-    this.cabinet.show(this.session.state);
-    const { level } = member(this.session.state, id);
-    const { hired, milestones, level: unit, deeds, bark, they } = person(id);
-    const milestone = level === 1 ? hired : milestones[level];
-    const { x, y } = this.cabinet.head(id);
-    if (!wasIn) {
-      this.cabinet.arrive(id);
-    } else {
-      this.cabinet.act(id);
-    }
-    if (milestone) {
-      this.audio.speak(bark);
-    }
-    this.audio.play(wasIn ? "raise" : "hire", 0.6);
-    this.juice.ring(x, y, wasIn ? 34 : 60);
-    this.juice.burst(x, y, {
-      frame: this.session.state.mintTier,
-      count: wasIn ? 8 : 18,
-      power: 0.8,
-    });
-    const news = deeds?.[level - 1]?.name.toUpperCase() ?? `${unit} ${level}`;
-    this.juice.words(
-      x + 10,
-      y - 30,
-      wasIn
-        ? news
-        : level > 1
-          ? `${they.toUpperCase()}${they === "they" ? "'RE" : "'S"} BACK!`
-          : "HIRED!",
-      {
-        tint: PALETTE.gold,
-      },
-    );
+    this.lineup.show(this.session.state);
+    const { hired, bark } = person(id);
+    const { x, y } = this.lineup.head(id);
+    this.lineup.arrive(id);
+    this.audio.speak(bark);
+    this.audio.play("hire", 0.6);
+    this.juice.ring(x, y, 60);
+    this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 18, power: 0.8 });
+    this.juice.words(x + 10, y - 30, "HIRED!", { tint: PALETTE.gold });
     this.juice.shake(0.25);
-    this.celebrate(milestone);
+    this.celebrate(hired);
     return true;
   }
 
-  /** The best moment in the game: the line, a beat, then everything goes off at once. */
+  /** The best moment in the game: the line, a beat, then everything goes off at once. It is paid at once, so it cannot come too late. */
   private fire(id: string): void {
     if (this.firing) {
       return;
     }
-    const { exit } = person(id);
-    if (exit === "promoted" || exit === "stiffed") {
-      const seat = this.session.state.seats.indexOf(id);
-      const paid = severance(this.session.state, id);
-      if (!this.session.fire(id)) {
-        return;
-      }
-      if (exit === "promoted") {
-        this.exits.promote(id, seat, paid);
-      } else {
-        this.exits.stiff(id, paid);
-      }
+    const waited = 1 - secondsLeft(this.session.state, id) / chanceFor(person(id));
+    const paid = severance(this.session.state, id);
+    const at = this.lineup.head(id);
+    if (!this.session.fire(id)) {
       return;
     }
     this.firing = true;
+    this.lineup.condemn(id);
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
     this.trump.shout(LAUNCH_DELAY_MS + 1100);
     this.banner.show("YOU'RE FIRED!");
     this.juice.shake(0.4);
-    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id));
+    this.juice.flash(0xff_3a_2a, 0.35, 260);
+    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, paid, waited));
   }
 
-  private launch(id: string): void {
+  private launch(id: string, at: Point, paid: number, waited: number): void {
+    const { mintTier } = this.session.state;
     this.firing = false;
-    const inTime = standing(this.session.state, id) === "turned";
-    const payout = severance(this.session.state, id);
-    if (!this.session.fire(id)) {
-      return;
-    }
-    const at = this.cabinet.head(id);
     this.audio.play("fired", 0.9);
-    this.cabinet.eject(id);
+    this.lineup.eject(id);
     this.juice.hitPause(170);
     this.juice.flash(0xff_3a_2a, 0.85, 420);
     this.juice.shake(1);
     this.juice.ring(at.x, at.y, 140, PALETTE.red);
+    this.juice.ring(at.x, at.y, 90);
     this.juice.burst(at.x, at.y, {
-      frame: this.session.state.mintTier,
-      count: inTime ? 90 : 26,
+      frame: mintTier,
+      count: Math.round(60 + 60 * waited),
       power: 1.7,
       spread: 1.6,
       target: this.cash.point,
     });
-    this.juice.words(Math.max(at.x, 76), at.y - 24, `+${tightMoney(payout)}`, {
+    this.juice.words(Math.max(at.x, 90), at.y - 24, `+${tightMoney(paid)}`, {
       tint: PALETTE.green,
-      scale: inTime ? 2 : 1.2,
-      ms: 1900,
+      scale: 2 + waited,
+      ms: 2200,
       rise: 16,
     });
-    if (inTime) {
-      this.time.delayedCall(650, () => {
-        this.audio.play("jackpot", 0.6);
-        this.juice.rain([this.session.state.mintTier], 90);
-        this.trump.cheer(1800);
-      });
-    }
+    this.time.delayedCall(650, () => {
+      this.audio.play("jackpot", 0.6);
+      this.audio.play("crowd-cheer", 0.4 + 0.3 * waited);
+      this.juice.rain([mintTier], Math.round(60 + 60 * waited));
+      this.trump.cheer(1800);
+    });
     this.exits.remark(id, 2000);
   }
 
@@ -915,7 +858,7 @@ export abstract class GameScene extends Phaser.Scene {
       this.room,
       this.map,
       this.cash,
-      this.cabinet,
+      this.lineup,
       this.eraBar,
       this.shop,
       this.dock,
@@ -936,11 +879,8 @@ export abstract class GameScene extends Phaser.Scene {
     void fetchBank().then(run);
   }
 
-  private celebrate(milestone: Milestone | undefined): void {
-    if (!milestone) {
-      return;
-    }
-    this.banner.show(milestone[0]);
+  private celebrate([news]: Milestone): void {
+    this.banner.show(news);
     this.audio.play("fanfare", 0.6);
     this.audio.duck(2000);
     this.juice.hitPause(90);
@@ -952,16 +892,15 @@ export abstract class GameScene extends Phaser.Scene {
 
   private withdrawal(at: Point): void {
     const { state } = this.session;
-    const amount = rates(state).withdrawal;
-    const taking = amount < 0;
+    const { withdrawal } = rates(state);
     this.audio.play("withdrawal", 0.3);
-    const bills = Math.min(8, Math.ceil(Math.abs(amount) / denomination(state).value));
-    for (let i = 0; i < bills && !taking; i++) {
+    const bills = Math.min(8, Math.ceil(withdrawal / denomination(state).value));
+    for (let i = 0; i < bills; i++) {
       this.juice.deliver(at, this.cash.point, state.mintTier);
     }
-    this.juice.words(at.x, at.y - 22, `${taking ? "-" : "+"}${tightMoney(Math.abs(amount))}`, {
+    this.juice.words(at.x, at.y - 22, `+${tightMoney(withdrawal)}`, {
       font: "label",
-      tint: taking ? PALETTE.red : PALETTE.green,
+      tint: PALETTE.green,
       rise: 18,
       ms: 900,
     });
@@ -979,11 +918,6 @@ export abstract class GameScene extends Phaser.Scene {
     const rent = (perSecond * this.rentMs) / 1000;
     this.rentMs = 0;
     this.audio.play("rent", 0.16);
-    for (const { id, job } of PEOPLE) {
-      if (job.kind === "boost" && standing(this.session.state, id) === "loyal") {
-        this.cabinet.act(id);
-      }
-    }
     this.juice.deliver(spot.at, this.cash.point, this.session.state.mintTier);
     this.juice.words(spot.at.x, spot.at.y - 4, `+${tightMoney(rent)}`, {
       font: "label",

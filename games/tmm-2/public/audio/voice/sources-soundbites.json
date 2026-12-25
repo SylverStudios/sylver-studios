@@ -1255,22 +1255,6 @@
       "publicDomain": false
     },
     {
-      "file": "hope-mike-right-thing.mp3",
-      "transcript": "And I hope Mike is going to do the right thing. I hope so. I hope so.",
-      "duration": 4.45,
-      "use": ["cabinet/pence"],
-      "background": [],
-      "event": "Rally at the Ellipse, Washington",
-      "recordedDate": "2021-01-06",
-      "dateIsApproximate": false,
-      "sourceTitle": "President Trump full speech January 6th, 2021",
-      "sourceChannel": "Donald Trump Archive",
-      "sourceUrl": "https://www.youtube.com/watch?v=8vXEWBenMJY",
-      "sourceStart": 354.78,
-      "sourceEnd": 359.23,
-      "publicDomain": false
-    },
-    {
       "file": "hot-dogs.mp3",
       "transcript": "Hot dogs. Let's talk about hot dogs. I just had one, actually.",
       "duration": 3.48,
@@ -1290,7 +1274,7 @@
       "file": "how-ridiculous.mp3",
       "transcript": "How ridiculous is that?",
       "duration": 0.98,
-      "use": ["flipped", "heat/trial", "heat/landed"],
+      "use": ["heat/trial", "heat/landed"],
       "background": [],
       "event": "News conference on the tariff ruling, White House",
       "recordedDate": "2026-02-20",

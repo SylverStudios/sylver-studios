@@ -145,24 +145,24 @@ Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and 
 
 Your own view can ask `stage.started` whether the opening letter has been put away.
 
-## The Cabinet
+## His cronies
 
-People are rows in `src/economy/roster`, one file per era, plus a sheet at `public/art/person-<id>.png`: nine frames of 72 by 72, standing, four at work, four in trouble. `src/economy/cabinet.ts` has what a row can say and the numbers they all share. Hiring, firing and ageing are in `economy.ts`.
+People are rows in `src/economy/roster`, one file per era, plus a sheet at `public/art/person-<id>.png`: nine frames of 72 by 72, standing, four at work, four in trouble. `src/economy/cabinet.ts` has what a row can say and the numbers they all share. Hiring, firing and ageing are in `economy.ts`, and the row of people on the screen is `src/ui/lineup.ts`. On the screen they are his cronies. In the code the folder is still called the cabinet.
 
-- **Jobs** (`Job`): what somebody does. `boost` multiplies income, `cuts` divides prices, `hush` slows everybody else's clock, `bursts` multiplies what other firings pay, `sleep` pays while nobody clicks, `frenzy` stretches a posting frenzy. The last two live in `src/mechanics/cabinet`, because they need to hear or time things.
-- **Endings** (`Exit`): `fired`, `promoted`, `fall`, `stiffed`, `fades`, `family`. The shows are in `src/ui/exits.ts`.
-- **Eras.** `opens` and `leaves` are when they were really around. `closeEra` retires whoever was gone by then, and `src/ui/send-off.ts` says how it ended. `seatsIn` is how many chairs an era has.
+- **Hiring.** One of them is for hire at a time, the cheapest first, and whoever comes next is a silhouette. At most `ROOM` are in the room, counting those two. The next one waits until somebody leaves, and nothing on the screen says so. An era can have more people than that over its length.
+- **Jobs** (`Job`): what somebody does, at one fixed strength. `withdraw` clicks, `boost` multiplies income, `cuts` divides prices, `bursts` multiplies what other firings pay, `sleep` pays while nobody clicks. A `habit` adds Heat or takes it off.
+- **The chance to fire them** opens after `stayOf` seconds at work and stays open for `CHANCE_SECONDS`. Firing pays what you make in a second, for a share of every second they served, and the share grows while you wait (`PAYOFF`). Wait too long and they walk out and pay nothing. In an era with few people everybody stays longer (`PACE`), because nobody comes back. `exact` keeps the eleven of Anthony Scaramucci at eleven. A `shelfLife` of Infinity is somebody you can never fire: the family, and Mike Pence, who served his whole term.
+- **How they really left** is `left`: the era it was in, one short word for the photograph, how it looks (`jail`, `sink` or `walk`), the telling of it and its sources. If they walk out in that era, they go that way and the photograph has that word. In an earlier era the word is AWAY, and they are back later. Somebody without one never left. Never guess one.
+- **Eras.** `opens` and `leaves` are when they were really around. `closeEra` retires whoever was gone by then, and `src/ui/send-off.ts` says how it ended. Everybody else starts the new era afresh. Whoever has gone (`state.gone`) does not come back in the same era.
 - **Quotes** are his real words with a date and a source. Somebody he never disowned has none, and `ended` is shown instead. Never make one up.
-- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes it on to Heat, except for firings and flips, which Heat hears by itself. A promotion fires the same `fire` event, and Heat lets it go by.
+- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes the habits on to Heat. Firing (`fire`) and walking out (`walk`) are events of their own, and Heat hears those by itself.
 
-| `what`                             | When                                                       | `amount`                                      |
-| ---------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
-| `fired`, `stiffed`                 | You got rid of them, or stopped paying                     | 3                                             |
-| `flipped`                          | They talked                                                | 6, or their own `trouble` (Michael Cohen: 15) |
-| `took-the-fall`                    | They went to jail for you                                  | 30 off                                        |
-| `hushed`                           | Every 20 seconds of a loyal Michael Cohen                  | 5 off                                         |
-| `heated`, `leaked`                 | Every 30 seconds of a loyal Sidney Powell, or Pete Hegseth | 6                                             |
-| `promoted`, `collapsed`, `retired` | They left without a fuss                                   | 0                                             |
+| `what`                       | When                                                | `amount`                  |
+| ---------------------------- | --------------------------------------------------- | ------------------------- |
+| `fired`                      | You got rid of them in time                         | 0, and `paid` is what for |
+| `left`, `jailed`             | They walked out, or went to jail for you            | 0                         |
+| `hushed`, `heated`, `leaked` | Each time their `habit` comes round                 | the habit's own           |
+| `retired`                    | The era ended, and they were not around in the next | 0                         |
 
 ## Properties and eras
 

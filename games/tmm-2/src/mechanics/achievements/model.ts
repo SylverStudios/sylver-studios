@@ -1,5 +1,4 @@
 import type { GameState } from "../../economy/economy.ts";
-import { member } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { heat } from "../heat/model.ts";
@@ -71,9 +70,6 @@ function note(state: GameState, event: GameEvent): GameState {
   const { seconds } = state;
   if (event.type === "buy" && event.property === "casino") {
     return achievements.put(state, { casinoAt: seconds });
-  }
-  if (event.type === "hire" && member(state, event.person).served === 0) {
-    return achievements.put(state, { hired: event.person, hiredAt: seconds });
   }
   const booked = event.type === "mechanic" && event.from === "heat" && event.what === "landed";
   return booked && heat.of(state).tried.at(-1) === "georgia-mugshot"

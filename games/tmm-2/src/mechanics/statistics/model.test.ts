@@ -1,3 +1,4 @@
+import { person, stayOf } from "../../economy/cabinet.ts";
 import { describe, expect, it, test } from "vite-plus/test";
 import {
   advance,
@@ -23,7 +24,8 @@ test("counts everything he does, across runs", () => {
   let state = click(click({ ...createGame(), cash: 1000 }));
   state = upgradeMint(state)!;
   state = buyProperty(state, "tenement")!;
-  state = fire(hire(state, "fred-trump")!, "fred-trump")!;
+  state = advance(hire(state, "fred-trump")!, stayOf(person("fred-trump"), "trust-fund-kid"));
+  state = fire(state, "fred-trump")!;
   const counted = {
     ...statistics.initial,
     clicks: 2,
@@ -41,16 +43,6 @@ const inEra = (era: EraId): GameState => ({
   ...createGame(),
   cash: 1e30,
   era,
-  seats: [null, null, null, null],
-});
-
-test("keeps a promotion, a firing and an unpaid lawyer apart", () => {
-  const second = inEra("second-term");
-  const promoted = statistics.of(fire(hire(second, "kristi-noem")!, "kristi-noem")!);
-  expect([promoted.promoted, promoted.fired]).toEqual([1, 0]);
-  const first = inEra("first-term");
-  const stiffed = statistics.of(fire(hire(first, "rudy-giuliani")!, "rudy-giuliani")!);
-  expect([stiffed.stiffed, stiffed.promoted]).toEqual([1, 0]);
 });
 
 test("counts a case once, by how it ended", () => {

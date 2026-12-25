@@ -10,9 +10,8 @@ import {
   string,
   transform,
 } from "valibot";
-import { member, standing } from "../economy/economy.ts";
+import { standing } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { person } from "../economy/cabinet.ts";
 import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import type { GameEvent } from "../economy/mechanic.ts";
 import { announced } from "../mechanics/achievements/model.ts";
@@ -102,14 +101,11 @@ function stale(state: GameState, who: string): GameState {
       });
 }
 
-/** What the Cabinet says became of somebody, and what is written about it. */
+/** What became of somebody, and what is written about it. */
 const ENDINGS = new Map([
   ["fired", "fired"],
-  ["promoted", "promoted"],
-  ["stiffed", "stiffed"],
-  ["flipped", "flipped"],
-  ["took-the-fall", "flipped"],
-  ["collapsed", "flipped"],
+  ["left", "left"],
+  ["jailed", "left"],
   ["retired", "goodbye"],
 ]);
 
@@ -122,18 +118,12 @@ function hear(state: GameState, event: GameEvent): GameState {
       return isThing(event.property) && !dilemmaOf(event.property)
         ? tell(state, `thing/${event.property}`)
         : state;
-    case "hire": {
-      const { level } = member(state, event.person);
-      return level === 1
-        ? tell(state, `hired/${event.person}`)
-        : person(event.person).milestones[level]
-          ? tell(state, `level/${event.person}/${level}`)
-          : state;
-    }
+    case "hire":
+      return tell(state, `hired/${event.person}`);
     case "mechanic": {
       const ending = event.from === "cabinet" ? ENDINGS.get(event.what) : undefined;
       return ending && event.who
-        ? tell(stale(state, event.who), `${ending}/${event.who}`, event.paid)
+        ? tell(stale(state, event.who), `${ending}/${event.who}/${state.era}`, event.paid)
         : state;
     }
     default:
@@ -186,9 +176,8 @@ function award(state: GameState): GameState {
 }
 
 const warn = (state: GameState): GameState =>
-  state.seats.reduce(
-    (current, id) =>
-      id !== null && standing(state, id) === "turned" ? tell(current, `turned/${id}`) : current,
+  state.working.reduce(
+    (current, id) => (standing(state, id) === "chance" ? tell(current, `turned/${id}`) : current),
     state,
   );
 

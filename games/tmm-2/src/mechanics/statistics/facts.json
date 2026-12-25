@@ -32,15 +32,6 @@
     "sources": ["https://www.brookings.edu/articles/tracking-turnover-in-the-trump-administration/"]
   },
   {
-    "id": "unpaid",
-    "text": "USA Today found at least 60 lawsuits accusing you and your businesses of not paying people for their work.",
-    "date": "2016-06-09",
-    "sources": [
-      "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/",
-      "https://slate.com/business/2016/06/usa-today-says-trump-keeps-stiffing-contractors.html"
-    ]
-  },
-  {
     "id": "cohen",
     "text": "Your lawyer Michael Cohen testified that you had ordered the payment. The jury convicted you on all 34 counts.",
     "date": "2024-05-13",

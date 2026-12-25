@@ -49,9 +49,9 @@ const LABELS_BY_ID = {
   "fifty-five": ["55 POSTS", "20 clicks at once. 55 between midnight and 5 a.m."],
   jesus: [
     "IT IS A DOCTOR",
-    "Makes people better. The whole Cabinet is loyal again, from the start.",
+    "Makes people better. All of your cronies start again from the day you hired them.",
   ],
-  shoes: ["A GIFT", "Someone in the Cabinet gets the shoes, and a free level."],
+  shoes: ["A GIFT", "One of your cronies gets the shoes, and stays longer."],
   statue: ["UNVEIL IT", "Turns Florida gold. If it is gold, it pays all the same."],
 } satisfies Record<string, Label>;
 const LABELS: ReadonlyMap<string, Label> = new Map<string, Label>(Object.entries(LABELS_BY_ID));

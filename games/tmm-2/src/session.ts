@@ -5,7 +5,7 @@ import type { OfflineReport } from "./economy/save.ts";
 import { keep, recall } from "./store.ts";
 
 const AUTOSAVE_MS = 5000;
-/** A gap this long between ticks means the tab slept, so nobody turns or flips in it. */
+/** A gap this long between ticks means the tab slept, so nobody leaves in it. */
 const ASLEEP_MS = 2000;
 /** One this long is worth reporting as time away. */
 const AWAY_MS = 60_000;
@@ -85,7 +85,7 @@ export class Session {
     this.displaced = owner !== null && owner !== this.tab;
   }
 
-  /** While nobody is watching, nobody turns or flips. */
+  /** While nobody is watching, nobody leaves. */
   tick(watching: boolean): OfflineReport | null {
     const now = Date.now();
     const since = this.lastTick;
@@ -143,8 +143,8 @@ export class Session {
     this.state = click(this.state);
   }
 
-  hire(id: string, seat: number): boolean {
-    return this.commit(hire(this.state, id, seat));
+  hire(id: string): boolean {
+    return this.commit(hire(this.state, id));
   }
 
   fire(id: string): boolean {

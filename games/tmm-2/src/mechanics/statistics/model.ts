@@ -9,7 +9,6 @@ import {
   record,
   string,
 } from "valibot";
-import { person } from "../../economy/cabinet.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
@@ -30,11 +29,9 @@ const COUNTS = {
   bought: 0,
   upgraded: 0,
   hired: 0,
-  /** Before promotions had a count of their own, they were in here too. */
   fired: 0,
-  promoted: 0,
-  stiffed: 0,
   jailed: 0,
+  /** Left before he could fire them. */
   flipped: 0,
   launched: 0,
   missed: 0,
@@ -72,8 +69,6 @@ export const statistics = defineSlot<Book>(
     upgraded: count,
     hired: count,
     fired: count,
-    promoted: count,
-    stiffed: count,
     jailed: count,
     flipped: count,
     launched: count,
@@ -115,8 +110,6 @@ export function thisRun(state: GameState): Tally {
     upgraded: since("upgraded"),
     hired: since("hired"),
     fired: since("fired"),
-    promoted: since("promoted"),
-    stiffed: since("stiffed"),
     jailed: since("jailed"),
     flipped: since("flipped"),
     launched: since("launched"),
@@ -155,9 +148,7 @@ export const bestTimes = (state: GameState): ReadonlyArray<number> =>
 /** What each kind of news from another mechanic adds one to. */
 const NEWS = new Map<string, Counted>(
   Object.entries({
-    "cabinet promoted": "promoted",
-    "cabinet stiffed": "stiffed",
-    "cabinet took-the-fall": "jailed",
+    "cabinet jailed": "jailed",
     "grift launched": "launched",
     "visitors missed": "missed",
   }),
@@ -169,15 +160,14 @@ const COUNTED = {
   buy: "bought",
   upgrade: "upgraded",
   hire: "hired",
-  flip: "flipped",
+  fire: "fired",
+  walk: "flipped",
 } as const;
 
 function counts(event: GameEvent): Counted | null {
   switch (event.type) {
     case "era":
       return null;
-    case "fire":
-      return person(event.person).exit === "promoted" ? null : "fired";
     case "mechanic":
       return NEWS.get(`${event.from} ${event.what}`) ?? null;
     default:

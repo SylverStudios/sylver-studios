@@ -10,8 +10,9 @@ const landlord = {
   cash: 12.34,
   lifetimeEarned: 50,
   mintTier: 3,
-  cabinet: { "roy-cohn": { level: 1, earned: 9, served: 30, away: 0 } },
-  seats: [null, "roy-cohn"],
+  cabinet: { "roy-cohn": { served: 30 } },
+  working: ["roy-cohn"],
+  gone: [{ id: "fred-trump", how: "fired" } as const],
   gilded: ["New York", "Ohio"],
   properties: { ...estate(), tenement: { owned: 100, revenue: 7, upgrades: 0 } },
   effects: [{ id: "chapter-11", target: "all", multiplier: 1, secondsLeft: null } as const],
@@ -20,7 +21,7 @@ const landlord = {
 const load = (state: {
   cabinet: Record<string, { level: number }>;
   seats: Array<string> | string;
-}) => deserialize(JSON.stringify({ version: 2, state }))?.state.seats;
+}) => deserialize(JSON.stringify({ version: 2, state }))?.state.working;
 
 describe("saving", () => {
   it("round-trips a game", () => {
@@ -64,17 +65,17 @@ describe("saving", () => {
       ...createGame(),
       mintTier: 9,
       gilded: ["Ohio"],
-      cabinet: { "fred-trump": { level: 2, earned: 0, served: 0, away: 0 } },
-      seats: ["fred-trump", null],
+      cabinet: { "fred-trump": { served: 0 } },
+      working: ["fred-trump"],
     });
   });
 
-  it("only seats people who exist, are hired and are not already sitting", () => {
+  it("only keeps people who exist and were hired, once each", () => {
     const seats = ["fred-trump", "fred-trump", "roy-cohn"];
     const cabinet = { "fred-trump": { level: 1 } };
-    expect(load({ cabinet, seats })).toEqual(["fred-trump", null]);
-    expect(load({ cabinet, seats: ["nobody"] })).toEqual([null, null]);
-    expect(load({ cabinet, seats: "junk" })).toEqual(["fred-trump", null]);
+    expect(load({ cabinet, seats })).toEqual(["fred-trump"]);
+    expect(load({ cabinet, seats: ["nobody"] })).toEqual([]);
+    expect(load({ cabinet, seats: "junk" })).toEqual(["fred-trump"]);
   });
 });
 

@@ -55,7 +55,7 @@
     "id": "a-small-loan",
     "era": "trust-fund-kid",
     "name": "A Small Loan",
-    "hint": "Let Father help you in fifteen different ways.",
+    "hint": "Let Father help you for as long as he can.",
     "fact": "Your father's loans to you came to at least $60.7 million. Much of it was never repaid.",
     "date": "2018-10-02",
     "sources": [
@@ -68,7 +68,7 @@
     "id": "john-barron",
     "era": "trust-fund-kid",
     "name": "John Barron, Spokesman",
-    "hint": "Leave your spokesman in the job until he talks.",
+    "hint": "Let your spokesman walk out before you can fire him.",
     "fact": "Through the 1980s you rang reporters pretending to be your own spokesman, John Barron. You dropped the name after admitting it in court.",
     "date": "1990",
     "sources": [
@@ -466,7 +466,7 @@
     "id": "fall-guy",
     "era": "first-term",
     "name": "The Fall Guy",
-    "hint": "Stand by your accountant. He will stand by you.",
+    "hint": "Do not fire your accountant in exile. He will stand by you.",
     "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors pressed him to turn on you. He would not.",
     "date": "2024-04-10",
     "sources": [
@@ -480,7 +480,7 @@
     "id": "in-the-mail",
     "era": "first-term",
     "name": "The Check Is in the Mail",
-    "hint": "Stop paying your lawyer.",
+    "hint": "Fire Rudy Giuliani. Do not pay him.",
     "fact": "Rudy Giuliani was disbarred, bankrupt and owed about $2 million: “They never paid the legal fees.” In 2026 you gave him a medal instead.",
     "date": "2026-11-24",
     "sources": [
@@ -711,7 +711,7 @@
     "id": "half-a-scaramucci",
     "era": "second-term",
     "name": "Half a Scaramucci",
-    "hint": "Fire somebody within five seconds of hiring them.",
+    "hint": "Fire somebody within five seconds of getting the chance.",
     "fact": "Your press secretary was out after five days in October 2026. Newsweek measured it as half a Scaramucci.",
     "date": "2026-10-16",
     "sources": [
@@ -753,7 +753,7 @@
     "id": "no-such-job",
     "era": "second-term",
     "name": "No Such Job",
-    "hint": "Promote somebody out of the way.",
+    "hint": "Let somebody move to a job nobody has heard of.",
     "fact": "Kristi Noem was the first secretary out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
     "date": "2026-03-05",
     "sources": [

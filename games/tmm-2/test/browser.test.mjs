@@ -242,12 +242,18 @@ test(
 /** What tells a save of this game from one of the game before it. */
 const begun = { works: { seed: 7 } };
 
-/** Fred's FIRE button at 1280 by 720. */
-const FIRE = [662, 660];
-const fredAt = (served, level = 5) => ({
-  version: 2,
+/** The red button on Fred, who is first in the row, at 1280 by 720. */
+const FIRE = [530, 640];
+/** Father has done this many of the 240 seconds before he can be fired. */
+const fredAt = (served) => ({
+  version: 5,
   savedAt: Date.now(),
-  state: { cash: 500, cabinet: { "fred-trump": { level, earned: 100, served } }, mechanics: begun },
+  state: {
+    cash: 500,
+    cabinet: { "fred-trump": { served } },
+    working: ["fred-trump"],
+    mechanics: begun,
+  },
 });
 
 async function until(page, done) {
@@ -259,38 +265,30 @@ async function until(page, done) {
   return state;
 }
 
-test("hire Fred, then hold FIRE to be rid of him", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(0));
+test("fire Fred while there is time, and he stays gone", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(239));
   await page.keyboard.press("Enter");
-  await play(page, 0.2);
-  await page.mouse.move(...FIRE);
-  await page.mouse.down();
-  await play(page, 0.1);
-  await page.mouse.up();
-  await play(page, 1.5);
-  assert.equal((await savedState(page)).seats[0], "fred-trump", "a quick tap fires nobody loyal");
-
-  await page.mouse.down();
-  const { cash, seats, cabinet } = await until(page, (state) => state.seats[0] === null);
-  await page.mouse.up();
-  assert.deepEqual(seats, [null, null]);
-  assert.ok(cash >= 525 && cash < 560, `a quarter of what he made: ${cash}`);
-  assert.equal(cabinet["fred-trump"].level, 5);
-
+  await page.mouse.click(...FIRE);
+  assert.deepEqual((await savedState(page)).working, ["fred-trump"], "there is no button yet");
+  await play(page, 2);
+  await page.mouse.click(...FIRE);
+  const { cash, gone } = await savedState(page);
+  assert.deepEqual(gone, [{ id: "fred-trump", how: "fired" }]);
+  assert.ok(cash > 500, `it pays: ${cash}`);
+  await play(page, 3);
   await page.keyboard.press("f");
-  assert.deepEqual((await savedState(page)).seats, [null, null], "he is not taking calls");
   await page.keyboard.press("r");
-  assert.deepEqual((await savedState(page)).seats, [null, "roy-cohn"]);
+  assert.deepEqual((await savedState(page)).working, ["roy-cohn"]);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("someone left to sweat flips and takes the money", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(149));
+test("someone left too long walks out, and it pays nothing", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(269));
   await page.keyboard.press("Enter");
-  const { cash, seats } = await until(page, (state) => state.seats[0] === null);
-  assert.deepEqual(seats, [null, null]);
-  assert.ok(cash > 390 && cash <= 400, `cost what he made: ${cash}`);
+  const { cash, gone } = await until(page, (state) => state.working.length === 0);
+  assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);
+  assert.ok(cash < 500.1, `nothing but what he took out of the fund: ${cash}`);
   await play(page, 3.5);
   assert.deepEqual(errors, []);
   await context.close();
@@ -706,7 +704,7 @@ test("the last purchase of an era opens the next", { timeout: 90_000 }, async ()
       state: {
         cash: 1e6,
         lifetimeEarned: 1e6,
-        cabinet: { "fred-trump": { level: 3, earned: 400 } },
+        cabinet: { "fred-trump": { level: 3 } },
         seats: ["fred-trump", null],
         mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, done } },
       },

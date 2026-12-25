@@ -16,7 +16,6 @@ export const SOUNDS = [
   "coin-land",
   "withdrawal",
   "hire",
-  "raise",
   "fired",
   "turn",
   "flip",

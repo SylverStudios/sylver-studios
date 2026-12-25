@@ -14,7 +14,7 @@ pnpm test          # rules, saves, facts and pacing
 pnpm test:browser  # builds the game and plays it in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `1` builds the next thing in the first row, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or hold a finger on it, to have it explained.
+Keys: Space clicks, `M` mints, `1` builds the next thing in the first row, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine, and fire them once the red button is up. Hold a button to keep buying. Hover over a label, or hold a finger on it, to have it explained.
 
 ## Hosting it
 
@@ -31,18 +31,16 @@ The save is in the player's browser, under `tmm2.away.save`, and belongs to the 
 
 - `?regions` draws every region of the screen.
 - `document.body.dataset.ready` is `"true"` once the game can be played, and `dataset.card` says which card or banner is up. The browser tests wait for both.
-- To start from any point, put a save in `localStorage["tmm2.away.save"]` before the page loads. Only `version` and the fields you care about are needed: `{"version":4,"state":{"era":"casinos","cash":1e6,"mechanics":{"works":{"seed":7}}}}`. Without `works` it is taken for a save of the older game and refused. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
+- To start from any point, put a save in `localStorage["tmm2.away.save"]` before the page loads. Only `version` and the fields you care about are needed: `{"version":5,"state":{"era":"casinos","cash":1e6,"mechanics":{"works":{"seed":7}}}}`. Without `works` it is taken for a save of the older game and refused. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
 
 ## Where things live
 
 The rules of the game are in `src/away`, on top of everything below. An earlier game with seven eras shared this code. It can no longer be played. What the coming eras can use of it is still here, but is not loaded: ARCHITECTURE.md lists it.
 
 - `src/economy` is the whole game with no Phaser in it. State is plain data and every action returns a new state, or `null` when the check bounces. Timed or permanent multipliers go in `state.effects`; a new property goes in `balance.ts`, and the compiler lists what else it needs.
-- `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. How they turn, how they flip and their named levels (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.
-  - There are fewer seats than people. `state.seats` says who is in office.
-  - Loyalty lasts `shelfLife` seconds of play. Then they turn: their buff becomes a cost for `SWEAT_SECONDS`, and firing them pays everything they earned you since they were hired. Firing them earlier pays a quarter.
-  - Leave them to sweat and they flip, which costs that same amount, up to half your cash.
-  - Whoever leaves keeps their level and stays away for a while, longer after a flip.
+- `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. Why you would fire them, how they really left and what they did for you (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.
+  - `state.working` says who works for him, and `state.gone` who has left in this era. Nobody who has gone comes back before the next one.
+  - After `stayOf` seconds of play the chance to fire somebody opens, for `CHANCE_SECONDS`. It pays more the longer they served and the longer you wait. After that they walk out and pay nothing.
   - None of this moves while the game is closed, asleep or behind a letter (`watching` in `advance`).
 - `src/away/player.ts` is a simulated player. Its test fails if an era gets much shorter or longer, or if minding the odds stops being worth it.
 - `src/content/tips.ts` writes every tooltip from the current state, and `src/ui/tips.ts` shows them. A new label needs a `TipSpot` with its bounds and its text. Anything pressable under a label must ask `tips.claims(pointer)` first, so that a tap for an explanation does nothing else.

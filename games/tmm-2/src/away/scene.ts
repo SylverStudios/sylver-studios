@@ -205,8 +205,8 @@ export class AwayScene extends GameScene {
       return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
     }
     if (Object.keys(state.cabinet).length === 0 && canAfford(state, 1)) {
-      const seat = this.cabinet.offer("fred-trump");
-      return say("fred", "HIRE FATHER", 2500, seat && above(seat));
+      const tag = this.lineup.offer("fred-trump");
+      return say("fred", "HIRE FATHER", 2500, tag && above(tag));
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {

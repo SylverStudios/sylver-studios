@@ -33,7 +33,6 @@ const CLAIMS_A_DAY = 30_573 / 1461;
 const SCARAMUCCI_SECONDS = 10 * 24 * 3600;
 const TRIPLEX = 30_000 / 10_996;
 const TURNOVER = 0.92;
-const UNPAID_LAWSUITS = 60;
 const LAWSUITS = 4000;
 const TWEETS = 25_000;
 const BEST_DAY = 200;
@@ -124,16 +123,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           own("turnover"),
         ),
         count("FIRED", "fired", "You did it to their faces.", known("learned-it-from-a-tweet")),
-        count("PROMOTED", "promoted", "Out of the way.", known("no-such-job")),
-        count(
-          "STIFFED",
-          "stiffed",
-          ever.stiffed < UNPAID_LAWSUITS
-            ? `${whole(UNPAID_LAWSUITS - ever.stiffed)} more and you have caught up with yourself.`
-            : "You have caught up with yourself.",
-          own("unpaid"),
-        ),
-        count("FLIPPED", "flipped", "You hardly knew them.", own("cohen")),
+        count("WALKED OUT", "flipped", "You were too slow. You say they were fired.", own("cohen")),
         count("JAILED FOR YOU", "jailed", "Very loyal. Very legal.", known("fall-guy")),
       ];
     case "COURTS":

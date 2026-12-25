@@ -7,7 +7,7 @@ import type { Page } from "./overlays.ts";
 
 const ROW = 19;
 
-/** Every key there is: what they do on the left, and who they hire on the right. */
+/** Every key there is: what they do on the left, and who they hire or fire on the right. */
 export const keysPage =
   (scene: Phaser.Scene, era: () => EraId): Page =>
   (card, area) => {
@@ -35,5 +35,5 @@ export const keysPage =
       });
     };
     column(does, area.x, 50, "PRESS");
-    column(people, area.x + Math.round(area.width * 0.56), 18, "HIRE, PAY OR PROMOTE");
+    column(people, area.x + Math.round(area.width * 0.56), 18, "HIRE OR FIRE");
   };

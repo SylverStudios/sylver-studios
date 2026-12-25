@@ -77,8 +77,6 @@ const hang = ({ state, takings }: Press, words: string): Outcome => {
     : { words: "NO ROOM ON THE WALL. SOLD", pay: takings(60) };
 };
 
-const seated = (state: GameState): Array<string> => state.seats.filter((id) => id !== null);
-
 const CHECK = 0.13;
 /** Half of $7.25, rounded his way. */
 const HALF_HOUR_OF_WORK = 3.63;
@@ -342,27 +340,25 @@ const RULES_BY_ID = {
     seconds: 12,
     press: ({ state }) => {
       const healed = Object.fromEntries(
-        seated(state).map((id) => [id, { ...member(state, id), served: 0 }]),
+        state.working.map((id) => [id, { ...member(state, id), served: 0 }]),
       );
       return {
         state: heat({ ...state, cabinet: { ...state.cabinet, ...healed } }, "cooled", 3),
-        words: "THE CABINET IS HEALED. LOYALTY FULL",
+        words: "YOUR CRONIES ARE HEALED. THEY STAY LONGER",
       };
     },
   },
   shoes: {
     seconds: 11,
     press: ({ state, luck, takings }) => {
-      const staff = seated(state);
-      const lucky = staff[Math.floor(luck * staff.length)];
+      const lucky = state.working[Math.floor(luck * state.working.length)];
       if (lucky === undefined) {
         return { words: "NOBODY TO WEAR THEM. SOLD", pay: takings(60) };
       }
-      const before = member(state, lucky);
-      const promoted = { ...before, level: before.level + 1 };
+      const flattered = { ...member(state, lucky), served: 0 };
       return {
-        state: { ...state, cabinet: { ...state.cabinet, [lucky]: promoted } },
-        words: "TWO SIZES TOO BIG. A FREE LEVEL",
+        state: { ...state, cabinet: { ...state.cabinet, [lucky]: flattered } },
+        words: "TWO SIZES TOO BIG. WORN ANYWAY",
       };
     },
   },

@@ -1,6 +1,7 @@
 import type { PropertyId } from "../../economy/balance.ts";
 import { DENOMINATIONS } from "../../economy/balance.ts";
-import { member } from "../../economy/economy.ts";
+import { person, stayOf } from "../../economy/cabinet.ts";
+import { member, standing } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -22,8 +23,6 @@ export type Trigger =
   | { when: (state: GameState) => boolean }
   | { on: (state: GameState, event: GameEvent) => boolean };
 
-/** Father's schemes, all of which really happened. */
-const SCHEMES = 15;
 /** Trump Tower's floors, before he numbered them. */
 const FLOORS = 58;
 const EIGHT_MINUTES = 480;
@@ -31,7 +30,7 @@ const WITHDRAWALS = 295;
 const VOTES = 11_780;
 const CLAIMS = 30_573;
 const CASES = 20;
-/** Of the last casino, of the mug shot, of being hired, and of nothing at all. */
+/** Of the last casino, of the mug shot, of a chance to fire somebody, and of nothing at all. */
 const SECONDS = { broke: 60, onSale: 90, noTime: 5, asleep: 8 };
 const SPARE_CHANGE = 3;
 
@@ -66,10 +65,10 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
   Object.entries({
     "self-made": { when: (state) => statistics.of(state).clicks >= WITHDRAWALS },
     "first-in-his-class": { on: (_, event) => heard(event, "statistics", "opened") },
-    countersue: { when: (state) => member(state, "roy-cohn").level > 0 },
+    countersue: { when: ({ cabinet }) => "roy-cohn" in cabinet },
     "reduce-reuse-re-nail": { when: ({ properties }) => properties.tenement.upgrades > 0 },
-    "a-small-loan": { when: (state) => member(state, "fred-trump").level >= SCHEMES },
-    "john-barron": { on: (_, event) => event.type === "flip" && event.person === "john-barron" },
+    "a-small-loan": { when: (state) => standing(state, "fred-trump") === "chance" },
+    "john-barron": { on: (_, event) => event.type === "walk" && event.person === "john-barron" },
     "city-money": { when: owns("grand-hyatt") },
     "cheese-sandwiches": {
       on: (state, event) =>
@@ -111,7 +110,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     },
     "one-scaramucci": {
       on: (_, event) =>
-        (event.type === "fire" || event.type === "flip") && event.person === "anthony-scaramucci",
+        (event.type === "fire" || event.type === "walk") && event.person === "anthony-scaramucci",
     },
     "perfect-call": { when: (state) => heat.of(state).tried.includes("impeachment-1") },
     "total-exoneration": { when: (state) => heat.of(state).buried > 0 },
@@ -121,8 +120,13 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     },
     "four-thousand-lawsuits": { when: (state) => faced(allTime(state)) >= CASES },
     hamberders: { when: caught("hamberders") },
-    "fall-guy": { on: (_, event) => heard(event, "cabinet", "took-the-fall") },
-    "in-the-mail": { on: (_, event) => heard(event, "cabinet", "stiffed") },
+    "fall-guy": {
+      on: ({ era }, event) =>
+        event.type === "walk" && event.person === "allen-weisselberg" && era === "exile",
+    },
+    "in-the-mail": {
+      on: (_, event) => event.type === "fire" && event.person === "rudy-giuliani",
+    },
 
     landscaped: { when: by("exile") },
     "boxes-on-the-stage": { when: owns("mar-a-lago") },
@@ -158,9 +162,10 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "stupid-escalator": { when: caught("un-escalator") },
     "half-a-scaramucci": {
       on(state, event) {
-        const { hired, hiredAt } = achievements.of(state);
         return (
-          event.type === "fire" && event.person === hired && within(state, hiredAt, SECONDS.noTime)
+          event.type === "fire" &&
+          member(state, event.person).served - stayOf(person(event.person), state.era) <=
+            SECONDS.noTime
         );
       },
     },
@@ -168,7 +173,9 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
       on: (state, event) => heard(event, "heat", "settled") && reached(state.era, "second-term"),
     },
     "biggest-fan": { when: owns("ballroom") },
-    "no-such-job": { on: (_, event) => heard(event, "cabinet", "promoted") },
+    "no-such-job": {
+      on: (_, event) => event.type === "walk" && event.person === "kristi-noem",
+    },
 
     "my-name-is-on-it": { when: (state) => goldenAge.of(state).named.length > 0 },
     "two-dollars-and-forty-four-cents": {

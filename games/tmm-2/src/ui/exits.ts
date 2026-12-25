@@ -1,25 +1,21 @@
 import type Phaser from "phaser";
 import type { AudioDirector } from "../audio/director.ts";
-import { person, TRANSITION } from "../economy/cabinet.ts";
-import { tightMoney } from "../economy/format.ts";
+import { person } from "../economy/cabinet.ts";
+import type { Leaving } from "../economy/cabinet.ts";
+import type { Juice } from "../juice/juice.ts";
 import { PALETTE } from "../art/art.ts";
-import type { Juice, Point } from "../juice/juice.ts";
 import type { Banner } from "./banner.ts";
-import type { Cabinet } from "./cabinet.ts";
-import type { Trump } from "./trump.ts";
+import type { Lineup } from "./lineup.ts";
 
 interface Parts {
   scene: Phaser.Scene;
   audio: AudioDirector;
   juice: Juice;
   banner: Banner;
-  cabinet: Cabinet;
-  trump: Trump;
-  /** Which bill or coin the money is, and where it goes. */
-  money: () => { frame: number; till: Point };
+  lineup: Lineup;
 }
 
-/** The ways to leave that are not being fired out of a cannon. Each has a show of its own. */
+/** The ways to leave that are not being fired out of a cannon. None of them pays anything. */
 export class Exits {
   private readonly parts: Parts;
 
@@ -27,75 +23,32 @@ export class Exits {
     this.parts = parts;
   }
 
-  /** The second-term way: a compliment, and a title nobody has heard of. */
-  promote(id: string, seat: number, paid: number): void {
-    const { audio, juice, banner, cabinet, trump, money } = this.parts;
-    const { x, y } = cabinet.head(id);
-    const { frame, till } = money();
-    cabinet.promote(id, seat);
-    audio.duck(3000);
-    audio.play("cabinet/medal", 0.8);
-    banner.show("PROMOTED!");
-    juice.flash(0xff_f2_b0, 0.6, 420);
-    juice.ring(x, y, 110);
-    juice.burst(x, y, { frame, count: 30, power: 1.1, spread: 1.4, target: till });
-    juice.words(Math.max(x, 76), y - 24, `+${tightMoney(paid)}`, {
-      tint: PALETTE.green,
-      scale: 1.4,
-      ms: 1900,
-      rise: 16,
-    });
-    juice.words(Math.max(x, 76), y - 6, `OVER ${TRANSITION.seconds} SECONDS`, {
+  /** He waited too long. If this is the era in which they really left, they go the way they did. */
+  leave(id: string, really: Leaving | undefined): void {
+    const { scene, audio, juice, banner, lineup } = this.parts;
+    const { how = "walk", news } = really ?? {};
+    const { x, y } = lineup.head(id);
+    lineup.leave(id, how);
+    audio.duck(2600);
+    banner.show(news?.[0] ?? `${person(id).first.toUpperCase()} WALKED OUT`);
+    juice.words(Math.max(x, 60), y - 18, "TOO SLOW! $0", {
       font: "label",
-      tint: PALETTE.green,
-      ms: 1900,
+      tint: PALETTE.red,
+      ms: 1800,
       rise: 16,
     });
-    trump.cheer(1800);
-    this.remark(id, 2300);
-  }
-
-  /** You keep the money. He keeps working. */
-  stiff(id: string, paid: number): void {
-    const { audio, juice, banner, cabinet, money } = this.parts;
-    const { x, y } = cabinet.head(id);
-    const { frame, till } = money();
-    cabinet.act(id);
-    audio.duck(2200);
-    audio.play("cabinet/stiffed", 0.9);
-    banner.show("STIFFED!");
-    juice.shake(0.4);
-    juice.burst(x, y, { frame, count: 40, power: 1.2, spread: 1.4, target: till });
-    juice.words(Math.max(x, 76), y - 24, `+${tightMoney(paid)}`, {
-      tint: PALETTE.green,
-      scale: 1.5,
-      ms: 1900,
-      rise: 16,
-    });
-    this.remark(id, 1700);
-  }
-
-  /** He goes to jail, so you do not have to. */
-  fall(id: string, seat: number): void {
-    const { scene, audio, juice, banner, cabinet } = this.parts;
-    cabinet.jail(id, seat);
-    audio.duck(3000);
-    banner.show(person(id).flipped[0]);
-    scene.time.delayedCall(240, () => {
-      audio.play("cabinet/cell", 0.9);
-      juice.hitPause(140);
-      juice.shake(0.9);
-      juice.flash(0xb8_c8_e0, 0.5, 300);
-    });
+    if (how === "jail") {
+      scene.time.delayedCall(240, () => {
+        audio.play("cabinet/cell", 0.9);
+        juice.hitPause(140);
+        juice.shake(0.9);
+        juice.flash(0xb8_c8_e0, 0.5, 300);
+      });
+    } else {
+      audio.play(how === "sink" ? "cabinet/collapse" : "flip", 0.7);
+      juice.shake(0.4);
+    }
     this.remark(id, 1900);
-  }
-
-  collapse(id: string, seat: number): void {
-    const { audio, banner, cabinet } = this.parts;
-    cabinet.collapse(id, seat);
-    audio.duck(2200);
-    audio.play("cabinet/collapse", 0.8);
-    banner.show(person(id).flipped[0]);
   }
 
   /** What he says about them out loud. */

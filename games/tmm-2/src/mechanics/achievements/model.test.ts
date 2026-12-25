@@ -1,3 +1,4 @@
+import { person, stayOf } from "../../economy/cabinet.ts";
 import { existsSync } from "node:fs";
 import { describe, expect, it, test } from "vite-plus/test";
 import mapData from "../../content/us-map.json";
@@ -43,12 +44,18 @@ const rich = (era: EraId = "trust-fund-kid", patch: Partial<GameState> = {}): Ga
     cash: 1e30,
     era,
     eraStarts: ERAS.slice(0, ERAS.findIndex(({ id }) => id === era) + 1).map(() => 0),
-    seats: Array.from({ length: 4 }, () => null),
     seconds: 1000,
     ...patch,
   });
 
 const tick = (state: GameState, seconds = 0.1): GameState => advance(state, seconds);
+/** Somebody at work, `past` seconds after the chance to fire them has come. */
+const sweating = (id: string, era: EraId, past = 0, from = rich(era)): GameState => ({
+  ...from,
+  cabinet: { [id]: { served: stayOf(person(id), era) + past } },
+  working: [id],
+});
+const leaves = (id: string, era: EraId) => () => tick(sweating(id, era), 30);
 const buys = (id: PropertyId) => () => buyProperty(rich(PROPERTIES[id].opens), id);
 const catches =
   (id: string, era: EraId, choice = 0) =>
@@ -84,7 +91,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "self-made": clicked(295),
     "first-in-his-class": () =>
       emit(counting(createGame()), { type: "mechanic", from: "statistics", what: "opened" }),
-    countersue: () => hire(rich(), "roy-cohn"),
+    countersue: () => hire(hire(rich(), "fred-trump")!, "roy-cohn"),
     "reduce-reuse-re-nail": () => {
       let state = rich();
       for (let i = 0; i < 5; i++) {
@@ -92,14 +99,8 @@ const WAYS = new Map<string, () => GameState | null>(
       }
       return upgradeProperty(state, "tenement");
     },
-    "a-small-loan": () => {
-      let state = rich();
-      for (let i = 0; i < 15; i++) {
-        state = hire(state, "fred-trump")!;
-      }
-      return state;
-    },
-    "john-barron": () => tick(hire(rich(), "john-barron")!, 200),
+    "a-small-loan": () => sweating("fred-trump", "trust-fund-kid"),
+    "john-barron": leaves("john-barron", "trust-fund-kid"),
     "city-money": buys("grand-hyatt"),
     "cheese-sandwiches": () => closeEra(rich()),
     "artistic-merit": () => closeEra(rich()),
@@ -134,11 +135,15 @@ const WAYS = new Map<string, () => GameState | null>(
     covfefe: () => post(posting.put(rich("first-term"), { typed: 140 }), 0),
     "learned-it-from-a-tweet": () =>
       fire(
-        hire(post(posting.put(rich("first-term"), { typed: 140 }), 12)!, "steve-bannon")!,
+        sweating(
+          "steve-bannon",
+          "first-term",
+          0,
+          post(posting.put(rich("first-term"), { typed: 140 }), 12)!,
+        ),
         "steve-bannon",
       ),
-    "one-scaramucci": () =>
-      fire(hire(rich("first-term"), "anthony-scaramucci")!, "anthony-scaramucci"),
+    "one-scaramucci": leaves("anthony-scaramucci", "first-term"),
     "perfect-call": () => {
       const next = heat.put(rich("first-term"), { tried: ["trump-university"] });
       return raise(next, 100);
@@ -156,8 +161,8 @@ const WAYS = new Map<string, () => GameState | null>(
         mechanics: { heat: { ...heat.initial, settled: 10, buried: 9 } },
       }),
     hamberders: catches("hamberders", "first-term"),
-    "fall-guy": () => tick(hire(rich("apprentice"), "allen-weisselberg")!, 300),
-    "in-the-mail": () => fire(hire(rich("first-term"), "rudy-giuliani")!, "rudy-giuliani"),
+    "fall-guy": leaves("allen-weisselberg", "exile"),
+    "in-the-mail": () => fire(sweating("rudy-giuliani", "first-term"), "rudy-giuliani"),
     landscaped: () => closeEra(rich("first-term")),
     "boxes-on-the-stage": buys("mar-a-lago"),
     petfinder: () => lands("gag-order", "exile"),
@@ -186,10 +191,10 @@ const WAYS = new Map<string, () => GameState | null>(
     "sold-at-the-top": () => tick(launches("meme-coin", "second-term")()!, 30),
     "one-approved": buys("gold-card"),
     "stupid-escalator": catches("un-escalator", "second-term"),
-    "half-a-scaramucci": () => fire(tick(hire(rich(), "roy-cohn")!, 4), "roy-cohn"),
+    "half-a-scaramucci": () => fire(sweating("roy-cohn", "casinos", 4), "roy-cohn"),
     "seventeen-seventy-six": () => payLawyers(tried("epstein", "second-term")),
     "biggest-fan": buys("ballroom"),
-    "no-such-job": () => fire(hire(rich("second-term"), "elon-musk")!, "elon-musk"),
+    "no-such-job": leaves("kristi-noem", "second-term"),
     "my-name-is-on-it": () => name(rich("golden-age"), DEALS[0]!.id),
     "two-dollars-and-forty-four-cents": () => upgradeMint(rich("golden-age", { mintTier: 9 })),
     "a-fifth-head": () => {
@@ -241,11 +246,9 @@ test("nobody gets one for nothing", () => {
 });
 
 describe("the ones that are easy to get wrong", () => {
-  it("only fires somebody in five seconds if they were hired just then", () => {
-    const hired = hire(rich(), "roy-cohn")!;
-    expect(isEarned(fire(tick(hired, 6), "roy-cohn")!, "half-a-scaramucci")).toBe(false);
-    const raised = hire(tick(hired, 6), "roy-cohn")!;
-    expect(isEarned(fire(raised, "roy-cohn")!, "half-a-scaramucci")).toBe(false);
+  it("only fires somebody in five seconds if the chance has only just come", () => {
+    const late = fire(sweating("roy-cohn", "casinos", 6), "roy-cohn")!;
+    expect(isEarned(late, "half-a-scaramucci")).toBe(false);
   });
 
   it("wakes him up with a click", () => {
@@ -296,8 +299,7 @@ describe("saves and bankruptcy", () => {
   it("gives an old save what it has plainly done, without a storm", () => {
     const state = tick(deserialize(old())!.state);
     const { earned, fresh, unread, backdated } = achievements.of(state);
-    const ids =
-      "self-made a-small-loan eighth-wonder virtually-impenetrable hamberders perfect-call";
+    const ids = "self-made eighth-wonder virtually-impenetrable hamberders perfect-call";
     for (const id of [...ids.split(" "), "artistic-merit", "musty-carpet", "landscaped"]) {
       expect(earned[id], id).toBe(0);
     }
