@@ -21,15 +21,15 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "Fred's New York",
     sheet: "new-york",
     prices: [0.5, 1.2e5, 3e5],
-    payback: [10.5, 108],
+    payback: [10.8, 111],
     fame: 10,
   },
   {
     id: "casinos",
     map: "The East Coast",
     sheet: "east-coast",
-    prices: [3e5, 2.8e8, 4.5e8],
-    payback: [138, 441],
+    prices: [2e5, 2.8e8, 4.5e8],
+    payback: [50, 322],
     fame: 20,
   },
   {
@@ -37,7 +37,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "America",
     sheet: "america",
     prices: [3.5e8, 3.5e10, 7e10],
-    payback: [301, 762],
+    payback: [120, 586],
     fame: 20,
   },
   {
@@ -45,7 +45,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2016",
     sheet: "electoral-map",
     prices: [9e10, 8e14, 1.6e15],
-    payback: [475, 3850],
+    payback: [158, 2200],
     fame: 30,
   },
   {
@@ -53,7 +53,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2020",
     sheet: "map-2020",
     prices: [4e14, 3e18, 7e18],
-    payback: [567, 2060],
+    payback: [284, 1585],
     fame: 20,
   },
 ];

@@ -75,9 +75,13 @@ export interface PersonDef {
   /** Free to use again once whoever had it has left. */
   hotkey: string;
   basePrice: number;
+  /** What they want in a later era, where everything costs more. */
+  again?: Partial<Record<EraId, number>>;
   job: Job;
   /** Seconds at work before you can fire them, in an era that is full of people. Infinity if you never can. */
   shelfLife: number;
+  /** Family can never be fired. Once their time is up they walk out by themselves, and nobody warns you. */
+  family?: true;
   /** The real thing was exactly this long, so it is in every era, and so is the chance to fire them. */
   exact?: true;
   /** Something they keep doing, which adds Heat or takes it off. */
@@ -93,8 +97,8 @@ export interface PersonDef {
   left?: Leaving;
   /** What Trump has to say when they are hired. */
   bark: VoiceMoment;
-  /** What he has to say about them once they are out of the building. */
-  farewell: VoiceMoment;
+  /** What he has to say about them once they are out of the building. Missing if there is no recording that is really about them. */
+  farewell?: VoiceMoment;
   /** What he really said about them: on the way in, on the way out, and later. */
   welcome?: Quote;
   quote?: Quote;
@@ -131,7 +135,7 @@ export const CHANCE_SECONDS = 30;
 export const PAYOFF = { opens: 0.2, closes: 0.7, least: 70 };
 
 /** With fewer people than this in an era, each of them stays longer, up to so many times as long. */
-const PACE = { people: 12, most: 2 };
+const PACE = { people: 15, most: 2 };
 
 const BY_ID = new Map(PEOPLE.map((def) => [def.id, def]));
 
@@ -150,6 +154,10 @@ export const isAround = ({ opens, leaves }: PersonDef, era: EraId): boolean =>
 /** Whoever answers to a key in this era. */
 export const calledBy = (hotkey: string, era: EraId): PersonDef | undefined =>
   around(era).find((def) => def.hotkey === hotkey);
+
+/** What it takes to hire them in this era. */
+export const priceIn = ({ basePrice, again }: PersonDef, era: EraId): number =>
+  again?.[era] ?? basePrice;
 
 /** Everyone who can turn up in an era. */
 export const around = (era: EraId): ReadonlyArray<PersonDef> =>

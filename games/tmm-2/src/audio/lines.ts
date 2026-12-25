@@ -210,7 +210,6 @@ export const VOICE_LINES = {
     ...MOMENT,
   },
   "card/case-georgia": { clips: ["find-votes"], from: "first-term", ...MOMENT },
-  "farewell-her": { clips: ["wish-her-well"], ...MOMENT },
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */
