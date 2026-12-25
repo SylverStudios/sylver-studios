@@ -213,9 +213,7 @@ const view: MakeView = (stage) => {
       const running = selling(state);
       if (greeting && state.seconds > began + 0.5) {
         greeting = false;
-        stage.banner.show("SELL THE NAME", "GRIFTS PAY FAST, THEN COLLAPSE. OPEN THE NEW TAB.", {
-          fresh: Infinity,
-        });
+        stage.banner.show("SELL THE NAME", "GRIFTS PAY FAST, THEN COLLAPSE. OPEN THE NEW TAB.");
       }
       for (const id of Object.keys(grift.of(before).running)) {
         if (!isRunning(state, id)) {

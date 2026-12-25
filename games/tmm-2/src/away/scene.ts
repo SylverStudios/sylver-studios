@@ -34,6 +34,10 @@ import {
 } from "./model.ts";
 import type { ListId } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
+import { pileView } from "./pile-view.ts";
+import { reading, warnUnsaved } from "./pile.ts";
+import { scrapbook } from "./scrapbook.ts";
+import type { Scrapbook } from "./scrapbook.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -57,8 +61,8 @@ const KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
   build: ["1", "2", "3", "4", "5"],
   once: ["6", "7", "8"],
 };
-/** How far off a state a finger may land. */
-const FINGER = 5;
+/** How far off a state a finger may land, and how far off a thing, which is smaller. */
+const FINGER = { state: 5, thing: 9 };
 
 /** Saves from the seven-era game are about another country. */
 class AwaySession extends Session {
@@ -76,6 +80,7 @@ const say = (at: Nudge["at"], says: string, afterMs: number, spot: Spot | null) 
 export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
+  private scrapbook!: Scrapbook;
   /** The last piece of news that the screen has shown. */
   private told = 0;
   /** What he can build, cheapest first. */
@@ -93,7 +98,7 @@ export class AwayScene extends GameScene {
   override create(): void {
     super.create();
     this.told = works.of(this.session.state).told;
-    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchState(pointer));
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
   }
 
   protected override openSession(): Session {
@@ -113,7 +118,19 @@ export class AwayScene extends GameScene {
   }
 
   protected override makeViews(): Views {
-    return new Views(this.stage(), { achievements, statistics, visitors, [works.id]: view });
+    const stage = this.stage();
+    this.scrapbook = scrapbook(stage);
+    return new Views(stage, {
+      achievements,
+      statistics,
+      visitors,
+      [works.id]: view,
+      [reading.id]: pileView(this.scrapbook),
+    });
+  }
+
+  protected override warnUnsaved(): void {
+    this.session.act(warnUnsaved);
   }
 
   protected override sellThings(): void {
@@ -138,7 +155,7 @@ export class AwayScene extends GameScene {
     this.told = told;
     this.watchCount(before);
     if (state.era !== before.era) {
-      this.enterEra(before);
+      this.enterEra();
     }
   }
 
@@ -199,8 +216,8 @@ export class AwayScene extends GameScene {
       : null;
   }
 
-  /** Presses gold on a state that he lost, or puts his hand on one that is peeling. */
-  private touchState(pointer: Phaser.Input.Pointer): void {
+  /** Opens the scrapbook at a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
+  private touchMap(pointer: Phaser.Input.Pointer): void {
     const at = { x: pointer.worldX, y: pointer.worldY };
     const card = this.floor.bounds;
     const behind =
@@ -212,7 +229,11 @@ export class AwayScene extends GameScene {
     if (this.covered || behind || this.input.hitTestPointer(pointer).length > 0) {
       return;
     }
-    const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER : 1);
+    const thing = this.yard.thingAt(at, pointer.wasTouch ? FINGER.thing : 0);
+    if (thing && this.scrapbook.showThing(thing.id)) {
+      return;
+    }
+    const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER.state : 1);
     if (name === null) {
       return;
     }

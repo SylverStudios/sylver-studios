@@ -146,9 +146,7 @@ const view: MakeView = (stage) => {
           const { x, y } = phone.bounds;
           juice.ring(x + 23, y + 50, 60, brand().colour);
           if (posts === 0 && !louder) {
-            stage.banner.show("YOU HAVE A PHONE", "TAP IT, OR PRESS P. NOTHING CAN STOP YOU NOW.", {
-              fresh: Infinity,
-            });
+            stage.banner.show("YOU HAVE A PHONE", "TAP IT, OR PRESS P. NOTHING CAN STOP YOU NOW.");
           }
         }
       }

@@ -41,8 +41,6 @@ const ASK_MS = 380;
 /** A second tap this soon after the first is no question, so it acts at once and can be held. */
 const AGAIN_MS = 400;
 const SLIP = 14;
-/** How long an explanation somebody asked for stays, once the finger is off it. */
-const STAY = { least: 2600, perLetter: 45 };
 
 /** Fingers are bigger than labels. */
 const REACH = {
@@ -82,7 +80,6 @@ export class Tips {
   private shown: TipSpot | null = null;
   private pinned = false;
   private hoverMs = 0;
-  private pinnedMs = 0;
   /** Someone clicking wants the button, not the explanation, until they point at something else. */
   private quiet = false;
   private readonly touches = new Map<number, Touch>();
@@ -91,7 +88,7 @@ export class Tips {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.dots = scene.add.graphics().setDepth(DEPTH.shop + 1);
+    this.dots = scene.add.graphics().setDepth(DEPTH.crossing + 1);
     this.plate = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold).setOrigin(0);
     this.plate.setStrokeStyle(1, PALETTE.ink);
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
@@ -176,7 +173,7 @@ export class Tips {
       return;
     }
     if (this.pinned) {
-      this.leave(deltaMs);
+      this.leave();
     } else {
       this.hover(deltaMs);
     }
@@ -196,20 +193,17 @@ export class Tips {
     }
   }
 
-  /** It goes by itself: when it has been read, when a card lands on it, or when a hold is let go. */
-  private leave(deltaMs: number): void {
-    const { shown } = this;
-    const held = this.scene.input.manager.pointers.some(
-      ({ isDown, wasTouch }) => isDown && wasTouch,
-    );
-    this.pinnedMs = held ? 0 : this.pinnedMs + deltaMs;
-    const area = shown?.bounds();
-    const card = this.card();
-    const buried = card && area && !shown?.onCard && covers(card, area);
-    const read = this.pinnedMs > STAY.least + this.body.text.length * STAY.perLetter;
-    if (read || buried) {
+  /** What somebody asked for stays until the next press, unless a card lands on it. */
+  private leave(): void {
+    const area = this.shown?.bounds();
+    if (area && !this.shown?.onCard && this.buried(area)) {
       this.open(null);
     }
+  }
+
+  private buried(area: Rect): boolean {
+    const card = this.card();
+    return card !== null && covers(card, area);
   }
 
   private ask({ spot }: Touch): void {
@@ -273,7 +267,6 @@ export class Tips {
 
   private open(spot: TipSpot | null, pinned = false): void {
     this.pinned = pinned && spot !== null;
-    this.pinnedMs = 0;
     if (spot === this.shown) {
       return;
     }
@@ -322,7 +315,7 @@ export class Tips {
     for (const spot of this.spots) {
       const plain = !spot.mouseOnly && !spot.press && !spot.heldToUse && !spot.find;
       const area = plain ? spot.bounds() : null;
-      if (!area) {
+      if (!area || (!spot.onCard && this.buried(area))) {
         continue;
       }
       this.dots.fillStyle(spot === this.shown ? PALETTE.gold : PALETTE.goldDark, 1);

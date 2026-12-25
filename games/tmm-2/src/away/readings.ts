@@ -1,0 +1,209 @@
+import type { Quote } from "../economy/cabinet.ts";
+import { PEOPLE } from "../economy/cabinet.ts";
+import { dated, shortMoney } from "../economy/format.ts";
+import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
+import { cite } from "../mechanics/statistics/rows.ts";
+import { VISITORS } from "../mechanics/visitors/visitors.ts";
+import { byline, dateline } from "../mechanics/visitors/words.ts";
+import { dilemmaOf } from "./dilemmas.ts";
+import { isThing, thingOf } from "./facts.ts";
+import { inShop, upClose } from "./pictures.ts";
+import { aboutOf } from "./words.ts";
+
+/** What hangs in the frame. `small` takes its place where there is little room. */
+export interface Picture {
+  texture: string;
+  small?: string;
+  frame?: number;
+  scale?: number;
+}
+
+interface Part {
+  /** A small heading of its own. */
+  head?: string;
+  text: string;
+  /** Who says so, and when. */
+  by?: string;
+}
+
+/** One thing to read, however long he takes over it. */
+export interface Reading {
+  /** Along the top: where or who it is about. */
+  kicker: string;
+  title: string;
+  picture?: Picture;
+  /** A joke of ours, in capitals. */
+  note?: string;
+  parts: ReadonlyArray<Part>;
+}
+
+/** What waits to be read, or has been. The name says all there is to know: "thing/mar-a-lago". */
+export type Item = { id: string; paid: number };
+
+export const pictureOf = (art: string): Picture => ({
+  texture: upClose(art),
+  small: inShop(art).icon,
+});
+
+const said = ({ text, date }: Quote): Part => ({
+  text: `“${text}”`,
+  by: `DONALD TRUMP, ${dated(date).toUpperCase()}`,
+});
+
+const NEVER_SAVED: Reading = {
+  kicker: "THIS BROWSER",
+  title: "Not saved",
+  parts: [
+    {
+      text: "This browser refuses to save your fortune. Copy your save from Settings before you go.",
+    },
+  ],
+};
+
+const FIRST_CENT: Reading = {
+  kicker: "YOUR FIRST CENT",
+  title: "Self-made man!",
+  note: "ONE WHOLE CENT. NOBODY HELPED YOU.",
+  parts: [],
+};
+
+function aboutPerson(what: string, id: string, level: number, paid: number): Reading | null {
+  const def = PEOPLE.find((each) => each.id === id);
+  if (!def) {
+    return null;
+  }
+  const { name, quote, later, welcome, ended } = def;
+  const about = (
+    kicker: string,
+    title: string,
+    note: string,
+    ...quotes: ReadonlyArray<Quote | undefined>
+  ): Reading => {
+    const first = quotes.find((each) => each !== undefined);
+    return {
+      kicker: kicker.toUpperCase(),
+      title,
+      picture: { texture: `person-${id}`, frame: 0 },
+      note,
+      parts: first ? [said(first)] : [],
+    };
+  };
+  /** Without a word from him, it tells the truth instead. */
+  const truth: Part = { text: ended.text, by: `${name}, ${dated(ended.date)}`.toUpperCase() };
+  const orTruth = (reading: Reading): Reading =>
+    reading.parts.length > 0 ? reading : { ...reading, parts: [truth] };
+  switch (what) {
+    case "hired":
+      return about(`${name}, hired`, ...def.hired, welcome);
+    case "level": {
+      const milestone = def.milestones[level];
+      return milestone ? about(name, ...milestone) : null;
+    }
+    case "turned":
+      return about(name, ...def.turned);
+    case "flipped":
+      return orTruth(about(name, ...def.flipped, later, quote));
+    case "fired":
+      return orTruth(about(name, "YOU'RE FIRED!", def.fired, quote, later));
+    case "stiffed":
+      return orTruth(about(name, "STIFFED!", def.fired, quote, later));
+    case "promoted":
+      return orTruth(about(name, "PROMOTED!", `${def.promotion}. ${def.fired}`, quote, later));
+    case "goodbye": {
+      const last = about(name, `GOODBYE, ${def.first.toUpperCase()}`, "", quote);
+      return {
+        ...last,
+        note: paid > 0 ? `LEFT YOU ${shortMoney(paid).toUpperCase()}` : "",
+        parts: [{ text: ended.text }, ...last.parts],
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Whether it is the postcard of a thing, or what was decided about it. */
+export const isAbout = (id: string, thing: string): boolean =>
+  id === `thing/${thing}` || id.startsWith(`decision/${thing}/`);
+
+/** Finds what a name stands for. Null for something that is not in the game any more. */
+export function readingOf({ id, paid }: Item): Reading | null {
+  const [kind = "", which = "", ...rest] = id.split("/");
+  const [first = 0, second = 0] = rest.map(Number);
+  switch (kind) {
+    case "unsaved":
+      return NEVER_SAVED;
+    case "first-cent":
+      return FIRST_CENT;
+    case "thing": {
+      if (!isThing(which)) {
+        return null;
+      }
+      const { name, place, year, text, art } = thingOf(which);
+      return {
+        kicker: (place === name || place === "" ? year : `${place}, ${year}`).toUpperCase(),
+        title: name,
+        picture: pictureOf(art),
+        parts: [{ text }],
+      };
+    }
+    case "decision": {
+      const card = dilemmaOf(which);
+      const answer = card?.answers[first];
+      const outcome = answer?.outcomes[second];
+      if (!card || !outcome) {
+        return null;
+      }
+      const thing = thingOf(which);
+      return {
+        kicker: aboutOf(thing),
+        title: card.heading,
+        picture: pictureOf(thing.art),
+        parts: [
+          { text: thing.text },
+          { head: `YOU: ${answer.says.toUpperCase()}`, text: outcome.result },
+          { head: "WHAT REALLY HAPPENED", text: card.after, by: card.byline },
+        ],
+      };
+    }
+    case "clipping": {
+      const facts = VISITORS.find((each) => each.id === which);
+      if (!facts) {
+        return null;
+      }
+      const quote = rest.length > 0 ? facts.quotes[first] : undefined;
+      const happened = { text: facts.fact, by: dateline(facts.happened) };
+      return {
+        kicker: "CLIPPING",
+        title: facts.name,
+        picture: { texture: `visitors/${which}` },
+        parts: quote
+          ? [
+              { text: `“${quote.text}”`, by: byline(quote) },
+              { head: "WHAT HAPPENED", ...happened },
+            ]
+          : [happened],
+      };
+    }
+    case "achievement": {
+      const frame = ACHIEVEMENTS.findIndex((each) => each.id === which);
+      const earned = ACHIEVEMENTS[frame];
+      return earned
+        ? {
+            kicker: "ACHIEVEMENT",
+            title: earned.name,
+            picture: { texture: "achievements/icons", frame, scale: 2 },
+            parts: [{ text: earned.fact, by: cite(earned) }],
+          }
+        : null;
+    }
+    case "honors":
+      return {
+        kicker: "ACHIEVEMENTS",
+        title: `${which} ${which === "1" ? "honor" : "honors"} for past work`,
+        parts: [{ text: "Backdated. Press the trophy to see them." }],
+      };
+    default:
+      return aboutPerson(kind, which, first, paid);
+  }
+}

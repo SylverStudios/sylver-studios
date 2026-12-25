@@ -20,7 +20,6 @@ import {
   nextDenomination,
   rates,
   severance,
-  staff,
   standing,
 } from "../economy/economy.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
@@ -54,14 +53,11 @@ import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
 import { Room } from "../ui/room.ts";
 import { openSaveBox } from "../ui/save-box.ts";
-import { SendOff } from "../ui/send-off.ts";
-import type { Leaver } from "../ui/send-off.ts";
 import { settingsPage } from "../ui/settings-page.ts";
 import type { Shop } from "../ui/shop.ts";
 import { Ticker } from "../ui/ticker.ts";
 import { Tips } from "../ui/tips.ts";
 import { Trump } from "../ui/trump.ts";
-import { Verdict } from "../ui/verdict.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
 const VERB = HOVERS ? "CLICK" : "TAP";
@@ -71,8 +67,6 @@ const RENT_MS = 1600;
 const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
-/** The banner leaves in time for what he really said about them. */
-const FIRED_MS = 2500;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
 const FRENZY = { at: 0.9, over: 0.4 };
 /** Below this, time away is too short to be worth a letter. */
@@ -96,9 +90,7 @@ export abstract class GameScene extends Phaser.Scene {
   private ticker!: Ticker;
   private banner!: Banner;
   private letter!: Letter;
-  private verdict!: Verdict;
   private exits!: Exits;
-  private sendOff!: SendOff;
   private curtain!: Curtain;
   private guide!: Guide;
   protected tips!: Tips;
@@ -190,23 +182,16 @@ export abstract class GameScene extends Phaser.Scene {
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this);
-    this.banner = new Banner(this, this.floor);
-    this.verdict = new Verdict(this, this.floor);
+    this.banner = new Banner(this);
     this.exits = new Exits({
       scene: this,
       audio: this.audio,
       juice: this.juice,
       banner: this.banner,
-      verdict: this.verdict,
       cabinet: this.cabinet,
       trump: this.trump,
       money: () => ({ frame: this.session.state.mintTier, till: this.cash.point }),
     });
-    this.sendOff = new SendOff(this);
-    this.sendOff.onShow = ({ def }) => {
-      this.audio.play("cabinet/sendoff", 0.9);
-      this.time.delayedCall(700, () => this.audio.speak(def.farewell));
-    };
     this.letter = new Letter(this, () => this.settings.now.reducedMotion);
     this.letter.onStamp = () => {
       this.audio.play("build-thud", 0.8);
@@ -253,6 +238,8 @@ export abstract class GameScene extends Phaser.Scene {
   protected abstract sellThings(): void;
   /** What his buildings bring in a second. */
   protected abstract rent(income: Rates): number;
+  /** Tells him that the browser keeps nothing, and what to do about it. */
+  protected abstract warnUnsaved(): void;
   /** What somebody new should press next, and where that is. */
   protected abstract hint(): { nudge: Nudge; spot: Spot | null } | null;
   protected abstract explainRate(): Tip;
@@ -328,11 +315,8 @@ export abstract class GameScene extends Phaser.Scene {
   private checkSave(): void {
     const { unsaved, displaced } = this.session;
     if (unsaved && !this.warned) {
-      this.banner.show(
-        "NOT SAVED",
-        "This browser refuses to save your fortune. Copy your save from Settings before you go.",
-        { kind: "unsaved", rank: "alarm", fresh: Infinity },
-      );
+      this.banner.show("NOT SAVED");
+      this.warnUnsaved();
     }
     this.warned = unsaved;
     if (displaced && !this.aside) {
@@ -358,7 +342,6 @@ export abstract class GameScene extends Phaser.Scene {
       this.letter.open ||
       this.overlays.open ||
       this.curtain.open ||
-      this.sendOff.open ||
       this.views.covering
     );
   }
@@ -446,7 +429,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.audio.play("turn", 0.8);
     this.juice.shake(0.35);
     this.juice.ring(x, y, 70, PALETTE.red);
-    this.banner.show(...person(id).turned, { rank: "alarm" });
+    this.banner.show(person(id).turned[0]);
   }
 
   /** What comes of waiting too long depends on who it is. */
@@ -467,7 +450,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.cabinet.betray(id, seat);
     this.audio.duck(3000);
     this.audio.play("flip", 0.9);
-    this.banner.show(...person(id).flipped);
+    this.banner.show(person(id).flipped[0]);
     this.juice.hitPause(120);
     this.juice.flash(0xff_ff_ff, 0.8, 380);
     this.juice.shake(0.9);
@@ -484,8 +467,6 @@ export abstract class GameScene extends Phaser.Scene {
       rise: -14,
     });
     this.time.delayedCall(1300, () => this.audio.speak("flipped"));
-    const def = person(id);
-    this.time.delayedCall(2400, () => this.verdict.show(def, def.later ?? def.quote));
   }
 
   private createButtons(): void {
@@ -581,15 +562,11 @@ export abstract class GameScene extends Phaser.Scene {
     this.cabinet.place(spots.cabinet, spots.cabinetFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
-    this.sendOff.place();
-    const { x, y, width: chest } = spots.trump;
-    this.verdict.place({ x, y, width: chest, height: spots.dock.y - y - 4 }, spots.map);
     if (this.curtain.open) {
       this.curtain.place();
     }
     this.eraBar.place(spots.era);
-    const upright = height > width;
-    this.banner.place(upright ? spots.map.y + 40 : spots.cabinet.y + 4);
+    this.banner.place(spots.cash.y + spots.cash.height + 34);
     this.shop.place(spots.shop);
     this.dock.place(spots.dock);
     this.views.place(spots);
@@ -613,12 +590,6 @@ export abstract class GameScene extends Phaser.Scene {
       if (this.curtain.open) {
         if (!event.repeat && (event.key === " " || event.key === "Enter")) {
           this.curtain.skip();
-        }
-        return;
-      }
-      if (this.sendOff.open) {
-        if (!event.repeat && (event.key === " " || event.key === "Enter")) {
-          this.sendOff.dismiss();
         }
         return;
       }
@@ -773,7 +744,7 @@ export abstract class GameScene extends Phaser.Scene {
       target: point,
     });
     this.trump.cheer(1500);
-    this.banner.show("SELF-MADE MAN!", "ONE WHOLE CENT. NOBODY HELPED YOU.", { lasts: 3000 });
+    this.banner.show("SELF-MADE MAN!");
   }
 
   private upgradeMint(): boolean {
@@ -793,10 +764,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.juice.burst(x, y, { frame: tier, count: 36, power: 1.5, spread: 2.4 });
     this.juice.rain([tier], 60);
     this.trump.cheer(2200);
-    this.banner.show(
-      face.name.toUpperCase(),
-      face.note ?? `EVERY CLICK NOW PAYS ${shortMoney(face.value)}`,
-    );
+    this.banner.show(face.name.toUpperCase());
     if (face.kind === "bill") {
       this.audio.play("crowd-cheer", 0.7);
     }
@@ -843,10 +811,6 @@ export abstract class GameScene extends Phaser.Scene {
     );
     this.juice.shake(0.25);
     this.celebrate(milestone);
-    const { welcome } = person(id);
-    if (welcome && level === 1) {
-      this.verdict.show(person(id), welcome);
-    }
     return true;
   }
 
@@ -873,7 +837,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
     this.trump.shout(LAUNCH_DELAY_MS + 1100);
-    this.banner.show("YOU'RE FIRED!", person(id).fired, { now: true, lasts: FIRED_MS });
+    this.banner.show("YOU'RE FIRED!");
     this.juice.shake(0.4);
     this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id));
   }
@@ -916,14 +880,11 @@ export abstract class GameScene extends Phaser.Scene {
   }
 
   /** Closes the curtain on the last era, and opens it on this one. */
-  protected enterEra(before: GameState): void {
+  protected enterEra(): void {
     const next = this.session.state.era;
     if (next === "trust-fund-kid") {
       return;
     }
-    const leavers: ReadonlyArray<Leaver> = staff(before)
-      .filter(({ id }) => standing(this.session.state, id) === "gone")
-      .map((def) => ({ def, paid: severance(before, def.id) }));
     this.audio.play("mint-upgrade", 0.8);
     this.audio.play("whoosh", 0.8);
     this.audio.duck(9000);
@@ -941,7 +902,6 @@ export abstract class GameScene extends Phaser.Scene {
         this.audio.play("fanfare", 0.6);
         this.juice.rain([this.session.state.mintTier], 80);
         this.trump.cheer(2400);
-        this.sendOff.show(leavers);
       },
     );
   }
@@ -979,7 +939,7 @@ export abstract class GameScene extends Phaser.Scene {
     if (!milestone) {
       return;
     }
-    this.banner.show(...milestone);
+    this.banner.show(milestone[0]);
     this.audio.play("fanfare", 0.6);
     this.audio.duck(2000);
     this.juice.hitPause(90);

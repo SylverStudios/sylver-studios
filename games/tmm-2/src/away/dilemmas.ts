@@ -29,7 +29,7 @@ export interface Outcome {
 export interface Answer {
   /** What he would say or do. */
   says: string;
-  /** What the card says the odds are, when that is a lie. Only one card in the game tells one. */
+  /** What the card says the odds are, when that is a lie. Only a card with `shows_odds` prints it. */
   claims?: string | undefined;
   outcomes: ReadonlyArray<Outcome>;
   /** What he really did. */
@@ -41,6 +41,8 @@ export interface Dilemma {
   thing: string;
   heading: string;
   text: string;
+  /** Prints the odds under every answer. No other card says anything about them. */
+  shows_odds?: boolean | undefined;
   answers: ReadonlyArray<Answer>;
   /** What really happened, and who says so. */
   after: string;
@@ -52,6 +54,7 @@ const schema = object({
   thing: string(),
   heading: string(),
   text: string(),
+  shows_odds: optional(boolean()),
   answers: array(
     object({
       says: string(),

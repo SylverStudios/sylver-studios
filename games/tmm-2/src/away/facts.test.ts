@@ -102,10 +102,13 @@ describe("what he has to decide", () => {
     }
   });
 
-  it("lies about the odds once", () => {
-    const lies = DILEMMAS.filter(({ answers }) => answers.some(({ claims }) => claims));
-    expect(lies.map(({ thing }) => thing)).toEqual(["election-2020"]);
-    expect(lies[0]!.answers.every(({ claims }) => claims === "100%: YOU WIN")).toBe(true);
+  it("prints the odds on one card, and lies about them there", () => {
+    const printed = DILEMMAS.filter(
+      (each) => each.shows_odds || each.answers.some(({ claims }) => claims),
+    );
+    expect(printed.map(({ thing }) => thing)).toEqual(["election-2020"]);
+    expect(printed[0]!.shows_odds).toBe(true);
+    expect(printed[0]!.answers.every(({ claims }) => claims === "100%: YOU WIN")).toBe(true);
   });
 
   it("goes bankrupt only in the casinos", () => {

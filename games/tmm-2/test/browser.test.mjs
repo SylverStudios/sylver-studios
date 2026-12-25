@@ -416,9 +416,11 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await play(page, 6);
   const read = (await savedState(page)).mechanics.achievements;
   assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
-  assert.deepEqual(read.fresh, ["first-in-his-class"], "the news waits for the card to close");
+  assert.notEqual(await cardUp(page), "achievement/first-in-his-class");
   await page.touchscreen.tap(360, 254);
-  await until(page, ({ mechanics }) => mechanics.achievements.fresh.length === 0);
+  await until(page, ({ mechanics }) =>
+    mechanics.reading.pile.some(({ id }) => id === "achievement/first-in-his-class"),
+  );
 
   await page.touchscreen.tap(320, 69);
   await play(page, 0.6);
@@ -530,9 +532,11 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await context.close();
 });
 
+/** Where it stands on the map at 1280 by 720. */
+const MAR_A_LAGO = [950, 422];
 const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
 test(
-  "what crosses the screen waits behind a card that lies on it",
+  "what there is to read stays until it is put away, and holds nothing up",
   { timeout: 90_000 },
   async () => {
     const { page, errors, context } = await openStill(
@@ -542,8 +546,8 @@ test(
         savedAt: Date.now(),
         state: {
           era: "casinos",
-          cash: 5e5,
-          lifetimeEarned: 5e5,
+          cash: 2e6,
+          lifetimeEarned: 5000,
           mechanics: {
             visitors: { now: "diet-coke", left: 8, seed: 7 },
             works: { seed: 7 },
@@ -552,15 +556,31 @@ test(
       },
     );
     await page.keyboard.press("Enter");
-    await play(page, 0.3);
+    await play(page, 3);
+    assert.equal(await cardUp(page), "honors/1");
+    await page.keyboard.press("Enter");
     await page.keyboard.press("2");
-    const { left } = (await until(page, ({ mechanics }) => mechanics.visitors.behind)).mechanics
-      .visitors;
-    assert.equal(await cardUp(page), "showing");
+    await play(page, 20);
+    assert.equal(await cardUp(page), "thing/mar-a-lago");
+    assert.equal((await savedState(page)).mechanics.visitors.now, null, "it was crossed over");
+    await page.keyboard.press("3");
+    assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
+    await page.keyboard.press("Enter");
+    const { book } = (await savedState(page)).mechanics.reading;
+    assert.deepEqual(book.at(-1), { id: "thing/mar-a-lago", paid: 0 });
+    for (let i = 0; i < 9; i++) {
+      await play(page, 1);
+      await page.keyboard.press("Enter");
+    }
     await play(page, 1);
-    assert.equal((await savedState(page)).mechanics.visitors.left, left, "the picture lies on it");
-    await play(page, 5);
-    assert.ok((await savedState(page)).mechanics.visitors.left < left, "and then it goes on");
+    assert.equal(await cardUp(page), "");
+    const { clicks } = await savedState(page);
+    await page.mouse.click(...MAR_A_LAGO);
+    await page.keyboard.press("Space");
+    assert.equal((await savedState(page)).clicks, clicks, "the scrapbook opened from the map");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Space");
+    assert.equal((await savedState(page)).clicks, clicks + 1);
     assert.deepEqual(errors, []);
     await context.close();
   },

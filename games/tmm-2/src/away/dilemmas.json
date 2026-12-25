@@ -2038,6 +2038,7 @@
     "thing": "election-2020",
     "heading": "Who won?",
     "text": "The votes have not all been counted. You have worked out the odds yourself.",
+    "shows_odds": true,
     "answers": [
       {
         "says": "Say that I won",

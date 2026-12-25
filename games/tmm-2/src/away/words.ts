@@ -92,7 +92,7 @@ function effects(state: GameState, effect: Effects): string {
   return parts.length > 0 ? parts.join(", ") : "NO COST";
 }
 
-/** The odds, as they are printed under an answer. */
+/** The odds, as a card that shows them prints them under an answer. */
 export const oddsOf = (state: GameState, { outcomes, claims }: Answer): ReadonlyArray<string> =>
   claims === undefined
     ? outcomes.map((each) =>
