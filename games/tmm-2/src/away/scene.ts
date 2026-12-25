@@ -21,6 +21,7 @@ import { DROP, EraMap } from "./map.ts";
 import {
   buy,
   canBuy,
+  fameOf,
   forSale,
   gripOn,
   holdDown,
@@ -36,6 +37,7 @@ import {
 import type { ListId } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
 import { pileView } from "./pile-view.ts";
+import { Press } from "./press.ts";
 import { reading, warnUnsaved } from "./pile.ts";
 import { scrapbook } from "./scrapbook.ts";
 import type { Scrapbook } from "./scrapbook.ts";
@@ -82,6 +84,7 @@ export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
   private scrapbook!: Scrapbook;
+  private press!: Press;
   /** The last piece of news that the screen has shown. */
   private told = 0;
   /** What he can build, cheapest first. */
@@ -98,6 +101,7 @@ export class AwayScene extends GameScene {
 
   override create(): void {
     super.create();
+    this.press = new Press(this, this.trump, (volume) => this.audio.play("away/shutter", volume));
     this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
   }
@@ -154,6 +158,12 @@ export class AwayScene extends GameScene {
       }
     }
     this.told = told;
+    this.press.update(delta, {
+      fame: fameOf(state),
+      look: this.look,
+      calm: this.settings.now.reducedMotion,
+      hush: this.covered || this.juice.flashing,
+    });
     this.watchCount(before);
     if (state.era !== before.era) {
       this.enterEra();

@@ -22,4 +22,5 @@ export function preloadAway(scene: Phaser.Scene): void {
   for (const key of keys) {
     scene.load.image(key, `art/${key}.png`);
   }
+  scene.load.spritesheet("press", "art/press.png", { frameWidth: 96, frameHeight: 96 });
 }
