@@ -358,7 +358,7 @@ export class Card {
       .setText(`YOU: ${told.said.toUpperCase()}`)
       .setPosition(left, top + 1);
     const under = Math.max(top + frame.height, Math.ceil(this.said.y + this.said.height) + 28);
-    this.mark(told, left - 6, under - 19);
+    this.mark(told, left - 6, under - (tight ? 14 : 19), tight);
     this.text
       .setMaxWidth(room)
       .setText(told.result)
@@ -376,8 +376,8 @@ export class Card {
     return y + Math.ceil(this.byline.height) + 4;
   }
 
-  /** Comes down beside the picture, or across the card if it is too wide for that. */
-  private mark({ stamp, good }: Told, left: number, y: number): void {
+  /** Comes down beside the picture, or across the card if it is too wide for that. Without a picture, at the end of what he said. */
+  private mark({ stamp, good }: Told, left: number, y: number, tight: boolean): void {
     const colour = good ? PALETTE.forest : PALETTE.crimson;
     this.stampText.setText(stamp).setTint(colour);
     this.stampPlate
@@ -385,6 +385,8 @@ export class Card {
       .setOrigin(0.5)
       .setStrokeStyle(3, colour);
     const beside = this.stampPlate.width + 12 <= this.width - left;
-    this.stamp.setPosition(Math.round(((beside ? left : 0) + this.width) / 2), y);
+    const middle = Math.round(((beside ? left : 0) + this.width) / 2);
+    const edge = Math.round(this.width - PAD - this.stampPlate.width / 2);
+    this.stamp.setPosition(tight ? edge : middle, y);
   }
 }
