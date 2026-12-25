@@ -5,12 +5,27 @@ import { fitView } from "../display.ts";
 import { layout, overlap } from "../layout.ts";
 import { ERAS } from "../economy/eras.ts";
 import { look } from "./looks.ts";
-import { hang, partKey, settle } from "./rooms.ts";
-import type { Parts } from "./rooms.ts";
+import { hang, isThere, partKey, settle } from "./rooms.ts";
+import type { Parts, Piece } from "./rooms.ts";
 
+/** Each room as he comes into it, and with everything that he can bring into it. */
 const rooms = ERAS.flatMap(({ id }) => {
   const { room } = look(id);
-  return "parts" in room ? [room.parts] : [];
+  if (!("parts" in room)) {
+    return [];
+  }
+  const { parts } = room;
+  const all = [...parts.hung, ...parts.wide.pieces, ...parts.tall.pieces];
+  const gains = new Set(all.flatMap(({ needs }) => needs ?? []));
+  return [new Set<string>(), gains].map((has): Parts => {
+    const there = (pieces: ReadonlyArray<Piece>) => pieces.filter((each) => isThere(each, has));
+    return {
+      ...parts,
+      hung: there(parts.hung),
+      wide: { ...parts.wide, pieces: there(parts.wide.pieces) },
+      tall: { ...parts.tall, pieces: there(parts.tall.pieces) },
+    };
+  });
 });
 
 const sizeIn = (parts: Parts) => (art: string) => {
@@ -39,7 +54,11 @@ it.each([
     const all = [...hung, ...stood].map(({ art }) => art);
     expect(all.filter((art, i) => all.indexOf(art) !== i)).toEqual([]);
     const over = hung.flatMap((a, i) =>
-      hung.slice(i + 1).flatMap((b) => (overlap(a.at, b.at) ? [`${a.art} and ${b.art}`] : [])),
+      hung
+        .slice(i + 1)
+        .flatMap((b) =>
+          !a.over && !b.over && overlap(a.at, b.at) ? [`${a.art} and ${b.art}`] : [],
+        ),
     );
     expect(over).toEqual([]);
   }

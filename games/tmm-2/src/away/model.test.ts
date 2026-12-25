@@ -44,6 +44,8 @@ import {
   works,
   yieldOf,
 } from "./model.ts";
+import { FIGHTS } from "./second-term/facts.ts";
+import { pickFight } from "./second-term/model.ts";
 import { changes, entails } from "./words.ts";
 
 const RICH = 1e20;
@@ -403,6 +405,13 @@ const asExile = (done: ReadonlyArray<string>, waiting: ReadonlyArray<string>): G
   works.put(during("exile"), { done, waiting });
 
 /** He has won, and the states are on their way back. */
+/** Everything in his second term but the hat, and every fight picked. */
+const second = (): GameState =>
+  FIGHTS.reduce((state) => must(pickFight(state)), {
+    ...almost(during("second-term")),
+    cash: 1e30,
+  });
+
 const returning = (): GameState => {
   const asking = wait(own(almost(during("exile")), "election-2024"), OPENS_AFTER + 1);
   return must(putAway(must(answer(asking, 0))));
@@ -457,8 +466,8 @@ describe("Exile", () => {
     expect(gilded(wait(start, first + turns + 0.1))).toContain(states[0]);
     const back = wait(start, first + every * (states.length - 1) + turns + 0.1);
     expect(gilded(back)).toHaveLength(31);
-    expect(works.of(back).won).toBeNull();
-    expect(works.of(wait(back, waits)).won).not.toBeNull();
+    expect(back.era).toBe("exile");
+    expect(wait(back, waits).era).toBe("second-term");
   });
 });
 
@@ -478,13 +487,21 @@ describe("the last thing in an era", () => {
   });
 
   it("is over after the last era, and starts again with only the best time", () => {
-    const over = wait(returning(), 80);
+    const over = wait(own(second(), "hat-2028"), ADMIRED + 0.5);
     const { won, best } = works.of(over);
     expect(won).toBeGreaterThan(0);
     expect(best?.seconds).toBe(won);
     const again = restart(over);
     expect(again.era).toBe("trust-fund-kid");
     expect(works.of(again)).toMatchObject({ done: [], won: null, best });
+  });
+
+  it("waits in his second term until he has picked a fight with every state he lost", () => {
+    const early = { ...almost(during("second-term")), cash: 1e30 };
+    expect(forSale(early, "build")).toEqual([]);
+    expect(gilded(early)).toHaveLength(31);
+    expect(gilded(second())).toHaveLength(50);
+    expect(forSale(second(), "build").map(({ id }) => id)).toEqual(["hat-2028"]);
   });
 
   it("goes on from a save that ended when there were fewer eras, and forgets its time", () => {

@@ -106,7 +106,9 @@ function hearCases(state: GameState, seconds: number): GameState {
     const next = secondTerm.put(current, { judges: { ...judges, [id]: now } });
     const block = { id: "judge", seconds: judge.seconds };
     if (was < waits && now >= waits) {
-      return tell(give(next, thing, block), "blocked", id);
+      const blocked = give(next, thing, block);
+      const lost = rates(next).perSecond - rates(blocked).perSecond;
+      return tell(blocked, "blocked", id, Math.max(0, lost));
     }
     return now >= over ? tell(without(next, keyOf(thing, block)), "over", id) : next;
   }, state);

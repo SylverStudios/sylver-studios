@@ -21,9 +21,11 @@ const gild = (pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> =>
         ];
   });
 
-/** Two presidents make way. */
+/** What makes way, and for what. */
 const MOVED = new Map([
   ["jackson", "gold-15"],
+  ["sconce", "gold-15"],
+  ["medallion", "gift-jet"],
   ["washington", "gift-nobel"],
 ]);
 
@@ -41,15 +43,15 @@ export const GOLD_OFFICE: Parts = {
       const until = MOVED.get(piece.art);
       return until === undefined ? piece : { ...piece, until };
     }),
-    { art: gold("scroll"), by: "middle", x: 0, up: 162, needs: "gold-7" },
+    { art: gold("scroll"), by: "middle", x: 0, up: 162, needs: "gold-7", over: true },
     { art: gold("declaration"), by: "middle", x: -84, up: 124, needs: "gold-15" },
     { art: gold("nobel"), by: "middle", x: 84, up: 128, needs: "gift-nobel" },
-    { art: gold("jet"), by: "middle", x: 152, up: 166, needs: "gift-jet" },
-    { art: gold("cherub"), by: "middle", x: -84, up: 188, needs: "gold-4" },
-    { art: gold("cherub"), by: "middle", x: 84, up: 188, needs: "gold-4" },
-    { art: gold("cups"), by: "middle", x: -178, up: 124, needs: "gold-1" },
-    { art: gold("cups"), by: "middle", x: 178, up: 124, needs: "gold-10" },
-    { art: gold("gold-bar"), by: "middle", x: 0, up: 122, needs: "gift-gold-bar" },
+    { art: gold("jet"), by: "middle", x: 152, up: 176, needs: "gift-jet" },
+    { art: gold("cherub"), by: "middle", x: -84, up: 188, needs: "gold-4", over: true },
+    { art: gold("cherub-2"), by: "middle", x: 84, up: 188, needs: "gold-4", over: true },
+    { art: gold("cups"), by: "middle", x: -178, up: 124, needs: "gold-1", over: true },
+    { art: gold("cups-2"), by: "middle", x: 178, up: 124, needs: "gold-10", over: true },
+    { art: gold("gold-bar"), by: "middle", x: 0, up: 122, needs: "gift-gold-bar", over: true },
   ],
   wide: {
     ...wide,

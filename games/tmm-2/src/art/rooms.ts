@@ -21,6 +21,8 @@ export interface Piece {
   /** What he has to have before it is there, and what takes its place once he has it. */
   needs?: string;
   until?: string;
+  /** It is heaped in front of whatever hangs there, and is meant to be. */
+  over?: true;
 }
 
 /** Something that hangs from the ceiling. */

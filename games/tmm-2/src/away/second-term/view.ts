@@ -6,10 +6,7 @@ import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
-import { rates } from "../../economy/economy.ts";
-import { keyOf, without } from "../buffs.ts";
-import { thingOf } from "../facts.ts";
-import { judgeOf, tributeOf } from "./facts.ts";
+import { tributeOf } from "./facts.ts";
 import { take } from "./model.ts";
 import { secondTerm } from "./slot.ts";
 
@@ -179,7 +176,7 @@ const view: MakeView = (stage) => {
         juice.hitPause(120);
         juice.shake(0.8);
         juice.ring(last.x - 24, last.y + 30, 80, PALETTE.gold);
-        juice.words(last.x, last.y - 74, "39% IS NOW 15%", {
+        juice.words(last.x, last.y + 76, "39% IS NOW 15%", {
           font: "title",
           tint: PALETTE.gold,
           ms: 2200,
@@ -320,18 +317,6 @@ const view: MakeView = (stage) => {
         } else if (what === "blocked") {
           audio.play("heat/gavel", 0.9);
           juice.shake(0.6);
-          const { thing, seconds } = judgeOf(which)!;
-          const { state } = stage;
-          const free = without(state, keyOf(thing, { id: "judge", seconds }));
-          const lost = rates(free).perSecond - rates(state).perSecond;
-          const { x, y } = stage.map.locate(thingOf(thing).at);
-          const right = where ? where.map.x + where.map.width - 62 : x;
-          juice.words(Math.min(right, x), y + 26, `-${tightMoney(lost)} A SECOND`, {
-            font: "label",
-            tint: PALETTE.red,
-            ms: 3000,
-            rise: 10,
-          });
         } else if (what === "over") {
           audio.play("heat/gavel", 0.6);
         }

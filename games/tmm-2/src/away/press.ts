@@ -69,6 +69,8 @@ export const PLACES: ReadonlyArray<Place> = [
   boom(660, [102, 190], [88, 112]),
   mic(660, [41, 10], [-42, -58]),
   camera(720, [60, 178], [-98, 142]),
+  camera(860, [-100, 62], [-118, 112]),
+  boom(940, [-88, 168], [-84, 176]),
 ];
 
 /** How many flashes a second there are on average, at each Fame. No two are closer than `apart`. */

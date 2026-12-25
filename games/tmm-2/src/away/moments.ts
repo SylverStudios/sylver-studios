@@ -109,7 +109,8 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
     }
     case "blocked": {
       const { thing, who, did } = judgeOf(which)!;
-      return { name: `${who} blocks it`, words: did, at: "thing", which: thing, seconds: LONG };
+      const words = paid > 0 ? `-${tightMoney(paid)} A SECOND` : did;
+      return { name: `${who} blocks it`, words, at: "thing", which: thing, seconds: LONG };
     }
     case "ruled": {
       const { thing, end } = judgeOf(which)!;
