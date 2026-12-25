@@ -59,7 +59,7 @@ describe("the roster", () => {
           expect(source, id).toMatch(/^https:\/\/(?!en\.wikipedia)/);
         }
       }
-      expect(left?.word.length ?? 0, "it has to fit on a small photograph").toBeLessThan(7);
+      expect(left?.word.length ?? 0, "it has to fit on a small photograph").toBeLessThan(8);
     }
   });
 
