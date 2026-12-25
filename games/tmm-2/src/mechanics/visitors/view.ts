@@ -4,10 +4,7 @@ import { ALL_LINES } from "../../audio/voice.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
-import { overlap } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
-import { Clipping } from "./clipping.ts";
-import { factsOf, quoteFor } from "./visitors.ts";
 import { crossing, press } from "./model.ts";
 import { Notes } from "./notes.ts";
 import { ground } from "./paths.ts";
@@ -72,14 +69,10 @@ const MANNERS_BY_ID = {
 } satisfies Record<string, Manner>;
 const MANNERS: ReadonlyMap<string, Manner> = new Map(Object.entries(MANNERS_BY_ID));
 
-/** What these do is on the map, in the south. */
-const ON_MAP = new Set(["sharpie-map", "statue"]);
 /** Room each letter takes in the big print and the small. */
 const WIDE = 11;
 const NARROW = 7;
-/** The payoff first, and then what he said about it. */
 const SHOUT_MS = 2000;
-const QUOTE_AFTER_MS = 1300;
 const HOLD_MS = 450;
 const NIGHTFALL = 0.72;
 const KEY = "e";
@@ -87,7 +80,6 @@ const KEY = "e";
 const view: MakeView = (stage) => {
   const { scene, audio, juice, settings, tips } = stage;
   const calm = (): boolean => settings.reducedMotion;
-  const clipping = new Clipping(scene, stage.floor, (pointer) => tips.claims(pointer));
   const notes = new Notes(scene, tips);
   const marks = new MapMarks(scene, stage.map, calm);
   const dark = scene.add
@@ -98,7 +90,6 @@ const view: MakeView = (stage) => {
   let visitor: Visitor | null = null;
   let where: Ground | null = null;
   let heldMs: number | null = null;
-  let quoting: Phaser.Time.TimerEvent | null = null;
   let last: Point = { x: 0, y: 0 };
 
   if (visitors.of(stage.state).seed === UNDRAWN) {
@@ -106,13 +97,11 @@ const view: MakeView = (stage) => {
     stage.act((state) => visitors.put(state, { seed }));
   }
 
-  tips.add(
-    {
-      bounds: () => visitor?.labelBounds ?? null,
-      tip: () => (visitor ? visitorTip(visitor.id) : { title: "", body: "" }),
-    },
-    { bounds: () => clipping.moreBounds, tip: () => clipping.moreTip, onCard: true },
-  );
+  tips.add({
+    bounds: () => visitor?.labelBounds ?? null,
+    tip: () => (visitor ? visitorTip(visitor.id) : { title: "", body: "" }),
+    onCard: true,
+  });
 
   /** Keeps shouting on the screen, however far off the thing itself is. */
   const shout = ({ x, y }: Point, text: string, tint: number, ms: number): void => {
@@ -168,7 +157,6 @@ const view: MakeView = (stage) => {
 
   const welcome = (id: string): void => {
     const { path = "cross", arrives = "visitors/arrive" } = MANNERS.get(id) ?? {};
-    quoting?.remove();
     visitor = new Visitor(scene, id, path, scene.scale.width, visitors.of(stage.state).seed, calm, {
       press(choice, pointer) {
         tips.take(pointer);
@@ -182,11 +170,10 @@ const view: MakeView = (stage) => {
     audio.play(arrives, 0.5);
   };
 
-  /** A case stops everything. Any other card only stops what it lies on. */
+  /** Something to answer stops everything. Something to read stops nothing, and is crossed in front of. */
   const wait = (): void => {
-    const { kind, bounds } = stage.floor;
-    const behind =
-      kind === "case" || (bounds !== null && visitor !== null && overlap(bounds, visitor.bounds));
+    const { kind } = stage.floor;
+    const behind = kind === "case" || kind === "dilemma";
     if (visitors.of(stage.state).behind !== behind) {
       stage.act((state) => visitors.put(state, { behind }));
     }
@@ -236,7 +223,7 @@ const view: MakeView = (stage) => {
     }
   };
 
-  const conclude = ({ id, words, pay, good, times }: Told, caught: boolean): void => {
+  const conclude = ({ id, words, pay, good }: Told, caught: boolean): void => {
     const { caught: sound } = MANNERS.get(id) ?? {};
     if (caught && ALL_LINES.has(`visitors/${id}`)) {
       audio.speak(`visitors/${id}`);
@@ -272,17 +259,11 @@ const view: MakeView = (stage) => {
       });
     }
     flourish(id, good, spot);
-    const shown = factsOf(id);
-    quoting?.remove();
-    quoting = scene.time.delayedCall(QUOTE_AFTER_MS, () => {
-      clipping.show(shown, quoteFor(shown, stage.state.era, times), ON_MAP.has(id), calm());
-    });
   };
 
   return {
     place(layout) {
       where = ground(layout);
-      clipping.place(layout.map);
       notes.place(layout.map);
       dark.setPosition(-20, -20).setSize(scene.scale.width + 40, scene.scale.height + 40);
     },

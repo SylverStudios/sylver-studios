@@ -213,7 +213,6 @@ const view: MakeView = (stage) => {
         stage.banner.show(
           "PUT YOUR NAME ON IT",
           "FIFTEEN STATES LEFT. EVERY ONE OF THESE IS REAL.",
-          { fresh: Infinity },
         );
       }
       if (state.gilded !== before.gilded) {

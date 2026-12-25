@@ -25,7 +25,8 @@ export function keyList(era: EraId): KeyList {
       ["X", "Shout FAKE NEWS!"],
       ["K", "Send the lawyers"],
       ["Z", "Delay a trial"],
-      ["ESC", "Close a card"],
+      ["ENTER", "Put a card away"],
+      ["ESC", "Close a page"],
     ],
     people: PEOPLE.filter((def) => isAround(def, era)).map(
       ({ hotkey, name }) => [hotkey.toUpperCase(), name] as const,

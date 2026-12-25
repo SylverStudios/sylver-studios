@@ -6,8 +6,8 @@ import type { Tips } from "../ui/tips.ts";
 export interface Offer {
   /** What he would say or do. */
   says: string;
-  /** What may come of it, with the odds of each. */
-  odds: ReadonlyArray<string>;
+  /** Printed small under it. Nothing, on most cards. */
+  under: ReadonlyArray<string>;
   /** The key that presses it. */
   key: string;
   ready: boolean;
@@ -17,12 +17,15 @@ const HOVERS = !matchMedia("(hover: none)").matches;
 const PAD = 6;
 const LINE = 10;
 
-/** One answer on a card, with its odds printed under it. */
+/** Tall enough for a thumb. */
+const LEAST = 24;
+
+/** One answer on a card. */
 export class Choice {
   readonly root: Phaser.GameObjects.Container;
   private readonly plate: Phaser.GameObjects.Graphics;
   private readonly says: Phaser.GameObjects.BitmapText;
-  private readonly odds: Phaser.GameObjects.BitmapText;
+  private readonly under: Phaser.GameObjects.BitmapText;
   private readonly key: Phaser.GameObjects.BitmapText;
   private readonly zone: Phaser.GameObjects.Zone;
   private readonly hop = new Spring(1, 520, 15);
@@ -35,7 +38,7 @@ export class Choice {
     this.colour = colour;
     this.plate = scene.add.graphics();
     this.says = scene.add.bitmapText(0, 0, "title", "").setLineSpacing(-6);
-    this.odds = scene.add.bitmapText(0, 0, "label", "").setLineSpacing(LINE - 8);
+    this.under = scene.add.bitmapText(0, 0, "label", "").setLineSpacing(LINE - 8);
     this.key = scene.add
       .bitmapText(0, 0, "label", "")
       .setOrigin(1, 0)
@@ -50,39 +53,31 @@ export class Choice {
         this.hop.kick(-2);
         tips.tap(pointer, press);
       });
-    this.root = scene.add.container(0, 0, [this.plate, this.says, this.odds, this.key, this.zone]);
+    this.root = scene.add.container(0, 0, [this.plate, this.says, this.under, this.key, this.zone]);
   }
 
   /** Writes it and says how tall it came out. Its top left corner goes at a point. */
   place(offer: Offer, x: number, y: number, width: number): number {
     const room = width - PAD * 2;
-    const centred = offer.odds.length === 0;
-    this.says.setMaxWidth(room - (HOVERS && !centred ? 12 : 0)).setText(offer.says);
-    this.odds.setMaxWidth(room).setText(offer.odds.join("\n"));
+    const centred = offer.under.length === 0;
+    this.says.setMaxWidth(room - (HOVERS && offer.key !== "" ? 14 : 0)).setText(offer.says);
+    this.under.setMaxWidth(room).setText(offer.under.join("\n"));
     this.key.setText(offer.key);
     const tall = Math.ceil(this.says.height);
-    const height = tall + (centred ? 4 : Math.ceil(this.odds.height) + 6);
+    const height = Math.max(LEAST, tall + (centred ? 4 : Math.ceil(this.under.height) + 6));
     this.size = { width, height };
     this.ready = offer.ready;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     this.says.setPosition(
       centred ? -Math.round(this.says.width / 2) : left + PAD,
-      top + (centred ? 1 : -1),
+      centred ? -Math.round(tall / 2) - 1 : top - 1,
     );
-    this.odds.setPosition(left + PAD, top + tall + 1);
-    this.key.setPosition(left + width - 5, top + 5);
+    this.under.setPosition(left + PAD, top + tall + 1);
+    this.key.setPosition(left + width - 5, centred ? -4 : top + 5);
     this.zone.setSize(width, height);
     this.root.setPosition(x + Math.round(width / 2), y + Math.round(height / 2)).setScale(1);
     this.draw();
     return height;
-  }
-
-  /** Whether he can pay for it. */
-  allow(ready: boolean): void {
-    if (ready !== this.ready) {
-      this.ready = ready;
-      this.draw();
-    }
   }
 
   update(deltaMs: number): void {
@@ -99,7 +94,7 @@ export class Choice {
     const { width, height } = this.size;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     this.says.setTint(ready ? 0xff_ff_ff : PALETTE.dim);
-    this.odds.setTint(ready ? PALETTE.gold : PALETTE.dim);
+    this.under.setTint(ready ? PALETTE.gold : PALETTE.dim);
     plate
       .clear()
       .fillStyle(PALETTE.ink)

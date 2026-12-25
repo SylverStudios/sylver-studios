@@ -12,8 +12,8 @@ import type { Ground, Path } from "./paths.ts";
 import { RULES } from "./rules.ts";
 import { tag } from "./words.ts";
 
-/** Over the shop, but under the dots that mark a label. */
-export const VISITOR_DEPTH = DEPTH.shop + 0.5;
+/** Over anything there is to read, but under the dots that mark a label. */
+export const VISITOR_DEPTH = DEPTH.crossing;
 /** Room for a finger around something small and moving. */
 const REACH = 9;
 const LEAST = 46;
