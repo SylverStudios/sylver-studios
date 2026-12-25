@@ -179,7 +179,7 @@ function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
     const people = [
       ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
       ...PEOPLE.map(({ id }) => ({
-        price: personPrice(id),
+        price: personPrice(now, id),
         buy: (from: GameState) => hire(from, id),
       })),
     ].flatMap(({ price, buy }) => {

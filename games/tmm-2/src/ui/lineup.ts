@@ -49,8 +49,12 @@ const REACHES: ReadonlySet<string> = new Set([
   "omarosa",
   "sidney-powell",
 ]);
-/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere, so they stand in the row instead. */
+/** Arms go up in a panic, so whoever can be fired stands behind the faces on either side. */
+const PANICS = 0.1;
+/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere. So a photograph stands at the end of the row for a moment, and then goes into RECEIPTS. */
 const NO_WALL: ReadonlySet<EraId> = new Set(["exile"]);
+/** As long as what the screen says about them. */
+const GLIMPSE_MS = 7000;
 const RED = 0xc8_14_22;
 const ALARM = 0xff_2a_1a;
 /** The red button: how much bigger it gets by the end, and how many seconds before that it goes wild. */
@@ -79,6 +83,8 @@ interface Crony {
   front: boolean;
   /** The photograph waits this long for whoever is on it to be out of the way. */
   hiddenMs: number;
+  /** How much longer it stays, where there is no wall for it. */
+  glimpseMs: number;
   workMs: number;
   hop: Spring;
   shake: Spring;
@@ -146,6 +152,7 @@ export class Lineup {
   private cronies: ReadonlyArray<Crony> = [];
   private state: GameState;
   private spot: { rect: Rect; from: number } | null = null;
+  private book: Point = { x: 0, y: 0 };
   private top = 0;
   private time = 0;
   /** Who stood where the last time everybody was given a place. */
@@ -181,8 +188,10 @@ export class Lineup {
     this.step.setTexture(counterKey(id));
   }
 
-  place(rect: Rect, from: number): void {
+  /** `book` is where RECEIPTS is opened. */
+  place(rect: Rect, from: number, book: Point): void {
     this.spot = { rect, from };
+    this.book = book;
     this.top = rect.y + rect.height - DESK;
     this.counter.setPosition(rect.x, this.top).setSize(rect.width, DESK);
     this.lip.setPosition(rect.x, this.top - 3).setSize(rect.width, 7);
@@ -209,6 +218,7 @@ export class Lineup {
               ? "next"
               : "hidden";
       if (look !== crony.look) {
+        crony.glimpseMs = look === "gone" && crony.look !== null ? GLIMPSE_MS : 0;
         crony.look = look;
         this.dressUp(crony);
       }
@@ -268,19 +278,17 @@ export class Lineup {
     const children = busy.filter(({ id }) => id === "the-children");
     const plain = busy.filter(({ id }) => id !== "the-children");
     const last = [...those(all, "offered"), ...those(all, "next")];
-    const taken = (first ? 1 : 0) + others.length + children.length + last.length;
+    const photos = those(gone.map(({ id }) => id).toReversed(), "gone");
+    const wall = !NO_WALL.has(this.state.era);
+    const glimpsed = wall ? [] : photos.filter(({ glimpseMs }) => glimpseMs > 0).slice(0, 1);
+    const taken = (first ? 1 : 0) + others.length + children.length + last.length + glimpsed.length;
     const free = Math.max(0, FRONT - taken);
     const ahead = plain.slice(0, free);
     const front = first
       ? [first, ...children, ...others, ...ahead, ...last]
       : [...ahead.slice(0, 1), ...children, ...ahead.slice(1), ...last];
     const behind = plain.slice(free).toReversed();
-    const photos = those(gone.map(({ id }) => id).toReversed(), "gone");
-    const stands = NO_WALL.has(this.state.era);
-    if (stands) {
-      front.push(...photos.slice(0, Math.max(0, FRONT - front.length)).toReversed());
-    }
-    const hung = stands ? [] : photos.slice(0, behind.length > 0 ? HUNG.crowded : HUNG.roomy);
+    front.push(...glimpsed);
     const shares = (crony: Crony): number => (children.includes(crony) ? PLACE.children : 1);
     const width = Math.min(PLACE.most, room / front.reduce((sum, each) => sum + shares(each), 0));
     const gaps: Array<number> = [];
@@ -296,13 +304,15 @@ export class Lineup {
     this.step.setPosition(from, this.top - this.step.height).setSize(room, this.step.height);
     this.step.setVisible(behind.length > 0);
     const edge = behind.length > 0 ? through[0]! - Math.min(width / 2, 16) : rect.x + rect.width;
-    const each = Math.max(
-      THUMB / zoom,
-      Math.min(
-        behind.length > 0 ? HUNG.crowdedWidth : HUNG.width,
-        (edge - from) / Math.max(1, hung.length),
-      ),
-    );
+    const [most, roomy] =
+      behind.length > 0 ? [HUNG.crowded, HUNG.crowdedWidth] : [HUNG.roomy, HUNG.width];
+    const hung = wall ? photos.slice(0, most) : [];
+    /** Room for the longest word on any of them. */
+    const least = () => Math.max(THUMB / zoom, ...hung.map(({ stamp }) => stamp.width + 2));
+    while (hung.length > 1 && hung.length * least() > edge - from) {
+      hung.pop();
+    }
+    const each = Math.max(least(), Math.min(roomy, (edge - from) / Math.max(1, hung.length)));
     hung.toReversed().forEach((crony, i) => this.put(crony, from + each * (i + 0.5), each, false));
     for (const crony of this.cronies) {
       const shown = front.includes(crony) || behind.includes(crony) || hung.includes(crony);
@@ -327,7 +337,8 @@ export class Lineup {
       DEPTH.cabinet +
       (front ? 0.3 : 0) +
       this.cronies.indexOf(crony) / 1000 -
-      (REACHES.has(crony.id) ? 0.05 : 0);
+      (REACHES.has(crony.id) ? 0.05 : 0) -
+      (crony.look === "chance" ? PANICS : 0);
     crony.sprite.setDepth(depth);
     crony.shape.setDepth(depth);
     crony.question.setDepth(depth + 0.0005);
@@ -381,7 +392,7 @@ export class Lineup {
     const { state } = this;
     const { id, look, title, detail, plate } = crony;
     if (look === "offered") {
-      const price = personPrice(id);
+      const price = personPrice(state, id);
       const ready = canAfford(state, price);
       title.setText(tightMoney(price)).setTint(ready ? PALETTE.crimson : PALETTE.faded);
       detail.setText(brings(id)).setTint(ready ? PALETTE.brown : PALETTE.faded);
@@ -614,7 +625,10 @@ export class Lineup {
     });
   }
 
-  private fade(who: Phaser.GameObjects.Sprite | Phaser.GameObjects.Container, delay: number): void {
+  private fade(
+    who: Phaser.GameObjects.Sprite | Phaser.GameObjects.Container | Phaser.GameObjects.Image,
+    delay: number,
+  ): void {
     this.scene.tweens.add({
       targets: who,
       alpha: 0,
@@ -673,6 +687,13 @@ export class Lineup {
     const waited = crony.hiddenMs > 0;
     crony.hiddenMs = Math.max(0, crony.hiddenMs - deltaMs);
     photo.setVisible(crony.hiddenMs === 0);
+    if (crony.front) {
+      crony.glimpseMs -= deltaMs;
+      if (crony.glimpseMs <= 0) {
+        this.file(crony);
+        return;
+      }
+    }
     if (!waited || crony.hiddenMs > 0) {
       return;
     }
@@ -688,6 +709,28 @@ export class Lineup {
         ease: "Back.easeOut",
       });
     }
+  }
+
+  /** Where there is no wall, the photograph flies off into RECEIPTS, and the others close the gap. */
+  private file({ id, photo }: Crony): void {
+    const { scene } = this;
+    const copy = scene.add.image(photo.x, photo.y, photograph(scene, id)).setDepth(DEPTH.hud);
+    photo.setVisible(false);
+    this.arranged = "";
+    this.arrange();
+    if (this.actions.calm()) {
+      this.fade(copy, 0);
+      return;
+    }
+    scene.tweens.add({
+      targets: copy,
+      ...this.book,
+      scale: 0.4,
+      angle: 200,
+      duration: 650,
+      ease: "Cubic.easeIn",
+      onComplete: () => copy.destroy(),
+    });
   }
 
   /** Red light, sweat, and a button that grows and shakes harder the longer you leave it. */
@@ -779,6 +822,7 @@ export class Lineup {
       at: null,
       front: true,
       hiddenMs: 0,
+      glimpseMs: 0,
       workMs: (index * 1370) % WORK_MS,
       hop: new Spring(0, 300, 14),
       shake: new Spring(0, 900, 13),

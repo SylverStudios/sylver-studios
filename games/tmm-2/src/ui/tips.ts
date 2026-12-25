@@ -3,7 +3,6 @@ import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { overlap } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 
 /** A label that explains itself. Null bounds mean it is not on screen. */
@@ -25,12 +24,10 @@ export interface TipSpot {
   clickToAsk?: boolean;
   /** It is plain that it can be asked about, so it needs no dotted line. */
   bare?: boolean;
-  /** What the explanation may not cover. */
-  clears?: () => ReadonlyArray<Rect>;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
   /** Where the explanation goes, given its size. Over the label, unless given. */
-  put?: (size: { width: number; height: number }) => Point | null;
+  put?: (size: { width: number; height: number }) => Point;
   /** Null to print its picture over the words. Otherwise it is this wide, with the picture beside them. */
   across?: () => number | null;
   /** A finger has just been held on it. */
@@ -66,29 +63,6 @@ const SKY = 0xa9_cf_e6;
 
 export const boundsOf = (object: Phaser.GameObjects.BitmapText): Rect | null =>
   object.visible && object.text !== "" ? object.getBounds() : null;
-
-/** The nearest place for something, on the screen, where it covers none of these. */
-export function clearOf(
-  box: Rect,
-  taken: ReadonlyArray<Rect>,
-  { width, height }: { width: number; height: number },
-): Rect {
-  const across = [box.x, ...taken.flatMap((t) => [t.x - box.width - GAP, t.x + t.width + GAP])];
-  const down = [box.y, ...taken.flatMap((t) => [t.y - box.height - GAP, t.y + t.height + GAP])];
-  const far = ({ x, y }: Rect): number => Math.hypot(x - box.x, y - box.y);
-  const [best = box] = across
-    .flatMap((x) => down.map((y) => ({ ...box, x, y })))
-    .filter(
-      (at) =>
-        at.x >= 3 &&
-        at.y >= 3 &&
-        at.x + at.width <= width - 3 &&
-        at.y + at.height <= height - 3 &&
-        !taken.some((each) => overlap(at, each)),
-    )
-    .toSorted((a, b) => far(a) - far(b));
-  return best;
-}
 
 /** Whether a card lies over the middle of a label. */
 const covers = (card: Rect, { x, y, width, height }: Rect): boolean => {
@@ -432,11 +406,7 @@ ${running.left}`
     const x = Math.min(width - wide - 3, Math.max(3, area.x + area.width / 2 - wide / 2));
     const above = area.y - tall - GAP;
     const y = above >= 3 ? above : Math.min(height - tall - 3, area.y + area.height + GAP);
-    const clear = clearOf({ x, y, width: wide, height: tall }, this.shown.clears?.() ?? [], {
-      width,
-      height,
-    });
-    this.root.setPosition(Math.round(clear.x), Math.round(clear.y));
+    this.root.setPosition(Math.round(x), Math.round(y));
   }
 
   private drawDots(): void {

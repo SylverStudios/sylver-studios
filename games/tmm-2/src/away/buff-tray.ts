@@ -128,9 +128,9 @@ export class Tray {
   >();
   private list: ReadonlyArray<Running> = [];
   private size = LARGE;
-  private him: Trump | null = null;
-  /** On a phone what they say goes on the table, clear of his cronies. */
-  private table: Rect | null = null;
+  private table: Rect = { x: 0, y: 0, width: 0, height: 0 };
+  /** The table is over him, as on a phone. */
+  private over = false;
   private places: ReadonlyArray<{ size: Size; spots: ReadonlyArray<Point> }> = [];
 
   constructor(scene: Phaser.Scene, tips: Tips, now: () => GameState) {
@@ -139,22 +139,28 @@ export class Tray {
       tips.add({
         bounds: () => this.boundsOf(i),
         tip: () => buffTip(now(), this.list[i]!),
-        clears: () => (this.him ? [this.him.face, this.him.grasp] : []),
-        put: ({ width, height }) =>
-          this.table && {
-            x: this.table.x + this.table.width - width - 2,
-            y: Math.max(this.table.y + 3, this.table.y + this.table.height - height - 3),
-          },
+        put: (size) => this.beside(size),
         clickToAsk: true,
       });
     }
   }
 
   place({ trump, map }: Layout, him: Trump): void {
-    this.table = map.y + map.height <= trump.y ? map : null;
-    this.him = him;
+    this.table = map;
+    this.over = map.y + map.height <= trump.y;
     this.places = [LARGE, SMALL].map((size) => ({ size, spots: spots(size, trump, him) }));
     this.clear();
+  }
+
+  /** What one says goes on the table, in the corner by him, clear of him, his cronies and the nameplate. */
+  private beside({ width, height }: { width: number; height: number }): Point {
+    const { table } = this;
+    return this.over
+      ? {
+          x: table.x + table.width - width - 2,
+          y: Math.max(table.y + 3, table.y + table.height - height - 3),
+        }
+      : { x: table.x + 5, y: table.y + 5 };
   }
 
   private clear(): void {
