@@ -4,7 +4,8 @@ import { advance, createGame, hire, rates, restart, upgradeMint } from "../econo
 import type { GameState } from "../economy/economy.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
-import { AFTER_VISITOR, GARNISH, OPENS_AFTER, QUIET, ROWS } from "./balance.ts";
+import type { EraId } from "../economy/eras.ts";
+import { AFTER_VISITOR, GARNISH, LAST_ERA, OPENS_AFTER, PLAYED, QUIET, ROWS } from "./balance.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import { THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
@@ -250,10 +251,10 @@ const almost = (state: GameState): GameState =>
   works.put(state, {
     done: thingsOf(state.era).flatMap(({ id, row }) => (row === null ? [] : [id])),
   });
-const inCasinos = (): GameState => ({
+const during = (era: EraId): GameState => ({
   ...fresh,
-  era: "casinos",
-  eraStarts: [0, 1],
+  era,
+  eraStarts: PLAYED.slice(0, PLAYED.findIndex(({ id }) => id === era) + 1).map((_, i) => i),
   cash: RICH,
   lifetimeEarned: RICH,
 });
@@ -274,14 +275,22 @@ describe("the last thing in an era", () => {
     expect(wait(ordered, thingOf("trump-tower").seconds + 0.25).era).toBe("casinos");
   });
 
-  it("is over after The Apprentice, and starts again with only the best time", () => {
-    const over = build(almost(inCasinos()), FINALE);
+  it("is over after the last era, and starts again with only the best time", () => {
+    const over = build(almost(during(LAST_ERA)), FINALE);
     const { won, best } = works.of(over);
     expect(won).toBeGreaterThan(0);
     expect(best?.seconds).toBe(won);
     const again = restart(over);
     expect(again.era).toBe("trust-fund-kid");
     expect(works.of(again)).toMatchObject({ done: [], won: null, best });
+  });
+
+  it("goes on from a save that ended when there were fewer eras, and forgets its time", () => {
+    const old = works.put(almost(during("casinos")), { won: 900 });
+    const text = serialize(old, 0).replace('"best":null', '"best":{"seconds":900}');
+    const on = advance(must(deserialize(text)).state, 0.25);
+    expect(on.era).toBe("apprentice");
+    expect(works.of(on)).toMatchObject({ won: null, best: null });
   });
 });
 

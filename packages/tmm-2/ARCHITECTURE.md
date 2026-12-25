@@ -203,7 +203,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers two eras, Trust-Fund Kid and Casinos. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers three eras: Trust-Fund Kid, Casinos and The Apprentice. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to what they share still reaches it.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
@@ -213,3 +213,19 @@ pnpm ready                                     # at the root: format and lint
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
 - **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. Any other outcome is only money, time or a row held up, and never a made-up headline or quote.
 - **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.
+
+### Adding an era
+
+The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist for all seven eras and come by themselves. An era of this game is what you buy in it, its cards and its map.
+
+1. **`balance.ts`.** Add the era to the end of `PLAYED`: its map's name, the name of its two map pictures, the price of the cheapest and the last thing, and how long each takes to build. Add its rows to `RowId` and `ROWS`. Each starts from a price and a ratio, and `payback` says how soon a thing earns back its price. Start the prices a little under what the era before ended on, because he brings money with him.
+2. **`things.json`.** One entry for each thing, with its `row`, in the order he had them. What ends the era has the row `finale-<era id>`. A name of more than 16 letters goes on a second line on the shop button, over the price.
+3. **`dilemmas.json`.** About two in five things get one.
+4. **Pictures.** `public/art/away/<id>.png` for the map (at most about 40 wide), `-shop` (44 by 46 at most) and `-big` (128 by 127 at most). A taller big one makes the card cover the cash on a phone.
+5. **The map.** `<sheet>.png` is the bare map, 384 by 236, and `<sheet>-lit.png` holds every piece that a thing can light, packed together. `maps.json` says where each piece is and where it goes. `lights` in `things.json` names the pieces. Keep everything between 62 and 322 across, which is what a phone shows.
+6. **`map.ts`.** Add the era to `SHEETS`: what the sign over the map says and the colour of an unbuilt thing.
+7. **The changelog and the version.**
+
+The last page, the end of the game, the loading of pictures and the tests follow `PLAYED`. A save that finished when there were fewer eras goes on into the new one, and its best time is forgotten because it was for a shorter game.
+
+`player.test.ts` fails if an era takes under 4 minutes or over 11. Tune it with `run` in `player.ts`, which plays all of it in a second.

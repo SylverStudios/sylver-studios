@@ -298,5 +298,303 @@
       "left": 149,
       "top": 130
     }
+  },
+  "apprentice": {
+    "ferry-point": {
+      "x": 0,
+      "y": 0,
+      "width": 65,
+      "height": 60,
+      "left": 253,
+      "top": 84
+    },
+    "California": {
+      "x": 66,
+      "y": 0,
+      "width": 30,
+      "height": 44,
+      "left": 66,
+      "top": 78
+    },
+    "winery": {
+      "x": 97,
+      "y": 0,
+      "width": 32,
+      "height": 43,
+      "left": 213,
+      "top": 99
+    },
+    "portrait": {
+      "x": 130,
+      "y": 0,
+      "width": 67,
+      "height": 40,
+      "left": 249,
+      "top": 145
+    },
+    "baja": {
+      "x": 198,
+      "y": 0,
+      "width": 31,
+      "height": 39,
+      "left": 79,
+      "top": 118
+    },
+    "lowes-island": {
+      "x": 230,
+      "y": 0,
+      "width": 27,
+      "height": 36,
+      "left": 243,
+      "top": 94
+    },
+    "trump-soho": {
+      "x": 258,
+      "y": 0,
+      "width": 64,
+      "height": 34,
+      "left": 252,
+      "top": 85
+    },
+    "bedminster": {
+      "x": 323,
+      "y": 0,
+      "width": 40,
+      "height": 33,
+      "left": 215,
+      "top": 85
+    },
+    "doral": {
+      "x": 364,
+      "y": 0,
+      "width": 30,
+      "height": 33,
+      "left": 248,
+      "top": 149
+    },
+    "trump-tampa": {
+      "x": 395,
+      "y": 0,
+      "width": 27,
+      "height": 32,
+      "left": 217,
+      "top": 141
+    },
+    "Nevada": {
+      "x": 423,
+      "y": 0,
+      "width": 26,
+      "height": 31,
+      "left": 80,
+      "top": 81
+    },
+    "Florida": {
+      "x": 450,
+      "y": 0,
+      "width": 40,
+      "height": 26,
+      "left": 212,
+      "top": 132
+    },
+    "Baja": {
+      "x": 0,
+      "y": 61,
+      "width": 25,
+      "height": 26,
+      "left": 79,
+      "top": 122
+    },
+    "westchester": {
+      "x": 26,
+      "y": 61,
+      "width": 72,
+      "height": 25,
+      "left": 252,
+      "top": 63
+    },
+    "escalator": {
+      "x": 99,
+      "y": 61,
+      "width": 27,
+      "height": 25,
+      "left": 245,
+      "top": 65
+    },
+    "trump-university": {
+      "x": 127,
+      "y": 61,
+      "width": 38,
+      "height": 24,
+      "left": 252,
+      "top": 85
+    },
+    "Michigan": {
+      "x": 166,
+      "y": 61,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Illinois": {
+      "x": 196,
+      "y": 61,
+      "width": 17,
+      "height": 23,
+      "left": 190,
+      "top": 87
+    },
+    "new-orleans": {
+      "x": 214,
+      "y": 61,
+      "width": 27,
+      "height": 22,
+      "left": 185,
+      "top": 136
+    },
+    "trump-vodka": {
+      "x": 242,
+      "y": 61,
+      "width": 44,
+      "height": 22,
+      "left": 254,
+      "top": 66
+    },
+    "maison": {
+      "x": 287,
+      "y": 61,
+      "width": 65,
+      "height": 21,
+      "left": 249,
+      "top": 145
+    },
+    "New York": {
+      "x": 353,
+      "y": 61,
+      "width": 30,
+      "height": 18,
+      "left": 232,
+      "top": 70
+    },
+    "Louisiana": {
+      "x": 384,
+      "y": 61,
+      "width": 24,
+      "height": 15,
+      "left": 182,
+      "top": 127
+    },
+    "Washington": {
+      "x": 409,
+      "y": 61,
+      "width": 26,
+      "height": 15,
+      "left": 80,
+      "top": 52
+    },
+    "waikiki": {
+      "x": 436,
+      "y": 61,
+      "width": 27,
+      "height": 15,
+      "left": 113,
+      "top": 151
+    },
+    "palos-verdes": {
+      "x": 464,
+      "y": 61,
+      "width": 27,
+      "height": 15,
+      "left": 65,
+      "top": 118
+    },
+    "wrestlemania": {
+      "x": 0,
+      "y": 88,
+      "width": 27,
+      "height": 15,
+      "left": 217,
+      "top": 76
+    },
+    "trump-steaks": {
+      "x": 28,
+      "y": 88,
+      "width": 27,
+      "height": 15,
+      "left": 65,
+      "top": 83
+    },
+    "las-vegas": {
+      "x": 56,
+      "y": 88,
+      "width": 27,
+      "height": 15,
+      "left": 89,
+      "top": 106
+    },
+    "chicago": {
+      "x": 84,
+      "y": 88,
+      "width": 27,
+      "height": 15,
+      "left": 187,
+      "top": 88
+    },
+    "the-757": {
+      "x": 112,
+      "y": 88,
+      "width": 27,
+      "height": 15,
+      "left": 79,
+      "top": 54
+    },
+    "Hawaii": {
+      "x": 140,
+      "y": 88,
+      "width": 25,
+      "height": 14,
+      "left": 109,
+      "top": 143
+    },
+    "Virginia": {
+      "x": 166,
+      "y": 88,
+      "width": 29,
+      "height": 13,
+      "left": 226,
+      "top": 96
+    },
+    "jupiter": {
+      "x": 196,
+      "y": 88,
+      "width": 28,
+      "height": 13,
+      "left": 248,
+      "top": 141
+    },
+    "walk-of-fame": {
+      "x": 225,
+      "y": 88,
+      "width": 66,
+      "height": 13,
+      "left": 76,
+      "top": 111
+    },
+    "New Jersey": {
+      "x": 292,
+      "y": 88,
+      "width": 5,
+      "height": 9,
+      "left": 251,
+      "top": 85
+    },
+    "Connecticut": {
+      "x": 298,
+      "y": 88,
+      "width": 6,
+      "height": 6,
+      "left": 255,
+      "top": 80
+    }
   }
 }

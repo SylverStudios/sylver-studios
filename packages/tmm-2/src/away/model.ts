@@ -27,7 +27,17 @@ import type { EraId } from "../economy/eras.ts";
 import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import { emit } from "../economy/mechanics.ts";
 import { chance, UNDRAWN, visitors } from "../mechanics/visitors/slot.ts";
-import { ADMIRED, AFTER_VISITOR, CLICKS, GARNISH, OPENS_AFTER, QUIET, ROWS } from "./balance.ts";
+import {
+  ADMIRED,
+  AFTER_VISITOR,
+  CLICKS,
+  GARNISH,
+  LAST_ERA,
+  OPENS_AFTER,
+  PLAYED,
+  QUIET,
+  ROWS,
+} from "./balance.ts";
 import type { RowDef, RowId } from "./balance.ts";
 import { dilemmaOf, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
@@ -74,8 +84,8 @@ type Works = {
   told: number;
   /** How long it took, once it is over. */
   won: number | null;
-  /** The best time so far, in seconds. */
-  best: { seconds: number } | null;
+  /** The best time so far, in seconds, for as many eras as there were then. */
+  best: { seconds: number; eras: number } | null;
 };
 
 const START: Works = {
@@ -173,7 +183,14 @@ export const works = defineSlot<Works>(
     ),
     told: optional(count, 0),
     won: optional(nullable(amount), null),
-    best: optional(nullable(object({ seconds: amount })), null),
+    /** A time for fewer eras than there are now is not one to beat. */
+    best: optional(
+      pipe(
+        nullable(object({ seconds: amount, eras: optional(count, 2) })),
+        transform((best) => (best?.eras === PLAYED.length ? best : null)),
+      ),
+      null,
+    ),
   }),
 );
 
@@ -406,14 +423,14 @@ function deal(state: GameState, seconds: number): GameState {
 /** The last thing on the map. The era ends, or the game does. */
 function finish(state: GameState): GameState {
   const fresh = works.put(state, { stops: {}, quiet: 0 });
-  if (state.era !== "casinos") {
+  if (state.era !== LAST_ERA) {
     return moveOn(fresh) ?? fresh;
   }
   const { best } = works.of(fresh);
   const { seconds } = state;
   return works.put(fresh, {
     won: seconds,
-    best: best && best.seconds <= seconds ? best : { seconds },
+    best: best && best.seconds <= seconds ? best : { seconds, eras: PLAYED.length },
   });
 }
 
@@ -464,7 +481,7 @@ export default defineMechanic(works, {
   },
   advance(state, seconds, watching) {
     if (works.of(state).won !== null) {
-      return state;
+      return state.era === LAST_ERA ? state : finish(works.put(state, { won: null }));
     }
     const built = build(state, seconds, watching);
     const waited = works.put(built, {

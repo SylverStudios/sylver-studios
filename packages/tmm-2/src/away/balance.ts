@@ -24,7 +24,11 @@ export type RowId =
   | "atlantic-city"
   | "toys"
   | "new-york"
-  | "spectacles";
+  | "spectacles"
+  | "name-only"
+  | "the-brand"
+  | "real-money"
+  | "golf";
 
 export const ROWS: ReadonlyArray<RowDef> = [
   {
@@ -107,22 +111,87 @@ export const ROWS: ReadonlyArray<RowDef> = [
     ratio: 4.7,
     payback: [50, 500],
   },
+  {
+    id: "name-only",
+    name: "Name Only",
+    era: "apprentice",
+    hotkey: "1",
+    after: 0,
+    price: 2e8,
+    ratio: 2.8,
+    payback: [40, 140],
+  },
+  {
+    id: "the-brand",
+    name: "The Brand",
+    era: "apprentice",
+    hotkey: "2",
+    after: 1,
+    price: 3e8,
+    ratio: 2.5,
+    payback: [40, 150],
+  },
+  {
+    id: "real-money",
+    name: "Real Money",
+    era: "apprentice",
+    hotkey: "3",
+    after: 3,
+    price: 8e8,
+    ratio: 2.9,
+    payback: [45, 170],
+  },
+  {
+    id: "golf",
+    name: "Golf",
+    era: "apprentice",
+    hotkey: "4",
+    after: 4,
+    price: 1e9,
+    ratio: 2,
+    payback: [50, 170],
+  },
 ];
 
-/** What ends each era, which is bought like anything else once the rest of the map is finished. */
-export const FINALES = {
-  "trust-fund-kid": { price: 3e5, seconds: 30 },
-  casinos: { price: 1e9, seconds: 40 },
-} as const;
+/** One era of this game. What ends it is bought like anything else, once the rest of the map is finished. */
+interface EraDef {
+  id: EraId;
+  /** What its map is called, and which pictures it is made of. */
+  map: string;
+  sheet: string;
+  /** What the cheapest and the dearest of it cost. The dearest is what ends the era. */
+  prices: readonly [least: number, finale: number];
+  /** The dearer a thing is, the longer it takes: the seconds for the cheapest and the dearest. */
+  seconds: readonly [least: number, finale: number];
+}
 
-/** The dearer a thing is, the longer it takes: the seconds for the cheapest and the dearest of an era. */
-const BUILDS = {
-  "trust-fund-kid": { from: 0.5, to: 3e5, seconds: [5, 30] },
-  casinos: { from: 2e4, to: 1e9, seconds: [14, 40] },
-} as const;
+/** The eras there are so far, in order. The game is over after the last of them. */
+export const PLAYED: ReadonlyArray<EraDef> = [
+  {
+    id: "trust-fund-kid",
+    map: "Fred's New York",
+    sheet: "new-york",
+    prices: [0.5, 3e5],
+    seconds: [5, 30],
+  },
+  {
+    id: "casinos",
+    map: "The East Coast",
+    sheet: "east-coast",
+    prices: [2e4, 1e9],
+    seconds: [14, 40],
+  },
+  {
+    id: "apprentice",
+    map: "America",
+    sheet: "america",
+    prices: [2e8, 1.2e11],
+    seconds: [18, 45],
+  },
+];
+export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
 
-export function secondsFor(era: EraId, price: number): number {
-  const { from, to, seconds } = era === "casinos" ? BUILDS.casinos : BUILDS["trust-fund-kid"];
+export function secondsFor({ prices: [from, to], seconds }: EraDef, price: number): number {
   const share = Math.log(price / from) / Math.log(to / from);
   return Math.round(seconds[0] + (seconds[1] - seconds[0]) * share);
 }

@@ -2,7 +2,7 @@
 
 A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). Click the trust fund, mint bigger money, hire (and fire) the Cabinet, build what he really built, live with what you decide about it, and buy your way from one era of his life to the next.
 
-The game is at the plain address, `index.html`, and covers two eras so far. `away.html` is the game's old address, and only sends you to the plain one.
+The game is at the plain address, `index.html`, and covers three eras so far. `away.html` is the game's old address, and only sends you to the plain one.
 
 To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 

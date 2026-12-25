@@ -3,9 +3,11 @@ import { PALETTE } from "../art/art.ts";
 import { clock } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Stage } from "../stage/stage.ts";
+import { PLAYED } from "./balance.ts";
 import { works } from "./model.ts";
 import { reckoning } from "./words.ts";
 
+const COUNT = ["NO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN"];
 const ROW = 15;
 const BUTTON = 26;
 
@@ -35,7 +37,7 @@ export class LastPage {
     const inner = width - 44;
     const add = (y: number, font: "label" | "title" | "cash", words: string, tint: number) =>
       scene.add.bitmapText(0, y, font, words).setOrigin(0.5, 0).setTint(tint);
-    const head = add(top + 18, "title", "TWO ERAS IN", PALETTE.dim);
+    const head = add(top + 18, "title", `${COUNT[PLAYED.length]} ERAS IN`, PALETTE.dim);
     const time = add(head.y + 17, "cash", clock(seconds), 0xff_ff_ff);
     const closing =
       best && best.seconds < seconds
