@@ -5,7 +5,7 @@ import type { GameState } from "../economy/economy.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import type { EraId } from "../economy/eras.ts";
-import { AFTER_VISITOR, GARNISH, LAST_ERA, OPENS_AFTER, PLAYED, QUIET, ROWS } from "./balance.ts";
+import { AFTER_VISITOR, COUNT, GARNISH, OPENS_AFTER, PLAYED, QUIET, ROWS } from "./balance.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import { THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
@@ -15,6 +15,8 @@ import {
   costOf,
   dollarsFor,
   FINALE,
+  gilded,
+  holdDown,
   isOpen,
   jobIn,
   luckOf,
@@ -22,13 +24,18 @@ import {
   onTheTable,
   order,
   payingOff,
+  peeledOff,
+  peeling,
   putAway,
+  slipCost,
   stopFor,
+  tryState,
   works,
+  yieldOf,
 } from "./model.ts";
 import type { Order } from "./model.ts";
 
-const RICH = 1e12;
+const RICH = 1e15;
 let fresh: GameState;
 
 beforeEach(() => {
@@ -259,6 +266,66 @@ const during = (era: EraId): GameState => ({
   lifetimeEarned: RICH,
 });
 
+const paying = (state: GameState) =>
+  thingsOf("first-term").filter((each) => yieldOf(state, each) > 0);
+
+/** The votes are being counted. */
+const counting = (): GameState => {
+  const asking = wait(build(almost(during("first-term")), FINALE), OPENS_AFTER + 1);
+  return must(putAway(must(answer(asking, 0))));
+};
+
+describe("the First Term", () => {
+  it("turns a state gold with the first thing he finishes in it, and never one that he lost", () => {
+    const rich = during("first-term");
+    expect(gilded(rich)).toEqual([]);
+    expect(gilded(works.put(rich, { done: ["convention"] }))).toEqual(["Ohio"]);
+    expect(gilded(almost(rich))).toHaveLength(30);
+    const tried = must(tryState(almost(rich)));
+    expect(tried.cash).toBe(RICH - slipCost(almost(rich)));
+    expect(gilded(tried)).toHaveLength(30);
+  });
+
+  it("loses five states in the count, while money still comes in", () => {
+    const start = counting();
+    expect(peeling(start)).toEqual([]);
+    const { first, every, peels, states } = COUNT;
+    const going = wait(start, first + 0.5);
+    expect(peeling(going)).toEqual(["Arizona"]);
+    expect(going.cash).toBeGreaterThan(start.cash);
+    const done = wait(start, first + every * 4 + peels + 1);
+    expect(gilded(done)).toHaveLength(25);
+    expect(states.filter((name) => gilded(done).includes(name))).toEqual([]);
+  });
+
+  it("lets him hold one down for money every second, and then it lets go anyway", () => {
+    const going = wait(counting(), COUNT.first + 1);
+    expect(holdDown(going, "Georgia")).toBeNull();
+    const held = must(holdDown(going, "Arizona"));
+    const later = wait(held, 2);
+    expect(peeledOff(later, "Arizona")).toBe(peeledOff(held, "Arizona"));
+    expect(later.cash).toBeLessThan(wait(going, 2).cash);
+    const slipped = wait(held, COUNT.holds + 1);
+    expect(peeledOff(slipped, "Arizona")).toBeGreaterThan(peeledOff(held, "Arizona"));
+    expect(holdDown(slipped, "Arizona")).toBeNull();
+    expect(works.of(wait({ ...held, cash: 0 }, 0.25)).count?.holding).toBeNull();
+  });
+
+  it("stops paying for the office at noon, and for nothing else", () => {
+    const start = counting();
+    const noon = wait(start, 45);
+    expect(works.of(noon)).toMatchObject({ left: true, won: null });
+    expect(gilded(noon)).toEqual([]);
+    const stopped = paying(start).filter((each) => !paying(noon).includes(each));
+    expect(stopped.map(({ id }) => id).toSorted()).toEqual([
+      "dc-hotel",
+      "g7",
+      "inauguration",
+      "stopover",
+    ]);
+  });
+});
+
 describe("the last thing in an era", () => {
   it("is for sale once the rest is finished and decided, for money like anything else", () => {
     expect(isOpen(fresh, FINALE)).toBe(false);
@@ -276,7 +343,7 @@ describe("the last thing in an era", () => {
   });
 
   it("is over after the last era, and starts again with only the best time", () => {
-    const over = build(almost(during(LAST_ERA)), FINALE);
+    const over = wait(counting(), 80);
     const { won, best } = works.of(over);
     expect(won).toBeGreaterThan(0);
     expect(best?.seconds).toBe(won);

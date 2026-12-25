@@ -352,7 +352,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Whether a card is covering the game. Nobody turns or flips behind one. */
-  private get covered(): boolean {
+  protected get covered(): boolean {
     return (
       !this.started ||
       this.letter.open ||

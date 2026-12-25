@@ -1175,5 +1175,485 @@
       "y": 68
     },
     "lights": ["New York", "escalator"]
+  },
+  {
+    "row": "rallies",
+    "id": "oklahoma-city",
+    "name": "Oklahoma City",
+    "place": "Oklahoma",
+    "year": "2016",
+    "text": "Chris Christie came with you on your plane. In Arkansas the next day you told him to get back on it and go home.",
+    "date": "2016-02-26",
+    "source": "https://thehill.com/blogs/ballot-box/presidential-races/271074-trump-tells-christie-get-in-the-plane-and-go-home/",
+    "second_source": "https://www.memphisdailynews.com/news/2016/feb/27/trump-rallies-10000-in-millington/print",
+    "art": "oklahoma-city",
+    "at": {
+      "x": 163,
+      "y": 132
+    },
+    "lights": ["Oklahoma", "Arkansas", "Tennessee"]
+  },
+  {
+    "row": "rallies",
+    "id": "convention",
+    "name": "The Convention",
+    "place": "Cleveland",
+    "year": "2016",
+    "text": "Melania gave a speech about her values. Parts of it had been given by Michelle Obama in 2008.",
+    "date": "2016-07-18",
+    "source": "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
+    "second_source": "https://www.rollcall.com/2016/07/19/manafort-denies-melania-cribbed-michelle-obamas-speech",
+    "art": "convention",
+    "at": {
+      "x": 233,
+      "y": 85
+    },
+    "lights": ["Ohio"]
+  },
+  {
+    "row": "rallies",
+    "id": "mr-brexit",
+    "name": "Mr. Brexit",
+    "place": "Mississippi",
+    "year": "2016",
+    "text": "You brought Nigel Farage from Britain to a rally in Jackson. You had said that people would soon call you Mr. Brexit.",
+    "date": "2016-08-24",
+    "source": "https://www.bbc.com/news/uk-politics-37177938",
+    "second_source": "https://www.reuters.com/article/world/nigel-farage-addresses-trump-rally-bashes-clinton-idUSKCN10Z059/",
+    "art": "mr-brexit",
+    "at": {
+      "x": 188,
+      "y": 139
+    },
+    "lights": ["Mississippi"]
+  },
+  {
+    "row": "rallies",
+    "id": "huntington",
+    "name": "Huntington",
+    "place": "West Virginia",
+    "year": "2017",
+    "text": "West Virginia's governor was a Democrat when he came on your stage. By the end of his speech he was a Republican.",
+    "date": "2017-08-03",
+    "source": "https://www.npr.org/2017/08/03/541460116/west-virginia-governor-expected-to-switch-to-gop-at-trump-rally",
+    "second_source": "https://www.reuters.com/article/world/at-trump-rally-west-virginia-governor-switches-parties-idUSKBN1AJ2WK/",
+    "art": "huntington",
+    "at": {
+      "x": 239,
+      "y": 109
+    },
+    "lights": ["West Virginia", "huntington"]
+  },
+  {
+    "row": "rallies",
+    "id": "erie",
+    "name": "Erie",
+    "place": "Pennsylvania",
+    "year": "2018",
+    "text": "More than 12,000 people came. The city sent you a bill of $35,129, nearly all of it for overtime.",
+    "date": "2018-10-10",
+    "source": "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
+    "second_source": "https://publicintegrity.org/politics/donald-trump-police-cities-bills-maga-rallies/",
+    "art": "erie",
+    "at": {
+      "x": 254,
+      "y": 79
+    },
+    "lights": ["Pennsylvania", "erie"]
+  },
+  {
+    "row": "rallies",
+    "id": "lexington",
+    "name": "Lexington",
+    "place": "Kentucky",
+    "year": "2019",
+    "text": "You begged Kentucky to elect your man, or you would look bad. He lost. Twelve days later your man in Louisiana lost too.",
+    "date": "2019-11-04",
+    "source": "https://www.vox.com/2019/11/6/20951250/trump-kentucky-bevin-rally-bad-message",
+    "second_source": "https://www.politico.com/news/2019/11/17/trump-suffers-louisiana-loss-071300",
+    "art": "lexington",
+    "at": {
+      "x": 209,
+      "y": 121
+    },
+    "lights": ["Kentucky", "Louisiana"]
+  },
+  {
+    "row": "rallies",
+    "id": "battle-creek",
+    "name": "Battle Creek",
+    "place": "Michigan",
+    "year": "2019",
+    "text": "While the House was impeaching you, you were on this stage, complaining about dishwashers.",
+    "date": "2019-12-18",
+    "source": "https://www.npr.org/2019/12/27/791707318/trump-vs-toilets-and-showers-dishwashers-and-light-bulbs",
+    "second_source": "https://wwmt.com/news/state/president-donald-trump-delivers-fiery-2-hour-speech-in-battle-creek-amid-impeachment-vote",
+    "art": "battle-creek",
+    "at": {
+      "x": 213,
+      "y": 74
+    },
+    "lights": ["Michigan", "battle-creek"]
+  },
+  {
+    "row": "rallies",
+    "id": "wilmington",
+    "name": "Wilmington",
+    "place": "North Carolina",
+    "year": "2020",
+    "text": "You told people here to vote by mail, and then to go and vote again. Voting twice is a crime.",
+    "date": "2020-09-02",
+    "source": "https://www.cbsnews.com/news/trump-urges-nc-supporters-vote-twice-test-mail-in-voting/",
+    "second_source": "https://www.wect.com/2020/09/02/wects-jon-evans-interview-with-president-trump-he-arrives-ilm/",
+    "art": "wilmington",
+    "at": {
+      "x": 259,
+      "y": 136
+    },
+    "lights": ["North Carolina"]
+  },
+  {
+    "row": "rallies",
+    "id": "rome",
+    "name": "Rome",
+    "place": "Georgia",
+    "year": "2020",
+    "text": "Two days before the election you said that you should not even be here, because Georgia was won. You lost it by 11,779 votes.",
+    "date": "2020-11-01",
+    "source": "https://georgiarecorder.com/2020/11/02/countdown-to-a-different-kind-of-georgia-election-day-nears-the-end/",
+    "second_source": "https://www.11alive.com/article/news/politics/elections/georgia-election-recount-results-final-numbers/85-cbaacd70-f7e0-40ae-8dfa-3bf18f318645",
+    "art": "rome",
+    "at": {
+      "x": 232,
+      "y": 132
+    },
+    "lights": ["Georgia", "rome"]
+  },
+  {
+    "row": "the-wall",
+    "id": "eight-samples",
+    "name": "Eight Samples",
+    "place": "San Diego",
+    "year": "2018",
+    "text": "Eight samples of your wall cost $5 million. A test showed that you could get through every one. They were knocked down.",
+    "date": "2018-03-13",
+    "source": "https://voiceofsandiego.org/2019/03/04/border-report-wall-prototypes-are-dead-but-environmental-fights-live-on/",
+    "second_source": "https://www.nbcnews.com/politics/immigration/test-steel-prototype-border-wall-showed-it-could-be-sawed-n956856",
+    "art": "eight-samples",
+    "at": {
+      "x": 80,
+      "y": 129
+    },
+    "lights": []
+  },
+  {
+    "row": "the-wall",
+    "id": "yuma-wall",
+    "name": "The Yuma Wall",
+    "place": "Arizona",
+    "year": "2020",
+    "text": "Almost $1.3 billion for the wall near here was taken from the Pentagon. It had been meant for buildings on army bases.",
+    "date": "2020-06-23",
+    "source": "https://cronkitenews.azpbs.org/2019/09/04/yuma-border-projects-get-pentagon-funding-as-fort-huachuca-takes-a-hit/",
+    "second_source": "https://thehill.com/homenews/administration/504162-trump-signs-border-wall-during-arizona-tour/",
+    "art": "yuma-wall",
+    "at": {
+      "x": 86,
+      "y": 117
+    },
+    "lights": ["Arizona"]
+  },
+  {
+    "row": "the-wall",
+    "id": "private-wall",
+    "name": "The Private Wall",
+    "place": "Texas",
+    "year": "2020",
+    "text": "Your fans helped pay for three miles of wall, 35 feet from the Rio Grande. Within months the river was washing the bank away.",
+    "date": "2020-07-12",
+    "source": "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
+    "second_source": "https://www.usatoday.com/story/news/politics/2020/07/12/trump-denounces-private-section-border-wall/5423818002/",
+    "art": "private-wall",
+    "at": {
+      "x": 162,
+      "y": 166
+    },
+    "lights": ["Texas"]
+  },
+  {
+    "row": "official-business",
+    "id": "dc-hotel",
+    "name": "The D.C. Hotel",
+    "place": "Washington",
+    "year": "2017",
+    "text": "You rent the Old Post Office from the government. Now you are also the government.",
+    "date": "2017-03-23",
+    "source": "https://www.jurist.org/news/2017/03/us-agency-trump-hotel-in-old-post-office-does-not-violate-government-lease/",
+    "second_source": "https://www.reuters.com/article/us-usa-trump-hotel-idUSKBN16U2RP/",
+    "art": "dc-hotel",
+    "at": {
+      "x": 309,
+      "y": 125
+    },
+    "lights": ["dc-hotel"],
+    "office": true
+  },
+  {
+    "row": "official-business",
+    "id": "club-fee",
+    "name": "The Club Fee",
+    "place": "Palm Beach",
+    "year": "2017",
+    "text": "Joining Mar-a-Lago used to cost $100,000. You won the election, and it cost $200,000.",
+    "date": "2017-01",
+    "source": "https://www.cnbc.com/2017/01/25/mar-a-lago-membership-fee-doubles-to-200000.html",
+    "second_source": "https://www.propublica.org/article/trump-inc-podcast-taxpayers-covered-liquor-bill-for-trump-staffers-and-more-mar-a-lago",
+    "art": "club-fee",
+    "at": {
+      "x": 277,
+      "y": 171
+    },
+    "lights": ["Florida", "club-fee"]
+  },
+  {
+    "row": "official-business",
+    "id": "cottage",
+    "name": "The Cottage",
+    "place": "Bedminster",
+    "year": "2017",
+    "text": "The Secret Service needs somewhere to stay at your golf club. A cottage costs it $17,000 a month, whether you are there or not.",
+    "date": "2017",
+    "source": "https://edition.cnn.com/2020/02/07/politics/secret-service-trump-properties/index.html",
+    "second_source": "https://www.seattletimes.com/nation-world/secret-service-has-paid-rates-as-high-as-650-a-night-for-rooms-at-trumps-properties/",
+    "art": "cottage",
+    "at": {
+      "x": 305,
+      "y": 75
+    },
+    "lights": ["cottage"]
+  },
+  {
+    "row": "official-business",
+    "id": "stopover",
+    "name": "The Stopover",
+    "place": "Alaska",
+    "year": "2019",
+    "text": "An Air Force crew from Anchorage spent a night at your golf resort in Scotland. The Air Force says nowhere nearer had room.",
+    "date": "2019-03",
+    "source": "https://baynews9.com/fl/tampa/ap-top-news/2019/09/08/air-force-disputes-alaska-crew-favored-trump-scottish-hotel",
+    "second_source": "https://www.politico.com/story/2019/09/06/air-force-trump-scottish-retreat-1484337",
+    "art": "stopover",
+    "at": {
+      "x": 87,
+      "y": 166
+    },
+    "lights": ["Alaska"],
+    "office": true
+  },
+  {
+    "row": "official-business",
+    "id": "g7",
+    "name": "The G7",
+    "place": "Miami",
+    "year": "2019",
+    "text": "Seven world leaders need somewhere to meet. Your chief of staff said of your own golf resort, \"It's the best place.\"",
+    "date": "2019-10-17",
+    "source": "https://www.cbsnews.com/news/trump-doral-g7-summit-next-year-trump-national-miami-white-house-says-today-dismissing-concerns-over-ethics-optics/",
+    "second_source": "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
+    "art": "g7",
+    "at": {
+      "x": 306,
+      "y": 176
+    },
+    "lights": ["Florida", "g7"],
+    "office": true
+  },
+  {
+    "row": "washington",
+    "id": "carrier",
+    "name": "Carrier",
+    "place": "Indiana",
+    "year": "2016",
+    "text": "Carrier got $7 million in tax breaks to keep 1,069 jobs in Indiana. About 1,300 were still going to Mexico.",
+    "date": "2016-12-01",
+    "source": "https://www.reuters.com/article/business/indiana-agrees-7-million-tax-break-to-keep-carrier-jobs-in-state-company-idUSKBN13Q55V/",
+    "second_source": "https://www.cbc.ca/news/world/carrier-trump-deal-tax-incentives-1.3879089",
+    "art": "carrier",
+    "at": {
+      "x": 211,
+      "y": 97
+    },
+    "lights": ["Indiana"]
+  },
+  {
+    "row": "washington",
+    "id": "inauguration",
+    "name": "The Inauguration",
+    "place": "Washington",
+    "year": "2017",
+    "text": "Your committee raised $107 million for the party, a record. More than $1 million of it went to your own hotel.",
+    "date": "2017-01-20",
+    "source": "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
+    "second_source": "https://oag.dc.gov/release/ag-racine-claws-back-750k-misspent-nonprofit-funds",
+    "art": "inauguration",
+    "at": {
+      "x": 310,
+      "y": 149
+    },
+    "lights": ["inauguration"],
+    "office": true
+  },
+  {
+    "row": "washington",
+    "id": "keystone",
+    "name": "Keystone XL",
+    "place": "Montana",
+    "year": "2017",
+    "text": "You said that the pipe would be American steel, or you would not build it. It did not have to be.",
+    "date": "2017-03-24",
+    "source": "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
+    "second_source": "https://eelp.law.harvard.edu/tracker/keystone-xl-pipeline/",
+    "art": "keystone",
+    "at": {
+      "x": 146,
+      "y": 71
+    },
+    "lights": ["Montana", "Nebraska"]
+  },
+  {
+    "row": "washington",
+    "id": "tax-cut",
+    "name": "The Tax Cut",
+    "place": "Missouri",
+    "year": "2017",
+    "text": "You told a crowd in St. Charles that it would cost you a fortune. Then you told your friends, \"You all just got a lot richer.\"",
+    "date": "2017-11-29",
+    "source": "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
+    "second_source": "https://www.cbsnews.com/news/trump-mar-a-lago-christmas-trip/",
+    "art": "tax-cut",
+    "at": {
+      "x": 186,
+      "y": 103
+    },
+    "lights": ["Missouri"]
+  },
+  {
+    "row": "washington",
+    "id": "foxconn",
+    "name": "Foxconn",
+    "place": "Wisconsin",
+    "year": "2018",
+    "text": "You dug the first hole with a golden shovel. It was going to be 13,000 jobs. By 2021 it was going to be 1,454.",
+    "date": "2018-06-28",
+    "source": "https://www.theverge.com/2021/4/20/22393679/wisconsin-foxconn-contract-amendment-shrink",
+    "second_source": "https://patch.com/wisconsin/mountpleasant/watch-donald-trump-wisconsin-foxconn-groundbreaking",
+    "art": "foxconn",
+    "at": {
+      "x": 185,
+      "y": 74
+    },
+    "lights": ["Wisconsin", "foxconn"]
+  },
+  {
+    "row": "washington",
+    "id": "burgers",
+    "name": "The Burgers",
+    "place": "Washington",
+    "year": "2019",
+    "text": "The government was shut, so you gave the Clemson football team about 300 burgers on silver trays. You said it was more than 1,000.",
+    "date": "2019-01-14",
+    "source": "https://thehill.com/homenews/administration/425376-trump-spent-about-3000-on-clemson-fast-food-spread-analysis/",
+    "second_source": "https://www.vox.com/the-goods/2019/1/15/18183617/trump-clemson-mcdonalds-burger-king-wendys-dominos",
+    "art": "burgers",
+    "at": {
+      "x": 307,
+      "y": 99
+    },
+    "lights": ["South Carolina", "burgers"]
+  },
+  {
+    "row": "washington",
+    "id": "sage-grouse",
+    "name": "The Sage Grouse",
+    "place": "The West",
+    "year": "2019",
+    "text": "This bird puffs itself up and struts to impress the females. You opened 9 million acres of its home to drilling.",
+    "date": "2019-03-15",
+    "source": "https://climate.law.columbia.edu/content/blm-opens-9-million-acres-sage-grouse-habitat-drilling-and-mining",
+    "second_source": "https://www.reuters.com/article/us-usa-energy-sagegrouse/u-s-eases-protections-for-threatened-bird-in-western-states-idUSKCN1QW2K7/",
+    "art": "sage-grouse",
+    "at": {
+      "x": 122,
+      "y": 100
+    },
+    "lights": ["Idaho", "Wyoming", "Utah"]
+  },
+  {
+    "row": "washington",
+    "id": "farm-money",
+    "name": "The Farm Money",
+    "place": "Iowa",
+    "year": "2019",
+    "text": "You started a trade war with China, and China hit back at American farmers. You sent them $28 billion to make up for it.",
+    "date": "2019-05-23",
+    "source": "https://www.politifact.com/factchecks/2020/feb/26/facebook-posts/fact-checking-trumps-farm-bailout-vs-obamas-gm-res/",
+    "second_source": "https://www.farmers.gov/sites/default/files/2020-11/FarmersGov-Manage_Market-Facilitation-Program-Data.pdf",
+    "art": "farm-money",
+    "at": {
+      "x": 158,
+      "y": 89
+    },
+    "lights": ["Iowa", "Kansas", "North Dakota", "farm-money"]
+  },
+  {
+    "row": "washington",
+    "id": "sharpie-map",
+    "name": "The Sharpie Map",
+    "place": "Alabama",
+    "year": "2019",
+    "text": "You had said that a hurricane was heading for Alabama. It was not. Then you showed a map on which it was, in black marker.",
+    "date": "2019-09-04",
+    "source": "https://www.npr.org/2019/09/04/757586936/trump-displays-altered-map-of-hurricane-dorians-path-to-include-alabama",
+    "second_source": "https://abcnews.com/Politics/noaa-inspector-general-opens-probe-agency-statement-backing/story?id=65509894",
+    "art": "sharpie-map",
+    "at": {
+      "x": 209,
+      "y": 144
+    },
+    "lights": ["Alabama"]
+  },
+  {
+    "row": "washington",
+    "id": "rushmore",
+    "name": "Mount Rushmore",
+    "place": "South Dakota",
+    "year": "2020",
+    "text": "The governor gave you a model of it that cost $1,100. It has five heads.",
+    "date": "2020-07-03",
+    "source": "https://apnews.com/article/donald-trump-south-dakota-kristi-noem-25bfcb43be782fda020d6a759d7c6ead",
+    "second_source": "https://www.cnn.com/2020/08/10/politics/donald-trump-mt-rushmore-kristi-noem",
+    "art": "rushmore",
+    "at": {
+      "x": 148,
+      "y": 108
+    },
+    "lights": ["South Dakota", "rushmore"]
+  },
+  {
+    "row": "finale-first-term",
+    "id": "election-2020",
+    "name": "The 2020 Election",
+    "place": "America",
+    "year": "2020",
+    "text": "You told a crowd in Wisconsin, \"The only way we're going to lose this election is if the election is rigged.\"",
+    "date": "2020-08-17",
+    "source": "https://thehill.com/homenews/administration/512424-trump-the-only-way-we-are-going-to-lose-this-election-is-if-the/",
+    "second_source": "https://www.rev.com/transcripts/donald-trump-speech-transcript-wisconsin-august-17",
+    "art": "election-2020",
+    "at": {
+      "x": 272,
+      "y": 113
+    },
+    "lights": ["election-2020"]
   }
 ]

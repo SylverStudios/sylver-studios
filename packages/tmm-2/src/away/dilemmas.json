@@ -1475,5 +1475,631 @@
       "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",
       "https://www.forbesindia.com/article/checkin/the-art-of-the-steal/40563/1"
     ]
+  },
+  {
+    "thing": "convention",
+    "heading": "It sounds familiar",
+    "text": "People have put Melania's speech next to Michelle Obama's. Whole passages match.",
+    "answers": [
+      {
+        "says": "Say sorry to Mrs. Obama",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SORRY",
+            "good": true,
+            "result": "Everybody is surprised, and then it is over.",
+            "effects": {
+              "stops": 20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say they are common words",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "NOBODY IS FIRED",
+            "good": true,
+            "result": "It is the only news for two days. That is two days of news about you.",
+            "effects": {
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "SORRY",
+            "good": false,
+            "result": "You have to say it anyway, later and louder.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your campaign chairman called the idea \"crazy.\" Two days later a writer said that it was her mistake. She offered to resign, and you said no.",
+    "byline": "NPR AND ROLL CALL, 2016",
+    "sources": [
+      "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
+      "https://www.rollcall.com/2016/07/19/manafort-denies-melania-cribbed-michelle-obamas-speech"
+    ]
+  },
+  {
+    "thing": "erie",
+    "heading": "The city sends a bill",
+    "text": "Erie wants $35,129 for the police and the other workers who looked after your rally.",
+    "answers": [
+      {
+        "says": "Pay it",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "The mayor sends a very nice letter.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Do not answer",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "NOTHING HAPPENS",
+            "good": true,
+            "result": "They send a reminder. You do not answer that either.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "PAID",
+            "good": false,
+            "result": "It is on the news every night until you pay.",
+            "effects": {
+              "money": -30
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Nine other cities were waiting too. In 2023 you came back to Erie, and the city said that you had still not paid.",
+    "byline": "ERIE TIMES-NEWS, 2019; CITY OF ERIE, 2023",
+    "sources": [
+      "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
+      "https://publicintegrity.org/politics/donald-trump-police-cities-bills-maga-rallies/",
+      "https://cityof.erie.pa.us/2023/07/25/statement-on-citys-plans-for-july-29-trump-rally/"
+    ]
+  },
+  {
+    "thing": "private-wall",
+    "heading": "It is falling into the river",
+    "text": "A news report says that the bank is wearing away under your fans' wall. They built it for you.",
+    "answers": [
+      {
+        "says": "Send somebody to fix it",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "FIXED",
+            "good": true,
+            "result": "It holds, for now.",
+            "effects": {
+              "money": -40
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say they did it to make me look bad",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "NOT YOURS",
+            "good": true,
+            "result": "It was never your wall. You have a much better one.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "YOURS",
+            "good": false,
+            "result": "They have pictures of you all over it.",
+            "effects": {
+              "money": -25,
+              "stops": 20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You wrote that it was \"only done to make me look bad.\" The next month Steve Bannon was charged with taking its donors' money. You pardoned him.",
+    "byline": "KVIA AND FRONTLINE, 2020; CBS NEWS, 2021",
+    "sources": [
+      "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
+      "https://www.pbs.org/wgbh/frontline/article/bannon-charged-with-fraud-involving-multi-million-dollar-online-fundraiser/",
+      "https://www.cbsnews.com/news/steve-bannon-indictment-dismissed/"
+    ]
+  },
+  {
+    "thing": "dc-hotel",
+    "heading": "Read the lease",
+    "text": "The lease says that no elected official may have any part of it. You have just been elected.",
+    "answers": [
+      {
+        "says": "Sell the hotel",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SOLD",
+            "good": true,
+            "result": "You get your money back, and you miss the lobby.",
+            "effects": {
+              "money": 60,
+              "pays": 0
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say the children run it now",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "FULL COMPLIANCE",
+            "good": true,
+            "result": "The government reads its lease, and finds that it does not mind.",
+            "effects": {
+              "pays": 1.5
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "IN BREACH",
+            "good": false,
+            "result": "The government can read.",
+            "effects": {
+              "pays": 0.5
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The agency that owns the building said that you kept to the lease. You were by then in charge of the agency.",
+    "byline": "JURIST AND REUTERS, 2017",
+    "sources": [
+      "https://www.jurist.org/news/2017/03/us-agency-trump-hotel-in-old-post-office-does-not-violate-government-lease/",
+      "https://www.reuters.com/article/us-usa-trump-hotel-idUSKBN16U2RP/"
+    ]
+  },
+  {
+    "thing": "club-fee",
+    "heading": "54 drinks",
+    "text": "Your staff sent the barman away and helped themselves to the good bottles. Somebody owes your club $1,005.60.",
+    "answers": [
+      {
+        "says": "They work for me, so it is free",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "ON THE HOUSE",
+            "good": true,
+            "result": "It is the first free drink that you have ever given.",
+            "effects": {
+              "money": -5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Send it to the taxpayers",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "PAID",
+            "good": true,
+            "result": "You own the bar, and you run the country. The country pays the bar.",
+            "effects": {
+              "money": 25
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "RETURNED",
+            "good": false,
+            "result": "Somebody at the State Department counts the glasses.",
+            "effects": {
+              "stops": 20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The State Department would not pay it, so the White House did.",
+    "byline": "PROPUBLICA, 2019",
+    "sources": [
+      "https://www.propublica.org/article/trump-inc-podcast-taxpayers-covered-liquor-bill-for-trump-staffers-and-more-mar-a-lago"
+    ]
+  },
+  {
+    "thing": "cottage",
+    "heading": "What does your cottage cost?",
+    "text": "The agents who guard you need it. Your son Eric says that the government pays your hotels \"like 50 bucks.\"",
+    "answers": [
+      {
+        "says": "Charge them $50",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "$50",
+            "good": true,
+            "result": "Eric was right.",
+            "effects": {
+              "pays": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Charge them $17,000 a month",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "PAID",
+            "good": true,
+            "result": "They have to be near you. They cannot shop around.",
+            "effects": {
+              "pays": 1.5
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "CHEAPER",
+            "good": false,
+            "result": "Somebody looks up what the neighbors charge.",
+            "effects": {
+              "pays": 0.7
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "They paid. No other house for rent in Bedminster cost more than $8,500 a month.",
+    "byline": "THE WASHINGTON POST AND NEW YORK MAGAZINE, 2020",
+    "sources": [
+      "https://www.seattletimes.com/nation-world/secret-service-has-paid-rates-as-high-as-650-a-night-for-rooms-at-trumps-properties/",
+      "https://nymag.com/intelligencer/2020/02/trump-organization-profit-taxpayers-lying-secret-service-mar-a-lago-bedminster.html"
+    ]
+  },
+  {
+    "thing": "g7",
+    "heading": "The best place",
+    "text": "Your chief of staff has announced it. Now even Republicans in Congress do not like it, because the resort is yours.",
+    "answers": [
+      {
+        "says": "Hold it somewhere else",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SOMEWHERE ELSE",
+            "good": false,
+            "result": "There is a perfectly good one at Camp David.",
+            "effects": {
+              "stops": 15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that it will be free",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "CALLED OFF",
+            "good": false,
+            "result": "Nobody believes in free. It lasts two days.",
+            "effects": {
+              "money": -25
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "IT IS ON",
+            "good": true,
+            "result": "Seven leaders, and every one of them needs a room.",
+            "effects": {
+              "pays": 2
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You dropped it two days later, and blamed \"Media & Democrat Crazed and Irrational Hostility.\" Your chief of staff said that you still think you are in the hotel business.",
+    "byline": "NPR, 2019",
+    "sources": [
+      "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
+      "https://www.cbsnews.com/news/trump-doral-g7-summit-next-year-trump-national-miami-white-house-says-today-dismissing-concerns-over-ethics-optics/"
+    ]
+  },
+  {
+    "thing": "inauguration",
+    "heading": "Renting your own ballroom",
+    "text": "Your committee needs a ballroom for the big day. Your hotel has one. A prayer breakfast is getting it for $5,000.",
+    "answers": [
+      {
+        "says": "Charge the same $5,000",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "$5,000",
+            "good": true,
+            "result": "It is a fair price for a room.",
+            "effects": {
+              "money": 5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Charge $175,000",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "PAID",
+            "good": true,
+            "result": "The committee does not ask for a better price. It is your committee.",
+            "effects": {
+              "money": 45
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "QUESTIONS",
+            "good": false,
+            "result": "Somebody on the committee asks for a better price.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The committee paid your hotel more than $1 million. In 2022 your company and the committee paid $750,000 to end a lawsuit about it.",
+    "byline": "NPR, 2020; D.C. ATTORNEY GENERAL, 2022",
+    "sources": [
+      "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
+      "https://oag.dc.gov/release/ag-racine-claws-back-750k-misspent-nonprofit-funds"
+    ]
+  },
+  {
+    "thing": "keystone",
+    "heading": "Whose steel?",
+    "text": "The pipe has been bought already, and it is lying in a field. It did not all come from America.",
+    "answers": [
+      {
+        "says": "Make them buy American pipe",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "AMERICAN",
+            "good": true,
+            "result": "You keep a promise, and it costs what they said it would.",
+            "effects": {
+              "money": -50
+            }
+          }
+        ]
+      },
+      {
+        "says": "Let them use it, and say nothing",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "EXCUSED",
+            "good": true,
+            "result": "Your rule is for new pipelines. This one is only going to be new.",
+            "effects": {
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "FOUND OUT",
+            "good": false,
+            "result": "Somebody turns the pipe over and reads the label.",
+            "effects": {
+              "money": -20,
+              "stops": 15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The White House said that \"the steel is already literally sitting there.\" The pipeline was never finished.",
+    "byline": "ABC NEWS, 2017; HARVARD LAW SCHOOL",
+    "sources": [
+      "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
+      "https://eelp.law.harvard.edu/tracker/keystone-xl-pipeline/"
+    ]
+  },
+  {
+    "thing": "tax-cut",
+    "heading": "Is it good for you?",
+    "text": "The crowd wants to know what the tax cut does for a rich man like you.",
+    "answers": [
+      {
+        "says": "Say that I will do very well",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "HONEST",
+            "good": false,
+            "result": "There is a silence. Then somebody claps.",
+            "effects": {
+              "stops": 20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that it will cost me a fortune",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "BELIEVE ME",
+            "good": true,
+            "result": "They laugh, and they clap, and it passes.",
+            "effects": {
+              "pays": 1.6
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "SHOW US",
+            "good": false,
+            "result": "Somebody asks to see your tax return.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The New York Times worked out that the law would have cut your taxes for 2005 by about $11 million.",
+    "byline": "NBC NEWS AND THE NEW YORK TIMES, 2017",
+    "sources": [
+      "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
+      "https://www.nytimes.com/interactive/2017/12/22/us/politics/trump-tax-savings.html"
+    ]
+  },
+  {
+    "thing": "sharpie-map",
+    "heading": "The map is wrong",
+    "text": "The official map does not have the hurricane going to Alabama. You said that it was.",
+    "answers": [
+      {
+        "says": "Say that I made a mistake",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "MISTAKE",
+            "good": false,
+            "result": "It is a very short news story.",
+            "effects": {
+              "stops": 20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Show a map that agrees with me",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "YOU WERE RIGHT",
+            "good": true,
+            "result": "The weather agency backs you, and tells off its own forecasters.",
+            "effects": {
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "IT IS A PEN",
+            "good": false,
+            "result": "Everybody can see that it is a pen.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Two days later the weather agency did take your side. Your campaign sold the markers.",
+    "byline": "ABC NEWS AND WFAA, 2019",
+    "sources": [
+      "https://abcnews.com/Politics/noaa-inspector-general-opens-probe-agency-statement-backing/story?id=65509894",
+      "https://www.wfaa.com/article/news/nation-world/trump-campaign-selling-markers-hurricane-dorian-map-alabama/507-6c56e6f1-a1da-41db-a9cb-c83cb874ae50"
+    ]
+  },
+  {
+    "thing": "election-2020",
+    "heading": "Who won?",
+    "text": "The votes have not all been counted. You have worked out the odds yourself.",
+    "answers": [
+      {
+        "says": "Say that I won",
+        "claims": "100%: YOU WIN",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "STILL COUNTING",
+            "good": false,
+            "result": "It is the middle of the night. They go on counting.",
+            "effects": {},
+            "really": true
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Tell them to stop counting",
+        "claims": "100%: YOU WIN",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "STILL COUNTING",
+            "good": false,
+            "result": "They go on counting.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Wait until they have finished",
+        "claims": "100%: YOU WIN",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "STILL COUNTING",
+            "good": false,
+            "result": "They were going to do that anyway.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "Before 2:30 that morning you said, \"Frankly, we did win this election.\" Joe Biden won it by 306 to 232. When you had won with 306, you called it a landslide.",
+    "byline": "FACTCHECK.ORG AND THE COUNCIL ON FOREIGN RELATIONS, 2020",
+    "sources": [
+      "https://www.factcheck.org/2020/11/trumps-falsehood-filled-speech-on-the-election/",
+      "https://www.cfr.org/articles/2020-election-numbers"
+    ]
   }
 ]

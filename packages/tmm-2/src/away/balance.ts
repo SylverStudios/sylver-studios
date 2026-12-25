@@ -28,7 +28,11 @@ export type RowId =
   | "name-only"
   | "the-brand"
   | "real-money"
-  | "golf";
+  | "golf"
+  | "rallies"
+  | "official-business"
+  | "washington"
+  | "the-wall";
 
 export const ROWS: ReadonlyArray<RowDef> = [
   {
@@ -151,6 +155,46 @@ export const ROWS: ReadonlyArray<RowDef> = [
     ratio: 2,
     payback: [50, 170],
   },
+  {
+    id: "rallies",
+    name: "Rallies",
+    era: "first-term",
+    hotkey: "1",
+    after: 0,
+    price: 2.5e10,
+    ratio: 2.4,
+    payback: [50, 150],
+  },
+  {
+    id: "official-business",
+    name: "Official Business",
+    era: "first-term",
+    hotkey: "2",
+    after: 1,
+    price: 5e10,
+    ratio: 4,
+    payback: [50, 150],
+  },
+  {
+    id: "washington",
+    name: "Washington",
+    era: "first-term",
+    hotkey: "3",
+    after: 2,
+    price: 8e10,
+    ratio: 2.2,
+    payback: [50, 150],
+  },
+  {
+    id: "the-wall",
+    name: "The Wall",
+    era: "first-term",
+    hotkey: "4",
+    after: 4,
+    price: 4e11,
+    ratio: 9,
+    payback: [60, 160],
+  },
 ];
 
 /** One era of this game. What ends it is bought like anything else, once the rest of the map is finished. */
@@ -188,6 +232,13 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     prices: [2e8, 1.2e11],
     seconds: [18, 45],
   },
+  {
+    id: "first-term",
+    map: "The map of 2016",
+    sheet: "electoral-map",
+    prices: [2.5e10, 3e14],
+    seconds: [14, 34],
+  },
 ];
 export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
 
@@ -209,3 +260,24 @@ export const AFTER_VISITOR = 3;
 export const CLICKS = 3;
 /** What an outcome costs and he has not got comes out of this share of what he makes, for no longer than this. */
 export const GARNISH = { share: 0.5, longest: 120 };
+
+/** How many states there are, and how many seconds of what he makes it costs to try one that he lost. */
+export const STATES = 50;
+export const SLIP_COST = 3;
+
+/** What the last purchase of the First Term brings: the count, and then noon on January 20. All in seconds. */
+export const COUNT = {
+  era: "first-term" as EraId,
+  /** The states that come off, in the order in which they were called. */
+  states: ["Arizona", "Wisconsin", "Michigan", "Pennsylvania", "Georgia"],
+  /** Until the first begins to peel, and then from one to the next. */
+  first: 3,
+  every: 6,
+  peels: 9,
+  /** How long he can hold one down in all, and how many seconds of what he makes each second of it costs. */
+  holds: 4,
+  costs: 2,
+  /** From the last one gone until noon, and from noon until the end of the era. */
+  waits: 5,
+  falls: 7,
+};

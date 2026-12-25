@@ -101,6 +101,12 @@ describe("what he has to decide", () => {
     }
   });
 
+  it("lies about the odds once", () => {
+    const lies = DILEMMAS.filter(({ answers }) => answers.some(({ claims }) => claims));
+    expect(lies.map(({ thing }) => thing)).toEqual(["election-2020"]);
+    expect(lies[0]!.answers.every(({ claims }) => claims === "100%: YOU WIN")).toBe(true);
+  });
+
   it("goes bankrupt only in the casinos", () => {
     const bankrupt = DILEMMAS.filter(({ answers }) =>
       answers.some(({ outcomes }) => outcomes.some(({ effects }) => effects.bankrupt)),
