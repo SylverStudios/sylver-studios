@@ -1,10 +1,11 @@
 {
-  "name": "king-repo",
+  "name": "sylver-studios",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check",
+    "ready": "vp check && pnpm run build",
+    "build": "pnpm -r run build && node .github/check-games.mjs",
     "prepare": "vp config"
   },
   "devDependencies": {
