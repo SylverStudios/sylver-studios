@@ -10,6 +10,12 @@ yarn.lock
 # Generated CSS (built by Tailwind during deploy)
 assets/css/site.css
 
+# Games (copied from ../games by npm run games)
+assets/circuitgame/
+assets/supervirus/
+assets/tmm/
+assets/unity/
+
 # Dev artifacts
 request.json
 screenshots/

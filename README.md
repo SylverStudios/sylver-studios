@@ -1,6 +1,6 @@
 # sylver-studios
 
-Each game lives in its own directory under `games/`.
+Each game lives in its own directory under `games/`. The website, [sylverstudios.dev](https://sylverstudios.dev), is in `site/`.
 
 ## What a game has to do
 
@@ -17,6 +17,8 @@ Each game lives in its own directory under `games/`.
 | `published`   | The original publication date, `YYYY-MM-DD`, or `null` until decided |
 | `era`         | `modern` or `archive`                                                |
 | `controls`    | Any of `keyboard`, `mouse` and `touch`                               |
+
+The website publishes only the games listed in `site/_data/games.json`, each at the address given there. Merging a game does not publish it.
 
 How a game is made is up to the game. `games/slop-shop` is a placeholder with nothing in it yet.
 

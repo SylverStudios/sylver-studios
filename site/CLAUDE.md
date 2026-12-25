@@ -38,6 +38,10 @@ npm run build        # Runs css:build + jekyll:build
 /Users/aaronvotre/.gem/ruby/2.6.0/bin/bundle exec jekyll serve
 ```
 
+## Games
+
+The games live in `../games/<slug>/`, not here. `_data/games.json` lists the ones the site publishes and the address of each. `npm run games` builds them and copies them into `assets/`, where Git ignores them, so edit the originals. It needs pnpm and one `pnpm install` at the root of the repository. `npm run build` runs it first; run it yourself before `npm run dev`.
+
 ## Project Structure
 
 ```
@@ -64,7 +68,7 @@ assets/css/
 ## Important Patterns
 
 ### Game Layouts
-The TMM (Trump Money Maker) game uses Bootstrap 3.3.6 from `assets/tmm/tmm.css`. Its layout is **standalone** and does NOT extend `default.html` to avoid Tailwind's CSS reset conflicting with Bootstrap's grid system.
+The TMM (Trump Money Maker) game uses Bootstrap 3.3.6 from `../games/tmm/public/tmm.css`. Its layout is **standalone** and does NOT extend `default.html` to avoid Tailwind's CSS reset conflicting with Bootstrap's grid system.
 
 If adding new games with their own CSS frameworks, make their layouts standalone too.
 

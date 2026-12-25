@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Ferryman's Due</title>
+  <style>
+    body { margin: 0; background: #231f20; }
+    main { width: 960px; margin: 0 auto; }
+  </style>
+  <script src="TemplateData/UnityProgress.js"></script>
+  <script src="Build/UnityLoader.js"></script>
+</head>
+<body>
+  <main><div id="gameContainer" style="width: 960px; height: 600px"></div></main>
+  <script>
+    var gameInstance = UnityLoader.instantiate("gameContainer", "Build/WebGlBuild1.json", { onProgress: UnityProgress });
+  </script>
+</body>
+</html>

@@ -53,6 +53,21 @@ plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
 
+# The games' own pages stay out of the sitemap. Their posts are the pages to find.
+defaults:
+  - scope:
+      path: "assets/circuitgame/index.html"
+    values:
+      sitemap: false
+  - scope:
+      path: "assets/tmm/index.html"
+    values:
+      sitemap: false
+  - scope:
+      path: "assets/unity/ferryman/index.html"
+    values:
+      sitemap: false
+
 # Exclude from processing.
 # The following items will not be processed, by default. Create a custom list
 # to override the default setting.
