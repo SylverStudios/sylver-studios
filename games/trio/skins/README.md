@@ -4,7 +4,7 @@ A skin is data, not a game mode. The reducer owns inputs, the clock, attack wind
 
 ## Author a pack
 
-Add `packages/trio/skins/<id>/skin.json` and its local portrait SVGs. Use a unique lowercase kebab-case `id` matching the folder and copy the fantasy pack as a starting point. Run `pnpm --filter trio build` from the repository root. The build validates and embeds each pack into `trio.html`; no combat registrations or hooks are needed. Double-click `trio.html` to play.
+Add `games/trio/skins/<id>/skin.json` and its local portrait SVGs. Use a unique lowercase kebab-case `id` matching the folder and copy the fantasy pack as a starting point. Run `pnpm --filter trio build` from the repository root. The build validates and embeds each pack into `trio.html`; no combat registrations or hooks are needed. Double-click `trio.html` to play.
 
 | Key                                          | Value                                                                                                                                                                                                                                                                                                          |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

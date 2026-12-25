@@ -15,8 +15,8 @@ Two consecutive completed relays, each with a human Perfect on a role answer, ea
 ### Build and verify
 
 ```sh
-node downbeat/build.mjs
-node --test downbeat/core.test.mjs downbeat/browser.test.mjs
+node games/downbeat/build.mjs
+node --test games/downbeat/core.test.mjs games/downbeat/browser.test.mjs
 ```
 
 The build needs Node only. The browser test uses locally installed Chromium (`CHROMIUM_BIN` overrides the executable) and opens the export via `file://` with the network disabled. It checks physical input, manual reset, and actual cue scheduling against the Web Audio downbeat. Set `DOWNBEAT_SCREENSHOTS` to a temporary output directory to capture evidence.
@@ -55,8 +55,8 @@ Open [tank/tank.html](tank/tank.html) directly for the separate tank-only experi
 - **Hear & try groove** loops the selected kit over the original ensemble with a quiet guide part. Q/W also audition the individual timbres in setup. Esc returns to setup; the pads below the score duplicate the keys.
 
 ```sh
-node downbeat/tank/build.mjs
-node --test downbeat/tank/core.test.mjs downbeat/tank/browser.test.mjs
+node games/downbeat/tank/build.mjs
+node --test games/downbeat/tank/core.test.mjs games/downbeat/tank/browser.test.mjs
 ```
 
 The browser test accepts `CHROMIUM_BIN` and optionally `DOWNBEAT_TANK_SCREENSHOTS`.
@@ -76,8 +76,8 @@ Open [tank/tank-rolling.html](tank/tank-rolling.html) offline. The previous fixe
 Attack and Brace still mean ×2 strike damage and 75% cover respectively. A cymbal marks E/R and the hats and supporting drums change with the state. Missing the one or an optional activation leaves the later notes and clock intact.
 
 ```sh
-node downbeat/tank/rolling/build.mjs
-node --test downbeat/tank/rolling/core.test.mjs downbeat/tank/rolling/browser.test.mjs
+node games/downbeat/tank/rolling/build.mjs
+node --test games/downbeat/tank/rolling/core.test.mjs games/downbeat/tank/rolling/browser.test.mjs
 ```
 
 Set `DOWNBEAT_ROLLING_SCREENSHOTS` to a scratch output folder for desktop and phone captures.
@@ -87,8 +87,8 @@ Set `DOWNBEAT_ROLLING_SCREENSHOTS` to a scratch output folder for desktop and ph
 Open [tank/tank-mobile.html](tank/tank-mobile.html) in a script-capable browser or the private Capy HTML viewer. It contains the same rolling game and score, with left/right thumb pads that play on touch-down. The nearby dashed E/R pads are optional replacements for beat 1. Setup, rehearsal, battle, pause, resume, and restart all work by touch; rotation pauses rather than costing a note. The desktop and first tank downloads remain separate.
 
 ```sh
-node downbeat/tank/rolling/build.mjs --mobile
-node --test downbeat/tank/rolling/touch.test.mjs
+node games/downbeat/tank/rolling/build.mjs --mobile
+node --test games/downbeat/tank/rolling/touch.test.mjs
 ```
 
 `DOWNBEAT_TOUCH_SCREENSHOTS` collects portrait, landscape, and sandbox captures. The test uses Chromium touch emulation, not native iOS Safari or an Android handset. A phone's file preview may not execute HTML; use a browser or the private attachment viewer.

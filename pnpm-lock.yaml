@@ -185,7 +185,9 @@ importers:
         specifier: 'catalog:'
         version: 1.9.0(@types/node@26.6.12)(@vitest/ui@5.1.2)
 
-  downbeat-live:
+  games/downbeat: {}
+
+  games/downbeat-live:
     dependencies:
       pixi.js:
         specifier: 8.24.0
@@ -198,9 +200,9 @@ importers:
         specifier: 'catalog:'
         version: 1.9.0(@types/node@26.6.12)(@vitest/ui@5.1.2)
 
-  packages/slop-shop: {}
+  games/slop-shop: {}
 
-  packages/trio: {}
+  games/trio: {}
 
 packages:
 

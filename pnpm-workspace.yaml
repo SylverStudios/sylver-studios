@@ -1,8 +1,7 @@
 packages:
   - apps/*
-  - packages/*
+  - games/*
   - tools/*
-  - downbeat-live
 
 catalogMode: prefer
 

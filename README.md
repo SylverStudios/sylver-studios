@@ -1,3 +1,30 @@
-# king-repo
+# sylver-studios
 
-Each game lives in its own directory under `packages/`.
+Each game lives in its own directory under `games/`.
+
+## What a game has to do
+
+- Be a package named after its folder, such as `games/trio` with the name `trio`.
+- Have a `build` script that writes `dist/index.html` and everything it loads. `dist` is not committed.
+- Load its own files with relative addresses, so it works from any folder on a static web server.
+- Describe itself to the website in `game.json`:
+
+| Key           | Value                                                                |
+| ------------- | -------------------------------------------------------------------- |
+| `title`       | The name players see                                                 |
+| `slug`        | The folder name                                                      |
+| `description` | One line                                                             |
+| `published`   | The original publication date, `YYYY-MM-DD`, or `null` until decided |
+| `era`         | `modern` or `archive`                                                |
+| `controls`    | Any of `keyboard`, `mouse` and `touch`                               |
+
+How a game is made is up to the game. `games/slop-shop` is a placeholder with nothing in it yet.
+
+```sh
+pnpm install
+pnpm build                  # builds every game, then checks the rules above
+pnpm --filter trio build    # builds one
+pnpm ready                  # formatting, lint, types and every build, as CI does
+pnpm -r test
+pnpm -r run test:browser    # needs Chromium; CHROMIUM_BIN picks one
+```
