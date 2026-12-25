@@ -1,8 +1,10 @@
 packages:
   - apps/*
-  - packages/*
+  - games/*
   - tools/*
-  - downbeat-live
+
+# One game at a time: the browser tests play in real time and miss the beat when they share a CPU.
+workspaceConcurrency: 1
 
 catalogMode: prefer
 

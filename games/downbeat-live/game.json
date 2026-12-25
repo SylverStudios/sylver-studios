@@ -1,0 +1,8 @@
+{
+  "title": "Downbeat Live",
+  "slug": "downbeat-live",
+  "description": "A tank's rhythm fight on two pads, where the first beat of each bar picks attack or guard.",
+  "published": null,
+  "era": "modern",
+  "controls": ["keyboard", "touch"]
+}
