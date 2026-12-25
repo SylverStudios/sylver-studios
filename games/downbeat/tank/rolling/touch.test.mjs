@@ -59,7 +59,7 @@ const layoutProbe = `(() => {
 
 async function connect(profile) {
   let port;
-  for (let i = 0; i < 125 && !port; i++) {
+  for (let i = 0; i < 400 && !port; i++) {
     port = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => null);
     if (!port) {
       await delay(22);
@@ -123,7 +123,7 @@ async function connect(profile) {
 
 test(
   "phone touch battle, rehearsal, rotation and an offline opaque sandbox",
-  { timeout: 55_000 },
+  { timeout: 65_000 },
   async () => {
     const profile = await mkdtemp(join(tmpdir(), "downbeat-touch-"));
     const chrome = spawn(

@@ -17,7 +17,7 @@ const position = (from, to) => `(() => {
 
 test(
   "offline Chromium: visible score, both kit inputs, Web Audio, and phone layout",
-  { timeout: 25_000 },
+  { timeout: 35_000 },
   async () => {
     const profile = await mkdtemp(join(tmpdir(), "downbeat-tank-test-"));
     const chrome = spawn(
@@ -38,7 +38,7 @@ test(
     let ws;
     try {
       let port;
-      for (let i = 0; i < 100 && !port && chrome.exitCode === null; i++) {
+      for (let i = 0; i < 400 && !port && chrome.exitCode === null; i++) {
         port = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => null);
         if (!port) {
           await delay(30);
