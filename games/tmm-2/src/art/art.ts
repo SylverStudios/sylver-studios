@@ -25,6 +25,8 @@ const SHEETS = {
   money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
+  buffs: { frameWidth: 32, frameHeight: 32 },
+  "buffs-small": { frameWidth: 24, frameHeight: 24 },
 };
 
 /** Frame corners that keep their shape when a nine-slice stretches, and the border's thickness. */

@@ -6,7 +6,7 @@ import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { cite } from "../mechanics/statistics/rows.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { byline, dateline } from "../mechanics/visitors/words.ts";
-import { dilemmaOf, subjectOf } from "./dilemmas.ts";
+import { dilemmaOf, subjectOf, withYears } from "./dilemmas.ts";
 import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
 import { aboutOf } from "./words.ts";
@@ -172,9 +172,12 @@ export function readingOf({ id, paid }: Item): Reading | null {
         title: card.heading,
         picture: pictureOf(about.art),
         parts: [
-          { text: isThing(which) ? thingOf(which).text : card.text },
-          { head: `YOU: ${answer.says.toUpperCase()}`, text: outcome.result },
-          { head: "WHAT REALLY HAPPENED", text: card.after, by: card.byline },
+          { text: isThing(which) ? thingOf(which).text : withYears(card, card.text) },
+          {
+            head: `YOU: ${withYears(card, answer.says).toUpperCase()}`,
+            text: withYears(card, outcome.result),
+          },
+          { head: "WHAT REALLY HAPPENED", text: withYears(card, card.after), by: card.byline },
         ],
       };
     }

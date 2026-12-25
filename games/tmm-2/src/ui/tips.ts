@@ -79,6 +79,10 @@ export class Tips {
   private readonly trim: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly body: Phaser.GameObjects.BitmapText;
+  /** For something that runs out. */
+  private readonly face: Phaser.GameObjects.Image;
+  private readonly left: Phaser.GameObjects.BitmapText;
+  private readonly foot: Phaser.GameObjects.BitmapText;
   private shown: TipSpot | null = null;
   private pinned = false;
   private hoverMs = 0;
@@ -96,8 +100,19 @@ export class Tips {
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
     this.title = scene.add.bitmapText(PAD.x, PAD.y + 1, "label", "").setTint(PALETTE.gold);
     this.body = scene.add.bitmapText(PAD.x, PAD.y + 14, "body", "").setLineSpacing(1);
+    this.face = scene.add.image(PAD.x + 14, PAD.y + 15, "buffs").setVisible(false);
+    this.left = scene.add.bitmapText(0, 0, "label", "").setLineSpacing(3);
+    this.foot = scene.add.bitmapText(0, 0, "label", "").setTint(PALETTE.dim).setLineSpacing(2);
     this.root = scene.add
-      .container(0, 0, [this.plate, this.trim, this.title, this.body])
+      .container(0, 0, [
+        this.plate,
+        this.trim,
+        this.title,
+        this.body,
+        this.face,
+        this.left,
+        this.foot,
+      ])
       .setDepth(DEPTH.tip)
       .setVisible(false);
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -289,7 +304,7 @@ export class Tips {
       this.open(null);
       return;
     }
-    const { title, body: all } = this.shown.tip();
+    const { title, body: all, running } = this.shown.tip();
     const body = this.pinned ? all.replace(/ Key: .\.$/, "") : all;
     const { width, height } = this.scene.scale;
     const heading = title.toUpperCase();
@@ -299,8 +314,35 @@ export class Tips {
     if (this.body.text !== body) {
       this.body.setMaxWidth(Math.min(WIDEST, width - 30)).setText(body);
     }
-    const wide = Math.ceil(Math.max(this.title.width, this.body.width)) + PAD.x * 2;
-    const tall = Math.ceil(this.body.y + this.body.height) + PAD.y;
+    const beside = running ? 38 : 0;
+    this.face.setVisible(running !== undefined).setFrame(running?.icon ?? 0);
+    this.title.setX(PAD.x + beside);
+    this.left
+      .setText(
+        running
+          ? `${running.amount}
+${running.left}`
+          : "",
+      )
+      .setTint(running?.good ? PALETTE.green : PALETTE.red)
+      .setPosition(PAD.x + beside, PAD.y + 15);
+    this.body.setY(running ? PAD.y + 42 : PAD.y + 14);
+    this.foot
+      .setMaxWidth(Math.min(WIDEST, width - 30))
+      .setText(running?.from ?? "")
+      .setPosition(PAD.x, Math.ceil(this.body.y + this.body.height) + 6);
+    const wide =
+      Math.ceil(
+        Math.max(
+          this.title.width + beside,
+          this.left.width + beside,
+          this.body.width,
+          this.foot.width,
+        ),
+      ) +
+      PAD.x * 2;
+    const last = running ? this.foot : this.body;
+    const tall = Math.ceil(last.y + last.height) + PAD.y;
     this.plate.setSize(wide, tall);
     this.trim.setSize(wide - 4, tall - 4);
     const x = Math.min(width - wide - 3, Math.max(3, area.x + area.width / 2 - wide / 2));

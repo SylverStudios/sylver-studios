@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vite-plus/test";
 import { PLAYED } from "./balance.ts";
-import { CASES, DILEMMAS, outcomeFor } from "./dilemmas.ts";
+import { CASES, DILEMMAS, outcomeFor, withYears } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
 import { inShop, onMap, upClose } from "./pictures.ts";
 
@@ -80,6 +80,23 @@ describe("what he has to decide", () => {
       expect(heading && text && after && byline, thing).toBeTruthy();
       expect(sources.length, thing).toBeGreaterThan(0);
       sources.forEach((source) => expect(source, thing).toMatch(WEB));
+    }
+  });
+
+  it("never shows a real sum without its year, so that nobody takes it for his own", () => {
+    for (const card of CARDS) {
+      const { thing, text, after, answers } = card;
+      const outcomes = answers.flatMap((each) => each.outcomes);
+      const words = [
+        text,
+        after,
+        ...answers.map(({ says }) => says),
+        ...outcomes.flatMap(({ stamp, result }) => [stamp, result]),
+      ];
+      const sums = words
+        .flatMap((each) => withYears(card, each).split(/(?<=[.!?]) /))
+        .filter((each) => each.includes("$"));
+      sums.forEach((each) => expect(each, thing).toMatch(/\b(19|20)\d\d/));
     }
   });
 
