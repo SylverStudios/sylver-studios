@@ -29,6 +29,7 @@ const SHEETS = {
   mint: { frameWidth: 48, frameHeight: 44 },
   buffs: { frameWidth: 32, frameHeight: 32 },
   "buffs-small": { frameWidth: 24, frameHeight: 24 },
+  "buffs-tiny": { frameWidth: 16, frameHeight: 16 },
 };
 
 /** Frame corners that keep their shape when a nine-slice stretches, and the border's thickness. */

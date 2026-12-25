@@ -27,6 +27,7 @@ import type { OfflineReport } from "../economy/save.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { layout } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
 import { showRegions } from "../stage/region-guide.ts";
@@ -365,6 +366,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.tips.enabled = !this.covered;
     this.tips.update(delta);
     this.noticeLeavers(before);
+    this.banner.update(delta, this.beingRead);
     this.views.update(delta);
     this.keepFloor(delta);
     if (this.juice.frozen) {
@@ -381,10 +383,15 @@ export abstract class GameScene extends Phaser.Scene {
     this.collectRent(delta, this.rent(income));
   }
 
+  /** Whatever is open to be read, which nothing else may be half behind. */
+  private get beingRead(): ReadonlyArray<Rect> {
+    return [this.tips.bounds, this.tips.card()].filter((each) => each !== null);
+  }
+
   /** Shows somebody new what to press next. */
   private pointOut(delta: number): void {
     const next = this.covered ? null : this.hint();
-    this.guide.update(delta, next && next.nudge, next && next.spot);
+    this.guide.update(delta, next && next.nudge, next && next.spot, this.beingRead);
   }
 
   /** Nothing is read behind a card, and nothing is left lying under a curtain or the ending. */
@@ -544,9 +551,13 @@ export abstract class GameScene extends Phaser.Scene {
       this.curtain.place();
     }
     this.eraBar.place(spots.era);
-    // Above whatever there is to read, which on a phone begins higher up.
-    this.banner.place(spots.cash.y + spots.cash.height + (height > width ? 10 : 34));
-    this.shop.place(spots.shop);
+    // On a phone it is over all of the nameplate and the dock, down to the map.
+    if (height > width) {
+      this.banner.place(spots.map.y + 1, 43);
+    } else {
+      this.banner.place(spots.cash.y + spots.cash.height + 34);
+    }
+    this.shop.place(spots.shop, spots.map);
     this.dock.place(spots.dock);
     this.views.place(spots);
     this.overlays.build();

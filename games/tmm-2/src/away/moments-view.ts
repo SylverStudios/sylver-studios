@@ -21,11 +21,11 @@ import type { Shy } from "./spot.ts";
 /** This many at once. When another comes, whichever has the least time left makes way. It is in the book. */
 const MOST = { wide: 5, tall: 3 };
 const WIDEST = { moment: 158, sheet: 320 };
-/** The least a story gets to be read in. */
-const LEAST = 150;
 const PAD = 6;
 /** The timer, and MORE beside it. */
 const BAR = { tall: 3, row: 13, more: 26 };
+/** Clear of the nameplate over the map. */
+const TOP = 5;
 /** One line of it, for the strip under the trophy. */
 const STRIP = 21;
 /** So that a line of his can be read to the end of it. */
@@ -68,9 +68,14 @@ interface Open {
   bounds: Rect;
 }
 
+/** `whole` is for one that has to be filled, or something under it would be cut in half. */
+interface Room extends Rect {
+  whole: boolean;
+}
+
 /** A story printed to fit its place. */
 interface Fitted {
-  area: Rect;
+  area: Room;
   page: Sheet["root"];
   height: number;
 }
@@ -88,6 +93,20 @@ const opens = ({ id }: Item): boolean => readingOf({ id, paid: 0 }) !== null;
 
 const inside = ({ x, y, width, height }: Rect, at: { worldX: number; worldY: number }): boolean =>
   at.worldX >= x && at.worldX <= x + width && at.worldY >= y && at.worldY <= y + height;
+
+/** With its frame, and a little air. */
+const framed = ({ x, y, width, height }: Rect): Rect => ({
+  x: x - 4,
+  y: y - 4,
+  width: width + 8,
+  height: height + 8,
+});
+
+/** Whether any of it would be behind one of these, frames and all. */
+const isUnder = ({ x, y, width, height }: Rect, front: ReadonlyArray<Rect>): boolean =>
+  front.some((each) =>
+    overlap(each, { x: x - 4, y: y - 6, width: width + 8, height: height + 12 }),
+  );
 
 /**
  * What happens is on the screen for a moment, where it happens, several at once. Each goes by itself,
@@ -161,7 +180,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     const { map, ticker } = layout!;
     return isLow(place)
       ? { x: 3, y: ticker.y + 2, width: ticker.width - 6, height: STRIP }
-      : { x: map.x + 3, y: map.y + 3, width: map.width - 6, height: map.height - 5 };
+      : { x: map.x + 3, y: map.y + TOP, width: map.width - 6, height: map.height - TOP - 2 };
   };
 
   const targetOf = ({ at, which }: Moment): Rect => {
@@ -179,14 +198,23 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
   };
 
+  /** Everything over the map that is in front of a moment. Whatever would be half behind it is taken away until it is gone. */
+  const inFront = (): ReadonlyArray<Rect> =>
+    [
+      open?.root.visible ? open.bounds : null,
+      tips.bounds,
+      floor.bounds,
+      stage.banner.bounds,
+    ].filter((each) => each !== null);
+
   const shyOf = (one?: Live): ReadonlyArray<Shy> => [
     { rect: trump.reach, matters: MATTERS.never },
     { rect: buttonAt(), matters: MATTERS.much },
     ...(stage.map.titleBounds ? [{ rect: stage.map.titleBounds, matters: MATTERS.little }] : []),
-    ...(open ? [{ rect: open.bounds, matters: MATTERS.much }] : []),
+    ...inFront().map((rect) => ({ rect, matters: MATTERS.never })),
     ...live
       .filter((each) => each !== one)
-      .map(({ bounds }) => ({ rect: bounds, matters: MATTERS.much })),
+      .map(({ bounds }) => ({ rect: framed(bounds), matters: MATTERS.never })),
     ...live
       .filter((each) => each !== one)
       .map(({ moment }) => ({ rect: targetOf(moment), matters: MATTERS.little })),
@@ -268,8 +296,8 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
   };
 
-  /** Where a story may go, from the best place down. It is over his hands or beside them, and on a phone it may cover the money if it must. */
-  const rooms = ({ map, cash }: Layout): ReadonlyArray<Rect> => {
+  /** Where a story may go, from the best place down. It is over his hands or beside them. On a phone it may cover the nameplate, or that and the money, but then all of it. */
+  const rooms = ({ map, cash, era }: Layout): ReadonlyArray<Room> => {
     const { reach } = trump;
     const right = map.x + map.width - 5;
     const foot = map.y + map.height - 3;
@@ -277,15 +305,18 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       const width = Math.min(WIDEST.sheet, right - x);
       return { x, y: top, width, height: bottom - top };
     };
-    return overlap(reach, map)
-      ? [
-          { ...from(map.x + 5, map.y + 3, reach.y - 5), width: right - map.x - 5 },
-          from(reach.x + reach.width + 4, map.y + 3, foot),
-        ]
-      : [
-          from(map.x + 5, Math.min(map.y + 3, foot - LEAST), foot),
-          from(map.x + 5, cash.y + 2, foot),
-        ];
+    if (overlap(reach, map)) {
+      const over = from(map.x + 5, map.y + TOP, reach.y - 5);
+      return [
+        { ...over, width: right - map.x - 5, whole: false },
+        { ...from(reach.x + reach.width + 4, map.y + TOP, foot), whole: false },
+      ];
+    }
+    const edge = { x: 2, width: scene.scale.width - 4 };
+    return [
+      { ...from(map.x + 5, map.y + TOP, foot), whole: false },
+      ...[era.y - 1, cash.y].map((y) => ({ ...edge, y, height: foot - y, whole: true })),
+    ];
   };
 
   const fitted = (words: Reading): Fitted => {
@@ -293,7 +324,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     for (const [i, area] of all.entries()) {
       const { root, height } = print(scene, words, area.width, area.height);
       if (height <= area.height || i === all.length - 1) {
-        return { area, page: root, height };
+        return { area, page: root, height: area.whole ? area.height : height };
       }
       root.destroy();
     }
@@ -320,7 +351,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .fillStyle(PALETTE.ink)
       .fillRect(-2, -2, wide + 4, height + 4)
       .fillStyle(PALETTE.gold)
-      .fillRect(-1, -1, wide + 2, height + 2);
+      .fillRect(-1, -1, wide + 2, height + 2)
+      .fillStyle(PAPER)
+      .fillRect(0, 0, wide, height);
     const cross = scene.add
       .graphics()
       .fillStyle(PALETTE.crimson)
@@ -463,7 +496,13 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   const renew = (one: Live): void => {
     destroy(one);
     live = live.filter((each) => each !== one);
-    live = [...live, put(one, true)];
+    join(put(one, true));
+  };
+
+  /** Where there is no room for both, the one that was there first makes way. */
+  const join = (one: Live): void => {
+    live.filter((each) => overlap(each.bounds, one.bounds)).forEach((each) => leave(each));
+    live = [...live, one];
   };
 
   const pop = (item: Item, words?: string): void => {
@@ -490,7 +529,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       pressed: false,
       held: false,
     };
-    live = [...live, put(fresh, false)];
+    join(put(fresh, false));
     if (moment.at === "trophy") {
       audio.play("achievements/unlock", 0.6);
     }
@@ -587,9 +626,19 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     update(deltaMs) {
       const { state } = stage;
       const { book: all, fresh } = reading.of(state);
-      button.setVisible(all.length > 0);
-      press.input!.enabled = all.length > 0;
       dot.setVisible(fresh.length > 0);
+      const here = live.map(({ bounds }) => bounds);
+      const opened = [tips.bounds, floor.bounds].filter((each) => each !== null);
+      open?.root.setVisible(!isUnder(open.bounds, opened));
+      const front = inFront();
+      button.setVisible(all.length > 0 && !isUnder(buttonAt(), front));
+      press.input!.enabled = button.visible;
+      const { titleBounds } = stage.map;
+      const story = tips.bounds ?? (open?.root.visible ? open.bounds : null);
+      stage.map.hideNames(
+        titleBounds !== null && isUnder(titleBounds, [...front, ...here]),
+        story !== null && layout !== null && overlap(story, layout.map),
+      );
       // Behind a curtain or a page nothing runs out, and what happened there comes up afterwards.
       if (floor.closed || stage.look !== state.era) {
         return;
@@ -606,9 +655,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       caption();
       const { mousePointer, isOver } = scene.input;
       const mouse = isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
-      const inTheWay = floor.bounds;
       for (const one of live) {
-        const under = inTheWay !== null && overlap(inTheWay, one.bounds);
+        const under = isUnder(one.bounds, front);
+        one.root.setVisible(!under);
         const held = !under && (one.pressed || (mouse !== null && inside(one.bounds, mouse)));
         if (held !== one.held) {
           one.held = held;
@@ -624,6 +673,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         }
       }
       document.body.dataset.moments = live
+        .filter(({ root }) => root.visible)
         .map(({ item, bounds: { x, y } }) => `${item.id}@${Math.round(x)},${Math.round(y)}`)
         .join(" ");
       document.body.dataset.open = open?.item.id ?? "";

@@ -3,6 +3,7 @@ import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
+import { overlap } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 
 /** A label that explains itself. Null bounds mean it is not on screen. */
@@ -24,10 +25,14 @@ export interface TipSpot {
   clickToAsk?: boolean;
   /** It is plain that it can be asked about, so it needs no dotted line. */
   bare?: boolean;
+  /** What the explanation may not cover. */
+  clears?: () => ReadonlyArray<Rect>;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
   /** Where the explanation goes, given its size. Over the label, unless given. */
-  put?: (size: { width: number; height: number }) => Point;
+  put?: (size: { width: number; height: number }) => Point | null;
+  /** Null to print its picture over the words. Otherwise it is this wide, with the picture beside them. */
+  across?: () => number | null;
   /** A finger has just been held on it. */
   onAsk?: () => void;
 }
@@ -61,6 +66,29 @@ const SKY = 0xa9_cf_e6;
 
 export const boundsOf = (object: Phaser.GameObjects.BitmapText): Rect | null =>
   object.visible && object.text !== "" ? object.getBounds() : null;
+
+/** The nearest place for something, on the screen, where it covers none of these. */
+export function clearOf(
+  box: Rect,
+  taken: ReadonlyArray<Rect>,
+  { width, height }: { width: number; height: number },
+): Rect {
+  const across = [box.x, ...taken.flatMap((t) => [t.x - box.width - GAP, t.x + t.width + GAP])];
+  const down = [box.y, ...taken.flatMap((t) => [t.y - box.height - GAP, t.y + t.height + GAP])];
+  const far = ({ x, y }: Rect): number => Math.hypot(x - box.x, y - box.y);
+  const [best = box] = across
+    .flatMap((x) => down.map((y) => ({ ...box, x, y })))
+    .filter(
+      (at) =>
+        at.x >= 3 &&
+        at.y >= 3 &&
+        at.x + at.width <= width - 3 &&
+        at.y + at.height <= height - 3 &&
+        !taken.some((each) => overlap(at, each)),
+    )
+    .toSorted((a, b) => far(a) - far(b));
+  return best;
+}
 
 /** Whether a card lies over the middle of a label. */
 const covers = (card: Rect, { x, y, width, height }: Rect): boolean => {
@@ -163,6 +191,12 @@ export class Tips {
 
   add(...spots: ReadonlyArray<TipSpot>): void {
     this.spots.push(...spots);
+  }
+
+  /** Where the explanation is, while one is up. */
+  get bounds(): Rect | null {
+    const { x, y } = this.root;
+    return this.shown ? { x, y, width: this.plate.width, height: this.plate.height } : null;
   }
 
   /** Whether this press was a finger on a label printed on a card, so the card should stay. */
@@ -331,9 +365,18 @@ export class Tips {
     if (this.title.text !== heading) {
       this.title.setText(heading);
     }
-    if (this.body.text !== body) {
-      this.body.setMaxWidth(Math.min(WIDEST, width - 30)).setText(body);
+    this.sky.setVisible(picture !== undefined);
+    this.picture.setVisible(picture !== undefined);
+    if (picture !== undefined && this.picture.texture.key !== picture) {
+      this.picture.setTexture(picture);
     }
+    const across = picture === undefined ? null : (this.shown.across?.() ?? null);
+    const column = across === null ? 0 : this.picture.width + 16;
+    const most = across === null ? Math.min(WIDEST, width - 30) : across - PAD.x * 2 - column;
+    if (this.body.text !== body || this.body.maxWidth !== most) {
+      this.body.setMaxWidth(most).setText(body);
+    }
+    this.body.setX(PAD.x + column);
     const beside = running ? 38 : 0;
     this.face.setVisible(running !== undefined).setFrame(running?.icon ?? 0);
     this.title.setX(PAD.x + beside);
@@ -346,18 +389,14 @@ ${running.left}`
       )
       .setTint(running?.good ? PALETTE.green : PALETTE.red)
       .setPosition(PAD.x + beside, PAD.y + 15);
-    this.sky.setVisible(picture !== undefined);
-    this.picture.setVisible(picture !== undefined);
-    if (picture !== undefined && this.picture.texture.key !== picture) {
-      this.picture.setTexture(picture);
-    }
-    const framed = picture === undefined ? 0 : this.picture.height + 8;
+    const framed = picture === undefined || across !== null ? 0 : this.picture.height + 8;
     this.body.setY(running ? PAD.y + 42 : PAD.y + 14 + framed);
     this.foot
       .setMaxWidth(Math.min(WIDEST, width - 30))
       .setText(running?.from ?? "")
       .setPosition(PAD.x, Math.ceil(this.body.y + this.body.height) + 6);
     const wide =
+      across ??
       Math.ceil(
         Math.max(
           this.title.width + beside,
@@ -366,15 +405,24 @@ ${running.left}`
           this.foot.width,
         ),
       ) +
-      PAD.x * 2;
+        PAD.x * 2;
     const last = running ? this.foot : this.body;
-    const tall = Math.ceil(last.y + last.height) + PAD.y;
+    const words = Math.ceil(last.y + last.height) + PAD.y;
+    const tall =
+      across === null ? words : Math.max(words, PAD.y * 2 + 13 + this.picture.height + 4);
     this.plate.setSize(wide, tall);
     this.trim.setSize(wide - 4, tall - 4);
-    this.sky.setSize(wide - PAD.x * 2, framed - 4);
-    this.picture.setPosition(Math.round(wide / 2), this.sky.y + framed - 4);
-    if (this.shown.put) {
-      const at = this.shown.put({ width: wide, height: tall });
+    if (across === null) {
+      this.sky.setSize(wide - PAD.x * 2, framed - 4);
+    } else {
+      this.sky.setSize(column - 8, tall - PAD.y - this.sky.y);
+    }
+    this.picture.setPosition(
+      Math.round(this.sky.x + this.sky.width / 2),
+      this.sky.y + this.sky.height,
+    );
+    const at = this.shown.put?.({ width: wide, height: tall });
+    if (at) {
       this.root.setPosition(
         Math.round(Math.min(width - wide - 3, Math.max(3, at.x))),
         Math.round(Math.min(height - tall - 3, Math.max(3, at.y))),
@@ -384,7 +432,11 @@ ${running.left}`
     const x = Math.min(width - wide - 3, Math.max(3, area.x + area.width / 2 - wide / 2));
     const above = area.y - tall - GAP;
     const y = above >= 3 ? above : Math.min(height - tall - 3, area.y + area.height + GAP);
-    this.root.setPosition(Math.round(x), Math.round(y));
+    const clear = clearOf({ x, y, width: wide, height: tall }, this.shown.clears?.() ?? [], {
+      width,
+      height,
+    });
+    this.root.setPosition(Math.round(clear.x), Math.round(clear.y));
   }
 
   private drawDots(): void {

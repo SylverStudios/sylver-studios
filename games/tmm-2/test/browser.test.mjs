@@ -572,12 +572,16 @@ test(
     await page.mouse.click(...at);
     await play(page, 20);
     assert.equal(await story(page), ID, "it stays while it is open");
+    const inSight = () => page.evaluate(() => document.body.dataset.moments);
+    assert.equal(await inSight(), "", "and nothing is half behind it");
     const { clicks } = await savedState(page);
     await page.mouse.click(150, 420);
     await play(page, 0.1);
     assert.equal(await story(page), "");
     assert.equal((await savedState(page)).clicks, clicks + 1, "the press that shut it counts");
-    assert.equal(await page.evaluate(() => document.body.dataset.moments), "", "the rest went");
+    assert.notEqual(await inSight(), "", "what was behind it had waited");
+    await play(page, 9);
+    assert.equal(await inSight(), "", "and goes by itself");
     await page.mouse.click(...MAR_A_LAGO);
     await play(page, 0.1);
     assert.equal(await story(page), ID, "the map tells it again");

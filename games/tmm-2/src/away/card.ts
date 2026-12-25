@@ -11,6 +11,7 @@ import type { Offer } from "./choice.ts";
 import { Portrait } from "./portrait.ts";
 import type { Picture } from "./readings.ts";
 import { medallion } from "./buff-tray.ts";
+import { figureOf } from "./words.ts";
 import type { Change } from "./words.ts";
 
 const PAD = 8;
@@ -44,15 +45,23 @@ export interface Told {
   /** What he answered. */
   said: string;
   result: string;
-  changes: ReadonlyArray<Change>;
+  /** Null if a save from an older version does not say. */
+  changes: ReadonlyArray<Change> | null;
   after: string;
   byline: string;
   /** What puts the card away. */
   onward: Offer;
 }
 
+const printed = (changes: Told["changes"]): string =>
+  JSON.stringify((changes ?? []).map((each) => [each.what, figureOf(each)]));
+const offered = ({ offers }: Asked): string =>
+  JSON.stringify(offers.map(({ ready, lines }) => [ready, lines]));
+
 /** As wide as this, or as the screen. */
 const WIDEST = 300;
+/** Where that would be taller than the screen and there is room beside it. */
+const WIDER = 560;
 const MARGIN = 5;
 
 /** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
@@ -187,11 +196,16 @@ export class Card {
   }
 
   /** What he can pay for changes while he thinks, and so does what it would do for him. */
-  update(deltaMs: number, asked: Asked): void {
+  update(deltaMs: number, asked: Asked, changes: ReadonlyArray<Change> | null): void {
     this.choices.forEach((choice) => choice.update(deltaMs));
-    const lines = ({ offers }: Asked): string =>
-      offers.map(({ ready, under }) => [ready, ...under].join()).join();
-    if (this.asked && !this.told && lines(this.asked) !== lines(asked)) {
+    const { told } = this;
+    if (!this.asked) {
+      return;
+    }
+    if (told && printed(told.changes) !== printed(changes)) {
+      this.told = { ...told, changes };
+      this.rewrite(asked);
+    } else if (!told && offered(this.asked) !== offered(asked)) {
       this.rewrite(asked);
     }
   }
@@ -218,10 +232,19 @@ export class Card {
       return;
     }
     const { width: across, height: tall } = this.scene.scale;
-    this.width = Math.min(WIDEST, across - MARGIN * 2);
-    let height = this.lay(asked, false);
-    if (height > tall - MARGIN * 2) {
-      height = this.lay(asked, true);
+    const room = across - MARGIN * 2;
+    let height = Infinity;
+    for (const [wide, small] of [
+      [WIDEST, false],
+      [WIDER, false],
+      [WIDEST, true],
+      [WIDER, true],
+    ] as const) {
+      this.width = Math.min(wide, room);
+      height = this.lay(asked, small);
+      if (height <= tall - MARGIN * 2) {
+        break;
+      }
     }
     const { width } = this;
     this.zone.setSize(width, height);
@@ -266,11 +289,15 @@ export class Card {
   }
 
   /** What changed for him, one row each, in the lettering of his money. Says how tall it came out. */
-  private print({ changes }: Told, era: EraId, y: number, width: number): number {
+  private print({ changes }: Told, era: EraId, y: number, room: number): number {
     const { scene, outcome } = this;
     outcome.removeAll(true).setPosition(PAD, y);
-    changes.forEach(({ good, what, figure, unit, icon }, i) => {
-      const { tall, icon: from } = ROW;
+    const { tall, icon: from } = ROW;
+    const columns = room > WIDEST ? 2 : 1;
+    const width = Math.floor((room - GAP * (columns - 1)) / columns);
+    (changes ?? []).forEach((each, i) => {
+      const { good, what, icon } = each;
+      const { figure, unit } = figureOf(each);
       const ink = good ? PALETTE.forest : PALETTE.crimson;
       const plate = scene.add
         .graphics()
@@ -281,9 +308,9 @@ export class Card {
         .fillStyle(good ? ROW.good : ROW.bad)
         .fillRect(3, 3, width - 6, tall - 6);
       const picture =
-        icon === undefined
-          ? scene.add.image(0, 0, "bill").setScale(2)
-          : medallion(scene, icon, good, true).root;
+        typeof icon === "number"
+          ? medallion(scene, icon, good).root
+          : scene.add.image(0, 0, icon).setScale(2);
       picture.setPosition(from / 2, tall / 2);
       const print = (x: number, y: number, words: string, tint: number) =>
         scene.add
@@ -294,20 +321,21 @@ export class Card {
       const sum = scene.add.bitmapText(from - 1, 9, cashKey(era), figure, FONT_SIZE.cash);
       const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
       of.setY(tall - 8 - Math.ceil(of.height));
-      outcome.add(scene.add.container(0, i * (tall + GAP), [plate, picture, sum, of, says]));
+      const [x, y] = [(i % columns) * (width + GAP), Math.floor(i / columns) * (tall + GAP)];
+      outcome.add(scene.add.container(x, y, [plate, picture, sum, of, says]));
     });
-    if (changes.length > 0) {
-      return changes.length * (ROW.tall + GAP);
+    if (changes?.length !== 0) {
+      return Math.ceil((changes?.length ?? 0) / columns) * (tall + GAP);
     }
     const same = scene.add
-      .bitmapText(Math.round(width / 2), 0, "title-plain", "NOTHING CHANGES", 20)
+      .bitmapText(Math.round(room / 2), 0, "title-plain", "NOTHING CHANGES", 20)
       .setOrigin(0.5, 0)
       .setTint(PALETTE.ink);
     outcome.add(same);
     return Math.ceil(same.height) + GAP;
   }
 
-  /** Lays it out from the top left corner, and says how tall it came out. */
+  /** Lays it out from the top left corner, and says how tall it came out. The picture is always on it. */
   private lay(asked: Asked, tight: boolean): number {
     const { told, width } = this;
     this.about.setText(asked.about).setPosition(Math.round(width / 2), 8);
@@ -315,8 +343,7 @@ export class Card {
       part.setVisible(told !== null);
     }
     this.heading.setVisible(told === null);
-    this.portrait.root.setVisible(told === null || !tight);
-    let y = told ? this.layTold(asked, told, tight) : this.layAsked(asked, tight);
+    let y = told ? this.layTold(asked, told) : this.layAsked(asked, tight);
     const offers = told ? [told.onward] : asked.offers;
     this.choices.forEach((choice, i) => {
       const offer = offers[i];
@@ -345,20 +372,18 @@ export class Card {
     return this.edge + 10;
   }
 
-  /** What came of it comes first, and what really happened under that. Without the picture where there is no room. */
-  private layTold(asked: Asked, told: Told, tight: boolean): number {
+  /** What came of it comes first, and what really happened under that. */
+  private layTold(asked: Asked, told: Told): number {
     const room = this.width - PAD * 2;
     const top = STRIP + 5;
-    const frame = tight
-      ? { width: 0, height: 20 }
-      : this.portrait.show(asked.picture, PAD, top, true);
-    const left = PAD + (tight ? 0 : frame.width + 6);
+    const frame = this.portrait.show(asked.picture, PAD, top, true);
+    const left = PAD + frame.width + 6;
     this.said
       .setMaxWidth(this.width - left - PAD)
       .setText(`YOU: ${told.said.toUpperCase()}`)
       .setPosition(left, top + 1);
     const under = Math.max(top + frame.height, Math.ceil(this.said.y + this.said.height) + 28);
-    this.mark(told, left - 6, under - (tight ? 14 : 19), tight);
+    this.mark(told, left - 6, under - 19);
     this.text
       .setMaxWidth(room)
       .setText(told.result)
@@ -376,8 +401,8 @@ export class Card {
     return y + Math.ceil(this.byline.height) + 4;
   }
 
-  /** Comes down beside the picture, or across the card if it is too wide for that. Without a picture, at the end of what he said. */
-  private mark({ stamp, good }: Told, left: number, y: number, tight: boolean): void {
+  /** Comes down beside the picture, or across the card if it is too wide for that. */
+  private mark({ stamp, good }: Told, left: number, y: number): void {
     const colour = good ? PALETTE.forest : PALETTE.crimson;
     this.stampText.setText(stamp).setTint(colour);
     this.stampPlate
@@ -385,8 +410,6 @@ export class Card {
       .setOrigin(0.5)
       .setStrokeStyle(3, colour);
     const beside = this.stampPlate.width + 12 <= this.width - left;
-    const middle = Math.round(((beside ? left : 0) + this.width) / 2);
-    const edge = Math.round(this.width - PAD - this.stampPlate.width / 2);
-    this.stamp.setPosition(tight ? edge : middle, y);
+    this.stamp.setPosition(Math.round(((beside ? left : 0) + this.width) / 2), y);
   }
 }

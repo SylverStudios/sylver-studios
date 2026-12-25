@@ -43,7 +43,8 @@ import {
   RETURN,
   SLIP_COST,
 } from "./balance.ts";
-import { factor, give, SHORT } from "./buffs.ts";
+import { factor, give, MOST, running, SHORT, without } from "./buffs.ts";
+import type { Given } from "./buffs.ts";
 import { CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
@@ -58,12 +59,22 @@ type Open = {
   thing: string;
   /** What he was making in a second. */
   rate: number;
-  said: {
-    answer: number;
-    outcome: number;
-    /** What it changed for good, in dollars a second. */
-    gain?: number | undefined;
-  } | null;
+  said: Came | null;
+};
+
+/**
+ * What he answered and what it did to him, as it happened, so that a card never has to work it out again.
+ * A save from before version 0.9.0 has no `gain`, and one from before 0.9.1 no `cash`.
+ */
+export type Came = {
+  answer: number;
+  outcome: number;
+  /** What it put in his pocket at once, or took out of it. */
+  cash?: number | undefined;
+  /** What it changed for good, in dollars a second. */
+  gain?: number | undefined;
+  /** What he had not got: for how many seconds more it comes out of what he makes, and how much a second. */
+  owes?: { seconds: number; amount: number } | undefined;
 };
 
 /** The count, from the moment he has said what he had to say about it. */
@@ -147,7 +158,13 @@ const open = object({
   thing: string(),
   rate: amount,
   said: nullable(
-    object({ answer: whole, outcome: whole, gain: optional(pipe(number(), finite())) }),
+    object({
+      answer: whole,
+      outcome: whole,
+      cash: optional(pipe(number(), finite())),
+      gain: optional(pipe(number(), finite())),
+      owes: optional(object({ seconds: amount, amount })),
+    }),
   ),
 });
 
@@ -490,6 +507,29 @@ export function settle(state: GameState, { thing, answer: which, outcome }: Said
 export const gainFrom = (state: GameState, said: Said): number =>
   rates(settle(state, said)).perSecond - rates(state).perSecond;
 
+/** The card on the table with one of its outcomes on it, and everything that comes with it but the buff. */
+export function comeOut(state: GameState, said: Said): GameState {
+  const { thing, answer: which, outcome } = said;
+  const rate = works.of(state).open?.rate ?? 0;
+  const money = dollarsFor(state, dilemmaOf(thing)!.answers[which]!.outcomes[outcome]!.effects);
+  const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
+  const seconds = payingOff(settled) - payingOff(state);
+  const amount = rates(without(settled, SHORT)).perSecond - rates(settled).perSecond;
+  return works.put(settled, {
+    open: {
+      thing,
+      rate,
+      said: {
+        answer: which,
+        outcome,
+        cash: settled.cash - state.cash,
+        gain: gainFrom(state, said),
+        owes: seconds > 0 ? { seconds, amount } : undefined,
+      },
+    },
+  });
+}
+
 /** Answers the dilemma on the table. Null when it is answered already, or he has not got what it costs. */
 export function answer(state: GameState, which: number): GameState | null {
   const card = onTheTable(state);
@@ -497,14 +537,15 @@ export function answer(state: GameState, which: number): GameState | null {
   if (!card || !chosen || card.said || !has(state, costOf(state, chosen))) {
     return null;
   }
-  const { thing, rate } = card;
-  const picked = outcomeFor(chosen, luckOf(state, thing));
-  const money = dollarsFor(state, chosen.outcomes[picked]!.effects);
-  const said = { thing, answer: which, outcome: picked };
-  const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
-  return works.put(settled, {
-    open: { thing, rate, said: { answer: which, outcome: picked, gain: gainFrom(state, said) } },
-  });
+  const { thing } = card;
+  const outcome = outcomeFor(chosen, luckOf(state, thing));
+  return comeOut(state, { thing, answer: which, outcome });
+}
+
+/** What the outcome on the table leaves behind. Nothing did before version 0.9.0, and it cost more instead. */
+export function leaves(state: GameState): Given | null {
+  const table = onTheTable(state);
+  return table?.said?.gain === undefined ? null : (table.outcome?.effects.buff ?? null);
 }
 
 /** He has seen what came of it, and the game goes on. Whatever it leaves behind begins now. */
@@ -514,8 +555,7 @@ export function putAway(state: GameState): GameState | null {
   if (!card?.said) {
     return null;
   }
-  const { answer: which, outcome } = card.said;
-  const buff = dilemmaOf(card.thing)?.answers[which]?.outcomes[outcome]?.effects.buff;
+  const buff = leaves(state);
   const given = buff ? give(state, card.thing, buff) : state;
   const away = works.put(given, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
   if (card.thing !== finaleOf(state.era)?.id) {
@@ -635,7 +675,13 @@ function comeBack(state: GameState, seconds: number): GameState {
   return returned >= COMES_BACK - DRIFT ? finish(next) : next;
 }
 
-/** Puts whatever has waited longest on the table, once whoever is crossing the screen has gone. */
+/** An answer may put him in the red, and leave a buff behind. */
+const ANSWER_LEAVES = 2;
+
+/**
+ * Puts whatever has waited longest on the table, once whoever is crossing the screen has gone and there is
+ * room beside him for whatever it may leave behind.
+ */
 function deal(state: GameState, seconds: number): GameState {
   const { waiting, open: card, quiet } = works.of(state);
   if (card) {
@@ -644,7 +690,8 @@ function deal(state: GameState, seconds: number): GameState {
   const busy = visitors.of(state).now !== null;
   const left = Math.max(busy ? AFTER_VISITOR : 0, quiet - seconds);
   const [next, ...others] = waiting;
-  if (left > DRIFT || next === undefined) {
+  const full = running(state).length > MOST - ANSWER_LEAVES;
+  if (left > DRIFT || next === undefined || full) {
     return works.put(state, { quiet: left > DRIFT ? left : 0 });
   }
   const { perSecond, perClick } = rates(state);

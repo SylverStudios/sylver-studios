@@ -87,13 +87,13 @@ export class ShopButton {
   private failed = 0;
   private named = "";
 
-  /** `put` says where its story goes. */
+  /** `place` says where its story goes. */
   constructor(
     scene: Phaser.Scene,
     audio: AudioDirector,
     tips: Tips,
     options: ButtonOptions,
-    put: NonNullable<TipSpot["put"]>,
+    place: Pick<TipSpot, "put" | "across">,
   ) {
     this.scene = scene;
     this.audio = audio;
@@ -166,7 +166,7 @@ export class ShopButton {
           bounds: () => (this.root.visible ? this.rect : null),
           tip,
           press: true,
-          put,
+          ...place,
           onAsk: story,
         }
       : { bounds: shown(this.detail), tip };

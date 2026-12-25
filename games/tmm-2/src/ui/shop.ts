@@ -54,6 +54,7 @@ export class Shop {
   }>;
   private readonly logo: Phaser.GameObjects.Image;
   private area: Rect = { x: 0, y: 0, width: 150, height: 200 };
+  private table: Rect = this.area;
   private state: GameState;
   private shelfKey = "";
   private look: EraId = FIRST_LOOK;
@@ -92,9 +93,10 @@ export class Shop {
 
   /** Puts something up for sale and returns its button. */
   add(item: ShopItem): ShopButton {
-    const button = new ShopButton(this.scene, this.audio, this.tips, item, (size) =>
-      this.besides(button, size),
-    );
+    const button = new ShopButton(this.scene, this.audio, this.tips, item, {
+      put: (size) => this.besides(button, size),
+      across: () => (this.tall ? this.table.width : null),
+    });
     button.setVisible(false);
     button.dress(this.look, this.stone);
     this.items.push({ item, button, onShelf: false });
@@ -103,16 +105,23 @@ export class Shop {
     return button;
   }
 
-  /** A story goes beside the shop, or over it on a tall screen, so that it never covers what is for sale. */
+  /** A story goes on the table: beside the shop, or over it on a tall screen. It never covers what is for sale, or half of a crony. */
   private besides(
     { centre }: ShopButton,
     { width, height }: { width: number; height: number },
   ): Point {
-    const { x, y } = this.area;
-    const { scale } = this.scene;
-    return scale.width >= scale.height
-      ? { x: x - width - 6, y: centre.y - height / 2 }
-      : { x, y: y - height - 3 };
+    const { table, area, tall } = this;
+    const foot = table.y + table.height - 3;
+    return tall
+      ? { x: table.x, y: Math.max(table.y + 3, foot - height) }
+      : {
+          x: area.x - width - 6,
+          y: Math.min(foot - height, Math.max(table.y + 5, centre.y - height / 2)),
+        };
+  }
+
+  private get tall(): boolean {
+    return this.scene.scale.width < this.scene.scale.height;
   }
 
   /** Changes what every button is made of, and optionally what is in the middle of it. */
@@ -129,8 +138,10 @@ export class Shop {
     });
   }
 
-  place(area: Rect): void {
+  /** `table` is where its stories may go. */
+  place(area: Rect, table: Rect): void {
     this.area = area;
+    this.table = table;
     this.shelfKey = "";
     this.refresh(this.state);
   }

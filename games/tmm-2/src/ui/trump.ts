@@ -11,8 +11,8 @@ const SUNK = 12;
 /** From the middle of him to the edge of his hand, and from the top of his picture to his hair. */
 const HAND = 118;
 const HAIR = 8;
-/** How high his hands come, hopping and all, and how much wider than idle he throws them. */
-const HANDS = { up: 146, foot: 20, near: 90, spare: 8 };
+/** How much further than that they go when he hops or throws them. */
+const HOP = { up: 20, out: 9 };
 /** The widest his hands go while he talks and holds them near. */
 const NEAR_REACH = 2;
 /** With nothing to do, he finds something. */
@@ -21,6 +21,13 @@ const FIDGET = { least: 3500, most: 9000 };
 const MOUTH = { half: 0.3, wide: 0.7 };
 /** A mouth that changes faster than this is only a flicker. */
 const MOUTH_MS = 75;
+
+/**
+ * From the mark he stands on: how far his face reaches to each side and up, and his hands, wide and near.
+ * Every pose is inside them.
+ */
+const FACE = { left: 57, right: 55, from: 254, to: 106 };
+const HANDS = { up: 126, wide: 117, near: 86 };
 
 type Pose = keyof typeof TRUMP_FRAMES;
 type Sheet = "trump" | "trump-near";
@@ -107,16 +114,32 @@ export class Trump {
     return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.6 };
   }
 
-  /** Everywhere his hands go, so that nothing is ever put there. */
+  /** Everywhere his hands go, hopping and all, so that nothing is ever put there. */
   get reach(): Rect {
-    const { x, y } = this.feet;
-    const [wide, up] = this.near ? [HANDS.near, HANDS.up] : [HAND + HANDS.spare, HANDS.up];
-    return { x: x - wide, y: y - up, width: wide * 2, height: up - HANDS.foot };
+    const { x, y, width, height } = this.grasp;
+    return { x: x - HOP.out, y: y - HOP.up, width: width + HOP.out * 2, height };
   }
 
   /** The knot of his tie. */
   get chest(): Point {
     return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.47 };
+  }
+
+  /** His face, and his hands, which nothing may cover. */
+  get face(): Rect {
+    const { x, y } = this.feet;
+    return {
+      x: x - FACE.left,
+      y: y - FACE.from,
+      width: FACE.left + FACE.right,
+      height: FACE.from - FACE.to,
+    };
+  }
+
+  get grasp(): Rect {
+    const { x, y } = this.feet;
+    const reach = this.near ? HANDS.near : HANDS.wide;
+    return { x: x - reach, y: y - HANDS.up, width: reach * 2, height: HANDS.up };
   }
 
   /** Comes up from under the counter like a man on a stage lift. */

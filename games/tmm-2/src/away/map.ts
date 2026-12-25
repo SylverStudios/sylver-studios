@@ -157,6 +157,12 @@ export class EraMap implements TableMap {
     return boundsOf(this.title);
   }
 
+  hideNames(title: boolean, places: boolean): void {
+    this.title.setAlpha(title ? 0 : 1);
+    this.sign.setAlpha(title ? 0 : 1);
+    this.labels.setAlpha(places ? 0 : 1);
+  }
+
   get pointed(): { thing: Thing; area: Rect } | null {
     return this.found;
   }
