@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { FRAME, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
+import { RELEASE } from "../release.ts";
 
 /** A framed card over a dimmed screen that waits for one tap anywhere. Nothing goes over it, because it takes every key. */
 export class Letter {
@@ -17,6 +18,7 @@ export class Letter {
   private readonly amount: Phaser.GameObjects.BitmapText;
   private readonly body: Phaser.GameObjects.BitmapText;
   private readonly action: Phaser.GameObjects.BitmapText;
+  private readonly release: Phaser.GameObjects.BitmapText;
   private close: (() => void) | null = null;
 
   constructor(scene: Phaser.Scene, calm: () => boolean) {
@@ -35,6 +37,7 @@ export class Letter {
       .setLineSpacing(-5)
       .setCenterAlign();
     this.action = scene.add.bitmapText(0, 70, "title", "").setOrigin(0.5).setTint(0x8d_ff_7a);
+    this.release = scene.add.bitmapText(0, 110, "label", RELEASE).setOrigin(0.5);
     this.root = scene.add
       .container(0, 0, [
         this.shade,
@@ -45,6 +48,7 @@ export class Letter {
         this.amount,
         this.body,
         this.action,
+        this.release,
       ])
       .setDepth(DEPTH.overlay + 6)
       .setVisible(false);
@@ -67,6 +71,7 @@ export class Letter {
   ): void {
     const branded = copy.title === "";
     this.logo.setVisible(branded);
+    this.release.setVisible(branded);
     this.shade.setAlpha(copy.staged ? 0.3 : 0.78);
     if (copy.staged && !this.calm()) {
       this.logo.setScale(3).setAlpha(0);

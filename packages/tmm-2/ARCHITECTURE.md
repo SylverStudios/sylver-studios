@@ -10,6 +10,17 @@ A run is seven eras (`src/economy/eras.ts`). Each ends when its signature purcha
 - **Dilemmas** are cards that hold the game until they are answered, and print their odds: a building of his is finished, and somebody wants something (`src/away/dilemmas.ts`). They wait in a line of their own. While one is up no visitor comes, nothing can be bought, and time goes on. The word is ours alone, and never on the screen.
 - **Events** are neither. A `GameEvent` is one part of the code telling the others what has just happened.
 
+## Versions and the changelog
+
+The version is in `package.json`, and so is the word for how finished the game is (`stage`, which the formatter keeps last). The player sees both on the opening card and on the settings page, as "ALPHA 0.1.0". A save's version is another matter.
+
+Every pull request that changes the game raises it, from 0.MINOR.PATCH:
+
+- **How the game plays changes**, which includes any new mechanic or number: raise MINOR, set PATCH to 0, and add an entry at the top of `src/content/changelog.json` with the version, the date and at least one line. A line is one plain sentence to the player ("you") about what plays differently.
+- **Anything else** (fixes, art, text, sound, tests): raise PATCH. It needs no entry.
+
+`changelog.test.ts` fails when MINOR has gone up without an entry. Nothing can tell that a mechanic changed and MINOR did not, so that part is up to you.
+
 ## Adding a mechanic
 
 A mechanic is a folder in `src/mechanics`. The folders are found on their own, so you should not have to edit a shared file. They take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.

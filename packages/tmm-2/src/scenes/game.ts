@@ -54,6 +54,7 @@ import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
 import { above, below, beside, Guide } from "../ui/guide.ts";
 import type { Spot } from "../ui/guide.ts";
+import { changelogPage } from "../ui/changelog-page.ts";
 import { keysPage } from "../ui/keys-page.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
@@ -230,12 +231,14 @@ export class GameScene extends Phaser.Scene {
         this.settings,
         () => this.moveSave(),
         HOVERS ? () => this.overlays.show("keys") : null,
+        () => this.overlays.show("changelog"),
       ),
     );
     this.overlays.fill(
       "keys",
       keysPage(this, () => this.session.state.era),
     );
+    this.overlays.fill("changelog", changelogPage(this, this.audio));
     this.createButtons();
     this.createDock();
     this.views = this.makeViews();
