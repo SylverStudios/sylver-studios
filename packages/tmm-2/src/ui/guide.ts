@@ -1,8 +1,15 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import type { Nudge } from "../content/guide.ts";
 import type { Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
+
+/** What the pointer points at, and what it says there. */
+export interface Nudge {
+  at: string;
+  says: string;
+  /** How long he may dither before he is told. */
+  afterMs: number;
+}
 
 /** Which way it points, and where its tip goes. */
 export interface Spot {

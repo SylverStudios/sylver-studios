@@ -64,11 +64,6 @@ export function stiffs(state: GameState): number {
   return Math.floor(PER_TENFOLD * tenfolds ** FLATTER + 1e-9);
 }
 
-/** What a run must have made in all before one more goes unpaid. */
-export function nextStiffAt(state: GameState): number {
-  return FIRST_JOB * 10 ** (((stiffs(state) + 1) / PER_TENFOLD) ** (1 / FLATTER));
-}
-
 /** What everything is multiplied by after stiffing this many. */
 export const bonusFor = (stiffed: number): number => 1 + BONUS * stiffed;
 

@@ -166,11 +166,4 @@ export default defineMechanic(goldenAge, {
   },
   react: (state, { type }) => (type === "click" ? state : win(state)),
   wake: win,
-  purchases: (state) =>
-    goldenAge.of(state).won === null && goldenAge.of(state).crew === 0
-      ? offers(state).map(({ id }) => ({ id, price: price(id), buy: (from) => name(from, id) }))
-      : [],
-  /** He wants all of it, so he puts his name on whatever he can pay for. */
-  autoplay: (state) =>
-    offers(state).reduce((current, { id }) => name(current, id) ?? current, state),
 });

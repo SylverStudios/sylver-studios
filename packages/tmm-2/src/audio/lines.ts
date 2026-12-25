@@ -6,7 +6,7 @@ const BARK = { rank: "bark" } as const;
 const MOMENT = { quietMs: 0, rank: "moment" } as const;
 const CURTAIN = { quietMs: 0, rank: "showpiece" } as const;
 
-/** For the first of each property, and for its upgrades. */
+/** What suits each property. Nothing says these now: they are kept for the eras to come, and not loaded. */
 const PITCHES = {
   tenement: ["buildings-all-over", "largest-developer", "father-happy-with-me"],
   "grand-hyatt": ["great-deals", "own-this-town", "making-deals-young"],
@@ -163,11 +163,6 @@ export const VOICE_LINES = {
   "own-face": {
     clips: ["very-beautiful-face", "trillion-lot-of-money"],
     from: "golden-age",
-    ...MOMENT,
-    inOrder: true,
-  },
-  "tenement-milestone": {
-    clips: ["building-like-this", "buildings-all-over", "largest-developer"],
     ...MOMENT,
     inOrder: true,
   },

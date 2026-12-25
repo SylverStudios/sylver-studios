@@ -4,7 +4,7 @@ import type { GameState } from "../../economy/economy.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import { install, mechanics } from "../../economy/mechanics.ts";
-import { play } from "../../economy/player.ts";
+import { BUSY } from "../../economy/busy.ts";
 import { catchUp, deserialize, serialize } from "../../economy/save.ts";
 import { object } from "valibot";
 import {
@@ -15,11 +15,10 @@ import {
   canDeclare,
   declare,
   HIS_FILINGS,
-  nextStiffAt,
   stiffs,
 } from "./model.ts";
 import { statistics } from "../statistics/model.ts";
-import { CONTRACTORS, FILINGS, filingTitle, greeting } from "./words.ts";
+import { CONTRACTORS, FILINGS } from "./record.ts";
 
 const during = (era: GameState["era"], lifetimeEarned = 1e9): GameState => ({
   ...createGame(),
@@ -44,16 +43,6 @@ const SURVIVES = new Map<string, ReadonlyArray<string>>(
   }),
 );
 
-/** A game that somebody has played for a while, with every mechanic open and used. */
-function played(): GameState {
-  for (const { state } of play({ clicksPerSecond: 6, firesAfter: 3 })) {
-    if (state.era === "exile" && state.seconds > (state.eraStarts.at(-1) ?? 0) + 10) {
-      return state;
-    }
-  }
-  throw new Error("Nobody got to exile");
-}
-
 /** A run that ended this way. */
 const end = (state: GameState, seconds: number, gilded: ReadonlyArray<string>) =>
   restart(declare({ ...state, era: "golden-age", seconds, gilded })!);
@@ -72,9 +61,6 @@ describe("declaring bankruptcy", () => {
     expect(amounts[0]).toBe(0);
     expect(amounts).toEqual(amounts.toSorted((a, b) => a - b));
     expect(amounts.at(-1)).toBeGreaterThan(30);
-    const next = nextStiffAt(during("casinos", 1e8));
-    expect(stiffs(during("casinos", next * 0.999))).toBe(stiffs(during("casinos", 1e8)));
-    expect(stiffs(during("casinos", next * 1.001))).toBe(stiffs(during("casinos", 1e8)) + 1);
   });
 
   it("only files once, and keeps the terms it was signed on", () => {
@@ -134,7 +120,8 @@ describe("declaring bankruptcy", () => {
 });
 
 describe("what bankruptcy clears", () => {
-  const before = declare(played())!;
+  const busy = { ...during("exile"), gilded: ALL_STATES, mechanics: BUSY };
+  const before = declare(deserialize(serialize(busy, 0))!.state)!;
   const after = restart(before);
 
   it("starts the run over", () => {
@@ -179,7 +166,6 @@ describe("the record", () => {
   it("has his six filings in order, and none after them", () => {
     expect(FILINGS).toHaveLength(HIS_FILINGS);
     expect(FILINGS.map(({ year }) => year)).toEqual([1991, 1992, 1992, 1992, 2004, 2009]);
-    expect(filingTitle(HIS_FILINGS)).toBe("You stopped at six");
   });
 
   it("has a source for everyone, and more than Wikipedia for each filing", () => {
@@ -196,12 +182,5 @@ describe("the record", () => {
       expect(quote?.source ?? "https://").toMatch(/^https:/);
     }
     expect(CONTRACTORS.length).toBeGreaterThanOrEqual(8);
-  });
-
-  it("greets only those who have been here before", () => {
-    expect(greeting(createGame())).toBeNull();
-    expect(greeting(bankruptcy.put(createGame(), { filings: 1, stiffed: 1 }))).toMatch(
-      /^1 stiffed: everything pays X1.02/,
-    );
   });
 });

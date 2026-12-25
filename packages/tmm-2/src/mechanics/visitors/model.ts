@@ -182,7 +182,6 @@ function settle(state: GameState, seconds: number): GameState {
   return settled;
 }
 
-const NOON = 12;
 const later = (seconds: number): number => (seconds > 0 ? seconds : Infinity);
 
 export default defineMechanic(visitors, {
@@ -213,9 +212,4 @@ export default defineMechanic(visitors, {
       : escape(visitors.put(current, { left: 0 }));
   },
   keep: ({ seed, seen, caught }) => ({ ...visitors.initial, seed, seen, caught }),
-  autoplay(state) {
-    const { now, hits } = visitors.of(state);
-    const rule = now === null ? undefined : RULES.get(now);
-    return rule ? (press(state, rule.targets ? hits : (rule.sensible ?? 0), NOON) ?? state) : state;
-  },
 });

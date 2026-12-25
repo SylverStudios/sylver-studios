@@ -130,8 +130,6 @@ export function post(state: GameState, hour: number): GameState | null {
   });
 }
 
-const NOON = 12;
-
 export default defineMechanic(posting, {
   unlock: "apprentice",
   /** He types with every click, except while he is busy enjoying the last one. */
@@ -150,5 +148,4 @@ export default defineMechanic(posting, {
       : state;
   },
   keep: (slice) => ({ ...slice, typed: 0, hushed: 0 }),
-  autoplay: (state) => post(state, NOON) ?? state,
 });

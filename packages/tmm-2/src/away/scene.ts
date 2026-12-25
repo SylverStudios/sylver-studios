@@ -1,18 +1,20 @@
 import { PALETTE } from "../art/art.ts";
-import type { Nudge } from "../content/guide.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
 import { shortMoney, tightRate } from "../economy/format.ts";
 import { GameScene } from "../scenes/game.ts";
+import achievements from "../mechanics/achievements/view.ts";
+import statistics from "../mechanics/statistics/view.ts";
+import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { above, below, beside } from "../ui/guide.ts";
-import type { Spot } from "../ui/guide.ts";
+import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ShopItem } from "../ui/shop.ts";
-import { ROWS } from "./balance.ts";
+import { PLAYED, ROWS } from "./balance.ts";
 import { THINGS, thingOf } from "./facts.ts";
 import { EraMap } from "./map.ts";
 import {
@@ -52,6 +54,7 @@ const say = (at: Nudge["at"], says: string, afterMs: number, spot: Spot | null) 
 
 /** The game in which every purchase is a real thing that takes time to build, and may come with something to decide. */
 export class AwayScene extends GameScene {
+  protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
   private built = 0;
   private topped: string | null = null;
@@ -84,7 +87,7 @@ export class AwayScene extends GameScene {
   }
 
   protected override makeViews(): Views {
-    return new Views(this.stage(), { [works.id]: view });
+    return new Views(this.stage(), { achievements, statistics, visitors, [works.id]: view });
   }
 
   protected override sellThings(): void {

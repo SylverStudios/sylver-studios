@@ -24,13 +24,6 @@ export interface Modifier {
   multiplier: number;
 }
 
-/** Something a player could buy right now. The simulated player shops from these. */
-export interface Purchase {
-  id: string;
-  price: number;
-  buy: (state: GameState) => GameState | null;
-}
-
 /** A mechanic's own corner of the game state and the save. */
 export interface Slot<S extends Slice> {
   id: string;
@@ -65,10 +58,6 @@ export interface Hooks<S extends Slice> {
   wake?(state: GameState): GameState;
   /** While true, nobody else comes up with anything new, and visitors stay away. Time goes on. */
   holds?(state: GameState): boolean;
-  /** What the simulated player can buy here. */
-  purchases?(state: GameState): ReadonlyArray<Purchase>;
-  /** What a sensible player does here every half second. Only the simulation calls it. */
-  autoplay?(state: GameState): GameState;
 }
 
 export type Mechanic<S extends Slice = Slice> = Hooks<S> & { slot: Slot<S> };

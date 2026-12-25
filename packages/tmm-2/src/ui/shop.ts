@@ -12,7 +12,7 @@ import { ShopButton } from "./button.ts";
 import type { ButtonFace, ButtonOptions } from "./button.ts";
 import type { Tips } from "./tips.ts";
 
-export type TabId = "build" | "upgrades" | "grifts";
+export type TabId = "build" | "grifts";
 
 /** The era a tab opens in, and what it says while there is nothing in it. */
 export interface TabDef {
@@ -21,22 +21,6 @@ export interface TabDef {
   opens: EraId;
   empty: string;
 }
-
-const TABS: ReadonlyArray<TabDef> = [
-  { id: "build", label: "BUILD", opens: "trust-fund-kid", empty: "" },
-  {
-    id: "upgrades",
-    label: "UPGRADES",
-    opens: "trust-fund-kid",
-    empty: "NOTHING TO IMPROVE.\nIT IS ALL PERFECT.",
-  },
-  {
-    id: "grifts",
-    label: "GRIFTS",
-    opens: "apprentice",
-    empty: "NOTHING FOR SALE.\nEVERYTHING IS FOR SALE.",
-  },
-];
 
 export interface ShopItem extends ButtonOptions {
   tab: TabId;
@@ -92,7 +76,7 @@ export class Shop {
     audio: AudioDirector,
     tips: Tips,
     state: GameState,
-    defs: ReadonlyArray<TabDef> = TABS,
+    defs: ReadonlyArray<TabDef>,
   ) {
     this.scene = scene;
     this.defs = defs;
@@ -239,22 +223,13 @@ export class Shop {
     }
   }
 
-  /** Whether anything in a tab can be bought now. */
-  offers(tab: TabId): boolean {
-    return this.items.some(
-      ({ item, onShelf, button }) => onShelf && item.tab === tab && button.ready,
-    );
-  }
-
   /** Where to press next to get at something: its button, its page or its tab. */
-  way(tab: TabId, icon: string | null): { at: Rect; to: "button" | "page" | "tab" } | null {
+  way(tab: TabId, icon: string): { at: Rect; to: "button" | "page" | "tab" } | null {
     if (tab !== this.open) {
       return { at: this.tabs.find(({ id }) => id === tab)!.plate.getBounds(), to: "tab" };
     }
     const shelf = this.items.filter(({ item, onShelf }) => onShelf && item.tab === tab);
-    const found = shelf.findIndex(({ item, button }) =>
-      icon === null ? button.ready : item.icon === icon,
-    );
+    const found = shelf.findIndex(({ item }) => item.icon === icon);
     if (found < 0) {
       return null;
     }

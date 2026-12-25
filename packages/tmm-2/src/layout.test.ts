@@ -23,7 +23,6 @@ const APART = [
   "tabs",
   "shop",
   "dock",
-  "bankruptcy",
   "ticker",
 ] as const satisfies ReadonlyArray<keyof Layout>;
 

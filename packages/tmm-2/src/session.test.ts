@@ -18,7 +18,7 @@ let kept: Map<string, string>;
 let full: boolean;
 
 function open(): Session {
-  const session = new Session();
+  const session = new Session("tmm2");
   session.load();
   return session;
 }

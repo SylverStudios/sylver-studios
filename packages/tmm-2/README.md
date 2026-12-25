@@ -10,7 +10,7 @@ To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 pnpm install       # once, from the top of the repository
 pnpm dev           # http://127.0.0.1:5274
 pnpm check         # types
-pnpm test          # rules, saves, facts and pacing: a few minutes, because it plays whole games
+pnpm test          # rules, saves, facts and pacing
 pnpm test:browser  # builds the game and plays it in Chromium (set CHROMIUM_BIN)
 ```
 
@@ -35,7 +35,7 @@ The save is in the player's browser, under `tmm2.away.save`, and belongs to the 
 
 ## Where things live
 
-The rules of the game are in `src/away`, on top of everything below. An earlier game with seven eras shared this code. It can no longer be played, but its numbers, rows and mechanics are still here, as a source for the eras to come.
+The rules of the game are in `src/away`, on top of everything below. An earlier game with seven eras shared this code. It can no longer be played. What the coming eras can use of it is still here, but is not loaded: ARCHITECTURE.md lists it.
 
 - `src/economy` is the whole game with no Phaser in it. State is plain data and every action returns a new state, or `null` when the check bounces. Timed or permanent multipliers go in `state.effects`; a new property goes in `balance.ts`, and the compiler lists what else it needs.
 - `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. How they turn, how they flip and their named levels (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.
@@ -44,7 +44,7 @@ The rules of the game are in `src/away`, on top of everything below. An earlier 
   - Leave them to sweat and they flip, which costs that same amount, up to half your cash.
   - Whoever leaves keeps their level and stays away for a while, longer after a flip.
   - None of this moves while the game is closed, asleep or behind a letter (`watching` in `advance`).
-- `src/economy/player.ts` is a simulated player. Its test fails if the first run gets much faster or slower, or if firing people on time stops being worth it.
+- `src/away/player.ts` is a simulated player. Its test fails if an era gets much shorter or longer, or if minding the odds stops being worth it.
 - `src/content/tips.ts` writes every tooltip from the current state, and `src/ui/tips.ts` shows them. A new label needs a `TipSpot` with its bounds and its text. Anything pressable under a label must ask `tips.claims(pointer)` first, so that a tap for an explanation does nothing else.
 - `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.
 - `src/economy/eras.ts` lists the seven eras and the purchase that ends each. `src/mechanics` holds everything that plugs into them.
@@ -52,7 +52,7 @@ The rules of the game are in `src/away`, on top of everything below. An earlier 
 - `src/layout.ts` places every region of the screen. Add `?regions` to the address to see them.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
-- `src/ui/us-map.ts` gives a city its own building only where there is room (`PLOT`). Other cities build in the nearest of those, and a number counts what stands there, so the map holds any number of buildings.
+- `src/ui/us-map.ts` is the map of the states, which turn gold one at a time. No era uses it yet.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
 - `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, dock buttons and counter edge in code, because they have to meet the pixel grid exactly.
 - `src/audio/lines.ts` lists what Trump says at each moment, and `src/audio/voice.ts` decides whether he says it. Every line is a real recording in `public/audio/voice`, and a `sources*.json` beside them gives its transcript, event, date and URL; a test fails if a clip and its source ever part ways. ARCHITECTURE.md covers the rules and how to add a line.
