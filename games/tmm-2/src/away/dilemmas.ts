@@ -1,5 +1,9 @@
-import { array, boolean, number, object, optional, parse, string } from "valibot";
+import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
+import type { EraId } from "../economy/eras.ts";
+import caseList from "./cases.json";
 import list from "./dilemmas.json";
+import { thingOf } from "./facts.ts";
+import type { Thing } from "./facts.ts";
 
 /** What an outcome does to the game. Whatever is left out stays as it is. */
 export interface Effects {
@@ -9,6 +13,8 @@ export interface Effects {
   dollars?: number | undefined;
   /** What the thing pays from now on, as a share of what it did. For a moment, which pays nothing, its fame. */
   pays?: number | undefined;
+  /** Steps of infamy. More than none, and his merchandise sells all over again. */
+  infamy?: number | undefined;
   /** It went through bankruptcy court to get there. */
   bankrupt?: boolean | undefined;
 }
@@ -50,7 +56,18 @@ export interface Dilemma {
   sources: ReadonlyArray<string>;
 }
 
-const schema = object({
+/** Something that is served on him. He never buys it, and nothing on the map stands for it. */
+export interface Case extends Dilemma {
+  era: EraId;
+  name: string;
+  year: string;
+  /** Which picture hangs on the card. */
+  art: string;
+  /** It comes when he has this many of the things of its era. */
+  served: number;
+}
+
+const card = {
   thing: string(),
   heading: string(),
   text: string(),
@@ -69,6 +86,7 @@ const schema = object({
             money: optional(number()),
             dollars: optional(number()),
             pays: optional(number()),
+            infamy: optional(number()),
             bankrupt: optional(boolean()),
           }),
           really: optional(boolean(), false),
@@ -80,12 +98,34 @@ const schema = object({
   after: string(),
   byline: string(),
   sources: array(string()),
-});
+};
 
-export const DILEMMAS: ReadonlyArray<Dilemma> = parse(array(schema), list);
-const BY_THING = new Map(DILEMMAS.map((each) => [each.thing, each]));
+/** The cards that come with something he bought. */
+export const DILEMMAS: ReadonlyArray<Dilemma> = parse(array(object(card)), list);
+/** The cases, in the order in which they are served. */
+export const CASES: ReadonlyArray<Case> = parse(
+  array(
+    object({
+      ...card,
+      era: picklist(["exile"]),
+      name: string(),
+      year: string(),
+      art: string(),
+      served: number(),
+    }),
+  ),
+  caseList,
+);
+const BY_THING = new Map([...DILEMMAS, ...CASES].map((each) => [each.thing, each]));
+const CASE_BY_ID = new Map(CASES.map((each) => [each.thing, each]));
 
-/** What there is to decide about a thing. Most have nothing. */
+export const isCase = (id: string): boolean => CASE_BY_ID.has(id);
+
+/** What a card is about: one of his things, or a case. */
+export const subjectOf = (id: string): Pick<Thing, "name" | "year" | "art"> =>
+  CASE_BY_ID.get(id) ?? thingOf(id);
+
+/** What there is to decide about a thing or in a case. Most things have nothing. */
 export const dilemmaOf = (thing: string): Dilemma | undefined => BY_THING.get(thing);
 
 /** Which of an answer's outcomes a piece of luck from 0 to 1 picks. */

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vite-plus/test";
 import { PLAYED } from "./balance.ts";
-import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
+import { CASES, DILEMMAS, outcomeFor } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
 import { inShop, onMap, upClose } from "./pictures.ts";
 
@@ -28,7 +28,10 @@ describe("everything he had", () => {
 
   it("has each thing once, and a picture of it", () => {
     expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
-    const keys = THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]);
+    const keys = [
+      ...THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]),
+      ...CASES.flatMap(({ art }) => [inShop(art).icon, upClose(art)]),
+    ];
     keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
   });
 
@@ -67,11 +70,13 @@ describe("everything he had", () => {
   });
 });
 
+const CARDS = [...DILEMMAS, ...CASES];
+
 describe("what he has to decide", () => {
   it("is about something he had, once each, and says who tells what really happened", () => {
-    expect(new Set(DILEMMAS.map(({ thing }) => thing)).size).toBe(DILEMMAS.length);
-    for (const { thing, heading, text, after, byline, sources } of DILEMMAS) {
-      expect(isThing(thing), thing).toBe(true);
+    expect(new Set(CARDS.map(({ thing }) => thing)).size).toBe(CARDS.length);
+    expect(DILEMMAS.filter(({ thing }) => !isThing(thing))).toEqual([]);
+    for (const { thing, heading, text, after, byline, sources } of CARDS) {
       expect(heading && text && after && byline, thing).toBeTruthy();
       expect(sources.length, thing).toBeGreaterThan(0);
       sources.forEach((source) => expect(source, thing).toMatch(WEB));
@@ -79,14 +84,14 @@ describe("what he has to decide", () => {
   });
 
   it("has two or three answers, and one of them is what he really did", () => {
-    for (const { thing, answers } of DILEMMAS) {
+    for (const { thing, answers } of CARDS) {
       expect([2, 3], thing).toContain(answers.length);
       expect(answers.filter(({ really }) => really).length, thing).toBe(1);
     }
   });
 
   it("has odds that add up, and lean toward what really came of it", () => {
-    for (const { thing, answers } of DILEMMAS) {
+    for (const { thing, answers } of CARDS) {
       for (const { outcomes, really } of answers) {
         expect(
           outcomes.reduce((sum, { odds }) => sum + odds, 0),
@@ -102,13 +107,34 @@ describe("what he has to decide", () => {
     }
   });
 
-  it("prints the odds on one card, and lies about them there", () => {
-    const printed = DILEMMAS.filter(
+  it("prints the odds of the two elections, and lies about them there", () => {
+    const printed = CARDS.filter(
       (each) => each.shows_odds || each.answers.some(({ claims }) => claims),
     );
-    expect(printed.map(({ thing }) => thing)).toEqual(["election-2020"]);
-    expect(printed[0]!.shows_odds).toBe(true);
-    expect(printed[0]!.answers.every(({ claims }) => claims === "100%: YOU WIN")).toBe(true);
+    const claims = printed.map(({ thing, answers }) => [
+      thing,
+      ...new Set(answers.map((each) => each.claims)),
+    ]);
+    expect(claims).toEqual([
+      ["election-2020", "100%: YOU WIN"],
+      ["election-2024", "49 IN 100"],
+    ]);
+    expect(printed.every((each) => each.shows_odds)).toBe(true);
+    expect(printed[1]!.answers.every(({ outcomes }) => outcomes.length === 1)).toBe(true);
+  });
+
+  it("serves him his cases in order, one at a time, before he has everything", () => {
+    const served = CASES.map((each) => each.served);
+    expect(served).toEqual([...new Set(served)].toSorted((a, b) => a - b));
+    expect(served.at(-1)).toBeLessThan(thingsOf("exile").length);
+  });
+
+  it("never pays him for E. Jean Carroll, whatever he says", () => {
+    const { answers } = CASES.find(({ thing }) => thing === "case-carroll")!;
+    for (const { effects } of answers.flatMap(({ outcomes }) => outcomes)) {
+      expect(effects).toEqual({ money: expect.any(Number) });
+      expect(effects.money).toBeLessThan(0);
+    }
   });
 
   it("goes bankrupt only in the casinos", () => {
@@ -124,7 +150,7 @@ describe("what he has to decide", () => {
   });
 
   it("never says our word for it", () => {
-    expect(JSON.stringify(DILEMMAS).toLowerCase()).not.toContain("dilemma");
+    expect(JSON.stringify(CARDS).toLowerCase()).not.toContain("dilemma");
   });
 
   it("comes out as often as the odds say", () => {

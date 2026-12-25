@@ -8,9 +8,10 @@ import { UNDRAWN } from "../mechanics/visitors/slot.ts";
 import type { MakeView } from "../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Asked, Told } from "./card.ts";
-import { thingOf } from "./facts.ts";
+import { subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
-import { answer, costOf, dollarsFor, onTheTable, putAway, works } from "./model.ts";
+import { thingOf } from "./facts.ts";
+import { answer, costOf, dollarsFor, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "./readings.ts";
 import { aboutOf, oddsOf } from "./words.ts";
 
@@ -92,8 +93,8 @@ const view: MakeView = (stage) => {
     const { state } = stage;
     const { heading, text, answers, shows_odds: showsOdds } = dilemma;
     return {
-      picture: pictureOf(thingOf(thing).art),
-      about: aboutOf(thingOf(thing)),
+      picture: pictureOf(subjectOf(thing).art),
+      about: aboutOf(subjectOf(thing)),
       heading,
       text,
       offers: answers.map((each, i) => {
@@ -143,6 +144,15 @@ const view: MakeView = (stage) => {
           `${dollars > 0 ? "+" : "-"}${tightMoney(Math.abs(dollars))}`,
           { tint: dollars > 0 ? PALETTE.green : PALETTE.red, rise: -14, ms: 2200 },
         );
+      }
+      if ((effects.infamy ?? 0) > 0 && works.of(stage.state).done.map(thingOf).some(sellsAgain)) {
+        audio.play("crowd-cheer", 0.45);
+        juice.words(Math.max(till.x, 90), till.y + 56, "MERCHANDISE SELLS AGAIN", {
+          font: "label",
+          tint: PALETTE.gold,
+          rise: -14,
+          ms: 2600,
+        });
       }
       if (dollars > 0) {
         audio.play("withdrawal", 0.6);

@@ -35,13 +35,15 @@ import {
   COUNT,
   FADES,
   GARNISH,
+  INFAMY,
   LAST_ERA,
   OPENS_AFTER,
   PLAYED,
   QUIET,
+  RETURN,
   SLIP_COST,
 } from "./balance.ts";
-import { dilemmaOf, outcomeFor } from "./dilemmas.ts";
+import { CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
 import usMap from "../content/us-map.json";
@@ -93,6 +95,8 @@ type Works = {
   /** Seconds until the era ends, once he has bought what ends it. */
   ending: number | null;
   count: Count | null;
+  /** Seconds since he won the last election, once he has. */
+  returned: number | null;
   /** It is past noon on January 20. */
   left: boolean;
   /** What has just happened, for the screen. */
@@ -116,6 +120,7 @@ const START: Works = {
   bankruptcies: 0,
   ending: null,
   count: null,
+  returned: null,
   left: false,
   news: [],
   told: 0,
@@ -166,14 +171,17 @@ function finishJobs({
 }
 
 /** What changes when something becomes his. */
-function own(slice: Works, { id, kind, seconds }: Thing): Works {
+function own(slice: Works, { id, era, kind, seconds }: Thing): Works {
   const { done, runs, waiting, ending } = slice;
   const decide = dilemmaOf(id) !== undefined;
+  const his = [...done, id];
+  const had = his.filter((each) => isThing(each) && thingOf(each).era === era).length;
+  const served = CASES.filter((each) => each.era === era && each.served === had);
   return {
     ...slice,
-    done: [...done, id],
+    done: his,
     runs: seconds > 0 ? { ...runs, [id]: seconds } : runs,
-    waiting: decide ? [...waiting, id] : waiting,
+    waiting: [...waiting, ...(decide ? [id] : []), ...served.map(({ thing }) => thing)],
     ending: kind === "finale" && !decide ? ADMIRED : ending,
   };
 }
@@ -241,6 +249,7 @@ export const works = defineSlot<Works>(
       bankruptcies: optional(whole, 0),
       ending: optional(nullable(amount), null),
       count: optional(nullable(count), null),
+      returned: optional(nullable(amount), null),
       left: optional(boolean(), false),
       /** Whatever was on its way to the screen when the game closed is old news. */
       news: optional(
@@ -352,12 +361,13 @@ const shareOf = (state: GameState, id: string): number => works.of(state).shares
 
 /** What one thing brings in a second, before the multipliers that all of them share. */
 export function yieldOf(state: GameState, thing: Thing): number {
-  const { id, kind, income, office } = thing;
+  const { id, era, kind, income, office } = thing;
   if (office && works.of(state).left) {
     return 0;
   }
   const sells = kind === "product" ? Math.ceil(runOf(state, thing) * FADES - DRIFT) / FADES : 1;
-  return income * sells * shareOf(state, id);
+  const infamous = kind === "product" && era === RETURN.era ? 1 + infamyOf(state) / 100 : 1;
+  return income * sells * shareOf(state, id) * infamous;
 }
 
 /** How many percent of fame a thing gives him, once it is his. */
@@ -367,6 +377,17 @@ export const fameFrom = (state: GameState, { id, kind, fame }: Thing): number =>
 /** How many percent more everything he owns pays, all told. */
 export const fameOf = (state: GameState): number =>
   works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), 0);
+
+/** How many percent more his merchandise pays for all the cases he has lost. */
+export const infamyOf = (state: GameState): number =>
+  INFAMY *
+  works
+    .of(state)
+    .answers.reduce(
+      (sum, { thing, answer: which, outcome }) =>
+        sum + (dilemmaOf(thing)?.answers[which]?.outcomes[outcome]?.effects.infamy ?? 0),
+      0,
+    );
 
 /** The dilemma on the table, with what came of it once he has answered. */
 export function onTheTable(
@@ -395,8 +416,15 @@ export function dollarsFor(state: GameState, { money = 0, dollars = 0 }: Effects
   return (money === 0 ? 0 : round(money * rate)) + dollars;
 }
 
-/** What an answer costs whatever happens. It has to be there first, like the price of anything else. */
+/**
+ * What an answer costs whatever happens. It has to be there first, like the price of anything else, except
+ * in a case: a court always lets him pay later, so the sensible answer is never out of reach.
+ */
 export function costOf(state: GameState, { outcomes }: Answer): number {
+  const { open } = works.of(state);
+  if (open && isCase(open.thing)) {
+    return 0;
+  }
   const [only] = outcomes;
   return outcomes.length === 1 && only ? Math.max(0, -dollarsFor(state, only.effects)) : 0;
 }
@@ -430,6 +458,10 @@ function charge(state: GameState, sum: number, rate: number): GameState {
       });
 }
 
+/** Whatever has his face on it sells again when he loses a case. */
+export const sellsAgain = ({ kind, era }: Thing): boolean =>
+  kind === "product" && era === RETURN.era;
+
 /** Answers the dilemma on the table. Null when it is answered already, or he has not got what it costs. */
 export function answer(state: GameState, which: number): GameState | null {
   const card = onTheTable(state);
@@ -440,15 +472,18 @@ export function answer(state: GameState, which: number): GameState | null {
   const { thing, rate } = card;
   const picked = outcomeFor(chosen, luckOf(state, thing));
   const { effects } = chosen.outcomes[picked]!;
-  const { money, pays, bankrupt } = {
+  const { money, pays, bankrupt, infamy } = {
     pays: 1,
+    infamy: 0,
     bankrupt: false,
     ...effects,
     money: dollarsFor(state, effects),
   };
   const settled = money >= 0 ? earn(state, money) : charge(state, -money, rate);
   const slice = works.of(settled);
+  const again = slice.done.map(thingOf).filter((each) => sellsAgain(each) && infamy > 0);
   return works.put(settled, {
+    runs: { ...slice.runs, ...Object.fromEntries(again.map(({ id, seconds }) => [id, seconds])) },
     open: { thing, rate, said: { answer: which, outcome: picked } },
     answers: [...slice.answers, { thing, answer: which, outcome: picked }],
     shares: pays === 1 ? slice.shares : { ...slice.shares, [thing]: pays },
@@ -464,24 +499,47 @@ export function putAway(state: GameState): GameState | null {
     return null;
   }
   const away = works.put(state, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
-  return thingOf(card.thing).kind === "finale"
-    ? works.put(away, {
+  if (card.thing !== finaleOf(state.era)?.id) {
+    return away;
+  }
+  return state.era === RETURN.era
+    ? works.put(away, { returned: 0 })
+    : works.put(away, {
         count: { rate: card.rate, seconds: 0, peeled: {}, held: {}, holding: null, after: 0 },
-      })
-    : away;
+      });
 }
 
 /** The states in which he has something, less the ones that have come off since. */
 export function gilded(state: GameState, era: EraId = state.era): ReadonlyArray<string> {
+  if (era !== COUNT.era) {
+    return [...lit(state, era), ...RETURN.states.filter((name) => turnedGold(state, name) >= 1)];
+  }
   const { left } = works.of(state);
-  const won = new Set(
+  return left ? [] : lit(state, era).filter((name) => peeledOff(state, name) < 1);
+}
+
+/** The states in which he has something. */
+const lit = (state: GameState, era: EraId): ReadonlyArray<string> => [
+  ...new Set(
     thingsOf(era)
       .filter(({ id }) => isDone(state, id))
       .flatMap(({ lights }) => lights)
       .filter((name) => isState(name)),
-  );
-  return left ? [] : [...won].filter((name) => peeledOff(state, name) < 1);
+  ),
+];
+
+/** How much of a state has turned gold by itself since he won, from 0 to 1. */
+export function turnedGold(state: GameState, name: string): number {
+  const { returned } = works.of(state);
+  const { first, every, turns, states } = RETURN;
+  return returned === null
+    ? 0
+    : Math.min(1, Math.max(0, (returned - first - states.indexOf(name) * every) / turns));
 }
+
+/** Whether there are votes to look at, so that everything else on the map makes way. */
+export const isCounting = (state: GameState): boolean =>
+  works.of(state).count !== null || works.of(state).returned !== null;
 
 /** How much of a state's gold has come off in the count, from 0 to 1. */
 export const peeledOff = (state: GameState, name: string): number =>
@@ -518,9 +576,12 @@ export function letGo(state: GameState): GameState | null {
 export const slipCost = (state: GameState): number =>
   round(Math.max(0, rates(state).perSecond) * SLIP_COST);
 
+/** The eras with a map of an election, on which gold sticks only to the states that he won. */
+export const GOLDEN: ReadonlySet<EraId> = new Set([COUNT.era, RETURN.era]);
+
 /** Pays for a sheet of gold for a state that he lost. That is all it does. */
 export const tryState = (state: GameState): GameState | null =>
-  state.era === COUNT.era && works.of(state).count === null ? spend(state, slipCost(state)) : null;
+  GOLDEN.has(state.era) && !isCounting(state) ? spend(state, slipCost(state)) : null;
 
 /** The gold comes off, whatever he does. At noon the rest of it goes, and so does whatever the office paid him. */
 function peelAway(state: GameState, seconds: number): GameState {
@@ -546,6 +607,13 @@ function peelAway(state: GameState, seconds: number): GameState {
     left: after >= COUNT.waits,
   });
   return after >= COUNT.waits + COUNT.falls ? finish(next) : next;
+}
+
+/** The states that he lost come back, one after another, and that is the end of it. */
+function comeBack(state: GameState, seconds: number): GameState {
+  const returned = (works.of(state).returned ?? 0) + seconds;
+  const next = works.put(state, { returned });
+  return returned >= COMES_BACK - DRIFT ? finish(next) : next;
 }
 
 /** Puts whatever has waited longest on the table, once whoever is crossing the screen has gone. */
@@ -574,7 +642,7 @@ function deal(state: GameState, seconds: number): GameState {
 
 /** The last thing on the map. The era ends, or the game does. */
 function finish(state: GameState): GameState {
-  const fresh = works.put(state, { quiet: 0, ending: null, count: null });
+  const fresh = works.put(state, { quiet: 0, ending: null, count: null, returned: null });
   if (state.era !== LAST_ERA) {
     return moveOn(fresh) ?? fresh;
   }
@@ -613,6 +681,10 @@ function nextStep([id, left]: [string, number]): number {
   return kind === "product" ? left - (Math.ceil(left / step - DRIFT) - 1) * step : left;
 }
 
+/** How long it takes until all of them are back and have been looked at. */
+const COMES_BACK =
+  RETURN.first + (RETURN.states.length - 1) * RETURN.every + RETURN.turns + RETURN.waits;
+
 /** The count goes on in steps no longer than this. */
 const COUNT_STEP = 0.25;
 
@@ -625,12 +697,13 @@ export default defineMechanic(works, {
   modifiers: (state) => [{ target: works.id, multiplier: 1 + fameOf(state) / 100 }],
   holds: isHeld,
   nextChange(state, watching) {
-    const { runs, quiet, ending, count: counting } = works.of(state);
+    const { runs, quiet, ending, returned, count: counting } = works.of(state);
     return Math.min(
       Infinity,
       ...Object.entries(runs).map(nextStep),
       watching && !isHeld(state) ? later(quiet) : Infinity,
       watching ? (ending ?? Infinity) : Infinity,
+      watching && returned !== null ? COMES_BACK - returned : Infinity,
       watching && counting ? COUNT_STEP : Infinity,
     );
   },
@@ -642,7 +715,10 @@ export default defineMechanic(works, {
     if (!watching) {
       return now;
     }
-    const { ending, count: counting } = works.of(now);
+    const { ending, returned, count: counting } = works.of(now);
+    if (returned !== null) {
+      return comeBack(now, seconds);
+    }
     return ending !== null
       ? end(now, seconds)
       : counting

@@ -14913,8 +14913,7 @@
     "note": "Shown a photo of E. Jean Carroll, whom he said was not his type.",
     "verified_against": "fetched page",
     "length": 29,
-    "long": false,
-    "ticker": true
+    "long": false
   },
   {
     "id": "q-20221005-the-records-of-george-h-w",
@@ -17847,8 +17846,7 @@
     "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23992",
     "length": 141,
     "long": true,
-    "mature": true,
-    "ticker": true
+    "mature": true
   },
   {
     "id": "q-20240723-michael-jackson-very-well-lived-in",

@@ -9,18 +9,21 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { COUNT, PLAYED, STATES } from "./balance.ts";
+import { COUNT, PLAYED, RETURN, STATES } from "./balance.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
 import {
   admired,
   gilded,
+  GOLDEN,
   gripOn,
+  isCounting,
   peeledOff,
   peeling,
   progress,
   runOf,
+  turnedGold,
   works,
   yieldOf,
 } from "./model.ts";
@@ -42,6 +45,9 @@ interface Sheet {
   sign: (share: number, state: GameState) => string;
 }
 
+const goldShare = (state: GameState, era: EraId): number =>
+  Math.round((gilded(state, era).length * 100) / STATES);
+
 const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   "trust-fund-kid": {
     labels: "labels",
@@ -52,7 +58,7 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   "first-term": {
     sign: (_, state) => {
       const { count, left } = works.of(state);
-      const share = `AMERICA: ${Math.round((gilded(state, COUNT.era).length * 100) / STATES)}%`;
+      const share = `AMERICA: ${goldShare(state, COUNT.era)}%`;
       return left
         ? "JANUARY 20. NOON."
         : count === null
@@ -62,6 +68,7 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
             : `${share}. HOLDING ${count.holding.toUpperCase()}`;
     },
   },
+  exile: { sign: (_, state) => `AMERICA: ${goldShare(state, RETURN.era)}% GILDED` },
 };
 const CUTS: Readonly<Partial<Record<EraId, Readonly<Record<string, Cut>>>>> = maps;
 
@@ -73,6 +80,8 @@ function sheetOf(id: EraId) {
 
 /** How many pictures there are of a state's gold on its way off. */
 const PEELS = 4;
+/** How many pictures there are of the gold creeping over one that comes back. */
+const TURNS = 3;
 /** While the votes are counted, what he built is no more than a shadow on the map. */
 const FADED = 0.16;
 const LEAF = [0xff_d7_66, 0xe8_a7_24, 0xff_f6_c8, 0xa8_69_0f];
@@ -209,7 +218,12 @@ export class EraMap implements TableMap {
    */
   stateAt({ x, y }: Point, reach: number): string | null {
     const { state } = this;
-    if (!state || this.dressed !== COUNT.era || works.of(state).left) {
+    if (
+      !state ||
+      !GOLDEN.has(this.dressed) ||
+      works.of(state).returned !== null ||
+      (this.dressed === COUNT.era && works.of(state).left)
+    ) {
       return null;
     }
     const loose = peeling(state);
@@ -314,15 +328,7 @@ export class EraMap implements TableMap {
     if (!count && !left) {
       return;
     }
-    for (const { thing, image, shine } of this.sites.values()) {
-      image.setAlpha(thing.kind === "finale" ? 1 : FADED);
-      shine?.setVisible(false);
-    }
-    for (const [name, image] of this.lights) {
-      if (isThing(name)) {
-        image.setAlpha(FADED);
-      }
-    }
+    this.fade();
     for (const name of COUNT.states) {
       const off = peeledOff(state, name);
       const piece =
@@ -350,6 +356,35 @@ export class EraMap implements TableMap {
           this.lights.delete(name);
           this.fall(image, count === null, count === null ? 0 : 90 * turn++);
         }
+      }
+    }
+  }
+
+  /** Nothing he has may cover the states while they change. */
+  private fade(): void {
+    for (const { thing, image, shine } of this.sites.values()) {
+      image.setAlpha(thing.kind === "finale" ? 1 : FADED);
+      shine?.setVisible(false);
+    }
+    for (const [name, image] of this.lights) {
+      if (isThing(name)) {
+        image.setAlpha(FADED);
+      }
+    }
+  }
+
+  /** The states that he lost, on their way back to gold. */
+  private turn(state: GameState): void {
+    if (works.of(state).returned === null) {
+      return;
+    }
+    this.fade();
+    for (const name of RETURN.states) {
+      const share = turnedGold(state, name);
+      if (share > 0) {
+        const step = 1 + Math.floor(share * (TURNS + 1));
+        this.light(name, false);
+        this.swap(name, step > TURNS ? name : `${name} ${step}`, false);
       }
     }
   }
@@ -383,7 +418,10 @@ export class EraMap implements TableMap {
     // Trump Tower goes up where the map says MANHATTAN, and he would not have it the other way round.
     const covered = last ? MANHATTAN : 0;
     this.labels.setCrop(0, covered, this.labels.width, this.labels.height - covered);
-    works.of(state).waiting.forEach((id) => this.point(thingOf(id)));
+    works
+      .of(state)
+      .waiting.filter(isThing)
+      .forEach((id) => this.point(thingOf(id)));
     for (const id of Object.keys(works.of(state).runs)) {
       const thing = thingOf(id);
       if (thing.era === this.dressed) {
@@ -392,6 +430,9 @@ export class EraMap implements TableMap {
     }
     if (this.dressed === COUNT.era) {
       this.peel(state);
+    }
+    if (this.dressed === RETURN.era) {
+      this.turn(state);
     }
   }
 
@@ -418,7 +459,7 @@ export class EraMap implements TableMap {
   }
 
   find({ x, y }: Point): Rect | null {
-    if (this.state && works.of(this.state).count) {
+    if (this.state && isCounting(this.state)) {
       this.found = null;
       return null;
     }
@@ -448,7 +489,7 @@ export class EraMap implements TableMap {
     if (under && this.found) {
       return this.found.thing;
     }
-    if (this.state && works.of(this.state).count) {
+    if (this.state && isCounting(this.state)) {
       return null;
     }
     const off = ({ image }: Site): number =>
@@ -471,7 +512,7 @@ export class EraMap implements TableMap {
   }
 
   collect(): { at: Point } | null {
-    if (this.state && works.of(this.state).count) {
+    if (this.state && isCounting(this.state)) {
       return null;
     }
     const { state } = this;
