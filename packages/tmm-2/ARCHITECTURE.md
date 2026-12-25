@@ -2,9 +2,9 @@
 
 Two halves. `src/economy` is the whole game as plain data and pure functions, with no Phaser. The rest shows it. A `GameState` goes in, a new one comes out, and `null` means the check bounced.
 
-There are two games here. The one at the plain address is `src/away`, described under "The game at the plain address". The seven-era game it replaced is at `classic.html`. They share nearly everything, so the rest of this page is about both unless it names an era the first does not have yet.
+The game is `src/away`, described under "The game itself". It is built on an earlier game with seven eras, which can no longer be played. The rest of this page covers what the two share, and also what only the earlier one used and is kept for the eras to come: `heat`, `posting`, `grift`, `bankruptcy` and `golden-age` in `src/mechanics`, the properties, and the map of the states.
 
-A run of the seven-era game is seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
+A run of the earlier game was seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
 
 ## Words
 
@@ -14,7 +14,7 @@ A run of the seven-era game is seven eras (`src/economy/eras.ts`). Each ends whe
 
 ## Versions and the changelog
 
-The version is in `package.json`, and so is the word for how finished the game is (`stage`, which the formatter keeps last). The player sees both on the opening card and on the settings page, as "ALPHA 0.1.0". `classic.html` adds the word CLASSIC, from `data-edition` on its `body`. The changelog opens from the dock. A save's version is another matter.
+The version is in `package.json`, and so is the word for how finished the game is (`stage`, which the formatter keeps last). The player sees both on the opening card and on the settings page, as "ALPHA 0.1.0". The changelog opens from the dock. A save's version is another matter.
 
 Every pull request that changes the game raises it, from 0.MINOR.PATCH:
 
@@ -201,11 +201,11 @@ pnpm ready                                     # at the root: format and lint
 - **The notice** turns the news ticker over. It waits while anything covers the game, and nothing else may be drawn there.
 - **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Visitors says `missed` when one gets away unpressed.
 
-## The game at the plain address
+## The game itself
 
 `src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers two eras, Trust-Fund Kid and Casinos. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
 
-- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to the seven-era game reaches both.
+- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to what they share still reaches it.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
 - **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number.
 - **Dilemmas.** `dilemmas.json` holds what each asks, its answers, and the odds and effects of every outcome. The outcome comes from the seed in the save and the name of the thing, so loading a save again changes nothing. What an outcome costs is fixed when the card opens, in seconds of what he makes. What he cannot pay comes out of half his income for a while.
