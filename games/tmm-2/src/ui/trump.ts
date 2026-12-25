@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { Accordion } from "./accordion.ts";
-import { PALETTE, TALK_FRAMES, TRUMP_FRAMES } from "../art/art.ts";
+import { HAND_FRAMES, PALETTE, TALK_FRAMES, TRUMP_FRAMES } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
@@ -34,13 +34,19 @@ export class Trump {
   private posing: Pose = "idle";
   /** Stand in for the sprite while his hands are up. */
   private readonly body: Phaser.GameObjects.Image;
+  /** His face and his hands again, over anything held up in front of him. */
   private readonly head: Phaser.GameObjects.Image;
+  private readonly hands: Phaser.GameObjects.Image;
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly halo: Phaser.GameObjects.Graphics;
   private readonly squash = new Spring(0, 520, 13);
   private readonly lean = new Spring(0, 340, 12);
   private readonly hop = new Spring(0, 460, 18);
-  private feet = { x: 0, y: 0 };
+  /** The middle of him, and his mark on the floor. */
+  feet = { x: 0, y: 0 };
+  /** Which side of him has room beside it: 1 is right, and -1 is left. */
+  open: 1 | -1 = 1;
+  talking = false;
   /** How far below his mark he is, while he makes an entrance. */
   private readonly below = new Spring(0, 120, 11);
   private fidgetMs = FIDGET.least;
@@ -82,9 +88,14 @@ export class Trump {
     }
     this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1);
     this.body = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
-    this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
-    for (const part of [this.sprite, this.body, this.head]) {
+    this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1);
+    this.hands = scene.add.image(0, 0, "trump-hands");
+    this.hands.setOrigin(0.5, 1 + (256 - HAND_FRAMES.foot) / this.hands.height);
+    for (const part of [this.sprite, this.body]) {
       part.setDepth(DEPTH.trumpInFront);
+    }
+    for (const part of [this.head, this.hands]) {
+      part.setDepth(DEPTH.trumpInFront + 0.4);
     }
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
     this.pose("idle");
@@ -105,6 +116,11 @@ export class Trump {
       this.below.value = this.sprite.height * 0.9;
     }
     this.cheer(1600);
+  }
+
+  /** Whether he holds his hands in front of him, for want of room. */
+  get near(): boolean {
+    return this.sheet === "trump-near";
   }
 
   /** A shrug, a sway, a word to nobody. */
@@ -133,6 +149,7 @@ export class Trump {
       ),
       y: Math.max(rect.y + rect.height + SUNK, rect.y + tall - HAIR),
     };
+    this.open = rect.x > 0 ? 1 : -1;
     const sheet = rect.x > 0 && rect.width < HAND * 2 ? "trump-near" : "trump";
     if (sheet !== this.sheet) {
       this.sheet = sheet;
@@ -195,7 +212,7 @@ export class Trump {
     const lift = Math.min(0, this.hop.update(deltaMs));
     const y = this.feet.y + lift + Math.max(0, this.below.update(deltaMs));
     const tilt = this.lean.update(deltaMs) * 0.5;
-    for (const part of [this.sprite, this.body, this.head]) {
+    for (const part of [this.sprite, this.body, this.head, this.hands]) {
       part
         .setPosition(this.feet.x, y)
         .setScale(1 - squash * 0.8, 1 + squash)
@@ -213,7 +230,7 @@ export class Trump {
     const reach = this.accordion.update(deltaMs, voice !== null, calm);
     this.sprite.setVisible(reach === null);
     this.body.setVisible(reach !== null);
-    this.head.setVisible(reach !== null);
+    this.talking = voice !== null;
     this.mouthMs -= deltaMs;
     if (this.mouthMs <= 0) {
       const loud = voice ?? 0;
@@ -221,19 +238,19 @@ export class Trump {
       this.mouthMs = mouth === this.mouth ? 0 : MOUTH_MS;
       this.mouth = mouth;
     }
+    const frame = Number(this.sprite.frame.name);
     if (reach === null) {
+      this.head.setTexture("trump-talk", TALK_FRAMES.heads + frame);
+      this.hands.setFrame(HAND_FRAMES[this.sheet] + frame);
       return;
     }
     const reacting = this.posing !== "idle";
-    this.body.setTexture(
-      "trump-talk",
-      this.sheet === "trump-near" ? Math.min(reach, NEAR_REACH) : reach,
-    );
+    const apart = this.near ? Math.min(reach, NEAR_REACH) : reach;
+    this.body.setTexture("trump-talk", apart);
+    this.hands.setFrame(HAND_FRAMES["trump-talk"] + apart);
     this.head.setTexture(
       "trump-talk",
-      reacting
-        ? TALK_FRAMES.heads + Number(this.sprite.frame.name)
-        : TALK_FRAMES.mouths[this.mouth],
+      reacting ? TALK_FRAMES.heads + frame : TALK_FRAMES.mouths[this.mouth],
     );
   }
 

@@ -13,7 +13,7 @@ import reading from "./pile.ts";
 
 /** What this game is played with. The rows and the line replace the shop, Heat and starting over. The pile hears of everything last. */
 playWith(cabinet, visitors, works, statistics, achievements, reading);
-/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels. */
+/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels, and the press takes pictures. */
 loadOnly(cabinetAssets, visitorsAssets, achievementsAssets, bankruptcyAssets, {
-  sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel"],
+  sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel", "away/shutter"],
 });

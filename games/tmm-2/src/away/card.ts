@@ -358,7 +358,7 @@ export class Card {
       .setText(`YOU: ${told.said.toUpperCase()}`)
       .setPosition(left, top + 1);
     const under = Math.max(top + frame.height, Math.ceil(this.said.y + this.said.height) + 28);
-    this.mark(told, left - 6, under - 15);
+    this.mark(told, left - 6, under - 19);
     this.text
       .setMaxWidth(room)
       .setText(told.result)

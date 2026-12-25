@@ -22,6 +22,8 @@ const SHEETS = {
   /** The same frames with his hands held in front of him, for a phone. tools/near-hands.mjs makes it. */
   "trump-near": { frameWidth: 256, frameHeight: 256 },
   "trump-talk": { frameWidth: 256, frameHeight: 256 },
+  /** Only his hands, to go over whatever is held up in front of him. */
+  "trump-hands": { frameWidth: 256, frameHeight: 112 },
   money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
@@ -43,6 +45,8 @@ export const TRUMP_FRAMES = {
  * for each frame above, then his mouth half and wide open.
  */
 export const TALK_FRAMES = { heads: 4, mouths: [4, 19, 20] };
+/** Where each picture's hands begin in "trump-hands", and the row of the picture that is its foot. */
+export const HAND_FRAMES = { trump: 0, "trump-near": 15, "trump-talk": 30, foot: 236 };
 
 /** Every person's sheet has the same frames: standing, doing their job, and being fired. */
 export const PERSON_FRAMES = { stand: 0, act: [1, 2, 3, 4], shock: [5, 6, 7, 8] };
