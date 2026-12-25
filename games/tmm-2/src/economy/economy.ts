@@ -14,6 +14,7 @@ import {
   chanceFor,
   isAround,
   leavingOf,
+  priceIn,
   PAYOFF,
   person,
   ROOM,
@@ -199,7 +200,7 @@ function withMember(state: GameState, id: string, patch: Partial<Member>): GameS
 const waiting = (state: GameState): Array<PersonDef> =>
   around(state.era)
     .filter(({ id }) => standing(state, id) === "available")
-    .toSorted((a, b) => a.basePrice - b.basePrice);
+    .toSorted((a, b) => priceIn(a, state.era) - priceIn(b, state.era));
 
 /** Whoever is for hire now, and whoever comes after them. Neither turns up while there is no room. */
 export function applicants(state: GameState) {
@@ -335,8 +336,8 @@ export function worth(
 
 const toCents = (amount: number): number => Math.round(amount * 100) / 100;
 
-/** The price to hire someone. */
-export const personPrice = (id: string): number => person(id).basePrice;
+/** The price to hire someone now. */
+export const personPrice = ({ era }: GameState, id: string): number => priceIn(person(id), era);
 
 /** What everybody else at work multiplies a firing by. */
 function applause(state: GameState, id: string): number {
@@ -400,7 +401,7 @@ export function click(state: GameState): GameState {
 
 /** Hires whoever is for hire. Null for anybody else, or when the check would bounce. */
 export function hire(state: GameState, id: string): GameState | null {
-  const paid = applicants(state).offered?.id === id ? spend(state, personPrice(id)) : null;
+  const paid = applicants(state).offered?.id === id ? spend(state, personPrice(state, id)) : null;
   return (
     paid &&
     emit(withMember({ ...paid, working: [...paid.working, id] }, id, { served: 0 }), {
@@ -522,15 +523,17 @@ export function moveOn(state: GameState): GameState | null {
   return emit(retire(moved), { type: "era", era: next.id });
 }
 
-/** Sees off anyone who did not live to see this era, or did not last that long. It pays nothing. The others start this one afresh, and whoever left in the last can be hired again. */
+/** Sees off anyone who did not live to see this era, or did not last that long. It pays nothing. The others can be hired again, for what they want now. Only those who can never go stay at work. */
 function retire(state: GameState): GameState {
-  const staying = state.working.filter((id) => isAround(person(id), state.era));
+  const around = state.working.filter((id) => isAround(person(id), state.era));
+  const staying = around.filter((id) => person(id).shelfLife === Infinity);
   const start = staying.reduce<GameState>((current, id) => withMember(current, id, { served: 0 }), {
     ...state,
+    working: state.working.filter((id) => staying.includes(id) || !around.includes(id)),
     gone: [],
   });
   return state.working
-    .filter((id) => !staying.includes(id))
+    .filter((id) => !around.includes(id))
     .reduce((current, id) => announce(withoutThem(current, id), id, "retired"), start);
 }
 

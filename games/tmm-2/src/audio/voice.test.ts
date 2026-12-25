@@ -4,6 +4,9 @@ import { ERAS } from "../economy/eras.ts";
 import { ALL_LINES, CHATTER, poolOf, Voice, VOICE_CLIPS } from "./voice.ts";
 import type { Situation } from "./voice.ts";
 
+/** About Ghislaine Maxwell, and kept for a story of its own. Nobody else may be sent off with it. */
+const KEPT = ["wish-her-well"];
+
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
 
 test("every line has a recording, and every recording has a source", () => {
@@ -16,7 +19,7 @@ test("every line has a recording, and every recording has a source", () => {
       );
       return list.clips;
     });
-  const wanted = new Set([...VOICE_CLIPS].map((clip) => `${clip}.mp3`));
+  const wanted = new Set([...VOICE_CLIPS, ...KEPT].map((clip) => `${clip}.mp3`));
   expect(new Set(files)).toEqual(wanted);
   expect(new Set(clips.map(({ file }) => file))).toEqual(wanted);
   for (const { file, transcript, recordedDate, sourceUrl } of clips) {
@@ -124,7 +127,14 @@ test("a clip that has not arrived is passed over, not waited for", () => {
 });
 
 test("clips held for a listen stay out of the game", () => {
-  for (const held of ["hes-fired", "never-lose", "wrong", "youre-fake-news-b", "rich-as-hell"]) {
+  for (const held of [
+    ...KEPT,
+    "hes-fired",
+    "never-lose",
+    "wrong",
+    "youre-fake-news-b",
+    "rich-as-hell",
+  ]) {
     expect(VOICE_CLIPS.has(held), held).toBe(false);
   }
 });

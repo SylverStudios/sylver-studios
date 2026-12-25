@@ -21,6 +21,7 @@ import {
   hire,
   member,
   nextUpgrade,
+  personPrice,
   propertyPrice,
   rates,
   severance,
@@ -212,15 +213,18 @@ it("tells how somebody really left only in the era in which they did", () => {
   expect(leavingOf(allen, "exile")?.word).toBe("JAILED");
 });
 
-it("starts everybody afresh in a new era, and pays nothing for those it leaves behind", () => {
+it("has everybody hired again in a new era, for more, and pays nothing for those it leaves behind", () => {
   const state: GameState = {
     ...office("casinos", { "fred-trump": 9, "allen-weisselberg": 90 }),
     gone: [{ id: "ivana-trump", how: "fired" }],
     cash: era("casinos").signature!.price,
   };
   const after = closeEra(state)!;
-  expect(after).toMatchObject({ working: ["allen-weisselberg"], gone: [], cash: 0 });
-  expect(member(after, "allen-weisselberg").served).toBe(0);
+  expect(after).toMatchObject({ working: [], gone: [], cash: 0 });
+  expect(standing(after, "allen-weisselberg")).toBe("available");
+  expect(personPrice(after, "allen-weisselberg")).toBeGreaterThan(
+    personPrice(state, "allen-weisselberg"),
+  );
   expect(standing(after, "fred-trump")).toBe("gone");
 });
 

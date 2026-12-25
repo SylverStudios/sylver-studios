@@ -53,9 +53,12 @@ export class Exits {
     this.remark(id, 1900);
   }
 
-  /** What he says about them out loud. */
+  /** What he says about them out loud, if he ever said anything about them. */
   remark(id: string, delayMs: number): void {
     const { scene, audio } = this.parts;
-    scene.time.delayedCall(delayMs, () => audio.speak(person(id).farewell));
+    const { farewell } = person(id);
+    if (farewell) {
+      scene.time.delayedCall(delayMs, () => audio.speak(farewell));
+    }
   }
 }

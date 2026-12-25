@@ -110,7 +110,7 @@ export const TIPS = {
     if (place === "available") {
       return {
         title: def.name,
-        body: `Hire ${them} for ${shortMoney(personPrice(id))}. ${pitch(def)}.`,
+        body: `Hire ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.`,
       };
     }
     if (place === "chance") {

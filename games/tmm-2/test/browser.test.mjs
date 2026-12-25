@@ -269,7 +269,7 @@ async function until(page, done) {
 }
 
 test("fire Fred while there is time, and he stays gone", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(101));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(126.5));
   await page.keyboard.press("Enter");
   await page.mouse.click(...FIRE);
   assert.deepEqual((await savedState(page)).working, ["fred-trump"], "there is no button yet");
@@ -287,7 +287,7 @@ test("fire Fred while there is time, and he stays gone", { timeout: 90_000 }, as
 });
 
 test("someone left too long walks out, and it pays nothing", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(131));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(156.5));
   await page.keyboard.press("Enter");
   const { cash, gone } = await until(page, (state) => state.working.length === 0);
   assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);

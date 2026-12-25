@@ -49,6 +49,8 @@ const REACHES: ReadonlySet<string> = new Set([
   "omarosa",
   "sidney-powell",
 ]);
+/** Arms go up in a panic, so whoever can be fired stands behind the faces on either side. */
+const PANICS = 0.1;
 /** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere. So a photograph stands at the end of the row for a moment, and then goes into RECEIPTS. */
 const NO_WALL: ReadonlySet<EraId> = new Set(["exile"]);
 /** As long as what the screen says about them. */
@@ -335,7 +337,8 @@ export class Lineup {
       DEPTH.cabinet +
       (front ? 0.3 : 0) +
       this.cronies.indexOf(crony) / 1000 -
-      (REACHES.has(crony.id) ? 0.05 : 0);
+      (REACHES.has(crony.id) ? 0.05 : 0) -
+      (crony.look === "chance" ? PANICS : 0);
     crony.sprite.setDepth(depth);
     crony.shape.setDepth(depth);
     crony.question.setDepth(depth + 0.0005);
@@ -389,7 +392,7 @@ export class Lineup {
     const { state } = this;
     const { id, look, title, detail, plate } = crony;
     if (look === "offered") {
-      const price = personPrice(id);
+      const price = personPrice(state, id);
       const ready = canAfford(state, price);
       title.setText(tightMoney(price)).setTint(ready ? PALETTE.crimson : PALETTE.faded);
       detail.setText(brings(id)).setTint(ready ? PALETTE.brown : PALETTE.faded);
