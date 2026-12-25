@@ -862,7 +862,7 @@
     "text": "Eight goats and 113 acres of hay make part of your golf club a farm, which cuts the tax on it.",
     "date": "2016-04",
     "source": "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html",
-    "second_source": "https://www.wsj.com/articles/goat-herd-helps-trump-lower-tax-bite-1461191607",
+    "second_source": "https://time.com/4765663/bedminster-golf-club-trump-visit-facts/",
     "art": "bedminster",
     "at": {
       "x": 227,
@@ -879,6 +879,7 @@
     "text": "You put up a 70-foot flagpole without asking. The flag on it is the size of a studio apartment.",
     "date": "2006",
     "source": "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
+    "second_source": "https://www.deseret.com/2006/9/22/19975388/3-2-city-vote-says-trump-can-keep-flagpole-on-land/",
     "art": "palos-verdes",
     "at": {
       "x": 78,
@@ -963,7 +964,7 @@
     "text": "New York City spent $127 million turning a garbage dump into a golf course. Then it let you run it.",
     "date": "2015",
     "source": "https://www.ndtvprofit.com/business/business-sags-at-trumps-new-york-golf-course-as-players-stay-away-1706959-10484434",
-    "second_source": "https://www.nytimes.com/2016/08/14/nyregion/golf-course-deal-with-donald-trump-leaves-new-york-city-in-the-rough.html",
+    "second_source": "https://wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
     "art": "ferry-point",
     "at": {
       "x": 303,
@@ -994,10 +995,10 @@
     "name": "Trump Vodka",
     "place": "Connecticut",
     "year": "2006",
-    "text": "You do not drink. You said that everybody would be ordering the Trump and tonic.",
+    "text": "You do not drink. You said that the Trump and tonic would be the most called-for cocktail in America.",
     "date": "2006",
     "source": "https://www.bloomberg.com/features/2016-trump-vodka/",
-    "second_source": "https://www.bizbash.com/corporate-swag/the-donald-hosts-spirited-vodka-launch",
+    "second_source": "https://www.courant.com/2006/01/18/tasting-celebrity/",
     "art": "trump-vodka",
     "at": {
       "x": 284,
@@ -1011,10 +1012,10 @@
     "name": "Walk of Fame",
     "place": "Hollywood",
     "year": "2007",
-    "text": "A star in the sidewalk costs about $15,000, and a promise to turn up when they unveil it.",
+    "text": "A star in the sidewalk costs $15,000, and a promise to turn up when they unveil it.",
     "date": "2007-01-16",
-    "source": "https://www.latimes.com/news/la-oe-long16jan16-story.html",
-    "second_source": "https://www.gettyimages.com/photos/donald-trump-honored-with-hollywood-walk-of-fame-star",
+    "source": "https://web.archive.org/web/20070128204038/http://www.hollywoodchamber.net/icons/faq.asp",
+    "second_source": "https://web.archive.org/web/20070117032356/http://www.hollywoodchamber.net/icons/nomination.asp",
     "art": "walk-of-fame",
     "at": {
       "x": 128,
@@ -1128,18 +1129,18 @@
     "row": "real-money",
     "id": "the-757",
     "name": "Your 757",
-    "place": "Seattle",
+    "place": "LaGuardia",
     "year": "2011",
     "text": "You bought it from Paul Allen of Microsoft for about $100 million. The seat belts are plated in gold.",
     "date": "2011-02",
     "source": "https://www.yahoo.com/news/politics/articles/day-trumps-private-plane-feared-090544803.html",
-    "second_source": "https://www.businessinsider.com/see-trumps-prized-100-million-boeing-757-vip-private-jet-2022-10",
+    "second_source": "https://www.nycaviation.com/2011/06/donald-trumps-new-jet-arrives-in-new-york-is-it-a-campaign-plane/15872",
     "art": "the-757",
     "at": {
-      "x": 92,
+      "x": 166,
       "y": 57
     },
-    "lights": ["Washington", "the-757"]
+    "lights": ["New York", "the-757"]
   },
   {
     "row": "real-money",
