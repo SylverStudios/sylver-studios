@@ -398,7 +398,7 @@ export function composeArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): voi
     paint(texture.context, source);
     texture.refresh();
   };
-  for (const id of eras) {
+  for (const id of eras.filter((era) => !("parts" in look(era).room))) {
     canvas(
       wallpaper(roomKey(id)),
       roomKey(id),

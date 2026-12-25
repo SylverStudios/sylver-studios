@@ -1,4 +1,6 @@
 import type { EraId } from "../economy/eras.ts";
+import { FREDS_OFFICE } from "./rooms.ts";
+import type { Parts } from "./rooms.ts";
 
 /** Light, middle and dark. */
 export interface Metal {
@@ -17,13 +19,15 @@ export type Stuff =
 
 /** Everything that changes about the room and the interface from one era to the next. */
 export interface Look {
-  room: {
-    /** The row of the room at the top of the screen, so that what it is known by shows over the table. */
-    top: number;
-    /** The row where the room starts again behind the table on a phone. */
-    low: number;
-    tint: number;
-  };
+  room: { tint: number } & (
+    | { parts: Parts }
+    | {
+        /** The row of the room at the top of the screen, so that what it is known by shows over the table. */
+        top: number;
+        /** The row where the room starts again behind the table on a phone. */
+        low: number;
+      }
+  );
   land: {
     /** What a state is before it is gold, dark to light. */
     ramp: ReadonlyArray<string>;
@@ -60,7 +64,7 @@ const PAINT: Metal = { light: "#cfc6b4", middle: "#a79c88", dark: "#8a7d62" };
 const LOOKS: Readonly<Record<EraId, Look>> = {
   /** Fred's back office: typed cards, enamel paint and a blueprint. */
   "trust-fund-kid": {
-    room: { top: 55, low: 70, tint: 0xff_ff_ff },
+    room: { parts: FREDS_OFFICE, tint: 0xff_ff_ff },
     land: {
       ramp: ["#86a4c8", "#aac4e0", "#cfe0f0", "#f2f8ff"],
       border: "#1f477c",
