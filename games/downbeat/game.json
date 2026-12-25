@@ -1,0 +1,8 @@
+{
+  "title": "Downbeat",
+  "slug": "downbeat",
+  "description": "A rhythm boss fight for one to three players sharing a keyboard.",
+  "published": null,
+  "era": "modern",
+  "controls": ["keyboard", "touch"]
+}

@@ -1,0 +1,126 @@
+---
+# Only the main Sass file needs front matter (the dashes are enough)
+---
+@import "minima";
+
+.float-right-plz {
+  float: right;
+}
+
+.excerpt-image {
+  height: 80px;
+  margin: 10px 0;
+
+  @media screen and (min-width: 600px) {
+    float: right;
+    margin-top: -60px;
+    margin-left: 15px;
+  }
+}
+
+.publish-tag {
+  float: right;
+  background: #EAEAEA;
+  border-top: 4px solid #D7D7D7;
+}
+
+.teller-image {
+  padding-right: 20px;
+}
+
+.webgl-content {
+  user-select: none;
+}
+
+.centered {
+  display: flex;
+  justify-content: center;
+}
+
+.image-with-quote {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+
+  blockquote {
+    height: fit-content;
+    flex: 1;
+  }
+}
+
+.about-image {
+  height: 200px;
+}
+
+.aaron-page-image {
+  float: right;
+  height: 200px;
+}
+
+.note {
+  background-color: #EAF3F8;
+  border: 1px solid #AADAEE;
+  border-radius: 3px;
+  padding: 15px 20px;
+  margin: 10px 0;
+  color: #3B73AF;
+
+  blockquote {
+    border-left: none;
+    margin: 0;
+    padding: 0;
+    font-style: normal;
+  }
+}
+
+.callout {
+  padding-left: 20px;
+  margin: 15px 0;
+  font-size: 1.1em;
+  font-style: italic;
+  color: #333;
+  border-left: 3px solid #999;
+}
+
+.indent {
+  background-color: #F9F9F9;
+  border-left: 3px solid #E0E0E0;
+  padding: 10px 15px 10px 20px;
+  margin: 15px 0;
+  font-size: 0.95em;
+  color: #555;
+}
+
+.long-excerpt-image {
+  width: 90px;
+  height: 90px;
+  margin-bottom: 0.5em;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  display: block;
+}
+
+@media screen and (min-width: 600px) {
+  .long-excerpt-image {
+    width: 80px;
+    height: 80px;
+    margin: 0 0 0 20px;
+    float: right;
+  }
+}
+
+.example-image-container {
+  margin: 2rem 0;
+  padding: 1rem;
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  background-color: #f6f8fa;
+  text-align: center;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+}
