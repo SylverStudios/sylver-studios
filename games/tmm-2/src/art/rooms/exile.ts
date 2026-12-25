@@ -41,8 +41,8 @@ export const MAR_A_LAGO: Parts = {
     { art: "photo-runner-up", by: "middle", x: -629, up: 116 },
   ],
   aloft: [
-    { art: "chandelier-1", by: "middle", x: -90, down: -4 },
-    { art: "chandelier-2", by: "middle", x: 90, down: -4 },
+    { art: "chandelier-1", by: "middle", x: -99, down: -4 },
+    { art: "chandelier-2", by: "middle", x: 99, down: -4 },
     { art: "chandelier-big", by: "middle", x: -255, down: -4, from: 1200 },
   ],
   wide: {
