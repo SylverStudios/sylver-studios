@@ -7,6 +7,6 @@
     "build": "node build.mjs && mkdir -p dist && cp trio.html dist/index.html",
     "check": "node build.mjs --check",
     "test": "node --test parity.test.mjs",
-    "test:browser": "node --test browser.test.mjs"
+    "test:browser": "node ../../.github/warm-chrome.mjs && node --test browser.test.mjs"
   }
 }
