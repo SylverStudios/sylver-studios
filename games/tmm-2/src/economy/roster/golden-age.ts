@@ -2,48 +2,6 @@ import type { PersonDef } from "../cabinet.ts";
 
 export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
   {
-    id: "jd-vance",
-    name: "JD Vance",
-    first: "JD",
-    they: "he",
-    opens: "golden-age",
-    hotkey: "v",
-    basePrice: 1.2e22,
-    job: { kind: "boost", target: "all", times: 4, over: "grows", label: "ALL" },
-    shelfLife: 140,
-    hired: ["YOUR HEIR", "HE ONCE WONDERED IF YOU WERE AMERICA'S HITLER. HE GOT OVER IT."],
-    turned: ["JD BLAMED THE WAR", "FOR THE MIDTERMS. IT IS YOUR WAR. FIRE HIM!"],
-    fired: "HE WAS ELECTED, SO HE KEEPS COMING IN.",
-    bark: "cabinet/vance",
-    farewell: "cabinet/vance-out",
-    quote: {
-      text: "JD is kissing my ass. He wants my support.",
-      date: "2022-09-17",
-      source:
-        "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-youngstown-ohio-september-17-2022/#116",
-      second_source:
-        "https://www.nbcnews.com/meet-the-press/meetthepressblog/midterm-elections-roundup-trump-hits-trail-ohio-rcna48295",
-    },
-    ended: {
-      text: "JD is still in office. In 2025 he became the first Vice President to run his party's fundraising as well.",
-      date: "2025-03-18",
-      sources: [
-        "https://apnews.com/article/trump-vance-rnc-finance-chair-midterms-successor-6c1f3727c757bcd61e817e479da92428",
-        "https://gop.com/press-release/vice-president-jd-vance-to-serve-as-republican-national-committee-finance-chairman/",
-        "https://www.nytimes.com/2025/03/18/us/politics/jd-vance-republicans-2028.html",
-        "https://www.npr.org/2025/03/18/nx-s1-5332228/vice-president-vance-republican-national-committee",
-      ],
-    },
-    sources: [
-      "https://www.reuters.com/world/us/jd-vance-once-compared-trump-hitler-now-they-are-running-mates-2024-07-15/",
-      "https://www.politico.com/news/2026/11/04/jd-vance-iran-war-midterms-01148838",
-      "https://www.cbsnews.com/news/jd-vance-2026-midterms-iran/",
-      "https://www.snopes.com/fact-check/vance-trump-hitler-quote/",
-      "https://www.businessinsider.com/jd-vance-roommate-says-published-donald-trump-america-hitler-message-2024-7",
-      "https://www.pbs.org/newshour/politics/vance-blames-iran-war-for-gop-midterm-losses",
-    ],
-  },
-  {
     id: "pete-hegseth",
     name: "Pete Hegseth",
     first: "Pete",

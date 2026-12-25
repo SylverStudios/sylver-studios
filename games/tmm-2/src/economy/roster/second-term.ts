@@ -119,7 +119,6 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "cabinet/noem",
-    farewell: "farewell-her",
     quote: {
       text: "The current Secretary, Kristi Noem, who has served us well, and has had numerous and spectacular results (especially on the Border!), will be moving to be Special Envoy for The Shield of the Americas",
       date: "2026-03-05",
