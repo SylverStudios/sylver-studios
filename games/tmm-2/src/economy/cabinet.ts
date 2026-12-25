@@ -78,6 +78,8 @@ export interface PersonDef {
   job: Job;
   /** Seconds at work before you can fire them, in an era that is full of people. Infinity if you never can. */
   shelfLife: number;
+  /** Family can never be fired. Once their time is up they walk out by themselves, and nobody warns you. */
+  family?: true;
   /** The real thing was exactly this long, so it is in every era, and so is the chance to fire them. */
   exact?: true;
   /** Something they keep doing, which adds Heat or takes it off. */

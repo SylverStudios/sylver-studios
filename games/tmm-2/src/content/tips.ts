@@ -129,7 +129,7 @@ export const TIPS = {
     const fired = state.gone.some((each) => each.id === id && each.how === "fired");
     return {
       title: def.name,
-      body: `${fired ? `You fired ${them}.` : `${They} walked out before you could fire ${them}.`}${early ? ` ${They} will be back later in your life.` : ""}\n\n${truth}`,
+      body: `${fired ? `You fired ${them}.` : def.family ? `${They} walked out.` : `${They} walked out before you could fire ${them}.`}${early ? ` ${They} will be back later in your life.` : ""}\n\n${truth}`,
     };
   },
 

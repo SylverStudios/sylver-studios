@@ -170,10 +170,12 @@ export function standing(state: GameState, id: string): Standing {
       ? "available"
       : "gone";
   }
-  return member(state, id).served < stayOf(def, state.era) - DRIFT ? "working" : "chance";
+  return def.family || member(state, id).served < stayOf(def, state.era) - DRIFT
+    ? "working"
+    : "chance";
 }
 
-/** How long until you can fire somebody or, once you can, until they leave. */
+/** How long until you can fire somebody or, once you can or if you never can, until they leave. */
 export function secondsLeft(state: GameState, id: string): number {
   const def = person(id);
   const { served } = member(state, id);
@@ -544,11 +546,11 @@ function age(state: GameState, def: PersonDef, seconds: number): GameState {
     : aged;
 }
 
-/** Moves everyone's clock on, and lets go of anyone who has waited long enough to be fired. */
+/** Moves everyone's clock on, and lets go of anyone who has waited long enough to be fired, or never could be. */
 function serve(state: GameState, seconds: number): GameState {
   const aged = staff(state).reduce((current, def) => age(current, def, seconds), state);
   return state.working
-    .filter((id) => standing(aged, id) === "chance" && secondsLeft(aged, id) <= DRIFT)
+    .filter((id) => secondsLeft(aged, id) <= DRIFT)
     .reduce(
       (current, id) =>
         announce(

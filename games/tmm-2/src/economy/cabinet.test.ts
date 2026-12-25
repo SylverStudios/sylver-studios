@@ -188,6 +188,16 @@ describe("the chance to fire somebody", () => {
     expect(after.working).toEqual(["the-children"]);
   });
 
+  it("never comes for his brother either, who walks out by himself", () => {
+    const stay = ready("casinos", "robert-trump");
+    const state = office("casinos", { "robert-trump": stay - 1 });
+    expect(standing(advance(state, 0.9), "robert-trump")).toBe("working");
+    expect(advance(state, 1)).toMatchObject({
+      working: [],
+      gone: [{ id: "robert-trump", how: "left" }],
+    });
+  });
+
   it("gives Anthony Scaramucci eleven seconds", () => {
     const state = office("first-term", { "anthony-scaramucci": 0 });
     expect(standing(advance(state, 10.9), "anthony-scaramucci")).toBe("working");

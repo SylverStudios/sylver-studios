@@ -23,7 +23,7 @@ export class Exits {
     this.parts = parts;
   }
 
-  /** He waited too long. If this is the era in which they really left, they go the way they did. */
+  /** He waited too long, or they are family. If this is the era in which they really left, they go the way they did. */
   leave(id: string, really: Leaving | undefined): void {
     const { scene, audio, juice, banner, lineup } = this.parts;
     const { how = "walk", news } = really ?? {};
@@ -31,12 +31,14 @@ export class Exits {
     lineup.leave(id, how);
     audio.duck(2600);
     banner.show(news?.[0] ?? `${person(id).first.toUpperCase()} WALKED OUT`);
-    juice.words(Math.max(x, 60), y - 18, "TOO SLOW! $0", {
-      font: "label",
-      tint: PALETTE.red,
-      ms: 1800,
-      rise: 16,
-    });
+    if (!person(id).family) {
+      juice.words(Math.max(x, 60), y - 18, "TOO SLOW! $0", {
+        font: "label",
+        tint: PALETTE.red,
+        ms: 1800,
+        rise: 16,
+      });
+    }
     if (how === "jail") {
       scene.time.delayedCall(240, () => {
         audio.play("cabinet/cell", 0.9);
