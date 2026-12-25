@@ -46,9 +46,10 @@ export function dockButton({ x, y, width, height }: Rect, i: number): Rect {
 const EAGLE = { height: 21, reach: 33 };
 /** The nameplates are thinner on a phone, where there is no eagle to stand beside. */
 const PLATE = 18;
-/** How much of the table shows on a phone, and the room that he and the shop want before it gets more. */
-const LAND = { least: 156, most: 210 };
-const STAGE = 260;
+/** How much of the table shows on a phone: cut short where the screen is, all of it, and with room around it. */
+const LAND = { least: 124, all: 156, most: 210 };
+/** What he and the shop want before any more of the table shows. */
+const STAGE = 225;
 /** As wide as he is with his hands held in front of him. */
 const HANDS = 158;
 
@@ -84,10 +85,10 @@ export function layout(width: number, height: number): Layout {
   }
   // What he presses most is where his thumbs are: the shop on the left, himself on the right.
   const top = CASH + PLATE;
-  const least = top + LAND.least + CABINET;
+  const spare = body - top - CABINET - 3 - STAGE;
   const land = Math.min(
     LAND.most,
-    LAND.least + Math.max(0, Math.round((body - least - STAGE) / 3)),
+    Math.max(LAND.least, spare <= LAND.all ? spare : LAND.all + Math.round((spare - LAND.all) / 3)),
   );
   const stage = top + land + CABINET + 3;
   const left = Math.min(Math.round(width * 0.49), width - HANDS);

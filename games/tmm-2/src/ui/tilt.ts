@@ -8,7 +8,7 @@ import type { Rect } from "../layout.ts";
  */
 export const TABLE = { width: 384, land: { top: 44, tall: 124, back: 240, front: 280 } };
 
-/** From the front of the land to the foot of its place on the screen, where the Cabinet's sign is. */
+/** From the front of the land to the foot of its place on the screen, where the Cabinet's sign is. A short phone has no room for it. */
 const FOOT = 13;
 
 const { width: W, height: H } = mapData;
@@ -19,7 +19,7 @@ const widthAt = (down: number): number => back + (front - back) * down;
 /** The middle of the land's far edge, on the screen. The table hangs from it, and so does whatever lies there. */
 export const middleOf = ({ x, y, width, height }: Rect): Point => ({
   x: Math.round(x + width / 2),
-  y: y + height - FOOT - tall,
+  y: y + height - Math.min(FOOT, Math.max(0, height - tall)) - tall,
 });
 
 /** Where a point of the flat map lies on the table, from the middle of the land's far edge. */

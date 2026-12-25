@@ -184,6 +184,9 @@ export class EraMap implements TableMap {
   place(rect: Rect): void {
     const { x, y } = middleOf(rect);
     this.corner = { x: x - HALF, y: y - TABLE.land.top };
+    const roomy = y - rect.y > this.sign.height;
+    this.sign.setVisible(roomy);
+    this.title.setVisible(roomy);
     this.settle();
   }
 
