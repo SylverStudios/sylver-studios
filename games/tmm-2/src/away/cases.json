@@ -1,0 +1,459 @@
+[
+  {
+    "thing": "case-boxes",
+    "era": "exile",
+    "name": "The Search",
+    "year": "2022",
+    "art": "case-boxes",
+    "served": 5,
+    "heading": "They want their boxes back",
+    "text": "The government has been asking for its papers for more than a year. You have given some of them back.",
+    "answers": [
+      {
+        "says": "Give back the rest",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NOTHING HAPPENS",
+            "good": true,
+            "result": "They thank you, and nobody writes about it.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Say that there are no more",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "SEARCHED",
+            "good": false,
+            "result": "The FBI comes to Mar-a-Lago and looks for itself.",
+            "effects": {
+              "infamy": 1,
+              "money": -10
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "BELIEVED",
+            "good": true,
+            "result": "They take your word for it.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The FBI found more than 100 classified papers. Your fund took in more than $1 million a day.",
+    "byline": "ABC NEWS AND THE WASHINGTON POST, 2022",
+    "sources": [
+      "https://abcnews.com/US/timeline-special-counsels-investigation-trumps-handling-classified-documents/story?id=101768329",
+      "https://www.pressherald.com/2022/08/17/trump-rakes-in-millions-off-fbi-search-at-mar-a-lago/"
+    ]
+  },
+  {
+    "thing": "case-company",
+    "era": "exile",
+    "name": "The Company",
+    "year": "2022",
+    "art": "case-company",
+    "served": 8,
+    "heading": "Free apartments, free cars",
+    "text": "Your company gave its bosses apartments and cars, and did not tell the tax people. Now the company is on trial.",
+    "answers": [
+      {
+        "says": "Say sorry and pay the tax",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SETTLED",
+            "good": true,
+            "result": "It costs a little, and it is over by lunch.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Blame the accountant",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "GUILTY",
+            "good": false,
+            "result": "The jury thinks that he had help.",
+            "effects": {
+              "infamy": 1,
+              "money": -15
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "NOT GUILTY",
+            "good": true,
+            "result": "It was all him. He goes to jail alone.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your lawyers told the jury again and again that \"Weisselberg did it for Weisselberg.\" Guilty on all 17 counts. The fine was $1.6 million, the most that the law allowed.",
+    "byline": "CBS NEWS, 2022; ABC NEWS, 2023",
+    "sources": [
+      "https://www.cbsnews.com/news/trump-organization-trial-verdict-tax-fraud-charges/",
+      "https://abcnews.com/Politics/trump-organization-sentenced-tax-fraud-conviction/story?id=96394835"
+    ]
+  },
+  {
+    "thing": "case-tuesday",
+    "era": "exile",
+    "name": "The Actress",
+    "year": "2023",
+    "art": "case-tuesday",
+    "served": 11,
+    "heading": "Something about a film star",
+    "text": "New York is looking into money that was paid to an actress before the 2016 election, to keep her quiet.",
+    "answers": [
+      {
+        "says": "Say nothing",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "CHARGED",
+            "good": false,
+            "result": "They charge you all the same. Nobody was ready to buy anything.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that I will be arrested on Tuesday",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "CHARGED",
+            "good": false,
+            "result": "Not on Tuesday, but they do get there.",
+            "effects": {
+              "infamy": 1,
+              "money": -10
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "NOT YET",
+            "good": true,
+            "result": "Tuesday comes and goes. You look a little silly.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You raised $1.5 million in three days, before anybody had charged you. Nobody took a mug shot either, so your campaign made one up and sold it on a T-shirt for $36.",
+    "byline": "THE WASHINGTON TIMES AND VARIETY, 2023",
+    "sources": [
+      "https://www.washingtontimes.com/news/2023/mar/23/trump-team-raises-15-million-indictment-looms/",
+      "https://variety.com/2023/digital/news/donald-trump-fake-mug-shot-t-shirt-1235573659/",
+      "https://www.reuters.com/legal/trumps-alleged-hush-money-payments-path-criminal-charges-2023-03-30/"
+    ]
+  },
+  {
+    "thing": "case-bathroom",
+    "era": "exile",
+    "name": "The Documents",
+    "year": "2023",
+    "art": "case-bathroom",
+    "served": 14,
+    "heading": "Boxes in the bathroom",
+    "text": "The government says that it knows where you kept its secret papers. It has a photograph of your bathroom.",
+    "answers": [
+      {
+        "says": "Say that they are not mine",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "CHARGED",
+            "good": false,
+            "result": "Your name is on the bathroom.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that I declassified them",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "CHARGED",
+            "good": false,
+            "result": "Nobody can find a piece of paper that says so.",
+            "effects": {
+              "infamy": 1,
+              "money": -15
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "BELIEVED",
+            "good": true,
+            "result": "It turns out that you can do it by thinking.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The charges say that boxes were kept in a ballroom, a bathroom and a shower. You raised $7 million in a week. A judge whom you had appointed threw the case out.",
+    "byline": "PBS NEWS AND REUTERS, 2023; NPR, 2024",
+    "sources": [
+      "https://www.pbs.org/newshour/politics/photos-from-trump-indictment-show-boxes-of-classified-documents-stored-in-mar-a-lago-shower-ballroom",
+      "https://www.reuters.com/world/us/trump-raises-7-million-2024-campaign-since-federal-indictment-2023-06-14/",
+      "https://www.npr.org/2024/07/15/nx-s1-5040294/trump-appointed-federal-judge-dismisses-classified-docs-case"
+    ]
+  },
+  {
+    "thing": "case-mug-shot",
+    "era": "exile",
+    "name": "The Mug Shot",
+    "year": "2023",
+    "art": "case-mug-shot",
+    "served": 18,
+    "heading": "Look at the camera",
+    "text": "Washington has charged you, and now Georgia has too, both about the 2020 election. This time there is a camera.",
+    "answers": [
+      {
+        "says": "Smile",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "A NICE PICTURE",
+            "good": true,
+            "result": "You look like a man opening a supermarket. It sells nothing.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Scowl",
+        "outcomes": [
+          {
+            "odds": 95,
+            "stamp": "FAMOUS",
+            "good": false,
+            "result": "It is the first mug shot of a president, and you look furious.",
+            "effects": {
+              "infamy": 2,
+              "money": -15
+            },
+            "really": true
+          },
+          {
+            "odds": 5,
+            "stamp": "BLURRED",
+            "good": true,
+            "result": "They have to take it again.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your campaign put the picture on mugs and shirts. It said that it took in $7.1 million in two days. A new prosecutor later dropped every charge in Georgia.",
+    "byline": "CNN, 2023; NPR, 2025",
+    "sources": [
+      "https://www.cnn.com/2023/08/26/politics/trump-mugshot-fundraising-campaign",
+      "https://www.politico.com/news/2023/08/26/trump-mugshot-fundraising-00113118",
+      "https://www.npr.org/2025/11/26/nx-s1-5611431/georgia-trump-election-case-dismissed"
+    ]
+  },
+  {
+    "thing": "case-carroll",
+    "era": "exile",
+    "name": "E. Jean Carroll",
+    "year": "2024",
+    "art": "case-carroll",
+    "served": 21,
+    "heading": "You could stop talking",
+    "text": "A jury has found that you sexually abused E. Jean Carroll, and that you defamed her. You owe her $5 million.",
+    "answers": [
+      {
+        "says": "Say nothing more about her",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "$5 MILLION",
+            "good": true,
+            "result": "It ends there.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say it all again",
+        "outcomes": [
+          {
+            "odds": 95,
+            "stamp": "$83.3 MILLION",
+            "good": false,
+            "result": "You say it on television, the day after the verdict. Then you go on saying it.",
+            "effects": {
+              "money": -40
+            },
+            "really": true
+          },
+          {
+            "odds": 5,
+            "stamp": "$5 MILLION",
+            "good": true,
+            "result": "For once, nobody was listening.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "One morning in January 2024 you posted more than 40 times in less than an hour, to attack her. That week a second jury told you to pay her $83.3 million more.",
+    "byline": "CBS NEWS, 2023; FORBES AND THE NEW YORK TIMES, 2024",
+    "sources": [
+      "https://www.cbsnews.com/news/e-jean-carroll-trump-lawsuit-defamation-cnn-town-hall/",
+      "https://www.forbes.com/sites/anafaguy/2024/01/22/trump-attacks-e-jean-carroll-in-more-than-40-posts-on-truth-social/",
+      "https://www.nytimes.com/2024/01/26/nyregion/trump-defamation-trial-carroll-verdict.html",
+      "https://apnews.com/article/trump-rape-carroll-trial-fe68259a4b98bb3947d42af9ec83d7db"
+    ]
+  },
+  {
+    "thing": "case-apartment",
+    "era": "exile",
+    "name": "The Apartment",
+    "year": "2024",
+    "art": "case-apartment",
+    "served": 24,
+    "heading": "How big is your apartment?",
+    "text": "The banks lend you more if you are worth more. Your apartment in Trump Tower is 10,996 square feet.",
+    "answers": [
+      {
+        "says": "Say 10,996",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "CORRECT",
+            "good": true,
+            "result": "They lend you a little less.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say 30,000",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "FRAUD",
+            "good": false,
+            "result": "Somebody measures it.",
+            "effects": {
+              "infamy": 2,
+              "money": -40
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "VERY IMPRESSIVE",
+            "good": true,
+            "result": "Nobody measures it.",
+            "effects": {
+              "money": 20
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The judge ordered you to pay $355 million. The next day you were selling gold shoes. In 2025 a higher court kept the fraud and threw out the fine.",
+    "byline": "NEW YORK ATTORNEY GENERAL, 2022; NPR, 2024; CNBC, 2025",
+    "sources": [
+      "https://ag.ny.gov/press-release/2022/attorney-general-james-sues-donald-trump-years-financial-fraud",
+      "https://www.npr.org/2024/02/16/1226294071/trump-fined-fraud-trial-ny",
+      "https://www.cnbc.com/2025/08/21/trump-fraud-new-york-appeals.html",
+      "https://www.npr.org/2024/02/19/1232438349/donald-trump-golden-high-top-sneakers"
+    ]
+  },
+  {
+    "thing": "case-34-counts",
+    "era": "exile",
+    "name": "The Verdict",
+    "year": "2024",
+    "art": "case-34-counts",
+    "served": 31,
+    "heading": "All rise",
+    "text": "The jury has gone out to decide about the actress, the money, and 34 pieces of paperwork.",
+    "answers": [
+      {
+        "says": "Say that I am sorry",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "GUILTY",
+            "good": false,
+            "result": "Guilty, 34 times. The judge thinks better of you. Nobody buys a hat.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that it is rigged",
+        "outcomes": [
+          {
+            "odds": 95,
+            "stamp": "GUILTY",
+            "good": false,
+            "result": "Guilty, 34 times. So many people send money that your website breaks.",
+            "effects": {
+              "infamy": 3,
+              "money": -15
+            },
+            "really": true
+          },
+          {
+            "odds": 5,
+            "stamp": "NO VERDICT",
+            "good": true,
+            "result": "The jury cannot agree, and goes home.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your campaign said that $52.8 million came in within a day. The sentence, ten days before you were president again, was nothing at all.",
+    "byline": "CBS NEWS AND THE NEW YORK TIMES, 2024; NPR, 2025",
+    "sources": [
+      "https://www.cbsnews.com/news/trump-fundraising-guilty-verdict-new-york-conviction/",
+      "https://www.axios.com/2024/05/31/trump-donation-site-crashes-trial-conviction",
+      "https://www.npr.org/2025/01/10/nx-s1-5253927/trump-sentencing-new-york"
+    ]
+  }
+]

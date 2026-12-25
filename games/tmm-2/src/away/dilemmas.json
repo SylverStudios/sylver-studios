@@ -2088,5 +2088,376 @@
       "https://www.factcheck.org/2020/11/trumps-falsehood-filled-speech-on-the-election/",
       "https://www.cfr.org/articles/2020-election-numbers"
     ]
+  },
+  {
+    "thing": "fund",
+    "heading": "Who pays the lawyers?",
+    "text": "Your lawyers have sent their bills. Your fund is full of money from people who want you to save America.",
+    "answers": [
+      {
+        "says": "I do",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "You look for your checkbook. It takes some time.",
+            "effects": {
+              "money": -40
+            }
+          }
+        ]
+      },
+      {
+        "says": "They do",
+        "outcomes": [
+          {
+            "odds": 95,
+            "stamp": "PAID",
+            "good": true,
+            "result": "America can wait.",
+            "effects": {
+              "pays": 1.5
+            },
+            "really": true
+          },
+          {
+            "odds": 5,
+            "stamp": "QUESTIONS",
+            "good": false,
+            "result": "One of them reads what it was spent on.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "In 2023 your political funds spent more than $50 million of their donors' money on legal bills.",
+    "byline": "ABC NEWS AND THE GUARDIAN, 2024",
+    "sources": [
+      "https://abcnews.com/US/trump-spent-50m-pac-super-pac-money-legal/story?id=106843612",
+      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees"
+    ]
+  },
+  {
+    "thing": "two-erics",
+    "heading": "Which Eric?",
+    "text": "Missouri votes tomorrow. Both Erics want your blessing, and both have telephoned.",
+    "answers": [
+      {
+        "says": "Choose one",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "ONE ERIC",
+            "good": true,
+            "result": "One Eric is happy. The other one is still called Eric.",
+            "effects": {
+              "money": -5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Bless \"ERIC\"",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "BOTH ERICS",
+            "good": true,
+            "result": "You cannot lose.",
+            "effects": {
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "NEITHER ERIC",
+            "good": false,
+            "result": "They both ask you which one you meant.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Both men thanked you. There was a third Eric on the ballot too, a comedian.",
+    "byline": "THE GUARDIAN AND THE INDEPENDENT, 2022",
+    "sources": [
+      "https://www.theguardian.com/us-news/2022/aug/02/trump-endorses-eric-greitens-schmitt-missouri-republican-primary",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html"
+    ]
+  },
+  {
+    "thing": "club-champion",
+    "heading": "You missed a day",
+    "text": "The championship at your own club started yesterday, and you were not there. Everybody else has a score.",
+    "answers": [
+      {
+        "says": "Wait for next year",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NO TROPHY",
+            "good": false,
+            "result": "Somebody else has his name on your wall.",
+            "effects": {
+              "money": -5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Use my score from Thursday",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "CHAMPION",
+            "good": true,
+            "result": "It was a very good Thursday.",
+            "effects": {
+              "pays": 1.5
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "SECOND",
+            "good": false,
+            "result": "Somebody else had a better Saturday.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You posted that you needed \"strength and stamina to WIN, & I have strength & stamina.\"",
+    "byline": "AMATEURGOLF.COM AND USA TODAY, 2023",
+    "sources": [
+      "https://www.amateurgolf.com/golf-tournament-news/despite-missed-round-donald-trump-declared-winner-of-his-club-championship-29523",
+      "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/"
+    ]
+  },
+  {
+    "thing": "pickens",
+    "heading": "They are booing Lindsey",
+    "text": "The crowd has booed your friend off the stage. Now it is your turn to speak.",
+    "answers": [
+      {
+        "says": "Tell them to stop",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "BOO",
+            "good": false,
+            "result": "Now they are looking at you.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Half defend him",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "HALF AND HALF",
+            "good": true,
+            "result": "They laugh. He laughs too, a little late.",
+            "effects": {
+              "pays": 1.3
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "BOO",
+            "good": false,
+            "result": "They boo the half that you defended.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "\"We're going to love him,\" you said. \"He's half and half. When we need those liberal votes, we need him.\"",
+    "byline": "WASHINGTON EXAMINER, 2023",
+    "sources": [
+      "http://www.washingtonexaminer.com/news/1705875/trump-pokes-fun-at-graham-after-boos-when-we-need-those-liberal-votes-we-need-him/"
+    ]
+  },
+  {
+    "thing": "ticker",
+    "heading": "You may sell next week",
+    "text": "You own more than half of the company. Next week you are allowed to sell. Everybody is watching you.",
+    "answers": [
+      {
+        "says": "Sell them",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SOLD",
+            "good": true,
+            "result": "You get your money, and the price falls on everybody else.",
+            "effects": {
+              "money": 40,
+              "pays": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say \"I'm not selling\"",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "IT JUMPS",
+            "good": true,
+            "result": "The price goes up in minutes.",
+            "effects": {
+              "pays": 1.8
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "IT FALLS",
+            "good": false,
+            "result": "They sell theirs instead.",
+            "effects": {
+              "pays": 0.7
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The shares shot up when you said it. In December 2026 they cost $2.42.",
+    "byline": "CNBC, 2024; 24/7 WALL ST., 2026",
+    "sources": [
+      "https://www.cnbc.com/2024/09/13/trump-media-djt-not-selling-stock-pops.html",
+      "https://247wallst.com/investing/2026/12/23/truth-social-could-be-sold-or-spun-off-and-trump-media-stock-is-down-to-a-record-low/",
+      "https://www.ksat.com/business/2024/09/13/trump-media-stock-jumps-after-former-president-says-he-wont-sell-shares-when-lockup-expires/"
+    ]
+  },
+  {
+    "thing": "oil-dinner",
+    "heading": "After the chopped steak",
+    "text": "About 20 oil bosses have eaten your dinner. You could change a lot of rules for them if you win.",
+    "answers": [
+      {
+        "says": "Thank them for coming",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "GOOD NIGHT",
+            "good": true,
+            "result": "It was a pleasant evening. It paid for the steak.",
+            "effects": {
+              "money": 5
+            }
+          }
+        ]
+      },
+      {
+        "says": "Ask for $1 billion",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "LESS",
+            "good": true,
+            "result": "They do not give you $1 billion. They do give you something.",
+            "effects": {
+              "money": 45
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "SILENCE",
+            "good": false,
+            "result": "Somebody asks if there is any dessert.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and the rules that they would not have. The Times counted about $75 million from oil and gas.",
+    "byline": "POLITICO AND THE NEW YORK TIMES, 2024",
+    "sources": [
+      "https://thehill.com/policy/energy-environment/4654557-trump-big-oil-1b-campaign-cash-request/",
+      "https://www.latimes.com/opinion/story/2024-05-19/big-oil-mar-a-lago-trump-campaing-finance-climate-change",
+      "https://www.brennancenter.org/our-work/analysis-opinion/fossil-fuel-industry-donors-see-major-returns-trumps-policies"
+    ]
+  },
+  {
+    "thing": "election-2024",
+    "shows_odds": true,
+    "heading": "Who will win?",
+    "text": "The last forecast ran the election 1,000 times. You win 49 times in 100. Kamala Harris wins 50.",
+    "answers": [
+      {
+        "says": "Say that they are cheating",
+        "claims": "49 IN 100",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU WIN",
+            "good": true,
+            "result": "They count everything, and you are ahead.",
+            "effects": {},
+            "really": true
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Say that I have won already",
+        "claims": "49 IN 100",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU WIN",
+            "good": true,
+            "result": "This time it is true.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Wait until they have finished",
+        "claims": "49 IN 100",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU WIN",
+            "good": true,
+            "result": "It is a new feeling.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "That afternoon you posted about \"massive CHEATING in Philadelphia.\" You won Pennsylvania, and the election, by 312 to 226.",
+    "byline": "538 AND FACTCHECK.ORG, 2024; NATIONAL ARCHIVES",
+    "sources": [
+      "https://abcnews.com/538/538s-final-forecasts-2024-election/story?id=115511051",
+      "https://www.factcheck.org/2024/11/trump-makes-unsupported-claim-about-massive-cheating-in-philadelphia/",
+      "https://www.archives.gov/electoral-college/2024",
+      "https://www.newsweek.com/who-win-election-forecasts-polls-1979675"
+    ]
   }
 ]

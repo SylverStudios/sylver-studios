@@ -5,8 +5,18 @@ import type { GameState } from "../economy/economy.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import type { EraId } from "../economy/eras.ts";
-import { ADMIRED, AFTER_VISITOR, COUNT, GARNISH, OPENS_AFTER, PLAYED, QUIET } from "./balance.ts";
-import { dilemmaOf } from "./dilemmas.ts";
+import {
+  ADMIRED,
+  AFTER_VISITOR,
+  COUNT,
+  GARNISH,
+  INFAMY,
+  OPENS_AFTER,
+  PLAYED,
+  QUIET,
+  RETURN,
+} from "./balance.ts";
+import { CASES, dilemmaOf } from "./dilemmas.ts";
 import { finaleOf, THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
   admired,
@@ -19,6 +29,7 @@ import {
   forSale,
   gilded,
   holdDown,
+  infamyOf,
   luckOf,
   onTheTable,
   payingOff,
@@ -31,7 +42,7 @@ import {
   yieldOf,
 } from "./model.ts";
 
-const RICH = 1e18;
+const RICH = 1e20;
 let fresh: GameState;
 
 beforeEach(() => {
@@ -305,6 +316,54 @@ describe("the First Term", () => {
   });
 });
 
+const asExile = (done: ReadonlyArray<string>, waiting: ReadonlyArray<string>): GameState =>
+  works.put(during("exile"), { done, waiting });
+
+/** He has won, and the states are on their way back. */
+const returning = (): GameState => {
+  const asking = wait(own(almost(during("exile")), "election-2024"), OPENS_AFTER + 1);
+  return must(putAway(must(answer(asking, 0))));
+};
+
+describe("Exile", () => {
+  it("serves a case when he has enough, whatever he bought", () => {
+    const [first] = CASES;
+    const some = ["fund", "cullman", "casper", "oman", "selma"].slice(0, first!.served - 1);
+    const next = own(asExile(some, []), "photo-book");
+    expect(works.of(next).waiting).toEqual([first!.thing]);
+  });
+
+  it("sells his merchandise all over again for more when he loses a case, and for no other reason", () => {
+    const sold = asExile(["photo-book", "trading-cards"], ["case-boxes"]);
+    const open = wait(sold, OPENS_AFTER + 1);
+    const book = thingOf("photo-book");
+    expect(yieldOf(open, book)).toBeCloseTo(0);
+    const lost = comesOut(open, 1, 0);
+    expect(infamyOf(lost)).toBe(INFAMY);
+    expect(yieldOf(lost, book)).toBeCloseTo(book.income * (1 + INFAMY / 100));
+    expect(yieldOf(comesOut(open, 0, 0), book)).toBeCloseTo(0);
+  });
+
+  it("lets him give the sensible answer in a case without a cent", () => {
+    const open = wait(asExile(["fund"], ["case-company"]), OPENS_AFTER + 1);
+    const settled = must(answer({ ...open, cash: 0 }, 0));
+    expect(infamyOf(settled)).toBe(0);
+    expect(payingOff(settled)).toBeGreaterThan(0);
+  });
+
+  it("keeps the gold to the 25 states he held, until six come back by themselves", () => {
+    expect(gilded(almost(during("exile")))).toHaveLength(25);
+    const start = returning();
+    expect(tryState(start)).toBeNull();
+    const { first, every, turns, states, waits } = RETURN;
+    expect(gilded(wait(start, first + turns + 0.1))).toContain(states[0]);
+    const back = wait(start, first + every * (states.length - 1) + turns + 0.1);
+    expect(gilded(back)).toHaveLength(31);
+    expect(works.of(back).won).toBeNull();
+    expect(works.of(wait(back, waits)).won).not.toBeNull();
+  });
+});
+
 describe("the last thing in an era", () => {
   it("is for sale once he has the rest and has decided everything", () => {
     const tower = finaleOf("trust-fund-kid")!;
@@ -321,7 +380,7 @@ describe("the last thing in an era", () => {
   });
 
   it("is over after the last era, and starts again with only the best time", () => {
-    const over = wait(counting(), 80);
+    const over = wait(returning(), 80);
     const { won, best } = works.of(over);
     expect(won).toBeGreaterThan(0);
     expect(best?.seconds).toBe(won);

@@ -14,7 +14,7 @@ import { above, below, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ShopButton } from "../ui/button.ts";
-import { COUNT, PLAYED } from "./balance.ts";
+import { COUNT, PLAYED, RETURN } from "./balance.ts";
 import { thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import { DROP, EraMap } from "./map.ts";
@@ -30,6 +30,7 @@ import {
   priceOf,
   slipCost,
   tryState,
+  turnedGold,
   works,
 } from "./model.ts";
 import type { ListId } from "./model.ts";
@@ -278,6 +279,13 @@ export class AwayScene extends GameScene {
   private watchCount(before: GameState): void {
     const { state } = this.session;
     const { count, left } = works.of(state);
+    for (const name of RETURN.states) {
+      if (turnedGold(state, name) > 0 && turnedGold(before, name) === 0) {
+        this.audio.play("mint-upgrade", 0.45);
+        this.juice.shake(0.25);
+        this.say(name, name.toUpperCase(), PALETTE.gold);
+      }
+    }
     if (left && !works.of(before).left && state.era === before.era) {
       this.audio.play("bankruptcy/peel", 0.8);
       this.audio.play("whoosh", 0.8);
