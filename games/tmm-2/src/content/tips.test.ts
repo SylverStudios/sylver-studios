@@ -15,7 +15,7 @@ const office = (id: string, served = 0): GameState => ({
 
 test("a rent multiplier says what it does and what it is worth now", () => {
   const { title, body } = TIPS.perk(office("roy-cohn"), "roy-cohn");
-  expect(title).toBe("Rent X3");
+  expect(title).toBe("Income X3");
   expect(body).toContain("multiplied by 3 while Roy is here");
   expect(body).toContain("$0.60 a second more");
 });

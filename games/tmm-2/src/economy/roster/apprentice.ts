@@ -115,12 +115,12 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "o",
     basePrice: 2.3e7,
     priceRatio: 4,
-    job: { kind: "boost", target: "property", starts: 2.5, perLevel: 0.2, label: "RENT" },
+    job: { kind: "boost", target: "property", starts: 2.5, perLevel: 0.2, label: "INCOME" },
     shelfLife: 95,
     level: "Tape",
     hired: [
       "THE VILLAIN IS BACK",
-      "YOU FIRED HER ON TV. WITH RATINGS LIKE THAT, RENT PAYS 4 TIMES AS MUCH.",
+      "YOU FIRED HER ON TV. WITH RATINGS LIKE THAT, INCOME IS 4 TIMES AS HIGH.",
     ],
     turned: [
       "OMAROSA IS TAPING THIS",

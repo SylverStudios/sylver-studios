@@ -51,12 +51,12 @@ const levelName = ({ deeds, level }: PersonDef, at: number): string =>
 
 const PAYS = {
   click: "Clicks pay",
-  property: "Rent pays",
+  property: "Income",
   all: "Everything pays",
 };
 const EARNS = {
   click: "Clicks",
-  property: "Rent",
+  property: "Income",
   all: "All your income",
 };
 
