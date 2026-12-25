@@ -229,6 +229,12 @@ export class ShopButton {
     return this.rect.height < SLIM.below;
   }
 
+  /** How far down three lines of small capitals start, so that they sit in the middle of a short row. */
+  private get lower(): number {
+    const { height } = this.rect;
+    return this.slim || height >= SHORT ? 0 : Math.floor((height - SLIM.below) / 2);
+  }
+
   /** Where the words begin, from the left edge. */
   private get textLeft(): number {
     return this.slim ? SLIM.text : TEXT_LEFT;
@@ -269,7 +275,7 @@ export class ShopButton {
     const roomy = rect.height > 53;
     this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
     const short = rect.height < SHORT;
-    const { slim, textLeft } = this;
+    const { slim, textLeft, lower } = this;
     const across = slim ? SLIM.icon : ICON;
     const priceFont = short ? "label-plain" : "title-plain";
     this.price.setFont(priceFont, FONT_SIZE[priceFont]);
@@ -279,7 +285,7 @@ export class ShopButton {
     this.icon
       .setPosition(left + across, cut > 0 ? top + (slim ? 2 : 4) + this.icon.height / 2 : -1)
       .setCrop(side, 0, this.icon.width - side * (slim ? 2 : 1), this.icon.height - cut);
-    const first = top + (roomy ? 1 : -1);
+    const first = top + lower + (roomy ? 1 : -1);
     this.title.setX(left + textLeft);
     this.price.setPosition(left + textLeft, first + (roomy ? 14 : slim ? 10 : short ? 9 : 12));
     this.owned.setPosition(left + textLeft - 3, -top - (slim ? 3 : 5));
@@ -287,7 +293,7 @@ export class ShopButton {
     this.name(this.named);
     this.detail.setPosition(
       left + textLeft,
-      slim ? top + 9 : short ? top + 16 : top + rect.height - (roomy ? 19 : 18),
+      slim ? top + 9 : short ? top + lower + 16 : top + rect.height - (roomy ? 19 : 18),
     );
     this.key.setPosition(-left - 5, top + 4);
     this.fill.setPosition(left + 4, -top - (slim ? 3 : 6));
@@ -417,7 +423,7 @@ export class ShopButton {
     this.named = title;
     const { width, height } = this.rect;
     const room = width - this.textLeft - (this.key.visible ? 14 : 2);
-    const top = -height / 2 + (this.slim ? -1 : height < SHORT ? 0 : height > 53 ? 4 : 3);
+    const top = -height / 2 + (height < SHORT ? this.lower : height > 53 ? 4 : 3);
     this.title.setLetterSpacing(0).setText(title.toUpperCase()).setY(top);
     if (this.title.width > room) {
       this.title.setLetterSpacing(-1);
