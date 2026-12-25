@@ -3,7 +3,7 @@ import "./set.ts";
 import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
 import { person, stayOf } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
-import { shortMoney, tightMoney } from "../economy/format.ts";
+import { tightMoney } from "../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -19,7 +19,7 @@ import {
   RETURN,
   UPGRADE,
 } from "./balance.ts";
-import { running } from "./buffs.ts";
+import { give, running } from "./buffs.ts";
 import { CASES, dilemmaOf } from "./dilemmas.ts";
 import { finaleOf, THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
@@ -305,17 +305,42 @@ describe("what comes of it", () => {
     const open = asked("trump-soho");
     const told = comesOut(open, 1, 0);
     const { id, seconds } = onTheTable(told)!.outcome!.effects.buff!;
-    const { figure, unit } = changes(told).at(-1)!;
+    const [paid, lasting] = changes(told)!;
+    expect(told.cash - open.cash).toBeCloseTo(paid!.amount);
     const away = must(putAway(told));
     const lost = rates(told).perSecond - rates(away).perSecond;
     expect(lost).toBeCloseTo(rates(told).perSecond / 2);
-    expect(entails(open, "trump-soho", 1)).toContain(
-      `LOSE ${tightMoney(lost)}/SEC FOR ${seconds} SECONDS`,
-    );
-    expect([figure, ...unit].join(" ")).toBe(`-${shortMoney(lost).toUpperCase()} A SECOND`);
+    expect(-lasting!.amount).toBeCloseTo(lost);
+    expect(entails(open, "trump-soho", 1).at(-1)).toMatchObject({
+      mark: "or",
+      parts: [
+        { icon: "bill", text: `-${tightMoney(-paid!.amount)}` },
+        { text: `-${tightMoney(lost)}/SEC`, seconds },
+      ],
+    });
     const later = must(deserialize(serialize(wait(away, seconds - 1), 0))).state;
     expect(running(later)).toMatchObject([{ thing: "trump-soho", buff: { id }, left: 1 }]);
     expect(running(wait(later, 1.5))).toEqual([]);
+  });
+
+  it("never says what a save from an older version does not know, and gives nothing for it twice", () => {
+    const told = comesOut(asked("trump-soho"), 1, 0);
+    const { said, ...card } = works.of(told).open!;
+    const { answer: which, outcome } = said!;
+    const old = works.put(told, { open: { ...card, said: { answer: which, outcome } } });
+    expect(changes(old)).toBeNull();
+    expect(running(must(putAway(old)))).toEqual([]);
+  });
+
+  it("asks nothing while there might be no room for what comes of it", () => {
+    const cards = ["baja", "trump-soho", "jupiter", "doral", "chicago"];
+    const full = cards.reduce(
+      (now, thing) => give(now, thing, { id: "refunds", seconds: 60 }),
+      before("palos-verdes"),
+    );
+    const bought = own(full, "palos-verdes");
+    expect(onTheTable(wait(bought, OPENS_AFTER + 1))).toBeNull();
+    expect(onTheTable(wait(bought, 61))?.thing).toBe("palos-verdes");
   });
 
   it("halves what a casino pays when it goes bankrupt, and leaves everything else alone", () => {

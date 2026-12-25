@@ -2,24 +2,32 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import type { GameState } from "../economy/economy.ts";
 import { DEPTH } from "../juice/juice.ts";
-import type { Rect } from "../layout.ts";
+import type { Point } from "../juice/juice.ts";
+import type { Layout, Rect } from "../layout.ts";
 import type { Tips } from "../ui/tips.ts";
-import { BUFFS, isGood, running } from "./buffs.ts";
+import type { Trump } from "../ui/trump.ts";
+import { BUFFS, isGood, MOST, running } from "./buffs.ts";
 import type { Running } from "./buffs.ts";
 import { buffTip } from "./words.ts";
 
-const SIDE = 28;
-const LARGE = 34;
-const STEP = 34;
-/** As many as can be asked about at once. */
-const MOST = 6;
+/** Its picture, how wide it is with that, and how far apart they stand with the seconds under each. */
+interface Size {
+  sheet: string;
+  side: number;
+  step: number;
+  /** Where the seconds go, from the middle of it. */
+  time: number;
+}
+/** On a card, beside him, and beside him where there is less room or there are more of them. */
+const CARD: Size = { sheet: "buffs", side: 34, step: 0, time: 0 };
+const LARGE: Size = { sheet: "buffs-small", side: 28, step: 36, time: 13 };
+const SMALL: Size = { sheet: "buffs-tiny", side: 18, step: 28, time: 13 };
 /** The last seconds of it blink. */
 const ENDS = 10;
 
 interface Medallion {
   root: Phaser.GameObjects.Container;
   plate: Phaser.GameObjects.Graphics;
-  icon: Phaser.GameObjects.Image;
 }
 
 /** Its picture on a plate. What helps him is green and points up, what does not is red and points down. */
@@ -27,19 +35,20 @@ export function medallion(
   scene: Phaser.Scene,
   frame: number,
   good: boolean,
-  large = false,
+  { sheet, side }: Size = CARD,
 ): Medallion {
   const plate = scene.add.graphics();
-  const icon = scene.add.image(0, 0, large ? "buffs" : "buffs-small", frame);
+  const icon = scene.add.image(0, 0, sheet, frame);
   const root = scene.add.container(0, 0, [plate, icon]);
-  face(plate, large ? LARGE : SIDE, good, 1);
-  return { root, plate, icon };
+  face(plate, side, good, 1);
+  return { root, plate };
 }
 
 /** The rim is how much of it is left, and runs out clockwise from the top. */
 function face(plate: Phaser.GameObjects.Graphics, side: number, good: boolean, left: number): void {
   const half = side / 2;
   const lit = good ? 0x3c_c8_4a : 0xf0_3a_2c;
+  const thick = side > SMALL.side ? 2 : 1;
   plate
     .clear()
     .fillStyle(PALETTE.ink)
@@ -54,16 +63,20 @@ function face(plate: Phaser.GameObjects.Graphics, side: number, good: boolean, l
     const [edge, along] = [Math.floor(at / side), at % side];
     const [x, y] = [
       [along, 0],
-      [side - 2, along],
-      [side - 1 - along, side - 2],
+      [side - thick, along],
+      [side - 1 - along, side - thick],
       [0, side - 1 - along],
     ][edge]!;
-    plate.fillRect(-half + x!, -half + y!, edge % 2 === 0 ? 1 : 2, edge % 2 === 0 ? 2 : 1);
+    const flat = edge % 2 === 0;
+    plate.fillRect(-half + x!, -half + y!, flat ? 1 : thick, flat ? thick : 1);
   }
   plate
     .fillStyle(good ? 0xe6_f6_dc : 0xfb_e2_da)
-    .fillRect(-half + 2, -half + 2, side - 4, side - 4)
-    .fillStyle(PALETTE.ink);
+    .fillRect(-half + thick, -half + thick, side - thick * 2, side - thick * 2);
+  if (thick === 1) {
+    return;
+  }
+  plate.fillStyle(PALETTE.ink);
   for (let i = 0; i < 4; i++) {
     const y = good ? -half - 4 + i : half + 3 - i;
     plate.fillRect(-i - 1, y, i * 2 + 2, 1);
@@ -74,6 +87,33 @@ function face(plate: Phaser.GameObjects.Graphics, side: number, good: boolean, l
     plate.fillRect(-i - 1, y, i * 2 + 2, 1);
   }
 }
+
+/**
+ * The middles of up to `MOST` of one size, clear of his face and hands: down the side of him that has room,
+ * and then down the other. `within` is the part of the screen that is his.
+ */
+function spots(
+  { side, step, time }: Size,
+  within: Rect,
+  him: Pick<Trump, "face" | "grasp" | "open">,
+): ReadonlyArray<Point> {
+  const { face, grasp, open } = him;
+  const left = { from: within.x, to: face.x };
+  const right = { from: face.x + face.width, to: within.x + within.width };
+  const top = within.y + side / 2 + (side > SMALL.side ? 5 : 2);
+  const most = Math.floor((grasp.y - top - time - LABEL) / step) + 1;
+  return (open > 0 ? [right, left] : [left, right])
+    .filter(({ from, to }) => to - from >= side + 1)
+    .flatMap(({ from, to }) =>
+      Array.from({ length: Math.max(0, most) }, (_, i) => ({
+        x: Math.round((from + to) / 2),
+        y: Math.round(top + i * step),
+      })),
+    )
+    .slice(0, MOST);
+}
+/** Half of the height of the seconds. */
+const LABEL = 4;
 
 /** Whatever his decisions have left him with, beside his head for as long as it lasts. */
 export class Tray {
@@ -87,7 +127,9 @@ export class Tray {
     }
   >();
   private list: ReadonlyArray<Running> = [];
-  private at = { x: 0, y: 0 };
+  private size = LARGE;
+  private him: Trump | null = null;
+  private places: ReadonlyArray<{ size: Size; spots: ReadonlyArray<Point> }> = [];
 
   constructor(scene: Phaser.Scene, tips: Tips, now: () => GameState) {
     this.scene = scene;
@@ -95,24 +137,44 @@ export class Tray {
       tips.add({
         bounds: () => this.boundsOf(i),
         tip: () => buffTip(now(), this.list[i]!),
+        clears: () => (this.him ? [this.him.face, this.him.grasp] : []),
         clickToAsk: true,
       });
     }
   }
 
-  place({ x, y, width }: Rect): void {
-    this.at = { x: Math.round(x + width - SIDE / 2 - 1), y: y + SIDE / 2 + 4 };
+  place({ trump }: Layout, him: Trump): void {
+    this.him = him;
+    this.places = [LARGE, SMALL].map((size) => ({ size, spots: spots(size, trump, him) }));
+    this.clear();
+  }
+
+  private clear(): void {
+    this.shown.forEach(({ root }) => root.destroy());
+    this.shown.clear();
+  }
+
+  /** As large as there is room for with so many of them. */
+  private get spots(): ReadonlyArray<Point> {
+    const fits =
+      this.places.find(({ spots: all }) => all.length >= this.list.length) ?? this.places.at(-1);
+    if (fits && fits.size !== this.size) {
+      this.size = fits.size;
+      this.clear();
+    }
+    return fits?.spots ?? [];
   }
 
   private boundsOf(i: number): Rect | null {
-    return this.list[i]
-      ? { x: this.at.x - SIDE / 2, y: this.at.y + i * STEP - SIDE / 2, width: SIDE, height: SIDE }
-      : null;
+    const { side } = this.size;
+    const spot = this.list[i] && this.spots[i];
+    return spot ? { x: spot.x - side / 2, y: spot.y - side / 2, width: side, height: side } : null;
   }
 
   /** `from` is where a new one flies in from: the card that gave it. */
   update(deltaMs: number, state: GameState, from: { x: number; y: number }, calm: boolean): void {
     this.list = running(state);
+    const { spots: all, size } = this;
     const keys = new Set(this.list.map(({ key }) => key));
     for (const [key, { root }] of this.shown) {
       if (!keys.has(key)) {
@@ -121,12 +183,16 @@ export class Tray {
       }
     }
     this.list.forEach(({ key, buff, left, seconds }, i) => {
+      const spot = all[i];
+      if (!spot) {
+        return;
+      }
       let each = this.shown.get(key);
       if (!each) {
-        const made = medallion(this.scene, BUFFS.indexOf(buff), isGood(buff));
-        const time = this.scene.add.bitmapText(0, SIDE / 2 - 1, "label", "").setOrigin(0.5);
+        const made = medallion(this.scene, BUFFS.indexOf(buff), isGood(buff), size);
+        const time = this.scene.add.bitmapText(0, size.time, "label", "").setOrigin(0.5);
         // A finger on it is not a finger on him.
-        const zone = this.scene.add.zone(0, 0, SIDE, SIDE + 6).setInteractive();
+        const zone = this.scene.add.zone(0, 3, size.side + 2, size.step - 1).setInteractive();
         made.root.add([time, zone]).setDepth(DEPTH.words - 1);
         each = { ...made, time, from: calm || left < seconds - 1 ? null : from, ms: 0 };
         this.shown.set(key, each);
@@ -134,16 +200,15 @@ export class Tray {
       each.ms += deltaMs;
       const t = each.from ? Math.min(1, each.ms / 450) : 1;
       const eased = 1 - (1 - t) ** 3;
-      const y = this.at.y + i * STEP;
-      const start = each.from ?? { x: this.at.x, y };
+      const start = each.from ?? spot;
       each.root
         .setPosition(
-          Math.round(start.x + (this.at.x - start.x) * eased),
-          Math.round(start.y + (y - start.y) * eased),
+          Math.round(start.x + (spot.x - start.x) * eased),
+          Math.round(start.y + (spot.y - start.y) * eased),
         )
         .setScale(t < 1 ? 2 - eased : 1)
         .setAlpha(left < ENDS && Math.floor(left * 3) % 2 === 1 ? 0.6 : 1);
-      face(each.plate, SIDE, isGood(buff), Math.min(1, left / seconds));
+      face(each.plate, size.side, isGood(buff), Math.min(1, left / seconds));
       each.time.setText(String(Math.ceil(left)));
     });
   }
