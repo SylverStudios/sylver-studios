@@ -566,7 +566,8 @@ export abstract class GameScene extends Phaser.Scene {
       this.curtain.place();
     }
     this.eraBar.place(spots.era);
-    this.banner.place(spots.cash.y + spots.cash.height + 34);
+    // Above whatever there is to read, which on a phone begins higher up.
+    this.banner.place(spots.cash.y + spots.cash.height + (height > width ? 10 : 34));
     this.shop.place(spots.shop);
     this.dock.place(spots.dock);
     this.views.place(spots);
