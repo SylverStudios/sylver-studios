@@ -48,6 +48,8 @@ export interface Stage {
   readonly look: EraId;
   /** Whether the letter that opens the game has been put away. */
   readonly started: boolean;
+  /** Where the last thing to cross the screen was when it went. */
+  crossed: Point;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */

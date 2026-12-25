@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 
-/** Long enough for a few words. Anything longer goes in the pile. */
+/** Long enough for a few words. Anything longer is a moment. */
 const STAY_MS = 2400;
 
 /** A shout across the screen, behind any card. The next one takes its place. */

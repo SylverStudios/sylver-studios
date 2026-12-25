@@ -10,7 +10,7 @@ export type OverlayId =
   | "settings"
   | "petition"
   | "keys"
-  | "scrapbook"
+  | "receipts"
   | "changelog";
 
 const TITLES: Readonly<Record<OverlayId, string>> = {
@@ -19,7 +19,7 @@ const TITLES: Readonly<Record<OverlayId, string>> = {
   settings: "SETTINGS",
   petition: "CHAPTER 11",
   keys: "KEYBOARD",
-  scrapbook: "SCRAPBOOK",
+  receipts: "RECEIPTS",
   changelog: "WHAT'S NEW",
 };
 

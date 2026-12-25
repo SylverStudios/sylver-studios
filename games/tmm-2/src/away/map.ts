@@ -485,6 +485,17 @@ export class EraMap implements TableMap {
     return this.found?.area ?? null;
   }
 
+  /** Where one of his things is on the screen. Null if it is on another map. */
+  boundsOf(id: string): Rect | null {
+    const site = this.sites.get(id);
+    if (!site) {
+      return null;
+    }
+    const { x, y } = this.locate(site.thing.at);
+    const { width, height } = site.image;
+    return { x: x - width / 2, y: y - height, width, height };
+  }
+
   /** The thing at a point, or else the nearest one no further off than this. */
   thingAt({ x, y }: Point, reach: number): Thing | null {
     const under = this.find({ x, y });

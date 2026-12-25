@@ -284,6 +284,7 @@ export abstract class GameScene extends Phaser.Scene {
       map: this.map,
       trump: this.trump,
       settings: this.settings.now,
+      crossed: { x: 0, y: 0 },
       get state() {
         return session.state;
       },

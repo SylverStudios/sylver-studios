@@ -26,6 +26,10 @@ export interface TipSpot {
   bare?: boolean;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
+  /** Where the explanation goes, given its size. Over the label, unless given. */
+  put?: (size: { width: number; height: number }) => Point;
+  /** A finger has just been held on it. */
+  onAsk?: () => void;
 }
 
 /** Does what the button does. `down` says the finger or mouse is still on it and may be held there. */
@@ -53,6 +57,7 @@ const HOVER_MS = 220;
 const PAD = { x: 9, y: 6 };
 const WIDEST = 208;
 const GAP = 6;
+const SKY = 0xa9_cf_e6;
 
 export const boundsOf = (object: Phaser.GameObjects.BitmapText): Rect | null =>
   object.visible && object.text !== "" ? object.getBounds() : null;
@@ -83,6 +88,9 @@ export class Tips {
   private readonly face: Phaser.GameObjects.Image;
   private readonly left: Phaser.GameObjects.BitmapText;
   private readonly foot: Phaser.GameObjects.BitmapText;
+  /** For something with a picture of its own. */
+  private readonly sky: Phaser.GameObjects.Rectangle;
+  private readonly picture: Phaser.GameObjects.Image;
   private shown: TipSpot | null = null;
   private pinned = false;
   private hoverMs = 0;
@@ -103,10 +111,14 @@ export class Tips {
     this.face = scene.add.image(PAD.x + 14, PAD.y + 15, "buffs").setVisible(false);
     this.left = scene.add.bitmapText(0, 0, "label", "").setLineSpacing(3);
     this.foot = scene.add.bitmapText(0, 0, "label", "").setTint(PALETTE.dim).setLineSpacing(2);
+    this.sky = scene.add.rectangle(PAD.x, PAD.y + 13, 10, 10, SKY).setOrigin(0);
+    this.picture = scene.add.image(0, 0, "seal").setOrigin(0.5, 1);
     this.root = scene.add
       .container(0, 0, [
         this.plate,
         this.trim,
+        this.sky,
+        this.picture,
         this.title,
         this.body,
         this.face,
@@ -159,6 +171,12 @@ export class Tips {
     return spot?.onCard === true && !spot.press;
   }
 
+  /** Says no more until somebody points at something else. */
+  hush(): void {
+    this.open(null);
+    this.quiet = true;
+  }
+
   /** This press is spoken for, so no label near it answers. */
   take({ id, wasTouch }: Phaser.Input.Pointer): void {
     if (wasTouch) {
@@ -168,13 +186,14 @@ export class Tips {
 
   /**
    * Every button with a tip is pressed through this. A mouse acts at once. A finger acts when it
-   * lifts, or gets the explanation if it stays: whatever label is under it, or else `spot`.
+   * lifts, or gets the explanation if it stays: of `spot`, or else of whatever label is under it.
    */
   tap(pointer: Phaser.Input.Pointer, act: Act, spot: TipSpot | null = null): void {
     this.take(pointer);
-    const asked = pointer.wasTouch && this.enabled ? (this.at(pointer, "touch") ?? spot) : null;
+    const asked = pointer.wasTouch && this.enabled ? (spot ?? this.at(pointer, "touch")) : null;
     const { now } = this.scene.time;
-    if (!asked || (this.lastTap?.spot === asked && now - this.lastTap.at < AGAIN_MS)) {
+    const again = this.lastTap?.spot === asked && now - (this.lastTap?.at ?? 0) < AGAIN_MS;
+    if (!asked || (again && !asked.onAsk)) {
       this.lastTap = asked && { spot: asked, at: now };
       act(true);
       return;
@@ -225,6 +244,7 @@ export class Tips {
 
   private ask({ spot }: Touch): void {
     this.open(spot, true);
+    spot.onAsk?.();
   }
 
   private hover(deltaMs: number): void {
@@ -304,7 +324,7 @@ export class Tips {
       this.open(null);
       return;
     }
-    const { title, body: all, running } = this.shown.tip();
+    const { title, body: all, running, picture } = this.shown.tip();
     const body = this.pinned ? all.replace(/ Key: .\.$/, "") : all;
     const { width, height } = this.scene.scale;
     const heading = title.toUpperCase();
@@ -326,7 +346,13 @@ ${running.left}`
       )
       .setTint(running?.good ? PALETTE.green : PALETTE.red)
       .setPosition(PAD.x + beside, PAD.y + 15);
-    this.body.setY(running ? PAD.y + 42 : PAD.y + 14);
+    this.sky.setVisible(picture !== undefined);
+    this.picture.setVisible(picture !== undefined);
+    if (picture !== undefined && this.picture.texture.key !== picture) {
+      this.picture.setTexture(picture);
+    }
+    const framed = picture === undefined ? 0 : this.picture.height + 8;
+    this.body.setY(running ? PAD.y + 42 : PAD.y + 14 + framed);
     this.foot
       .setMaxWidth(Math.min(WIDEST, width - 30))
       .setText(running?.from ?? "")
@@ -345,6 +371,16 @@ ${running.left}`
     const tall = Math.ceil(last.y + last.height) + PAD.y;
     this.plate.setSize(wide, tall);
     this.trim.setSize(wide - 4, tall - 4);
+    this.sky.setSize(wide - PAD.x * 2, framed - 4);
+    this.picture.setPosition(Math.round(wide / 2), this.sky.y + framed - 4);
+    if (this.shown.put) {
+      const at = this.shown.put({ width: wide, height: tall });
+      this.root.setPosition(
+        Math.round(Math.min(width - wide - 3, Math.max(3, at.x))),
+        Math.round(Math.min(height - tall - 3, Math.max(3, at.y))),
+      );
+      return;
+    }
     const x = Math.min(width - wide - 3, Math.max(3, area.x + area.width / 2 - wide / 2));
     const above = area.y - tall - GAP;
     const y = above >= 3 ? above : Math.min(height - tall - 3, area.y + area.height + GAP);

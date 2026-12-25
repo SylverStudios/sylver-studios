@@ -8,7 +8,7 @@ import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
 import { boundsOf } from "./tips.ts";
-import type { Tips } from "./tips.ts";
+import type { Tips, TipSpot } from "./tips.ts";
 import type { Tip } from "../content/tips.ts";
 
 export interface ButtonFace {
@@ -35,7 +35,13 @@ export interface ButtonOptions {
   buy: () => boolean;
   /** There is only one of it, so holding the button down buys no more. */
   single?: boolean;
-  tips: { detail: () => Tip; owned?: () => Tip; key?: () => Tip };
+  tips: {
+    detail: () => Tip;
+    owned?: () => Tip;
+    key?: () => Tip;
+    /** What it says is a story about the whole button. This runs when a finger has been held on it. */
+    story?: () => void;
+  };
 }
 
 const ICON = 27;
@@ -81,7 +87,14 @@ export class ShopButton {
   private failed = 0;
   private named = "";
 
-  constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, options: ButtonOptions) {
+  /** `put` says where its story goes. */
+  constructor(
+    scene: Phaser.Scene,
+    audio: AudioDirector,
+    tips: Tips,
+    options: ButtonOptions,
+    put: NonNullable<TipSpot["put"]>,
+  ) {
     this.scene = scene;
     this.audio = audio;
     this.buy = options.buy;
@@ -147,7 +160,16 @@ export class ShopButton {
     });
     const shown = (label: Phaser.GameObjects.BitmapText) => () =>
       this.root.visible ? boundsOf(label) : null;
-    const detail = { bounds: shown(this.detail), tip: options.tips.detail };
+    const { detail: tip, story } = options.tips;
+    const detail: TipSpot = story
+      ? {
+          bounds: () => (this.root.visible ? this.rect : null),
+          tip,
+          press: true,
+          put,
+          onAsk: story,
+        }
+      : { bounds: shown(this.detail), tip };
     this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       this.scale.target = pointer.wasTouch ? 0.96 : this.scale.target;
       tips.tap(
