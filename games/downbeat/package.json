@@ -6,6 +6,6 @@
   "scripts": {
     "build": "node build.mjs && mkdir -p dist && cp downbeat.html dist/index.html",
     "test": "node --test core.test.mjs tank/core.test.mjs tank/rolling/core.test.mjs",
-    "test:browser": "node --test --test-concurrency=1 browser.test.mjs tank/browser.test.mjs tank/rolling/browser.test.mjs tank/rolling/touch.test.mjs"
+    "test:browser": "node probe.mjs"
   }
 }

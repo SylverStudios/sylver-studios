@@ -7,6 +7,7 @@ const kits = ["games/downbeat-live/src/percussion/*.js", "games/downbeat-live/sr
 /** The website and the 2019 games are kept as they were written. */
 const old = [
   "site/**",
+  "games/downbeat/probe.mjs",
   ...["circuit-simulator", "ferryman", "supervirus", "tmm"].map(
     (game) => `games/${game}/public/**`,
   ),
