@@ -157,6 +157,12 @@ export class EraMap implements TableMap {
     return boundsOf(this.title);
   }
 
+  hideNames(title: boolean, places: boolean): void {
+    this.title.setAlpha(title ? 0 : 1);
+    this.sign.setAlpha(title ? 0 : 1);
+    this.labels.setAlpha(places ? 0 : 1);
+  }
+
   get pointed(): { thing: Thing; area: Rect } | null {
     return this.found;
   }
@@ -483,6 +489,17 @@ export class EraMap implements TableMap {
         }
       : null;
     return this.found?.area ?? null;
+  }
+
+  /** Where one of his things is on the screen. Null if it is on another map. */
+  boundsOf(id: string): Rect | null {
+    const site = this.sites.get(id);
+    if (!site) {
+      return null;
+    }
+    const { x, y } = this.locate(site.thing.at);
+    const { width, height } = site.image;
+    return { x: x - width / 2, y: y - height, width, height };
   }
 
   /** The thing at a point, or else the nearest one no further off than this. */

@@ -1,10 +1,12 @@
 import type Phaser from "phaser";
+import { PALETTE } from "../art/art.ts";
 import { look, FIRST_LOOK } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 import { ShopButton } from "./button.ts";
 import type { ButtonFace, ButtonOptions } from "./button.ts";
@@ -19,6 +21,8 @@ export interface ListDef {
   id: ListId;
   label: string;
   tip?: () => Tip;
+  /** Whether to say beside its name that a finger can be held on what is in it. */
+  lesson?: () => boolean;
 }
 
 export interface ShopItem extends ButtonOptions {
@@ -45,9 +49,12 @@ export class Shop {
     id: ListId;
     plate: Phaser.GameObjects.Rectangle;
     label: Phaser.GameObjects.BitmapText;
+    lesson: () => boolean;
+    hint: Phaser.GameObjects.BitmapText;
   }>;
   private readonly logo: Phaser.GameObjects.Image;
   private area: Rect = { x: 0, y: 0, width: 150, height: 200 };
+  private table: Rect = this.area;
   private state: GameState;
   private shelfKey = "";
   private look: EraId = FIRST_LOOK;
@@ -70,24 +77,51 @@ export class Shop {
         .bitmapText(0, 0, "label", lists[id].label)
         .setOrigin(0.5)
         .setDepth(DEPTH.shop);
-      const { tip } = lists[id];
+      const hint = scene.add
+        .bitmapText(0, 0, "label", "HOLD TO READ")
+        .setOrigin(1, 0.5)
+        .setTint(PALETTE.gold)
+        .setDepth(DEPTH.shop);
+      const { tip, lesson = () => false } = lists[id];
       if (tip) {
         tips.add({ bounds: () => boundsOf(label), tip });
       }
-      return { id, plate, label };
+      return { id, plate, label, lesson, hint };
     });
     this.logo = scene.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
   }
 
   /** Puts something up for sale and returns its button. */
   add(item: ShopItem): ShopButton {
-    const button = new ShopButton(this.scene, this.audio, this.tips, item);
+    const button = new ShopButton(this.scene, this.audio, this.tips, item, {
+      put: (size) => this.besides(button, size),
+      across: () => (this.tall ? this.table.width : null),
+    });
     button.setVisible(false);
     button.dress(this.look, this.stone);
     this.items.push({ item, button, onShelf: false });
     this.items.sort((a, b) => a.item.order - b.item.order);
     this.shelfKey = "";
     return button;
+  }
+
+  /** A story goes on the table: beside the shop, or over it on a tall screen. It never covers what is for sale, or half of a crony. */
+  private besides(
+    { centre }: ShopButton,
+    { width, height }: { width: number; height: number },
+  ): Point {
+    const { table, area, tall } = this;
+    const foot = table.y + table.height - 3;
+    return tall
+      ? { x: table.x, y: Math.max(table.y + 3, foot - height) }
+      : {
+          x: area.x - width - 6,
+          y: Math.min(foot - height, Math.max(table.y + 5, centre.y - height / 2)),
+        };
+  }
+
+  private get tall(): boolean {
+    return this.scene.scale.width < this.scene.scale.height;
   }
 
   /** Changes what every button is made of, and optionally what is in the middle of it. */
@@ -104,8 +138,10 @@ export class Shop {
     });
   }
 
-  place(area: Rect): void {
+  /** `table` is where its stories may go. */
+  place(area: Rect, table: Rect): void {
     this.area = area;
+    this.table = table;
     this.shelfKey = "";
     this.refresh(this.state);
   }
@@ -119,7 +155,10 @@ export class Shop {
         entry.button.show(face);
       }
     }
-    const key = this.items.map(({ onShelf }) => (onShelf ? 1 : 0)).join("");
+    const key = [
+      ...this.items.map(({ onShelf }) => onShelf),
+      ...this.heads.map(({ lesson }) => lesson()),
+    ].join();
     if (key !== this.shelfKey) {
       this.arrange();
       this.shelfKey = key;
@@ -158,13 +197,16 @@ export class Shop {
     }
     const middle = Math.round(x + width / 2);
     let top = y;
-    for (const { id, plate, label } of this.heads) {
+    for (const { id, plate, label, lesson, hint } of this.heads) {
       const seen = shown[id] > 0;
       plate
         .setPosition(x, top)
         .setSize(width - 1, head - 1)
         .setVisible(seen);
-      label.setPosition(middle, Math.round(top + head / 2)).setVisible(seen);
+      const taught = !lesson();
+      const across = taught ? middle : Math.ceil(x + 5 + label.width / 2);
+      label.setPosition(across, Math.round(top + head / 2)).setVisible(seen);
+      hint.setPosition(x + width - 5, label.y).setVisible(seen && !taught);
       if (!seen) {
         continue;
       }

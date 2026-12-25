@@ -22,6 +22,8 @@ export interface Tip {
   running?: { icon: number; good: boolean; amount: string; left: string; from: string };
   title: string;
   body: string;
+  /** What it looks like up close. */
+  picture?: string;
 }
 
 export const PRONOUNS = {
