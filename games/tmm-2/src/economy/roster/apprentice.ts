@@ -61,7 +61,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     basePrice: 1.5e8,
     job: { kind: "boost", target: "property", times: 1.5, label: "INCOME" },
     habit: { what: "hushed", every: 20, amount: 5 },
-    shelfLife: 160,
+    shelfLife: 110,
     hired: [
       "HE'D TAKE A BULLET FOR YOU",
       "HE SAID SO. YOUR PROBLEMS GO AWAY, AND INCOME IS 1.5 TIMES AS HIGH.",
@@ -124,7 +124,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "o",
     basePrice: 2.3e7,
     job: { kind: "boost", target: "property", times: 2.5, label: "INCOME" },
-    shelfLife: 95,
+    shelfLife: 65,
     hired: [
       "THE VILLAIN IS BACK",
       "YOU FIRED HER ON TV. WITH RATINGS LIKE THAT, INCOME IS 2.5 TIMES AS HIGH.",

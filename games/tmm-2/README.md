@@ -41,7 +41,7 @@ The rules of the game are in `src/away`, on top of everything below. An earlier 
 - `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. Why you would fire them, how they really left and what they did for you (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.
   - `state.working` says who works for him, and `state.gone` who has left in this era. Nobody who has gone comes back before the next one.
   - After `stayOf` seconds of play the chance to fire somebody opens, for `CHANCE_SECONDS`. It pays more the longer they served and the longer you wait. After that they walk out and pay nothing.
-  - None of this moves while the game is closed, asleep or behind a letter (`watching` in `advance`).
+  - None of this moves while the game is closed, asleep or behind a letter (`watching` in `advance`), or while a decision is open.
 - `src/away/player.ts` is a simulated player. Its test fails if an era gets much shorter or longer, or if minding the odds stops being worth it.
 - `src/content/tips.ts` writes every tooltip from the current state, and `src/ui/tips.ts` shows them. A new label needs a `TipSpot` with its bounds and its text. Anything pressable under a label must ask `tips.claims(pointer)` first, so that a tap for an explanation does nothing else.
 - `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.

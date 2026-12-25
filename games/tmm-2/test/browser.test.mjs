@@ -244,7 +244,7 @@ const begun = { works: { seed: 7 } };
 
 /** The red button on Fred, who is first in the row, at 1280 by 720. */
 const FIRE = [530, 640];
-/** Father has done this many of the 240 seconds before he can be fired. */
+/** Father has done this many of the 170 seconds before he can be fired. */
 const fredAt = (served) => ({
   version: 5,
   savedAt: Date.now(),
@@ -266,7 +266,7 @@ async function until(page, done) {
 }
 
 test("fire Fred while there is time, and he stays gone", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(239));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(169));
   await page.keyboard.press("Enter");
   await page.mouse.click(...FIRE);
   assert.deepEqual((await savedState(page)).working, ["fred-trump"], "there is no button yet");
@@ -284,7 +284,7 @@ test("fire Fred while there is time, and he stays gone", { timeout: 90_000 }, as
 });
 
 test("someone left too long walks out, and it pays nothing", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(269));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(199));
   await page.keyboard.press("Enter");
   const { cash, gone } = await until(page, (state) => state.working.length === 0);
   assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);

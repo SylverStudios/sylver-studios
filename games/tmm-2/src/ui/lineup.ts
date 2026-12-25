@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
-import { photograph, silhouette } from "../art/cronies.ts";
+import { PHOTO, photograph, silhouette } from "../art/cronies.ts";
 import { counterKey, FIRST_LOOK, lipKey } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { saving, TIPS } from "../content/tips.ts";
@@ -49,6 +49,8 @@ const REACHES: ReadonlySet<string> = new Set([
   "omarosa",
   "sidney-powell",
 ]);
+/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere, so they stand in the row instead. */
+const NO_WALL: ReadonlySet<EraId> = new Set(["exile"]);
 const RED = 0xc8_14_22;
 const ALARM = 0xff_2a_1a;
 /** The red button: how much bigger it gets by the end, and how many seconds before that it goes wild. */
@@ -272,11 +274,13 @@ export class Lineup {
     const front = first
       ? [first, ...children, ...others, ...ahead, ...last]
       : [...ahead.slice(0, 1), ...children, ...ahead.slice(1), ...last];
-    const behind = plain.slice(free);
-    const hung = those(gone.map(({ id }) => id).toReversed(), "gone").slice(
-      0,
-      behind.length > 0 ? HUNG.crowded : HUNG.roomy,
-    );
+    const behind = plain.slice(free).toReversed();
+    const photos = those(gone.map(({ id }) => id).toReversed(), "gone");
+    const stands = NO_WALL.has(this.state.era);
+    if (stands) {
+      front.push(...photos.slice(0, Math.max(0, FRONT - front.length)).toReversed());
+    }
+    const hung = stands ? [] : photos.slice(0, behind.length > 0 ? HUNG.crowded : HUNG.roomy);
     const shares = (crony: Crony): number => (children.includes(crony) ? PLACE.children : 1);
     const width = Math.min(PLACE.most, room / front.reduce((sum, each) => sum + shares(each), 0));
     const gaps: Array<number> = [];
@@ -327,7 +331,7 @@ export class Lineup {
     crony.sprite.setDepth(depth);
     crony.shape.setDepth(depth);
     crony.question.setDepth(depth + 0.0005);
-    crony.photo.setDepth(DEPTH.cabinet + 0.1);
+    crony.photo.setDepth(DEPTH.cabinet + (front ? 0.36 : 0.1));
     crony.alarm.setDepth(DEPTH.cabinet + (front ? 0.27 : -0.1));
   }
 
@@ -652,7 +656,7 @@ export class Lineup {
     const tag = { x: Math.round(at.x), y: Math.round(crony.at.y - SUNK - 24) };
     crony.tag.setPosition(tag.x, tag.y);
     crony.strings.setPosition(tag.x, tag.y);
-    crony.photo.setPosition(crony.x, this.top - TALL - 17);
+    crony.photo.setPosition(crony.x, this.top - (crony.front ? PHOTO.height / 2 + 2 : TALL + 17));
   }
 
   /** The photograph goes up with a bang once there is nobody left in front of it. */

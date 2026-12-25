@@ -12,7 +12,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     basePrice: 1.5e15,
     job: { kind: "boost", target: "all", times: 3, label: "ALL" },
     habit: { what: "heated", every: 30, amount: 6 },
-    shelfLife: 80,
+    shelfLife: 55,
     hired: ["RELEASE THE KRAKEN!", "THE DONATIONS ARE POURING IN. SO ARE THE SUBPOENAS."],
     turned: ["SIDNEY IS BEING SUED", "HER DEFENSE: NOBODY REASONABLE WOULD BELIEVE HER. FIRE HER!"],
     fired: "THE KRAKEN HAS BEEN RELEASED.",
@@ -68,7 +68,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "l",
     basePrice: 4.6e15,
     job: { kind: "sleep", times: 3, label: "ASLEEP" },
-    shelfLife: 240,
+    shelfLife: 170,
     hired: ["SLEEP ON IT", "STOP CLICKING FOR 5 SECONDS AND EVERYTHING PAYS MORE."],
     turned: [
       "MIKE IS OUT OF MONEY",

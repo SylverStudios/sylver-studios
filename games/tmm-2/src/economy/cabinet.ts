@@ -128,7 +128,7 @@ export const CHANCE_SECONDS = 30;
  * Firing somebody pays what you make in a second, for this share of every second they served: the
  * first when the chance opens, the second as it closes. Everybody counts as having served at least so long.
  */
-export const PAYOFF = { opens: 0.15, closes: 0.5, least: 100 };
+export const PAYOFF = { opens: 0.2, closes: 0.7, least: 70 };
 
 /** With fewer people than this in an era, each of them stays longer, up to so many times as long. */
 const PACE = { people: 12, most: 2 };

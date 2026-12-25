@@ -10,7 +10,7 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "v",
     basePrice: 1.2e22,
     job: { kind: "boost", target: "all", times: 4, over: "grows", label: "ALL" },
-    shelfLife: 200,
+    shelfLife: 140,
     hired: ["YOUR HEIR", "HE ONCE WONDERED IF YOU WERE AMERICA'S HITLER. HE GOT OVER IT."],
     turned: ["JD BLAMED THE WAR", "FOR THE MIDTERMS. IT IS YOUR WAR. FIRE HIM!"],
     fired: "HE WAS ELECTED, SO HE KEEPS COMING IN.",
@@ -53,7 +53,7 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
     basePrice: 3.1e22,
     job: { kind: "bursts", times: 1.5, label: "FIRINGS" },
     habit: { what: "leaked", every: 30, amount: 6 },
-    shelfLife: 130,
+    shelfLife: 90,
     hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],
     turned: [
       "PETE TEXTED THE WAR PLANS",

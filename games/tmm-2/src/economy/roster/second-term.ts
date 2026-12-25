@@ -99,7 +99,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "n",
     basePrice: 7.7e18,
     job: { kind: "boost", target: "property", times: 3, label: "INCOME" },
-    shelfLife: 140,
+    shelfLife: 100,
     hired: ["SHE'S IN THE AD", "$220 MILLION OF PUBLIC MONEY. SHE HAS A HORSE."],
     turned: [
       "KRISTI LOST HER BLANKET",

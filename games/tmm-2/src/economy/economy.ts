@@ -571,7 +571,7 @@ function nextPhase(state: GameState, def: PersonDef): number {
 
 /**
  * Runs passive income, splitting the span wherever a timed effect runs out or someone leaves or
- * can be fired. While nobody is watching, they all stay where they are.
+ * can be fired. While nobody is watching, or he has something to decide, they all stay where they are.
  */
 export function advance(
   state: GameState,
@@ -581,11 +581,12 @@ export function advance(
   let current = state;
   let left = Math.max(0, seconds);
   while (left > 0) {
+    const serving = watching && !isHeld(current);
     const span = Math.min(
       left,
       ...current.effects.map((effect) => effect.secondsLeft ?? Infinity),
       ...staff(current).flatMap((def) =>
-        watching ? [secondsLeft(current, def.id), nextPhase(current, def)] : [],
+        serving ? [secondsLeft(current, def.id), nextPhase(current, def)] : [],
       ),
       ...openMechanics(current).map((mechanic) =>
         Math.max(SHORTEST_STEP, mechanic.nextChange?.(current, watching) ?? Infinity),
@@ -608,7 +609,7 @@ export function advance(
     };
     current = openMechanics(paid).reduce(
       (aged, mechanic) => mechanic.advance?.(aged, span, watching) ?? aged,
-      watching ? serve(paid, span) : paid,
+      serving ? serve(paid, span) : paid,
     );
     left -= span;
   }
