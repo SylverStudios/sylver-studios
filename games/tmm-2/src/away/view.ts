@@ -14,12 +14,22 @@ import { LastPage } from "./last-page.ts";
 import { thingOf } from "./facts.ts";
 import { answer, costOf, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "./readings.ts";
+import { momentOf, spokenOn } from "./spoken.ts";
 import { Tray } from "./buff-tray.ts";
 import { aboutOf, changes, entails } from "./words.ts";
 
 const LAST_PAGE_MS = 2600;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
+
+const outcomeName = ({ thing, said }: OnTable): string =>
+  `outcome/${thing}/${said?.answer}/${said?.outcome}`;
+
+/** What he says out loud goes under what is written. */
+const withWords = (text: string, about: string): string => {
+  const line = spokenOn(about);
+  return line ? `${text}\n“${line.words}”` : text;
+};
 
 const verdict = (state: GameState, table: OnTable): Told => {
   const { stamp = "", good = true, result = "" } = table.outcome ?? {};
@@ -31,7 +41,7 @@ const verdict = (state: GameState, table: OnTable): Told => {
   return {
     stamp: withYears(dilemma, stamp),
     good,
-    result: withYears(dilemma, result),
+    result: withWords(withYears(dilemma, result), outcomeName(table)),
     said,
     changes: changes(state),
     after,
@@ -111,7 +121,7 @@ const view: MakeView = (stage) => {
       picture: pictureOf(subjectOf(thing).art),
       about: aboutOf(subjectOf(thing)),
       heading,
-      text: withYears(dilemma, text),
+      text: withWords(withYears(dilemma, text), `thing/${thing}`),
       era: stage.look,
       offers: answers.map((each, i) => {
         const ready = has(state, costOf(state, each));
@@ -147,9 +157,14 @@ const view: MakeView = (stage) => {
       if (effects.bankrupt) {
         audio.play("bankruptcy/stamp", 0.8);
         audio.duck(4000);
-        audio.speak("bankruptcy/declared");
       } else {
         audio.play("heat/gavel", 0.9);
+      }
+      const about = momentOf(outcomeName(table));
+      if (about) {
+        audio.speak(about);
+      } else if (effects.bankrupt) {
+        audio.speak("bankruptcy/declared");
       }
       juice.shake(good ? 0.4 : 0.8);
       juice.ring(x, y, 150, good ? PALETTE.green : PALETTE.red);

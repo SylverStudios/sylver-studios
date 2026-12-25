@@ -9,6 +9,7 @@ import { byline, dateline } from "../mechanics/visitors/words.ts";
 import { dilemmaOf, subjectOf, withYears } from "./dilemmas.ts";
 import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
+import { spokenOn } from "./spoken.ts";
 import { aboutOf } from "./words.ts";
 
 /** What hangs in the frame. `small` takes its place where there is little room. */
@@ -50,6 +51,12 @@ const said = ({ text, date }: Quote): Part => ({
   text: `“${text}”`,
   by: `DONALD TRUMP, ${dated(date).toUpperCase()}`,
 });
+
+/** What he says out loud about it, if anything. */
+const aloud = (about: string): ReadonlyArray<Part> => {
+  const line = spokenOn(about);
+  return line ? [said({ text: line.words, date: line.date, source: "" })] : [];
+};
 
 const NEVER_SAVED: Reading = {
   kicker: "THIS BROWSER",
@@ -94,18 +101,23 @@ function aboutPerson(
       parts: first ? [said(first)] : [],
     };
   };
+  /** The words on the paper are the ones he says out loud, if he says any. */
+  const heard = (reading: Reading, about: "hired" | "fired"): Reading => {
+    const line = aloud(`${about}/${id}`);
+    return line.length > 0 ? { ...reading, parts: line } : reading;
+  };
   /** Without a word from him, it tells the truth instead. */
   const truth: Part = { text: ended.text, by: `${name}, ${dated(ended.date)}`.toUpperCase() };
   const orTruth = (reading: Reading): Reading =>
     reading.parts.length > 0 ? reading : { ...reading, parts: [truth] };
   switch (what) {
     case "hired":
-      return about(`${name}, hired`, ...def.hired, welcome);
+      return heard(about(`${name}, hired`, ...def.hired, welcome), "hired");
     case "turned":
       return def.turned ? about(name, ...def.turned) : null;
     case "stiffed":
     case "fired":
-      return orTruth(about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later));
+      return heard(orTruth(about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later)), "fired");
     case "flipped":
     case "left": {
       const { They } = PRONOUNS[def.they];
@@ -115,14 +127,14 @@ function aboutPerson(
         by: dated(left.date).toUpperCase(),
       };
       return left?.era === now && left && really
-        ? { ...about(name, ...left.news), parts: [really] }
+        ? { ...about(name, ...left.news), parts: [...aloud(`fired/${id}`), really] }
         : {
             ...about(name, `${def.first.toUpperCase()} WALKED OUT`, "TOO SLOW! YOU GET NOTHING."),
-            parts: [really ?? truth],
+            parts: [...aloud(`fired/${id}`), really ?? truth],
           };
     }
     case "goodbye": {
-      const last = about(name, `GOODBYE, ${def.first.toUpperCase()}`, "", quote);
+      const last = heard(about(name, `GOODBYE, ${def.first.toUpperCase()}`, "", quote), "fired");
       return {
         ...last,
         note: paid > 0 ? `PAID YOU ${shortMoney(paid).toUpperCase()}` : "",
@@ -156,7 +168,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
         kicker: (place === name || place === "" ? year : `${place}, ${year}`).toUpperCase(),
         title: name,
         picture: pictureOf(art),
-        parts: [{ text }],
+        parts: [{ text }, ...aloud(id)],
       };
     }
     case "decision": {
@@ -177,6 +189,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
             head: `YOU: ${withYears(card, answer.says).toUpperCase()}`,
             text: withYears(card, outcome.result),
           },
+          ...aloud(`outcome/${which}/${first}/${second}`),
           { head: "WHAT REALLY HAPPENED", text: withYears(card, card.after), by: card.byline },
         ],
       };

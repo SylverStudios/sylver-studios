@@ -145,7 +145,7 @@ export class AudioDirector {
 
   private async say(line: NonNullable<AudioDirector["line"]>): Promise<void> {
     this.line = line;
-    this.lineMs = PATIENCE_MS[line.rank];
+    this.lineMs = PATIENCE_MS[line.prompt ? "remark" : line.rank];
     const key = await RECORDINGS.decode(line.clip, this.scene);
     if (this.line !== line) {
       RECORDINGS.drop(line.clip, this.scene);

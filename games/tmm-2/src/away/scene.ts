@@ -41,6 +41,7 @@ import { Press } from "./press.ts";
 import { reading, warnUnsaved } from "./pile.ts";
 import { scrapbook } from "./scrapbook.ts";
 import type { Scrapbook } from "./scrapbook.ts";
+import { momentOf } from "./spoken.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -375,7 +376,10 @@ export class AwayScene extends GameScene {
     }
     this.audio.play("buy-property", 0.6);
     this.audio.play("whoosh", 0.35);
-    this.audio.speak("buy");
+    const about = momentOf(`thing/${thing.id}`);
+    if (about) {
+      this.audio.speak(about);
+    }
     return true;
   }
 
