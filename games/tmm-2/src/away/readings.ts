@@ -5,7 +5,7 @@ import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { cite } from "../mechanics/statistics/rows.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { byline, dateline } from "../mechanics/visitors/words.ts";
-import { dilemmaOf } from "./dilemmas.ts";
+import { dilemmaOf, subjectOf } from "./dilemmas.ts";
 import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
 import { aboutOf } from "./words.ts";
@@ -154,13 +154,13 @@ export function readingOf({ id, paid }: Item): Reading | null {
       if (!card || !outcome) {
         return null;
       }
-      const thing = thingOf(which);
+      const about = subjectOf(which);
       return {
-        kicker: aboutOf(thing),
+        kicker: aboutOf(about),
         title: card.heading,
-        picture: pictureOf(thing.art),
+        picture: pictureOf(about.art),
         parts: [
-          { text: thing.text },
+          { text: isThing(which) ? thingOf(which).text : card.text },
           { head: `YOU: ${answer.says.toUpperCase()}`, text: outcome.result },
           { head: "WHAT REALLY HAPPENED", text: card.after, by: card.byline },
         ],

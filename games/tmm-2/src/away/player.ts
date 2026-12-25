@@ -18,7 +18,7 @@ import { press } from "../mechanics/visitors/model.ts";
 import { RULES } from "../mechanics/visitors/rules.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { dilemmaOf } from "./dilemmas.ts";
-import type { Answer, Outcome } from "./dilemmas.ts";
+import type { Answer, Effects, Outcome } from "./dilemmas.ts";
 import {
   answer,
   buy,
@@ -31,10 +31,12 @@ import {
   onTheTable,
   priceOf,
   putAway,
+  runOf,
+  sellsAgain,
   works,
   yieldOf,
 } from "./model.ts";
-import { thingOf } from "./facts.ts";
+import { isThing, thingOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 
 /** How somebody makes up his mind: the higher an answer scores, the sooner he gives it. */
@@ -55,11 +57,30 @@ function gainOf(state: GameState, thing: Thing): number {
   return famous + lump / AHEAD + (kind === "product" ? (pays * seconds) / 2 / AHEAD : pays);
 }
 
+/** What his merchandise would bring if it sold all over again. */
+function sales(state: GameState, { infamy = 0 }: Effects): number {
+  const all = rates(state).mechanics[works.id] ?? 0;
+  const { done } = works.of(state);
+  const plain = done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0);
+  return infamy > 0 && plain > 0
+    ? done
+        .map(thingOf)
+        .filter(sellsAgain)
+        .reduce(
+          (sum, each) =>
+            sum + ((each.income * all) / plain) * (each.seconds / 2) * (1 - runOf(state, each)),
+          0,
+        )
+    : 0;
+}
+
 /** What an outcome is worth to him, in dollars. */
 function worthOf(state: GameState, { effects }: Outcome): number {
   const { open } = works.of(state);
-  const gains = open ? gainOf(state, thingOf(open.thing)) : 0;
-  return dollarsFor(state, effects) + ((effects.pays ?? 1) - 1) * gains * AHEAD;
+  const gains = open && isThing(open.thing) ? gainOf(state, thingOf(open.thing)) : 0;
+  return (
+    dollarsFor(state, effects) + sales(state, effects) + ((effects.pays ?? 1) - 1) * gains * AHEAD
+  );
 }
 
 /** What an answer is worth on average, given its odds. */
@@ -128,7 +149,8 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
     const was = income(now);
     const mint = nextDenomination(now);
     const [next] = forSale(now, "build");
-    const last = next?.kind === "finale";
+    const wanted = onShow(now);
+    const last = next?.kind === "finale" || wanted.length === 1;
     const people = [
       ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
       ...PEOPLE.filter((def) => isAround(def, now.era)).map(({ id }) => ({
@@ -140,7 +162,7 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
       const gain = after ? income(after) - was : 0;
       return gain > 0 ? [{ price, buy, payback: price / gain }] : [];
     });
-    const things = onShow(now).map((thing) => {
+    const things = wanted.map((thing) => {
       const price = priceOf(now, thing);
       const payback = last ? 60 : price / gainOf(now, thing);
       return { price, buy: (from: GameState) => buy(from, thing), payback };

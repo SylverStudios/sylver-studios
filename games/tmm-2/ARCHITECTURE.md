@@ -215,7 +215,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers four eras: Trust-Fund Kid, Casinos, The Apprentice and the First Term. You pay for real things, they are yours at once, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
@@ -241,10 +241,18 @@ pnpm ready                                     # at the root: format and lint
 ### The First Term
 
 - **Gold.** `gilded` lists the gold states: those named in the `lights` of a thing he has. Only the 30 he won in 2016 are named, so the sign stops at 60%. Pressing one he lost calls `tryState`, which takes a few seconds of income and nothing more. The map shows a sheet of gold sliding off.
-- **The card that lies.** The 2020 election is the only card with `shows_odds`, and every one of its answers has a `claims`. A test keeps it that way.
+- **The card that lies.** The two elections are the only cards with `shows_odds`, and every one of their answers has a `claims`. The first one lies. The second prints the last real forecast, and he wins whatever he says. A test keeps it that way.
 - **The count.** An era whose last thing has a card does not end when it is bought. Putting the card away starts `count` in the `works` slot, and `COUNT` in `balance.ts` has every number of it. Five states peel in turn. `holdDown` stops one for as long as he pays and his grip lasts, and then it goes. It runs only while somebody is watching, and nothing else stops for it.
 - **Noon.** When the last of the five has gone, `left` is set, all the gold falls and the era ends a few seconds later. From then on a thing with `office: true` in `things.json` pays nothing, in every later era too. Give that only to money that came to his own businesses because he was the president.
 - **Pieces of the map.** Besides `<state>`, `maps.json` has `<state> 1` to `4` and `<state> blue` for the five that peel, and `<state> sheet` for each one he lost.
+
+### Exile
+
+- **Cases.** `cases.json` holds what is served on him. A case is a decision card with a name, a year and a picture of its own, because he never buys it and nothing on the map stands for it. It comes when he owns `served` things of its era, so by how far he has got and never by the clock. Whatever a case costs, he may owe it (`costOf` is 0), so the sensible answer is never out of reach.
+- **Infamy.** An outcome with `infamy` adds that many steps of `INFAMY` percent to what his merchandise pays, and all the merchandise he has sold starts selling again. `infamyOf` adds it up from the answers, so nothing about it is saved. It comes from nothing else, and shows only as a word beside Fame.
+- **E. Jean Carroll.** Her case only ever costs him money. It has no `infamy` and pays nothing, whatever he says, and a test keeps it that way.
+- **The map.** It is the map of 2020 without its gold. Only the 25 states he held are in any `lights`, so the sign stops at 50%.
+- **The end.** Putting the election's card away starts `returned`, and `RETURN` in `balance.ts` has every number of it. Six states turn gold in the order in which they were called, and then the era is over. `<state> 1` to `3` in `maps.json` are the gold on its way.
 
 ### Adding an era
 

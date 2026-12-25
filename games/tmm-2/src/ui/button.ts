@@ -310,7 +310,7 @@ export class ShopButton {
     this.icon.setTint(ready ? 0xff_ff_ff : 0xc4_b8_b4);
   }
 
-  /** Long names go in small capitals, on two lines if they must. */
+  /** Long names go in small capitals, closer together and then on two lines if they must. */
   private name(title: string): void {
     this.named = title;
     const room = this.rect.width - this.textLeft - 14;
@@ -326,10 +326,13 @@ export class ShopButton {
       this.title.setFont("label-plain", FONT_SIZE["label-plain"]);
       this.title
         .setText(title.toUpperCase())
-        .setMaxWidth(short ? 0 : room + 6)
         .setY(top + (this.slim ? 0 : this.rect.height < TINY ? 1 : short ? 2 : 4));
-      if (this.title.width > (short ? room + 6 : room)) {
+      const fits = short ? room + 6 : room;
+      if (this.title.width > fits) {
         this.title.setLetterSpacing(-1);
+      }
+      if (!short && this.title.width > fits) {
+        this.title.setMaxWidth(room + 6);
       }
     }
   }

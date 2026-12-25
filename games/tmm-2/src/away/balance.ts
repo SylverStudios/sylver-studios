@@ -48,6 +48,14 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     payback: [650, 6500],
     fame: 30,
   },
+  {
+    id: "exile",
+    map: "The map of 2020",
+    sheet: "map-2020",
+    prices: [4e14, 3e18, 7e18],
+    payback: [650, 8000],
+    fame: 20,
+  },
 ];
 export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
 
@@ -77,6 +85,9 @@ export const CLICKS = 3;
 /** What an outcome costs and he has not got comes out of this share of what he makes, for no longer than this. */
 export const GARNISH = { share: 0.5, longest: 60 };
 
+/** Losing a case makes the merchandise pay this many percent more for each step of infamy, and sell all over again. */
+export const INFAMY = 25;
+
 /** How many states there are, and how many seconds of what he makes it costs to try one that he lost. */
 export const STATES = 50;
 export const SLIP_COST = 3;
@@ -96,4 +107,16 @@ export const COUNT = {
   /** From the last one gone until noon, and from noon until the end of the era. */
   waits: 5,
   falls: 7,
+};
+
+/** What the last purchase of Exile brings: the states that come back by themselves. All in seconds. */
+export const RETURN = {
+  era: "exile" as EraId,
+  /** In the order in which they were called. */
+  states: ["Georgia", "Pennsylvania", "Wisconsin", "Michigan", "Nevada", "Arizona"],
+  first: 2,
+  every: 2.5,
+  turns: 2,
+  /** From the last one until the end of the era, to be looked at. */
+  waits: 6,
 };

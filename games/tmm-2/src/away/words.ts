@@ -2,12 +2,21 @@ import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { money, rate, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
-import { COUNT, PLAYED } from "./balance.ts";
+import { COUNT, PLAYED, RETURN } from "./balance.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import type { Answer, Effects } from "./dilemmas.ts";
-import { THINGS, thingOf } from "./facts.ts";
+import { isThing, THINGS, thingOf } from "./facts.ts";
 import type { Kind, Thing } from "./facts.ts";
-import { dollarsFor, fameFrom, fameOf, progress, runOf, works, yieldOf } from "./model.ts";
+import {
+  dollarsFor,
+  fameFrom,
+  fameOf,
+  infamyOf,
+  progress,
+  runOf,
+  works,
+  yieldOf,
+} from "./model.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
@@ -31,12 +40,18 @@ const percent = (points: number): string => `${Math.round(points)}%`;
 /** The line under his income. */
 export function fameLine(state: GameState): string {
   const fame = fameOf(state);
-  return fame > 0 ? `FAME +${percent(fame)}` : "";
+  const infamy = infamyOf(state);
+  return [
+    fame > 0 && `FAME +${percent(fame)}`,
+    infamy > 0 && state.era === RETURN.era && `INFAMY +${percent(infamy)}`,
+  ]
+    .filter((part) => part !== false)
+    .join("  ");
 }
 
 export const fameTip = (state: GameState): Tip => ({
   title: "Fame",
-  body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.`,
+  body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.${infamyOf(state) > 0 && state.era === RETURN.era ? ` Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.` : ""}`,
 });
 
 export const ONCE_TIP: Tip = {
@@ -81,7 +96,8 @@ export function offersBriefly(state: GameState, thing: Thing): string {
 /** What an outcome does, short enough for a button. */
 function effects(state: GameState, effect: Effects): string {
   const { open } = works.of(state);
-  const what = open && thingOf(open.thing).kind === "moment" ? "FAME" : "PAYS";
+  const what =
+    open && isThing(open.thing) && thingOf(open.thing).kind === "moment" ? "FAME" : "PAYS";
   const { pays = 1, bankrupt = false } = effect;
   const dollars = dollarsFor(state, effect);
   const parts = [
@@ -106,7 +122,7 @@ const titleOf = ({ name, place, year }: Thing): string =>
   [name, place === name ? "" : place, year].filter((part) => part !== "").join(", ");
 
 /** What a card is about, printed along the top. */
-export const aboutOf = ({ name, year }: Thing): string =>
+export const aboutOf = ({ name, year }: Pick<Thing, "name" | "year">): string =>
   (name.includes(year) ? name : `${name}, ${year}`).toUpperCase();
 
 /** What the shop says about a thing, by what becomes of it. */
@@ -168,7 +184,7 @@ export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
   return {
     title: PLAYED.find(({ id }) => id === state.era)?.map ?? "",
-    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : ""}`,
+    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : state.era === RETURN.era ? " Gold only sticks to the 25 states that you kept." : ""}`,
   };
 }
 
@@ -193,7 +209,7 @@ export function reckoning(state: GameState): ReadonlyArray<readonly [string, str
   return [
     ["BUILT OR BOUGHT", `${done.length} OF ${THINGS.length}`],
     ["LOST AGAIN", `${lost}`],
-    ["FAME", `+${percent(fameOf(state))}`],
+    ["FAME, INFAMY", `+${percent(fameOf(state))}, +${percent(infamyOf(state))}`],
     ["DECISIONS MADE", `${answers.length}`],
     ["BANKRUPTCIES", `${bankruptcies}`],
     ["MONEY MADE", shortMoney(state.lifetimeEarned).toUpperCase()],

@@ -1748,5 +1748,671 @@
       "y": 113
     },
     "lights": ["election-2020"]
+  },
+  {
+    "id": "fund",
+    "era": "exile",
+    "kind": "building",
+    "name": "The Fund",
+    "place": "Palm Beach",
+    "year": "2021",
+    "text": "People gave it money to save America. It paid your lawyers, and it paid Melania's dress designer for \"strategy consulting.\"",
+    "date": "2023-07-31",
+    "source": "https://www.cnn.com/2023/07/31/politics/trump-operation-spending-legal-troubles",
+    "second_source": "https://www.foxnews.com/politics/trump-political-pac-paid-melanias-hair-stylist-least-132k-strategy-consulting",
+    "art": "fund",
+    "at": {
+      "x": 291,
+      "y": 147
+    },
+    "lights": ["fund"]
+  },
+  {
+    "id": "the-blog",
+    "era": "exile",
+    "kind": "moment",
+    "name": "The Blog",
+    "place": "America",
+    "year": "2021",
+    "text": "You started a blog. More people went to a website for finding pets, so you closed it after 29 days.",
+    "date": "2021-06-02",
+    "source": "https://www.seattletimes.com/nation-world/trump-ends-blog-after-29-days-infuriated-by-measly-readership/",
+    "second_source": "https://abc7chicago.com/post/trump-blog-jason-miller-website-45office-from-the-desk-of-donald-j/10733582/",
+    "art": "the-blog",
+    "at": {
+      "x": 78,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "offical-card",
+    "era": "exile",
+    "kind": "product",
+    "name": "The Offical Card",
+    "place": "America",
+    "year": "2021",
+    "text": "You asked your fans to carry a gold and red card with your name on it. One design said \"Trump Offical Card.\"",
+    "date": "2021-08-04",
+    "source": "https://thehill.com/homenews/campaign/566623-trump-encourages-supporters-to-buy-misspelled-trump-offical-card/",
+    "second_source": "https://www.newsweek.com/fact-check-donald-trump-supporters-carry-trump-cards-1616443",
+    "art": "offical-card",
+    "at": {
+      "x": 114,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "cullman",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Cullman",
+    "place": "Alabama",
+    "year": "2021",
+    "text": "You brought your man for the Senate on stage, and the crowd booed him. Later you called him \"woke\" and dropped him.",
+    "date": "2021-08-21",
+    "source": "https://www.cnbc.com/2022/03/23/trump-withdraws-mo-brooks-endorsement-in-alabama-senate-race.html",
+    "second_source": "https://www.cnn.com/2022/03/23/politics/donald-trump-endorsement-mo-brooks",
+    "art": "cullman",
+    "at": {
+      "x": 190,
+      "y": 131
+    },
+    "lights": ["Alabama", "cullman"]
+  },
+  {
+    "id": "photo-book",
+    "era": "exile",
+    "kind": "product",
+    "name": "The Photo Book",
+    "place": "America",
+    "year": "2021",
+    "text": "It cost $75. You chose the pictures of yourself and wrote the captions. It took in $20 million in two months.",
+    "date": "2021-12-07",
+    "source": "https://www.cnn.com/2022/02/07/politics/donald-trump-coffee-table-book",
+    "second_source": "https://www.axios.com/2021/11/19/trump-book-coffee-table",
+    "art": "photo-book",
+    "at": {
+      "x": 147,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "history-tour",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "The History Tour",
+    "place": "Texas",
+    "year": "2021",
+    "text": "You and Bill O'Reilly toured arenas to talk about you. In Florida they closed the top level. Then you came to Texas.",
+    "date": "2021-12-18",
+    "source": "https://www.businessinsider.com/donald-trump-bill-oreilly-tour-empty-seats-orlando-panthers-2021-12",
+    "second_source": "https://www.newsweek.com/donald-trump-bill-oreilly-history-tour-over-1661025",
+    "art": "history-tour",
+    "at": {
+      "x": 163,
+      "y": 157
+    },
+    "lights": ["Texas", "history-tour"]
+  },
+  {
+    "id": "truth-social",
+    "era": "exile",
+    "kind": "building",
+    "name": "Truth Social",
+    "place": "America",
+    "year": "2022",
+    "text": "You built a Twitter of your own. On the first day a reporter tried to join, and was number 401,477 in the line.",
+    "date": "2022-02-21",
+    "source": "https://edition.cnn.com/2022/02/22/politics/donald-trump-truth-social-media-app",
+    "second_source": "https://nypost.com/2022/02/22/donald-trumps-truth-social-launches-with-long-iphone-waitlist/",
+    "art": "truth-social",
+    "at": {
+      "x": 267,
+      "y": 147
+    },
+    "lights": ["truth-social"]
+  },
+  {
+    "id": "selma",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Selma",
+    "place": "North Carolina",
+    "year": "2022",
+    "text": "You told the crowd, \"I think I'm the most honest human being, perhaps, that God ever created.\"",
+    "date": "2022-04-09",
+    "source": "https://nypost.com/2022/04/12/donald-trump-says-he-is-perhaps-the-most-honest-human-ever/",
+    "second_source": "https://www.businessinsider.com/north-carolina-selma-rally-trump-most-honest-human-god-created-2022-4",
+    "art": "selma",
+    "at": {
+      "x": 250,
+      "y": 114
+    },
+    "lights": ["North Carolina"]
+  },
+  {
+    "id": "greenwood",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Greenwood",
+    "place": "Nebraska",
+    "year": "2022",
+    "text": "You had endorsed J.D. Vance in Ohio, who was running against Josh Mandel. You told Nebraska about \"J.D. Mandel.\"",
+    "date": "2022-05-01",
+    "source": "https://thehill.com/blogs/blog-briefing-room/news/campaigns/3473563-trump-fumbles-jd-vances-name-at-rally/",
+    "second_source": "https://www.newsweek.com/trump-touts-perfect-cognitive-test-then-misspeaks-endorsing-jd-mandel-1702540",
+    "art": "greenwood",
+    "at": {
+      "x": 172,
+      "y": 80
+    },
+    "lights": ["Nebraska", "Ohio", "greenwood"]
+  },
+  {
+    "id": "casper",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Casper",
+    "place": "Wyoming",
+    "year": "2022",
+    "text": "You flew to Wyoming to get rid of Liz Cheney. She had won three times by a landslide. She lost by 37 points.",
+    "date": "2022-05-28",
+    "source": "https://www.wyomingpublicmedia.org/politics-government/2022-05-31/trump-reiterates-support-for-hageman-slams-cheney-at-save-america-rally-in-casper",
+    "second_source": "https://www.abc.net.au/news/2022-08-18/liz-cheney-took-on-trump-and-lost-her-wyoming-seat/101336878",
+    "art": "casper",
+    "at": {
+      "x": 129,
+      "y": 112
+    },
+    "lights": ["Wyoming", "casper"]
+  },
+  {
+    "id": "anchorage",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Anchorage",
+    "place": "Alaska",
+    "year": "2022",
+    "text": "You flew to Alaska for Sarah Palin and two others. Palin lost, and a Democrat won.",
+    "date": "2022-07-09",
+    "source": "https://alaskapublic.org/news/2022-07-10/trump-rallies-alaska-faithful-against-murkowski-for-tshibaka-and-palin",
+    "second_source": "https://www.bbc.com/news/world-us-canada-63738895",
+    "art": "anchorage",
+    "at": {
+      "x": 89,
+      "y": 160
+    },
+    "lights": ["Alaska"]
+  },
+  {
+    "id": "saudi-golf",
+    "era": "exile",
+    "kind": "building",
+    "name": "The Saudi Tour",
+    "place": "Bedminster",
+    "year": "2022",
+    "text": "The Saudis started a golf tour and played it on your courses. You told the best players in the world to \"take the money now.\"",
+    "date": "2022-07-18",
+    "source": "https://www.theguardian.com/sport/2022/jul/19/donald-trump-urges-golfers-to-take-liv-money-despite-protests-from-911-groups",
+    "second_source": "https://www.forbes.com/sites/dereksaul/2022/07/19/trump-urges-golfers-to-join-saudi-backed-liv-tour-take-the-money/",
+    "art": "saudi-golf",
+    "at": {
+      "x": 292,
+      "y": 68
+    },
+    "lights": ["saudi-golf"]
+  },
+  {
+    "id": "two-erics",
+    "era": "exile",
+    "kind": "moment",
+    "name": "Two Erics",
+    "place": "Missouri",
+    "year": "2022",
+    "text": "Two men called Eric wanted to be the senator for Missouri. The night before the vote you endorsed \"ERIC.\"",
+    "date": "2022-08-01",
+    "source": "https://www.stlpr.org/government-politics-issues/2022-08-01/trump-endorses-eric-in-a-gop-senate-primary-that-has-two-of-them-greitens-and-schmitt",
+    "second_source": "https://www.theguardian.com/us-news/2022/aug/02/trump-endorses-eric-greitens-schmitt-missouri-republican-primary",
+    "art": "two-erics",
+    "at": {
+      "x": 192,
+      "y": 106
+    },
+    "lights": ["Missouri"]
+  },
+  {
+    "id": "oman",
+    "era": "exile",
+    "kind": "building",
+    "name": "Oman",
+    "place": "Oman",
+    "year": "2022",
+    "text": "The government of Oman owns the land, and a Saudi firm is building on it. You were paid more than $5 million for your name.",
+    "date": "2022-11",
+    "source": "https://www.pbs.org/newshour/show/trumps-business-deal-with-oman-raises-new-ethical-questions",
+    "second_source": "https://www.nytimes.com/2023/06/20/us/politics/trump-real-estate-deal-oman.html",
+    "art": "oman",
+    "at": {
+      "x": 302,
+      "y": 169
+    },
+    "lights": []
+  },
+  {
+    "id": "trading-cards",
+    "era": "exile",
+    "kind": "product",
+    "name": "Trading Cards",
+    "place": "America",
+    "year": "2022",
+    "text": "You promised a \"MAJOR ANNOUNCEMENT.\" It was pictures of you as a superhero and an astronaut, for $99 each.",
+    "date": "2022-12-15",
+    "source": "https://www.bbc.com/news/business-63995563",
+    "second_source": "https://www.yahoo.com/entertainment/trump-major-announcement-scammy-superhero-173604555.html",
+    "art": "trading-cards",
+    "at": {
+      "x": 179,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "club-champion",
+    "era": "exile",
+    "kind": "moment",
+    "name": "The Champion",
+    "place": "Florida",
+    "year": "2023",
+    "text": "You missed the first day of your own club's championship. You won it.",
+    "date": "2023-01-24",
+    "source": "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/",
+    "second_source": "https://www.golfmonthly.com/news/donald-trump-claims-tournament-win-after-missing-opening-round",
+    "art": "club-champion",
+    "at": {
+      "x": 247,
+      "y": 165
+    },
+    "lights": ["Florida"]
+  },
+  {
+    "id": "pickens",
+    "era": "exile",
+    "kind": "moment",
+    "name": "Pickens",
+    "place": "South Carolina",
+    "year": "2023",
+    "text": "Senator Lindsey Graham grew up in this county. He came on your stage, and the crowd booed him from start to finish.",
+    "date": "2023-07-01",
+    "source": "https://www.greenvilleonline.com/story/news/politics/2023/07/01/lindsey-graham-booed-at-donald-trump-rally-in-pickens-sc-heres-why-updates/70375959007/",
+    "second_source": "https://www.foxnews.com/politics/trump-ally-lindsey-graham-booed-off-stage-south-carolina-maga-rally-near-his-hometown",
+    "art": "pickens",
+    "at": {
+      "x": 218,
+      "y": 144
+    },
+    "lights": ["South Carolina", "pickens"]
+  },
+  {
+    "id": "jet",
+    "era": "exile",
+    "kind": "building",
+    "name": "The Campaign Jet",
+    "place": "America",
+    "year": "2023",
+    "text": "You flew to your rallies in your own jet. Your campaign paid your company $4.2 million for the rides.",
+    "date": "2024-06-12",
+    "source": "https://www.newser.com/story/351629/46m-in-campaign-funds-went-to-trump-businesses.html",
+    "second_source": "https://www.yahoo.com/news/trump-campaign-just-scammy-money-181624951.html",
+    "art": "jet",
+    "at": {
+      "x": 285,
+      "y": 124
+    },
+    "lights": ["jet"]
+  },
+  {
+    "id": "rapid-city",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Rapid City",
+    "place": "South Dakota",
+    "year": "2023",
+    "text": "The governor stood beside you, and a screen said \"Trump Noem 2024.\" Then she wrote a book about shooting her dog.",
+    "date": "2023-09-08",
+    "source": "https://www.npr.org/2023/09/09/1198615350/trump-visits-south-dakota-picking-up-an-endorsement-from-gov-kristi-noem",
+    "second_source": "https://apnews.com/article/kristi-noem-book-dog-killing-081bd1d6e73fba046ea7fb534da1c79e",
+    "art": "rapid-city",
+    "at": {
+      "x": 156,
+      "y": 104
+    },
+    "lights": ["South Dakota"]
+  },
+  {
+    "id": "the-suit",
+    "era": "exile",
+    "kind": "product",
+    "name": "The Suit",
+    "place": "America",
+    "year": "2023",
+    "text": "Anybody who bought 47 of your $99 pictures got a small piece of the suit from the mug shot.",
+    "date": "2023-12-12",
+    "source": "https://www.cnbc.com/2023/12/12/trump-sells-mugshot-suit-mar-a-lago-dinner-in-latest-nft-promotion.html",
+    "second_source": "https://www.theguardian.com/us-news/2023/dec/13/donald-trump-mugshot-suit-for-sale",
+    "art": "the-suit",
+    "at": {
+      "x": 208,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "mason-city",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Mason City",
+    "place": "Iowa",
+    "year": "2024",
+    "text": "You told the crowd all you know about magnets. \"Give me a glass of water, let me drop it on the magnets, that's the end of the magnets.\"",
+    "date": "2024-01-05",
+    "source": "https://abcnews.com/Politics/trump-sounds-off-civil-war-after-john-mccain/story?id=106201606",
+    "second_source": "https://www.businessinsider.com/trump-magnets-iowa-rally-insane-clown-posse-meme-2024-1",
+    "art": "mason-city",
+    "at": {
+      "x": 193,
+      "y": 81
+    },
+    "lights": ["Iowa"]
+  },
+  {
+    "id": "sneakers",
+    "era": "exile",
+    "kind": "product",
+    "name": "Gold Sneakers",
+    "place": "America",
+    "year": "2024",
+    "text": "The day after a judge ordered you to pay $355 million, you sold gold shoes for $399. All 1,000 pairs went in hours.",
+    "date": "2024-02-17",
+    "source": "https://www.npr.org/2024/02/19/1232438349/donald-trump-golden-high-top-sneakers",
+    "second_source": "https://www.yahoo.com/news/many-399-sneakers-trump-sell-161806536.html",
+    "art": "sneakers",
+    "at": {
+      "x": 242,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "idaho",
+    "era": "exile",
+    "kind": "moment",
+    "name": "The Caucuses",
+    "place": "Idaho",
+    "year": "2024",
+    "text": "Idaho got rid of its primary by mistake, so it held a caucus. You won every delegate there, and in North Dakota two days later.",
+    "date": "2024-03-02",
+    "source": "https://www.kivitv.com/downtown-boise/how-a-legislative-misstep-led-to-saturdays-republican-caucus",
+    "second_source": "https://www.nbcnews.com/politics/2024-election/idaho-republican-caucus-trump-win-rcna140419",
+    "art": "idaho",
+    "at": {
+      "x": 94,
+      "y": 86
+    },
+    "lights": ["Idaho", "North Dakota"]
+  },
+  {
+    "id": "super-tuesday",
+    "era": "exile",
+    "kind": "moment",
+    "name": "Super Tuesday",
+    "place": "The West and South",
+    "year": "2024",
+    "text": "Fifteen states voted on the same day, and you won 14 of them. The other one was Vermont.",
+    "date": "2024-03-05",
+    "source": "https://www.npr.org/live-updates/super-tuesday-2024-states-results",
+    "second_source": "https://www.reuters.com/world/us/trump-seeks-knockout-super-tuesday-states-choose-nominees-2024-03-05/",
+    "art": "super-tuesday",
+    "at": {
+      "x": 115,
+      "y": 71
+    },
+    "lights": ["Arkansas", "Utah", "super-tuesday"]
+  },
+  {
+    "id": "the-party",
+    "era": "exile",
+    "kind": "building",
+    "name": "The Party",
+    "place": "Washington",
+    "year": "2024",
+    "text": "Your daughter-in-law now helps to run the Republican Party. When rich donors give, the fund that pays your lawyers is paid before the party.",
+    "date": "2024-03-21",
+    "source": "https://www.cbsnews.com/news/trump-invitation-to-donors-prioritizes-his-legal-bills-over-rnc/",
+    "second_source": "https://www.nbcnews.com/politics/2024-election/lara-trump-2020-election-rnc-mail-voting-rcna144984",
+    "art": "the-party",
+    "at": {
+      "x": 309,
+      "y": 105
+    },
+    "lights": ["the-party"]
+  },
+  {
+    "id": "ticker",
+    "era": "exile",
+    "kind": "building",
+    "name": "Ticker DJT",
+    "place": "New York",
+    "year": "2024",
+    "text": "Your company sold $4.1 million of advertising in a year, and lost $58 million. The stock market said it was worth billions.",
+    "date": "2024-03-26",
+    "source": "https://www.cnbc.com/2024/04/01/trump-media-lost-58-million-last-year-sec-filing-shows.html",
+    "second_source": "https://www.pbs.org/newshour/politics/trump-media-stock-falls-more-than-21-percent-after-company-discloses-58-million-loss-for-2023",
+    "art": "ticker",
+    "at": {
+      "x": 313,
+      "y": 72
+    },
+    "lights": ["ticker"]
+  },
+  {
+    "id": "oil-dinner",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "The Oil Dinner",
+    "place": "Palm Beach",
+    "year": "2024",
+    "text": "You had about 20 oil bosses to dinner at Mar-a-Lago. You asked them for $1 billion.",
+    "date": "2024-04-11",
+    "source": "https://www.politico.com/news/2024/05/09/trump-asks-oil-executives-campaign-finance-00157131",
+    "second_source": "https://oversightdemocrats.house.gov/news/press-releases/ranking-member-raskin-probes-donald-trumps-offer-change-us-energy-policy",
+    "art": "oil-dinner",
+    "at": {
+      "x": 271,
+      "y": 167
+    },
+    "lights": ["oil-dinner"]
+  },
+  {
+    "id": "runner-up",
+    "era": "exile",
+    "kind": "moment",
+    "name": "The Runner-Up",
+    "place": "Indiana",
+    "year": "2024",
+    "text": "Nikki Haley gave up in March. In May 128,000 people in Indiana voted for her anyway.",
+    "date": "2024-05-07",
+    "source": "https://thehill.com/homenews/campaign/4650805-nikki-haley-indiana-gop-primary-2024/",
+    "second_source": "https://apnews.com/article/nikki-haley-presidential-primary-election-indiana-8b73a23568e054ce33163e2ca23b8fb3",
+    "art": "runner-up",
+    "at": {
+      "x": 217,
+      "y": 95
+    },
+    "lights": ["Indiana", "Kansas", "Kentucky", "Mississippi", "West Virginia"]
+  },
+  {
+    "id": "commandments",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "The Commandments",
+    "place": "Louisiana",
+    "year": "2024",
+    "text": "Louisiana put the Ten Commandments in every classroom. You asked a crowd, \"Has anyone read the 'Thou shalt not steal'?\"",
+    "date": "2024-06-22",
+    "source": "https://www.cbsnews.com/news/trump-supports-louisiana-ten-commandments-law-in-schools-evangelicals/",
+    "second_source": "https://nypost.com/2024/06/22/us-news/trump-backs-displaying-the-ten-commandments-in-all-us-schools-following-louisianas-controversial-mandate-its-just-incredible/",
+    "art": "commandments",
+    "at": {
+      "x": 191,
+      "y": 157
+    },
+    "lights": ["Louisiana"]
+  },
+  {
+    "id": "jeddah",
+    "era": "exile",
+    "kind": "building",
+    "name": "Trump Tower Jeddah",
+    "place": "Saudi Arabia",
+    "year": "2024",
+    "text": "A Saudi firm will put your name on a tower by the Red Sea. The deal was announced four months before the election.",
+    "date": "2024-07-01",
+    "source": "https://thehill.com/business/4750179-trump-org-announces-new-project-in-saudi-arabia/",
+    "second_source": "https://darglobal.co.uk/trump-tower-jeddah",
+    "art": "jeddah",
+    "at": {
+      "x": 313,
+      "y": 146
+    },
+    "lights": []
+  },
+  {
+    "id": "front-door",
+    "era": "exile",
+    "kind": "building",
+    "name": "The Front Door",
+    "place": "Palm Beach",
+    "year": "2024",
+    "text": "Joining Mar-a-Lago was about to cost $1 million. \"We are not desperate,\" said the manager.",
+    "date": "2024-07-16",
+    "source": "https://www.miaminewtimes.com/news/florida-mar-a-lago-club-membership-cost-to-jump-to-1m-20839209/",
+    "second_source": "https://www.theguardian.com/us-news/article/2024/aug/05/trump-mar-a-lago-membership-price-hike",
+    "art": "front-door",
+    "at": {
+      "x": 244,
+      "y": 140
+    },
+    "lights": ["Florida", "front-door"]
+  },
+  {
+    "id": "bitcoin",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Nashville",
+    "place": "Tennessee",
+    "year": "2024",
+    "text": "You had said that bitcoin \"just seems like a scam.\" Here you promised to make America the \"crypto capital\" of the world.",
+    "date": "2024-07-27",
+    "source": "https://fortune.com/crypto/2024/07/27/donald-trump-bitcoin-2024-conference-kamala-harris-national-stockpile-gary-gensler-cbdc/",
+    "second_source": "https://www.upi.com/Top_News/US/2024/07/27/donald-trump-bitcoin-conference-nashville/1711722117511/",
+    "art": "bitcoin",
+    "at": {
+      "x": 216,
+      "y": 119
+    },
+    "lights": ["Tennessee"]
+  },
+  {
+    "id": "bozeman",
+    "era": "exile",
+    "kind": "stunt",
+    "name": "Bozeman",
+    "place": "Montana",
+    "year": "2024",
+    "text": "Your plane broke down on the way. You came anyway, and said that Montana's senator had \"the biggest stomach I have ever seen.\"",
+    "date": "2024-08-09",
+    "source": "https://www.cbsnews.com/news/donald-trump-plane-diverted-montana/",
+    "second_source": "https://thehill.com/homenews/campaign/4821726-trum-tester-radical-left-lunatic-montana-rally/",
+    "art": "bozeman",
+    "at": {
+      "x": 120,
+      "y": 91
+    },
+    "lights": ["Montana"]
+  },
+  {
+    "id": "watch",
+    "era": "exile",
+    "kind": "product",
+    "name": "The $100,000 Watch",
+    "place": "America",
+    "year": "2024",
+    "text": "It is gold, with 122 diamonds. The small print says that the pictures \"may not be an exact representation of the product.\"",
+    "date": "2024-09-26",
+    "source": "https://www.gq.com/story/donald-trump-100000-tourbillon-watches",
+    "second_source": "https://www.forbes.com/sites/robertanaas/2024/09/27/trump-touts-100000-tourbillon-victory-watches-in-his-name/",
+    "art": "watch",
+    "at": {
+      "x": 312,
+      "y": 187
+    },
+    "lights": []
+  },
+  {
+    "id": "bible",
+    "era": "exile",
+    "kind": "product",
+    "name": "The Bible",
+    "place": "Oklahoma",
+    "year": "2024",
+    "text": "It costs $59.99. Oklahoma wanted 55,000 Bibles for its schools, and yours was one of the few that fitted its rules.",
+    "date": "2024-10-04",
+    "source": "https://www.oklahoman.com/story/news/2024/10/04/donald-trump-supported-bible-one-of-few-that-meets-ryan-walters-criteria-for-ok-classrooms/75510021007/",
+    "second_source": "https://fortune.com/2024/10/05/trump-bible-oklahoma-public-schools-god-bless-the-usa-bible-lee-greenwood/",
+    "art": "bible",
+    "at": {
+      "x": 281,
+      "y": 187
+    },
+    "lights": ["Oklahoma"]
+  },
+  {
+    "id": "playlist",
+    "era": "exile",
+    "kind": "moment",
+    "name": "The Playlist",
+    "place": "Pennsylvania",
+    "year": "2024",
+    "text": "You stopped taking questions. \"Let's just listen to music,\" you said, and you swayed to your favorite songs for 39 minutes.",
+    "date": "2024-10-14",
+    "source": "https://www.npr.org/2024/10/15/g-s1-28276/trump-town-hall-ends-with-extended-musical-fest-while-he-stands-on-stage",
+    "second_source": "https://www.nbcnews.com/politics/2024-election/trump-turns-political-event-surreal-listening-party-rcna175442",
+    "art": "playlist",
+    "at": {
+      "x": 265,
+      "y": 69
+    },
+    "lights": ["playlist"]
+  },
+  {
+    "id": "election-2024",
+    "era": "exile",
+    "kind": "finale",
+    "name": "The 2024 Election",
+    "place": "America",
+    "year": "2024",
+    "text": "You have spent four years saying that you won the last one. The forecasts say that this one could go either way.",
+    "date": "2024-11-05",
+    "source": "https://abcnews.com/538/538s-final-forecasts-2024-election/story?id=115511051",
+    "second_source": "https://www.npr.org/2024/11/09/g-s1-33582/donald-trump-wins-nevada",
+    "art": "election-2024",
+    "at": {
+      "x": 279,
+      "y": 106
+    },
+    "lights": ["election-2024"]
   }
 ]

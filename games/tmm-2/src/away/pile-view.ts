@@ -4,7 +4,7 @@ import { person } from "../economy/cabinet.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 import type { MakeView } from "../stage/stage.ts";
-import { works } from "./model.ts";
+import { isCounting } from "./model.ts";
 import { putAside, reading } from "./pile.ts";
 import { readingOf } from "./readings.ts";
 import type { Scrapbook } from "./scrapbook.ts";
@@ -265,7 +265,7 @@ export const pileView =
         const { pile, book: read } = reading.of(stage.state);
         const next = pile[0]?.id ?? null;
         // While the votes are counted he needs his map.
-        const counting = works.of(stage.state).count !== null;
+        const counting = isCounting(stage.state);
         book.setVisible(read.length > 0);
         press.input!.enabled = read.length > 0;
         if (asked !== null && (asked !== next || counting)) {
