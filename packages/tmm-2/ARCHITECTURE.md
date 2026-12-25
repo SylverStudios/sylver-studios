@@ -219,7 +219,7 @@ pnpm ready                                     # at the root: format and lint
 The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist for all seven eras and come by themselves. An era of this game is what you buy in it, its cards and its map.
 
 1. **`balance.ts`.** Add the era to the end of `PLAYED`: its map's name, the name of its two map pictures, the price of the cheapest and the last thing, and how long each takes to build. Add its rows to `RowId` and `ROWS`. Each starts from a price and a ratio, and `payback` says how soon a thing earns back its price. Start the prices a little under what the era before ended on, because he brings money with him.
-2. **`things.json`.** One entry for each thing, with its `row`, in the order he had them. What ends the era has the row `finale-<era id>`. A name of more than 16 letters does not fit on the shop button.
+2. **`things.json`.** One entry for each thing, with its `row`, in the order he had them. What ends the era has the row `finale-<era id>`. A name of more than 16 letters goes on a second line on the shop button, over the price.
 3. **`dilemmas.json`.** About two in five things get one.
 4. **Pictures.** `public/art/away/<id>.png` for the map (at most about 40 wide), `-shop` (44 by 46 at most) and `-big` (128 by 127 at most). A taller big one makes the card cover the cash on a phone.
 5. **The map.** `<sheet>.png` is the bare map, 384 by 236, and `<sheet>-lit.png` holds every piece that a thing can light, packed together. `maps.json` says where each piece is and where it goes. `lights` in `things.json` names the pieces. Keep everything between 62 and 322 across, which is what a phone shows.
