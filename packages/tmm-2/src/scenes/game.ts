@@ -231,7 +231,6 @@ export class GameScene extends Phaser.Scene {
         this.settings,
         () => this.moveSave(),
         HOVERS ? () => this.overlays.show("keys") : null,
-        () => this.overlays.show("changelog"),
       ),
     );
     this.overlays.fill(
@@ -665,6 +664,10 @@ export class GameScene extends Phaser.Scene {
       opens(4, "achievements"),
       opens(6, "statistics"),
       opens(8, "settings"),
+      {
+        ...opens(10, "changelog"),
+        tip: { title: "What's New", body: "What has changed in how you play, newest first." },
+      },
     ]);
   }
 

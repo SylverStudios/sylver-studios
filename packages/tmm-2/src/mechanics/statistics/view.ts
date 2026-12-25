@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { emit } from "../../economy/mechanics.ts";
+import { dockButton } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { cite, rows, TABS } from "./rows.ts";
 import type { Tab } from "./rows.ts";
@@ -130,7 +131,7 @@ const view: MakeView = (stage) => {
   });
   return {
     place({ dock }) {
-      button = { x: dock.x + DOCK_BUTTON * 20, y: dock.y, width: 18, height: dock.height };
+      button = dockButton(dock, DOCK_BUTTON);
     },
   };
 };

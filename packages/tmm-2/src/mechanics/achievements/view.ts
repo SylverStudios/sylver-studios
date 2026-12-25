@@ -1,5 +1,6 @@
 import { PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
+import { dockButton } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { gallery } from "./gallery.ts";
 import { ACHIEVEMENTS } from "./list.ts";
@@ -80,7 +81,7 @@ const view: MakeView = (stage) => {
   return {
     place({ ticker, dock }) {
       toast.place(ticker);
-      button = { x: dock.x + DOCK_BUTTON * 20, y: dock.y, width: 18, height: dock.height };
+      button = dockButton(dock, DOCK_BUTTON);
       dot.setPosition(button.x + 15, button.y + 3);
     },
     update(deltaMs) {

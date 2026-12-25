@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
 import { dockKey, FIRST_LOOK } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
+import { dockButton } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
+import type { Tip } from "../content/tips.ts";
 import type { Tips } from "./tips.ts";
 
 export interface DockButton {
@@ -10,13 +12,15 @@ export interface DockButton {
   frame: number;
   isOn: () => boolean;
   press: () => void;
+  /** For a button that no mechanic explains. */
+  tip?: Tip;
 }
-
-const STEP = 20;
 
 /** The row of small buttons that never goes away. */
 export class Dock {
   private readonly buttons: ReadonlyArray<{ image: Phaser.GameObjects.Image; def: DockButton }>;
+
+  private spot: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
   constructor(scene: Phaser.Scene, tips: Tips, buttons: ReadonlyArray<DockButton>) {
     this.buttons = buttons.map((def) => {
@@ -35,13 +39,20 @@ export class Dock {
         });
       return { image, def };
     });
+    buttons.forEach(({ tip }, i) => {
+      if (tip) {
+        tips.add({ bounds: () => dockButton(this.spot, i), tip: () => tip, press: true });
+      }
+    });
     this.refresh();
   }
 
-  place({ x, y, height }: Rect): void {
-    this.buttons.forEach(({ image }, i) =>
-      image.setPosition(x + 9 + i * STEP, Math.round(y + height / 2)),
-    );
+  place(spot: Rect): void {
+    this.spot = spot;
+    this.buttons.forEach(({ image }, i) => {
+      const { x, y, width, height } = dockButton(spot, i);
+      image.setPosition(x + width / 2, Math.round(y + height / 2));
+    });
   }
 
   dress(id: EraId): void {

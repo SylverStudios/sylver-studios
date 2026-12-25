@@ -38,7 +38,7 @@ const SAVE = "tmm2.away";
 /** Enough to know what a click does. */
 const CLICKS = 3;
 
-/** Saves from the usual game are about another country. */
+/** Saves from the seven-era game are about another country. */
 class AwaySession extends Session {
   protected override accepts(state: GameState): boolean {
     return works.id in state.mechanics || state.lifetimeEarned === 0;

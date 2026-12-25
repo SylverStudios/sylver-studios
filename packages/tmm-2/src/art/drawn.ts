@@ -25,7 +25,7 @@ function box(ctx: CanvasRenderingContext2D, colour: string, ...rects: Array<Arra
   }
 }
 
-/** Sound, music, achievements, statistics and settings, each followed by itself switched off. */
+/** Sound, music, achievements, statistics, settings and what's new, each followed by itself switched off. */
 const DOCK: ReadonlyArray<Array<Array<number>>> = [
   [
     [3, 6, 3, 4],
@@ -64,6 +64,17 @@ const DOCK: ReadonlyArray<Array<Array<number>>> = [
     [11, 3, 2, 2],
     [3, 11, 2, 2],
     [11, 11, 2, 2],
+  ],
+  [
+    [2, 3, 10, 1],
+    [2, 4, 1, 9],
+    [11, 4, 1, 8],
+    [13, 6, 1, 6],
+    [2, 12, 11, 1],
+    [4, 5, 6, 2],
+    [4, 8, 2, 3],
+    [7, 8, 3, 1],
+    [7, 10, 3, 1],
   ],
 ];
 const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void => {
@@ -338,7 +349,7 @@ export function drawLooks(scene: Phaser.Scene): void {
     );
     sheet(cardKey(id), side, side, 3, (ctx, frame) => card(ctx, frame, made));
     sheet(lipKey(id), 32, 7, 1, (ctx) => lip(ctx, made.counter.lip));
-    sheet(dockKey(id), 16, 16, 10, (ctx, frame) => dock(ctx, frame, made.dock));
+    sheet(dockKey(id), 16, 16, DOCK.length * 2, (ctx, frame) => dock(ctx, frame, made.dock));
     if (made.cash) {
       reprint(scene, cashKey(id), made.cash);
     }

@@ -79,7 +79,7 @@ export interface Habits {
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
 }
-/** One hand on one mouse, reading as it goes. The same hand that paces the usual game. */
+/** One hand on one mouse, reading as it goes. The same hand that paces the seven-era game. */
 export const HAND: Habits = {
   clicksPerSecond: 4,
   firesAfter: 2.5,
