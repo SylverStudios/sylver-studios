@@ -16,7 +16,7 @@ import {
 import { PROPERTIES } from "../../economy/balance.ts";
 import type { PropertyId } from "../../economy/balance.ts";
 import { person } from "../../economy/cabinet.ts";
-import { addEffect, canAfford, earn, rates, spend } from "../../economy/economy.ts";
+import { addEffect, earn, rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -607,28 +607,6 @@ function advance(before: GameState, seconds: number, watching: boolean): GameSta
   return news === 0 ? report(state) : heat.put(state, { news });
 }
 
-/** Three shouts every half second: a sensible player, with a sensible finger. */
-const HITS = 3;
-
-function autoplay(state: GameState): GameState {
-  const { trial, shouting } = heat.of(state);
-  if (shouting > 0) {
-    return Array.from({ length: HITS }).reduce<GameState>((now) => shout(now) ?? now, state);
-  }
-  if (!trial) {
-    return state;
-  }
-  const reach = (HITS / 0.5) * SHOUT.seconds * shoutPower(state);
-  if (!dossier(trial.id).stubborn && reach > FULL - SAFE) {
-    return startShouting(state) ?? state;
-  }
-  const bill = lawyerPrice(state);
-  if (bill < judgment(state, trial.size) && canAfford(state, bill)) {
-    return payLawyers(state) ?? state;
-  }
-  return state;
-}
-
 export default defineMechanic(heat, {
   unlock: "first-term",
   modifiers(state) {
@@ -667,5 +645,4 @@ export default defineMechanic(heat, {
     delays,
     dropped,
   }),
-  autoplay,
 });

@@ -3,7 +3,7 @@ import { ALL_LINES, Voice } from "./voice.ts";
 import type { Rank, Utterance, VoiceMoment } from "./voice.ts";
 import { loudness } from "./loudness.ts";
 import { Recordings } from "./recordings.ts";
-import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
+import { loadedAssets } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
 import { ERAS } from "../economy/eras.ts";
 import { Band } from "./band.ts";
@@ -57,7 +57,7 @@ const PATIENCE_MS: Readonly<Record<Rank, number>> = {
 /** One of these is his first line, as soon as the game opens. */
 const GREETINGS: ReadonlyArray<VoiceMoment> = ["inherit", "welcome-back"];
 /** What somebody new hears soonest after that. */
-const FIRST_LINES: ReadonlyArray<VoiceMoment> = ["property/tenement", "mint"];
+const FIRST_LINES: ReadonlyArray<VoiceMoment> = ["mint"];
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,
@@ -98,7 +98,7 @@ export class AudioDirector {
   }
 
   static preload(scene: Phaser.Scene): void {
-    const own = MECHANIC_ASSETS.flatMap(({ sounds = [] }) => sounds);
+    const own = loadedAssets().flatMap(({ sounds = [] }) => sounds);
     for (const key of [...SOUNDS, ...own]) {
       scene.load.audio(key, `audio/${key}.mp3`);
     }

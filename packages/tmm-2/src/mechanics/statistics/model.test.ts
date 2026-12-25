@@ -12,7 +12,6 @@ import {
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { emit } from "../../economy/mechanics.ts";
-import { play } from "../../economy/player.ts";
 import { deserialize, serialize } from "../../economy/save.ts";
 import { declare } from "../bankruptcy/model.ts";
 import { heat, payLawyers } from "../heat/model.ts";
@@ -62,13 +61,7 @@ test("counts a case once, by how it ended", () => {
 });
 
 describe("a bankruptcy", () => {
-  let played = createGame();
-  for (const { state } of play({ clicksPerSecond: 6, firesAfter: 3 })) {
-    played = state;
-    if (state.era === "first-term") {
-      break;
-    }
-  }
+  const played = advance(click(click(upgradeMint(inEra("first-term"))!)), 100);
   const after = restart(declare(played)!);
 
   it("starts this run over and forgets nothing", () => {

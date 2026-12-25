@@ -8,7 +8,6 @@ import {
   closeEra,
   createGame,
   estate,
-  purchases,
   rates,
   restart,
   spend,
@@ -59,8 +58,6 @@ const dietCoke = defineMechanic(cans, {
   advance: (state, seconds, watching) =>
     watching ? cans.put(state, { fizz: Math.max(0, cans.of(state).fizz - seconds / 100) }) : state,
   keep: ({ drunk }) => ({ fizz: 0, drunk, fridges: 0 }),
-  purchases: () => [{ id: "fridge", price: 100, buy: buyFridge }],
-  autoplay: (state) => drink(state) ?? state,
 });
 
 let uninstall = install();
@@ -79,8 +76,6 @@ describe("a mechanic", () => {
     const early = click({ ...createGame(), mechanics: { "diet-coke": { fridges: 5 } } });
     expect(rates(early).perSecond).toBe(0);
     expect(early.mechanics["diet-coke"]).toEqual({ fridges: 5 });
-    expect(purchases(early).map(({ id }) => id)).not.toContain("fridge");
-    expect(purchases(casinos()).map(({ id }) => id)).toContain("fridge");
   });
 
   it("hears what happens, and can start a timed effect", () => {
@@ -137,14 +132,11 @@ describe("a mechanic", () => {
 describe("every installed mechanic", () => {
   it.each(mechanics().map((mechanic) => [mechanic.slot.id, mechanic] as const))(
     "%s starts out valid, saves and survives a restart",
-    (id, { slot, unlock, purchases: sells }) => {
+    (id, { slot, unlock }) => {
       const state = slot.put({ ...createGame(), era: unlock }, {});
       expect(deserialize(serialize(state, 0))?.state.mechanics[id]).toEqual(slot.initial);
       expect(deserialize(serialize(restart(state), 0))).not.toBeNull();
       expect(advance(state, 3600, { watching: false }).cash).toBeGreaterThanOrEqual(0);
-      for (const { price } of sells?.(state) ?? []) {
-        expect(price).toBeGreaterThan(0);
-      }
     },
   );
 

@@ -14,7 +14,9 @@ import {
   upgradeMint,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import visitors from "../mechanics/visitors/model.ts";
+import { press } from "../mechanics/visitors/model.ts";
+import { RULES } from "../mechanics/visitors/rules.ts";
+import { visitors } from "../mechanics/visitors/slot.ts";
 import { ROWS } from "./balance.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import type { Answer, Outcome } from "./dilemmas.ts";
@@ -79,7 +81,7 @@ export interface Habits {
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
 }
-/** One hand on one mouse, reading as it goes. The same hand that paces the seven-era game. */
+/** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
   clicksPerSecond: 4,
   firesAfter: 2.5,
@@ -101,6 +103,7 @@ export interface Run {
 }
 
 const STEP = 0.5;
+const NOON = 12;
 const TOO_LONG = 60 * 60;
 const ORDERS: ReadonlyArray<Order> = [...ROWS.map(({ id }) => id), FINALE];
 
@@ -155,6 +158,13 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
   return now;
 }
 
+/** Presses whatever is crossing the screen, the way a sensible player would. */
+function catches(state: GameState): GameState {
+  const { now, hits } = visitors.of(state);
+  const rule = now === null ? undefined : RULES.get(now);
+  return rule ? (press(state, rule.targets ? hits : (rule.sensible ?? 0), NOON) ?? state) : state;
+}
+
 /** Gives the answer he likes best of those he can pay for, or puts the card away once he has seen the outcome. */
 export function decide(state: GameState, mind: Mind): GameState {
   const card = onTheTable(state);
@@ -178,7 +188,7 @@ export function run(
   seed = 1,
   watch?: (state: GameState, seconds: number) => void,
 ): Run {
-  let state = works.put(visitors.slot.put(createGame(), { seed }), { seed });
+  let state = works.put(visitors.put(createGame(), { seed }), { seed });
   let clicks = 0;
   let shopped = -Infinity;
   let reading = 0;
@@ -223,7 +233,7 @@ export function run(
     for (clicks += clicksPerSecond * STEP; clicks >= 1; clicks--) {
       state = click(state);
     }
-    state = visitors.autoplay?.(state) ?? state;
+    state = catches(state);
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
       state = shop(state, clicksPerSecond);

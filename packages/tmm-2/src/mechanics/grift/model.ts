@@ -10,7 +10,7 @@ import {
   string,
   transform,
 } from "valibot";
-import { canAfford, rates, spend } from "../../economy/economy.ts";
+import { rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { eraIndex, reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -219,9 +219,6 @@ function collapse(state: GameState, id: string): GameState {
   });
 }
 
-/** A sensible player only launches what will bring back this much more than it costs. */
-const WORTH_IT = 1.25;
-
 export default defineMechanic(grift, {
   unlock: "apprentice",
   income: (state) =>
@@ -243,12 +240,4 @@ export default defineMechanic(grift, {
     return watching ? ids.filter((id) => hype(aged, id) === 0).reduce(collapse, aged) : aged;
   },
   keep: ({ collapses }) => ({ launches: {}, running: {}, collapses }),
-  autoplay(state) {
-    const boosted = boost(state);
-    return PRODUCTS.toReversed().reduce((current, { id }) => {
-      const cost = price(current, id);
-      const good = haul(id, boosted) > cost * WORTH_IT && canAfford(current, cost);
-      return good ? (launch(current, id) ?? current) : current;
-    }, state);
-  },
 });

@@ -69,8 +69,6 @@ const covers = (card: Rect, { x, y, width, height }: Rect): boolean => {
  */
 export class Tips {
   enabled = false;
-  /** Whether anybody has held a finger on something to see what it does. */
-  asked = false;
   /** Whatever card is up. A label underneath it is out of reach. */
   card: () => Rect | null = () => null;
   private readonly scene: Phaser.Scene;
@@ -215,7 +213,6 @@ export class Tips {
   }
 
   private ask({ spot }: Touch): void {
-    this.asked = true;
     this.open(spot, true);
   }
 

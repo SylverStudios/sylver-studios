@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
-import { PROPERTIES } from "../economy/balance.ts";
-import { ERAS } from "../economy/eras.ts";
-import { roomKey, shopArt, upgradeArt } from "./art.ts";
+import type { EraId } from "../economy/eras.ts";
+import { roomKey } from "./art.ts";
 import {
   CARD_CORNER,
   cardKey,
@@ -317,7 +316,7 @@ function reprint(scene: Phaser.Scene, key: string, ramp: ReadonlyArray<string>):
 }
 
 /** The panels of each era, plain at first and gaudier every time. */
-export function drawLooks(scene: Phaser.Scene): void {
+export function drawLooks(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
   const marble = scene.textures.get("marble").getSourceImage();
   if (!("nodeName" in marble)) {
     return;
@@ -339,7 +338,7 @@ export function drawLooks(scene: Phaser.Scene): void {
     texture.refresh();
   };
   const side = CARD_CORNER * 2 + 4;
-  for (const { id } of ERAS) {
+  for (const id of eras) {
     const made = look(id);
     const tile = (stuff: Stuff): [number, number] =>
       stuff.kind === "marble" ? [marble.width, marble.height] : [160, 120];
@@ -383,17 +382,8 @@ export function drawInterface(scene: Phaser.Scene): void {
 /** The room as a tile that meets its own reflection, so it covers any screen without a seam. */
 export const wallpaper = (room: string): string => `${room}-tile`;
 
-/** A fat green arrow, for whatever is about to get better. */
-const ARROW = [
-  [6, 0, 4, 2],
-  [4, 2, 8, 2],
-  [2, 4, 12, 2],
-  [0, 6, 16, 2],
-  [5, 8, 6, 8],
-];
-
 /** Pictures put together from other pictures. */
-export function composeArt(scene: Phaser.Scene): void {
+export function composeArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
   const canvas = (
     key: string,
     from: string,
@@ -408,7 +398,7 @@ export function composeArt(scene: Phaser.Scene): void {
     paint(texture.context, source);
     texture.refresh();
   };
-  for (const { id } of ERAS) {
+  for (const id of eras) {
     canvas(
       wallpaper(roomKey(id)),
       roomKey(id),
@@ -426,31 +416,5 @@ export function composeArt(scene: Phaser.Scene): void {
       },
       2,
     );
-  }
-  for (const { id } of Object.values(PROPERTIES)) {
-    canvas(upgradeArt(id), shopArt(id), (ctx, source) => {
-      ctx.drawImage(source, 0, 0);
-      const left = ctx.canvas.width - 17;
-      const top = ctx.canvas.height - 18;
-      for (const [grow, colour] of [
-        [1, INK],
-        [0, "#5adf5a"],
-      ] as const) {
-        const rects = ARROW.map(([x = 0, y = 0, w = 0, h = 0]) => [
-          left + x - grow,
-          top + y - grow,
-          w + grow * 2,
-          h + grow * 2,
-        ]);
-        box(ctx, colour, ...rects);
-      }
-      box(
-        ctx,
-        "#d8ffc8",
-        [left + 7, top + 1, 1, 3],
-        [left + 5, top + 3, 1, 2],
-        [left + 6, top + 8, 1, 7],
-      );
-    });
   }
 }

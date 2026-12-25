@@ -1,20 +1,15 @@
 import type Phaser from "phaser";
-import { PROPERTIES } from "../economy/balance.ts";
-import type { PropertyId } from "../economy/balance.ts";
-import { PEOPLE } from "../economy/cabinet.ts";
-import { ERAS } from "../economy/eras.ts";
+import { isAround, PEOPLE } from "../economy/cabinet.ts";
 import type { EraId } from "../economy/eras.ts";
-import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
+import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
+import { loadedAssets } from "../mechanics/assets.ts";
 import { tableKey } from "./looks.ts";
 
 /** The room behind Trump, one for each era. */
 export const roomKey = (era: EraId): string => `room-${era}`;
-/** A property on the map, and in the shop. */
-export const shopArt = (id: PropertyId): string => `${id}-shop`;
-export const upgradeArt = (id: PropertyId): string => `${id}-upgrade`;
 
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
-const IMAGES = ["marble", "frame", "logo", "logo-small", "us-land", "us-states"];
+const IMAGES = ["marble", "frame", "logo", "logo-small"];
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
   "trump-small": { frameWidth: 160, frameHeight: 160 },
@@ -79,28 +74,28 @@ export const PALETTE = {
   gildedBorder: "#6b3a08",
 };
 
-export function preloadArt(scene: Phaser.Scene): void {
-  const own = MECHANIC_ASSETS.flatMap(({ images = [] }) => images);
-  const properties = Object.values(PROPERTIES).flatMap(({ id }) => [id, shopArt(id)]);
-  const rooms = ERAS.map(({ id }) => roomKey(id));
-  for (const key of [
+/** Loads what these eras need, and every picture in the gallery, which shows them all from the start. */
+export function preloadArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
+  const gallery = new Set(ACHIEVEMENTS.map(({ art }) => art));
+  const people = new Set(PEOPLE.map(({ id }) => personSheet(id)));
+  const images = new Set([
     ...IMAGES,
-    ...properties,
-    ...rooms,
-    ...ERAS.map(({ id }) => tableKey(id)),
-    ...own,
-  ]) {
+    ...eras.flatMap((id) => [roomKey(id), tableKey(id)]),
+    ...loadedAssets().flatMap(({ images: own = [] }) => own),
+    ...[...gallery].filter((art) => !people.has(art)),
+  ]);
+  for (const key of images) {
     scene.load.image(key, `art/${key}.png`);
   }
-  const sheets = MECHANIC_ASSETS.flatMap(({ sheets = {} }) => Object.entries(sheets));
+  const sheets = loadedAssets().flatMap(({ sheets: own = {} }) => Object.entries(own));
   for (const [key, size] of [...Object.entries(SHEETS), ...sheets]) {
     scene.load.spritesheet(key, `art/${key}.png`, size);
   }
-  for (const { id } of PEOPLE) {
-    scene.load.spritesheet(personSheet(id), `art/${personSheet(id)}.png`, {
-      frameWidth: 72,
-      frameHeight: 72,
-    });
+  for (const def of PEOPLE) {
+    const key = personSheet(def.id);
+    if (gallery.has(key) || eras.some((id) => isAround(def, id))) {
+      scene.load.spritesheet(key, `art/${key}.png`, { frameWidth: 72, frameHeight: 72 });
+    }
   }
   for (const font of Object.keys(FONT_SIZE)) {
     scene.load.bitmapFont(font, `fonts/${font}.png`, `fonts/${font}.xml`);
