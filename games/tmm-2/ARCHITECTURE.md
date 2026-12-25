@@ -184,6 +184,10 @@ Stings load on first use.
 
 To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
 
+## Sound on a phone
+
+`src/audio/phone.ts` starts the sound again at any press if the phone has stopped it, and stops it while the page is hidden. It also asks Safari to treat the game as media, which an iPhone's silent switch does not mute. That pauses the player's own music, so it lets go when both of the game's switches are off.
+
 ## Saves
 
 `src/economy/save.ts` reads and checks the save. A new field in the core state needs a default in the schema. If a saved field changes meaning, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save that cannot be read is moved to `tmm2.save.unreadable`, not written over.
