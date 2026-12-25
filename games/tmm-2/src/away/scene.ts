@@ -239,7 +239,7 @@ export class AwayScene extends GameScene {
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
     const point = (button: ShopButton | undefined): Spot | null =>
-      button?.visible ? (upright ? after(button.area) : beside(button.area)) : null;
+      button?.visible ? (upright ? after(button.area, this.trump.tie) : beside(button.area)) : null;
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
