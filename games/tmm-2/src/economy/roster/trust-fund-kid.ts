@@ -156,10 +156,10 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     hotkey: "r",
     basePrice: 19,
     priceRatio: 4,
-    job: { kind: "boost", target: "property", perLevel: 1, label: "RENT" },
+    job: { kind: "boost", target: "property", perLevel: 1, label: "INCOME" },
     shelfLife: 150,
     level: "Suit",
-    hired: ["LAWYERED UP", "THE GOVERNMENT SUED. HE SUED IT BACK. RENT DOUBLES."],
+    hired: ["LAWYERED UP", "THE GOVERNMENT SUED. HE SUED IT BACK. INCOME DOUBLES."],
     turned: [
       "ROY IS BEING DISBARRED",
       "YOU HAVE STARTED CALLING OTHER LAWYERS. FIRE HIM BEFORE HE FLIPS!",

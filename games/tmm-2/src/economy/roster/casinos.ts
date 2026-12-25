@@ -12,7 +12,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "i",
     basePrice: 1.2e6,
     priceRatio: 4,
-    job: { kind: "boost", target: "property", perLevel: 0.4, label: "RENT" },
+    job: { kind: "boost", target: "property", perLevel: 0.4, label: "INCOME" },
     shelfLife: 130,
     level: "Dress",
     hired: ["PRESIDENT OF THE PLAZA", "SALARY: $1 A YEAR AND ALL THE DRESSES SHE CAN BUY."],
