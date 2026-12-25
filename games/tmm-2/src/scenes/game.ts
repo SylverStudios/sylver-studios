@@ -94,7 +94,7 @@ export abstract class GameScene extends Phaser.Scene {
   private curtain!: Curtain;
   private guide!: Guide;
   protected tips!: Tips;
-  private mintButton!: ShopButton;
+  protected mintButton!: ShopButton;
   protected shop!: Shop;
   private dock!: Dock;
   private eraBar!: EraBar;
@@ -158,6 +158,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.tips.card = () => this.floor.bounds;
     this.tips.add(
       { bounds: () => this.cash.rateBounds, tip: () => this.explainRate() },
+      { bounds: () => this.cash.fameBounds, tip: () => this.explainFame() },
       { bounds: () => this.map.titleBounds, tip: () => this.explainSign() },
       {
         bounds: () => this.map.pointed?.area ?? null,
@@ -242,6 +243,9 @@ export abstract class GameScene extends Phaser.Scene {
   /** What somebody new should press next, and where that is. */
   protected abstract hint(): { nudge: Nudge; spot: Spot | null } | null;
   protected abstract explainRate(): Tip;
+  /** One small line under what he makes in a second. Empty until there is something to say. */
+  protected abstract fame(): string;
+  protected abstract explainFame(): Tip;
   /** What the sign over the map says. */
   protected abstract explainSign(): Tip;
   /** Whatever is pointed at on the map. */
@@ -354,7 +358,7 @@ export abstract class GameScene extends Phaser.Scene {
     const income = rates(state);
     this.sinceClick += delta;
     this.juice.update(delta);
-    this.cash.update(delta, state.cash, income.perSecond);
+    this.cash.update(delta, state.cash, income.perSecond, this.fame());
     const idle = this.sinceClick > IDLE_MS;
     this.audio.update(delta, idle);
     if (idle && !this.covered) {
@@ -473,7 +477,7 @@ export abstract class GameScene extends Phaser.Scene {
 
   protected sellMint(): void {
     this.mintButton = this.shop.add({
-      tab: "build",
+      list: "build",
       order: 0,
       icon: "mint",
       smallIcon: "mint-small",
@@ -486,6 +490,10 @@ export abstract class GameScene extends Phaser.Scene {
             title: `Mint ${next.name}`,
             price: shortMoney(next.price),
             detail: `CLICK PAYS ${tightMoney(next.value)}`,
+            brief: {
+              price: tightMoney(next.price),
+              detail: `${tightMoney(next.value)}/${VERB}`,
+            },
             progress: state.cash / next.price,
             ready: canAfford(state, next.price),
             frame: state.mintTier + 1,
@@ -558,8 +566,9 @@ export abstract class GameScene extends Phaser.Scene {
       this.curtain.place();
     }
     this.eraBar.place(spots.era);
-    this.banner.place(spots.cash.y + spots.cash.height + 34);
-    this.shop.place(spots.tabs, spots.shop);
+    // Above whatever there is to read, which on a phone begins higher up.
+    this.banner.place(spots.cash.y + spots.cash.height + (height > width ? 10 : 34));
+    this.shop.place(spots.shop);
     this.dock.place(spots.dock);
     this.views.place(spots);
     this.overlays.build();

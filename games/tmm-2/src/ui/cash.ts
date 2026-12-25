@@ -18,6 +18,8 @@ export class CashReadout {
   private readonly text: Phaser.GameObjects.BitmapText;
   private readonly word: Phaser.GameObjects.BitmapText;
   private readonly rate: Phaser.GameObjects.BitmapText;
+  private readonly fame: Phaser.GameObjects.BitmapText;
+  private top = 0;
   private readonly bump = new Spring(1, 560, 16);
   private shown = 0;
   private fit = 1;
@@ -48,6 +50,11 @@ export class CashReadout {
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setTint(this.good);
+    this.fame = scene.add
+      .bitmapText(0, 0, "label-plain", "")
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud)
+      .setTint(look(id).inks.price);
   }
 
   /** Changes what it is printed on, and in what. */
@@ -56,6 +63,7 @@ export class CashReadout {
     this.stock.setTexture(stockKey(id));
     this.plaque.setTexture(cardKey(id), 0);
     this.text.setFont(cashKey(id), FONT_SIZE.cash);
+    this.fame.setTint(look(id).inks.price);
   }
 
   get bounds(): Rect {
@@ -65,6 +73,10 @@ export class CashReadout {
 
   get rateBounds(): Rect | null {
     return boundsOf(this.rate);
+  }
+
+  get fameBounds(): Rect | null {
+    return boundsOf(this.fame);
   }
 
   get point(): Point {
@@ -79,9 +91,19 @@ export class CashReadout {
       .setSize(width, TALL);
     this.stock.setPosition(this.plaque.x + 1, rect.y + 1).setSize(width - 2, TALL - 2);
     this.middle = Math.round(rect.x + rect.width / 2);
-    this.text.setPosition(this.middle, rect.y + 19);
-    this.word.setY(rect.y + 25);
-    this.rate.setPosition(this.middle, rect.y + 39);
+    this.top = rect.y;
+    this.text.setX(this.middle);
+    this.rate.setX(this.middle);
+    this.fame.setPosition(this.middle, rect.y + 41);
+    this.settle();
+  }
+
+  /** Everything moves up a little to make room for his fame. */
+  private settle(): void {
+    const up = this.fame.text === "" ? 0 : 6;
+    this.text.setY(this.top + 19 - up / 2);
+    this.word.setY(this.top + 25 - up / 2);
+    this.rate.setY(this.top + 39 - up);
   }
 
   snap(cash: number): void {
@@ -94,7 +116,7 @@ export class CashReadout {
     }
   }
 
-  update(deltaMs: number, cash: number, perSecond: number): void {
+  update(deltaMs: number, cash: number, perSecond: number, fame: string): void {
     this.shown += (cash - this.shown) * (1 - Math.exp(-deltaMs / 90));
     if (Math.abs(cash - this.shown) < 0.005) {
       this.shown = cash;
@@ -113,5 +135,9 @@ export class CashReadout {
     const losing = perSecond < 0;
     this.rate.setText(losing ? `-${rate(-perSecond)}` : rate(perSecond));
     this.rate.setTint(losing ? PALETTE.crimson : this.good);
+    if (fame !== this.fame.text) {
+      this.fame.setText(fame);
+      this.settle();
+    }
   }
 }

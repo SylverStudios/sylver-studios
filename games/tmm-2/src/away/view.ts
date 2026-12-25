@@ -181,10 +181,9 @@ const view: MakeView = (stage) => {
 
   return {
     place(layout) {
-      const { tabs } = layout;
-      shop = { ...tabs, height: layout.shop.y + layout.shop.height - tabs.y };
+      ({ shop } = layout);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
-      shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 9);
+      shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
       const table = onTheTable(stage.state);
       if (table) {
         card.rewrite(asked(table));

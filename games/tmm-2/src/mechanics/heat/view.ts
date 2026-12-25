@@ -206,7 +206,7 @@ const view: MakeView = (stage) => {
   meter.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => tips.tap(pointer, open));
 
   stage.shop.add({
-    tab: "grifts",
+    list: "once",
     order: 0,
     icon: "seal",
     smallIcon: "seal",

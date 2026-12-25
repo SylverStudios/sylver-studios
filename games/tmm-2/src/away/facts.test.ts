@@ -3,7 +3,7 @@ import { PNG } from "pngjs";
 import { describe, expect, it } from "vite-plus/test";
 import { PLAYED } from "./balance.ts";
 import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
-import { isThing, THINGS, thingOf } from "./facts.ts";
+import { isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
 import { inShop, onMap, upClose } from "./pictures.ts";
 
 const picture = (key: string): URL => new URL(`../../public/art/${key}.png`, import.meta.url);
@@ -56,12 +56,13 @@ describe("everything he had", () => {
     }
   });
 
-  it("takes longer to build what costs more", () => {
+  it("goes from the cheapest to what ends the era", () => {
     for (const { id: era } of PLAYED) {
-      const all = THINGS.filter((each) => each.era === era).toSorted((a, b) => a.price - b.price);
-      const seconds = all.map((each) => each.seconds);
-      expect(seconds).toEqual(seconds.toSorted((a, b) => a - b));
-      expect(seconds.at(-1)).toBeGreaterThan(2 * seconds[0]!);
+      const all = thingsOf(era);
+      expect(all.map(({ price }) => price)).toEqual(
+        all.map(({ price }) => price).toSorted((a, b) => a - b),
+      );
+      expect(all.filter(({ kind }) => kind === "finale")).toEqual([all.at(-1)]);
     }
   });
 });

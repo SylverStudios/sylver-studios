@@ -17,47 +17,49 @@ import type { GameState } from "../economy/economy.ts";
 import { press } from "../mechanics/visitors/model.ts";
 import { RULES } from "../mechanics/visitors/rules.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
-import { ROWS } from "./balance.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import type { Answer, Outcome } from "./dilemmas.ts";
 import {
   answer,
+  buy,
+  canBuy,
   costOf,
   dollarsFor,
-  FINALE,
+  fameOf,
+  forSale,
   isHeld,
-  isOpen,
-  jobIn,
-  nextIn,
   onTheTable,
-  order,
   priceOf,
   putAway,
-  stopFor,
   works,
   yieldOf,
 } from "./model.ts";
-import type { Order } from "./model.ts";
 import { thingOf } from "./facts.ts";
+import type { Thing } from "./facts.ts";
 
 /** How somebody makes up his mind: the higher an answer scores, the sooner he gives it. */
 export type Mind = (state: GameState, answer: Answer) => number;
 
-/** How long a change to what a thing pays goes on counting, and how much of his income a row that stops is worth. */
+/** How long a change to what a thing pays goes on counting. */
 const AHEAD = 120;
-const ROW_SHARE = 0.3;
+/** He sees this many of what he can build, and of what happens once. */
+const SHOWN = { build: 4, once: 2 };
+
+/** What a thing adds to his income in a second, all in all, over the next while. */
+function gainOf(state: GameState, thing: Thing): number {
+  const { kind, lump, seconds } = thing;
+  const all = rates(state).mechanics[works.id] ?? 0;
+  const plain = works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0);
+  const famous = (all * thing.fame) / (100 + fameOf(state));
+  const pays = thing.income * (plain > 0 ? all / plain : 1);
+  return famous + lump / AHEAD + (kind === "product" ? (pays * seconds) / 2 / AHEAD : pays);
+}
 
 /** What an outcome is worth to him, in dollars. */
 function worthOf(state: GameState, { effects }: Outcome): number {
-  const { rate = 0, thing = "" } = works.of(state).open ?? {};
-  const rent = rates(state).mechanics[works.id] ?? 0;
-  const plain = works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0);
-  const pays = plain > 0 ? (rent * yieldOf(state, thingOf(thing))) / plain : 0;
-  return (
-    dollarsFor(state, effects) +
-    ((effects.pays ?? 1) - 1) * pays * AHEAD -
-    (effects.stops ?? 0) * rate * ROW_SHARE
-  );
+  const { open } = works.of(state);
+  const gains = open ? gainOf(state, thingOf(open.thing)) : 0;
+  return dollarsFor(state, effects) + ((effects.pays ?? 1) - 1) * gains * AHEAD;
 }
 
 /** What an answer is worth on average, given its odds. */
@@ -94,18 +96,26 @@ export interface Run {
   /** Minutes in each era. Infinity if it never ended. */
   eras: Array<number>;
   state: GameState;
-  /** When each dilemma opened, in seconds. */
-  opened: Array<number>;
-  /** The longest nothing was being built that could have been, in seconds. */
-  idle: number;
-  /** The longest nothing could be bought and nothing was being built. */
+  /** The longest there was nothing he could buy or decide, and nobody to press, in seconds. */
   dull: number;
 }
 
 const STEP = 0.5;
 const NOON = 12;
 const TOO_LONG = 60 * 60;
-const ORDERS: ReadonlyArray<Order> = [...ROWS.map(({ id }) => id), FINALE];
+/** What the shop shows him. */
+const onShow = (state: GameState): ReadonlyArray<Thing> => [
+  ...forSale(state, "build").slice(0, SHOWN.build),
+  ...forSale(state, "once").slice(0, SHOWN.once),
+];
+
+/** Whether there is anything at all that he could press besides himself. */
+const isBusy = (state: GameState): boolean =>
+  isHeld(state) ||
+  visitors.of(state).now !== null ||
+  onShow(state).some((thing) => canBuy(state, thing)) ||
+  canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
+  PEOPLE.some((def) => isAround(def, state.era) && hire(state, def.id) !== null);
 
 /** Always buys whatever pays for itself soonest, and saves up for it if he must. */
 function shop(state: GameState, clicksPerSecond: number): GameState {
@@ -117,7 +127,8 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
   while (!isHeld(now)) {
     const was = income(now);
     const mint = nextDenomination(now);
-    const last = isOpen(now, FINALE);
+    const [next] = forSale(now, "build");
+    const last = next?.kind === "finale";
     const people = [
       ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
       ...PEOPLE.filter((def) => isAround(def, now.era)).map(({ id }) => ({
@@ -129,17 +140,10 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
       const gain = after ? income(after) - was : 0;
       return gain > 0 ? [{ price, buy, payback: price / gain }] : [];
     });
-    const plain = works.of(now).done.reduce((sum, id) => sum + yieldOf(now, thingOf(id)), 0);
-    const rent = rates(now).mechanics[works.id] ?? 0;
-    const things = ORDERS.flatMap((which) => {
-      const next = nextIn(now, which);
-      if (!next || !isOpen(now, which) || jobIn(now, which) || stopFor(now, which) > 0) {
-        return [];
-      }
-      const price = priceOf(now, next);
-      const gain = next.income * (plain > 0 ? rent / plain : 1);
-      const payback = which === FINALE ? 60 : price / gain + next.seconds;
-      return [{ price, buy: (from: GameState) => order(from, which), payback }];
+    const things = onShow(now).map((thing) => {
+      const price = priceOf(now, thing);
+      const payback = last ? 60 : price / gainOf(now, thing);
+      return { price, buy: (from: GameState) => buy(from, thing), payback };
     });
     const best = [...things, ...people.filter(({ payback }) => !last || payback < 30)]
       .map((each) => ({
@@ -193,27 +197,18 @@ export function run(
   let shopped = -Infinity;
   let reading = 0;
   let card = "";
-  let [idle, since, dull, bored] = [0, 0, 0, 0];
-  const opened: Array<number> = [];
+  let [dull, bored] = [0, 0];
   const sweating = new Map<string, number>();
   for (let seconds = 0; seconds < TOO_LONG && works.of(state).won === null; seconds += STEP) {
     state = advance(state, STEP);
     watch?.(state, seconds);
-    const building = Object.keys(works.of(state).jobs).length > 0;
-    since = building ? 0 : since + STEP;
-    idle = Math.max(idle, since);
     const { open } = works.of(state);
-    const { cash } = state;
-    const mint = nextDenomination(state);
-    bored = building || open || (mint && cash >= mint.price) ? 0 : bored + STEP;
+    bored = isBusy(state) ? 0 : bored + STEP;
     dull = Math.max(dull, bored);
     const now = open ? `${open.thing} ${open.said ? 1 : 0}` : "";
     if (now !== card) {
       card = now;
       reading = decides;
-      if (open && !open.said) {
-        opened.push(seconds);
-      }
     }
     for (const { id } of PEOPLE) {
       const waited = standing(state, id) === "turned" ? (sweating.get(id) ?? 0) + STEP : 0;
@@ -244,8 +239,6 @@ export function run(
   return {
     eras: works.of(state).won === null ? [...eras.slice(0, -1), Infinity] : eras,
     state,
-    opened,
-    idle,
     dull,
   };
 }

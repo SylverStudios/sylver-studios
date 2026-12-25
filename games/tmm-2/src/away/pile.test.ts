@@ -6,8 +6,8 @@ import { deserialize, serialize } from "../economy/save.ts";
 import { PEOPLE } from "../economy/cabinet.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
-import { THINGS } from "./facts.ts";
-import { putAway, works } from "./model.ts";
+import { THINGS, thingOf } from "./facts.ts";
+import { buy, putAway, works } from "./model.ts";
 import { putAside, reading, tell } from "./pile.ts";
 import { readingOf } from "./readings.ts";
 
@@ -24,12 +24,11 @@ const readAll = (state: GameState): GameState => {
   const next = putAside(state);
   return next ? readAll(next) : state;
 };
-const finish = (state: GameState, thing: string): GameState =>
-  advance(works.put(state, { jobs: { brooklyn: { thing, left: 0.1 } } }), 0.5);
+const own = (state: GameState, thing: string): GameState => buy(state, thingOf(thing))!;
 
 describe("the pile", () => {
   it("keeps everything in the order it happened, for as long as it takes, and through a reload", () => {
-    const both = finish(finish(hire(click(fresh), "fred-trump")!, "shore-haven"), "beach-haven");
+    const both = own(own(hire(click(fresh), "fred-trump")!, "shore-haven"), "beach-haven");
     const all = ["first-cent", "hired/fred-trump", "thing/shore-haven", "thing/beach-haven"];
     const back = deserialize(serialize(advance(both, 100), 0))!.state;
     expect(pile(back)).toEqual(all);
@@ -65,7 +64,7 @@ describe("the pile", () => {
     const open = advance(works.put(fresh, { open: card, answers: [said] }), 1);
     expect(book(open)).toEqual([]);
     expect(book(advance(putAway(open)!, 0.1))).toEqual(["decision/trump-village/0/0"]);
-    expect(pile(finish(fresh, "trump-village"))).toEqual([]);
+    expect(pile(own(fresh, "trump-village"))).toEqual([]);
   });
 
   it("starts an older save with a scrapbook of what he has, and nothing to read", () => {
