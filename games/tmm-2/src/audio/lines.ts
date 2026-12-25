@@ -197,7 +197,6 @@ export const VOICE_LINES = {
     clips: ["consultant-is-myself", "speaking-with-myself", "smart-person"],
     ...MOMENT,
   },
-  "farewell-her": { clips: ["wish-her-well"], ...MOMENT },
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */

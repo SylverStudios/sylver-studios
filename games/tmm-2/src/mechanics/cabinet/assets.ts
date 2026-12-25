@@ -18,7 +18,7 @@ const assets: MechanicAssets = {
     },
     "cabinet/roy": says("trust-fund-kid", "roy-tough-guy", "smart-person"),
     "cabinet/ivana": says("casinos", "right-thing-ivana", "unbelievable-job"),
-    "cabinet/ivana-out": says("casinos", "wife-to-work", "wish-her-well"),
+    "cabinet/ivana-out": says("casinos", "wife-to-work"),
     "cabinet/allen-out": says("casinos", "very-innocent-man"),
     "cabinet/cohen-out": says("apprentice", "weak-person", "one-of-many-lawyers"),
     "cabinet/pence": says("first-term", "unbelievable-job", "fantastic-job"),
