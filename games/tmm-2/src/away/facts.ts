@@ -1,12 +1,20 @@
-import { array, boolean, number, object, optional, parse, string } from "valibot";
-import { PLAYED, ROWS, secondsFor } from "./balance.ts";
-import type { RowId } from "./balance.ts";
+import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
+import { ONCE, PLAYED } from "./balance.ts";
 import type { EraId } from "../economy/eras.ts";
 import list from "./things.json";
+
+/**
+ * A building stands and pays for good, whatever it really was. A product, a stunt and a moment happen
+ * once, and make him famous. The finale ends its era.
+ */
+const KINDS = ["building", "product", "stunt", "moment", "finale"] as const;
+export type Kind = (typeof KINDS)[number];
 
 /** Something he really had, and one true line about it. */
 export interface Fact {
   id: string;
+  era: string;
+  kind: Kind;
   /** Short enough for a shop button. */
   name: string;
   place: string;
@@ -26,8 +34,9 @@ export interface Fact {
 }
 
 const thing = object({
-  row: string(),
   id: string(),
+  era: string(),
+  kind: picklist(KINDS),
   name: string(),
   place: string(),
   year: string(),
@@ -45,13 +54,15 @@ const FACTS = parse(array(thing), list);
 
 export interface Thing extends Fact {
   era: EraId;
-  /** Null for the one that ends the era. */
-  row: RowId | null;
   price: number;
-  /** How long it takes to build. */
-  seconds: number;
-  /** What it pays a second once it stands, before anything multiplies it. */
+  /** What it pays a second before anything multiplies it. A product only starts at this. */
   income: number;
+  /** What a stunt brings when it is over. */
+  lump: number;
+  /** How long a stunt lasts, or a product sells. */
+  seconds: number;
+  /** How many percent more everything he owns pays because of it. */
+  fame: number;
 }
 
 /** Two figures that matter, as on any bill. */
@@ -60,39 +71,31 @@ const round = (amount: number): number => {
   return Number((Math.round(amount / step) * step).toPrecision(2));
 };
 
-const between = ([first, last]: readonly [number, number], share: number): number =>
-  first + (last - first) * share;
+const NOTHING = { income: 0, lump: 0, seconds: 0, fame: 0 };
 
-const inRow = (id: string): ReadonlyArray<Fact> => FACTS.filter(({ row }) => row === id);
-
-/** Everything there is to have, era by era: row by row, and then what ends it. */
-export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap((era) => [
-  ...ROWS.filter((def) => def.era === era.id).flatMap((def) =>
-    inRow(def.id).map((fact, i, all): Thing => {
-      const share = all.length > 1 ? i / (all.length - 1) : 0;
-      const price = round(def.price * def.ratio ** i);
-      return {
-        ...fact,
-        era: era.id,
-        row: def.id,
-        price,
-        seconds: secondsFor(era, price),
-        income: price / between(def.payback, share),
-      };
-    }),
-  ),
-  ...inRow(`finale-${era.id}`).map((fact): Thing => {
-    const [, price] = era.prices;
-    return {
-      ...fact,
-      era: era.id,
-      row: null,
-      price,
-      seconds: secondsFor(era, price),
-      income: 0,
-    };
-  }),
-]);
+/** Everything there is to have, era by era, from the cheapest to what ends it. The list has it in that order. */
+export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap(({ id: era, prices, payback, fame }) => {
+  const [first, last, finale] = prices;
+  const facts = FACTS.filter((each) => each.era === era);
+  const steps = facts.length - 2;
+  return facts.map((fact, i): Thing => {
+    if (fact.kind === "finale") {
+      return { ...fact, ...NOTHING, era, price: finale };
+    }
+    const price = round(first * (last / first) ** (i / steps));
+    const pays = price / (payback[0] * (payback[1] / payback[0]) ** (i / steps));
+    if (fact.kind === "building") {
+      return { ...fact, ...NOTHING, era, price, income: pays };
+    }
+    const { product, stunt } = ONCE;
+    const famous = { ...fact, ...NOTHING, era, price, fame: fame * ONCE[fact.kind].fame };
+    return fact.kind === "product"
+      ? { ...famous, income: pays * product.pays, seconds: product.seconds }
+      : fact.kind === "stunt"
+        ? { ...famous, lump: round(price * stunt.pays), seconds: stunt.seconds }
+        : famous;
+  });
+});
 
 const THINGS_BY_ID = new Map(THINGS.map((each) => [each.id, each]));
 
@@ -110,4 +113,4 @@ export const thingsOf = (era: EraId): ReadonlyArray<Thing> =>
   THINGS.filter((each) => each.era === era);
 
 export const finaleOf = (era: EraId): Thing | undefined =>
-  thingsOf(era).find(({ row }) => row === null);
+  thingsOf(era).find(({ kind }) => kind === "finale");

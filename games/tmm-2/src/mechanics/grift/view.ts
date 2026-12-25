@@ -182,7 +182,7 @@ const view: MakeView = (stage) => {
 
   PRODUCTS.forEach(({ id }, i) => {
     const button = stage.shop.add({
-      tab: "grifts",
+      list: "once",
       order: NEWEST - i,
       icon: `grift/${id}`,
       smallIcon: `grift/${id}`,

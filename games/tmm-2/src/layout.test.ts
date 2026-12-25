@@ -20,7 +20,6 @@ const APART = [
   "phone",
   "era",
   "heat",
-  "tabs",
   "shop",
   "dock",
   "ticker",

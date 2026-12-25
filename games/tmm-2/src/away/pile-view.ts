@@ -25,6 +25,8 @@ const BOOK = 18;
 interface Top {
   id: string;
   root: Phaser.GameObjects.Container;
+  /** What puts it away: along its foot, or by the thumb on a phone. */
+  button: Phaser.GameObjects.Container;
   /** Drawn again as the pile behind it grows. */
   foot: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.BitmapText;
@@ -40,6 +42,7 @@ export const pileView =
   (stage) => {
     const { scene, audio, tips, settings } = stage;
     let map: Rect = { x: 0, y: 0, width: 200, height: 150 };
+    let thumb: Rect | undefined;
     let asked: string | null = null;
     let top: Top | null = null;
     let waited = 0;
@@ -89,17 +92,32 @@ export const pileView =
           .fillStyle(i === 0 ? PALETTE.gold : PAPER)
           .fillRect(x - 1, y - 1, width + 2, it.height + 2);
       }
-      const y = it.height - FOOT;
-      it.foot
-        .fillStyle(PAPER)
-        .fillRect(0, 0, width, it.height)
+      it.foot.fillStyle(PAPER).fillRect(0, 0, width, it.height);
+      it.label.setText(
+        it.behind === 0
+          ? "PUT AWAY"
+          : thumb
+            ? `NEXT: ${it.behind} MORE`
+            : `NEXT: ${it.behind} MORE TO READ`,
+      );
+    };
+
+    const drawButton = (width: number, height: number) => {
+      const plate = scene.add
+        .graphics()
         .fillStyle(PALETTE.ink)
-        .fillRect(6, y + 1, width - 12, FOOT - 6)
+        .fillRect(0, 0, width, height)
         .fillStyle(PALETTE.gold)
-        .fillRect(7, y + 2, width - 14, FOOT - 8)
+        .fillRect(1, 1, width - 2, height - 2)
         .fillStyle(PALETTE.crimson)
-        .fillRect(8, y + 3, width - 16, FOOT - 10);
-      it.label.setText(it.behind > 0 ? `NEXT: ${it.behind} MORE TO READ` : "PUT AWAY");
+        .fillRect(2, 2, width - 4, height - 4);
+      const middle = height / 2;
+      const label = scene.add.bitmapText(width / 2, middle, "label", "").setOrigin(0.5);
+      const key = scene.add
+        .bitmapText(width - 8, middle, "label", HOVERS && !thumb ? "ENTER" : "")
+        .setOrigin(1, 0.5)
+        .setTint(PALETTE.gold);
+      return { button: scene.add.container(0, 0, [plate, label, key]).setDepth(DEPTH.card), label };
     };
 
     /** Not until it has been up long enough to be meant. */
@@ -114,6 +132,7 @@ export const pileView =
       if (top) {
         scene.tweens.killTweensOf(top.root);
         top.root.destroy();
+        top.button.destroy();
         top = null;
       }
     };
@@ -125,6 +144,7 @@ export const pileView =
         return;
       }
       top = null;
+      gone.button.destroy();
       scene.tweens.killTweensOf(gone.root);
       gone.root.disableInteractive();
       scene.tweens.add({
@@ -148,33 +168,45 @@ export const pileView =
         return;
       }
       const width = Math.min(WIDEST, map.width - 12);
-      const sheet = print(scene, words, width, map.height - FOOT - 4);
-      const height = sheet.height + FOOT;
+      const foot = thumb ? 0 : FOOT;
+      const sheet = print(scene, words, width, map.height - foot - 8);
+      const height = sheet.height + foot;
       const bounds = {
         x: Math.round(map.x + (map.width - width) / 2),
         y: Math.round(map.y + map.height - height - 4),
         width,
         height,
       };
-      const foot = scene.add.graphics();
-      const middle = height - FOOT / 2 - 2;
-      const label = scene.add.bitmapText(width / 2, middle, "label", "").setOrigin(0.5);
-      const key = scene.add
-        .bitmapText(width - 14, middle, "label", HOVERS ? "ENTER" : "")
-        .setOrigin(1, 0.5)
-        .setTint(PALETTE.gold);
-      const zone = scene.add
-        .zone(0, 0, width, height)
-        .setOrigin(0)
-        .setInteractive({ useHandCursor: true })
-        .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-          tips.take(pointer);
-          putAway();
-        });
+      const pressed = (wide: number, high: number) =>
+        scene.add
+          .zone(0, 0, wide, high)
+          .setOrigin(0)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+            tips.take(pointer);
+            putAway();
+          });
+      const back = scene.add.graphics();
       const root = scene.add
-        .container(bounds.x, bounds.y, [foot, sheet.root, label, key, zone])
+        .container(bounds.x, bounds.y, [back, sheet.root, pressed(width, height)])
         .setDepth(DEPTH.card);
-      top = { id, root, foot, label, bounds, height, behind: pile.length - 1, age: 0 };
+      const { button, label } = drawButton(thumb?.width ?? width - 12, thumb?.height ?? FOOT - 6);
+      if (thumb) {
+        button.add(pressed(thumb.width, thumb.height)).setPosition(thumb.x, thumb.y);
+      } else {
+        root.addAt(button.setPosition(6, height - FOOT + 1), 2);
+      }
+      top = {
+        id,
+        root,
+        button,
+        foot: back,
+        label,
+        bounds,
+        height,
+        behind: pile.length - 1,
+        age: 0,
+      };
       drawFoot(top);
       if (!settings.reducedMotion) {
         root.setY(bounds.y + 24).setAlpha(0);
@@ -221,7 +253,7 @@ export const pileView =
 
     return {
       place(layout) {
-        ({ map } = layout);
+        ({ map, thumb } = layout);
         book.setPosition(Math.round(map.x + map.width - BOOK - 5), Math.round(map.y + 5));
         press.setPosition(book.x + BOOK / 2, book.y + BOOK / 2);
         if (top) {

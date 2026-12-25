@@ -1,7 +1,8 @@
 [
   {
     "id": "shore-haven",
-    "row": "brooklyn",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Shore Haven",
     "place": "Brooklyn",
     "year": "1949",
@@ -19,7 +20,8 @@
   },
   {
     "id": "beach-haven",
-    "row": "brooklyn",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Beach Haven",
     "place": "Brooklyn",
     "year": "1950",
@@ -36,8 +38,28 @@
     "lights": ["BK13"]
   },
   {
+    "id": "grymes-hill",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Grymes Hill",
+    "place": "Staten Island",
+    "year": "bought 1956",
+    "text": "You came along as a boy and emptied the coins from the tenants' laundry machines.",
+    "date": "1950s to 1960s",
+    "source": "https://www.silive.com/news/2021/01/as-trump-leave-office-a-look-at-his-staten-island-ties.html",
+    "second_source": "https://www.silive.com/opinion/columns/2015/08/trumps_staten_island_launching.html",
+    "claimants": ["prince-georges"],
+    "art": "grymes-hill",
+    "at": {
+      "x": 119,
+      "y": 139
+    },
+    "lights": ["SI01"]
+  },
+  {
     "id": "patio-gardens",
-    "row": "brooklyn",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Patio Gardens",
     "place": "Brooklyn",
     "year": "1962",
@@ -55,7 +77,8 @@
   },
   {
     "id": "trump-village",
-    "row": "brooklyn",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Trump Village",
     "place": "Brooklyn",
     "year": "1964",
@@ -72,42 +95,9 @@
     "lights": ["BK15"]
   },
   {
-    "id": "westminster-hall",
-    "row": "brooklyn",
-    "name": "Westminster Hall",
-    "place": "Brooklyn",
-    "year": "before 1972",
-    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
-    "date": "1974",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
-    "claimants": ["hoyts"],
-    "art": "westminster-hall",
-    "at": {
-      "x": 189,
-      "y": 127
-    },
-    "lights": ["BK14", "BK12"]
-  },
-  {
-    "id": "nautilus-hall",
-    "row": "brooklyn",
-    "name": "Nautilus Hall",
-    "place": "Brooklyn",
-    "year": "before 1972",
-    "text": "One of Father's luxury ones. In 1973 a two-bedroom was $350 a month.",
-    "date": "1973-01-28",
-    "source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
-    "claimants": ["justice-department"],
-    "art": "nautilus-hall",
-    "at": {
-      "x": 210,
-      "y": 154
-    },
-    "lights": []
-  },
-  {
     "id": "sunnyside-towers",
-    "row": "queens",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Sunnyside Towers",
     "place": "Queens",
     "year": "bought 1968",
@@ -124,97 +114,9 @@
     "lights": ["QN02"]
   },
   {
-    "id": "wilshire-hall",
-    "row": "queens",
-    "name": "Wilshire Hall",
-    "place": "Queens",
-    "year": "1964",
-    "text": "A nurse applied. Father said to put the application in a drawer and leave it there. She was Black.",
-    "date": "1963",
-    "source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
-    "second_source": "https://www.congress.gov/118/meeting/house/117470/documents/HHRG-118-GO00-20240627-SD010.pdf",
-    "claimants": ["maxine-brown"],
-    "art": "wilshire-hall",
-    "at": {
-      "x": 288,
-      "y": 92
-    },
-    "lights": ["QN08"]
-  },
-  {
-    "id": "kendall-hall",
-    "row": "queens",
-    "name": "Kendall Hall",
-    "place": "Queens",
-    "year": "before 1970",
-    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
-    "date": "1974",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
-    "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
-    "claimants": ["justice-department"],
-    "art": "kendall-hall",
-    "at": {
-      "x": 260,
-      "y": 67
-    },
-    "lights": ["QN07"]
-  },
-  {
-    "id": "park-briar",
-    "row": "queens",
-    "name": "Park Briar",
-    "place": "Queens",
-    "year": "before 1972",
-    "text": "Worth $17.1 million under oath. Eighteen days later your brother died, and the tax return said $2.9 million.",
-    "date": "1981-09",
-    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
-    "claimants": ["irs-park-briar"],
-    "art": "park-briar",
-    "at": {
-      "x": 249,
-      "y": 89
-    },
-    "lights": ["QN06"]
-  },
-  {
-    "id": "grymes-hill",
-    "row": "staten-island",
-    "name": "Grymes Hill",
-    "place": "Staten Island",
-    "year": "bought 1956",
-    "text": "You came along as a boy and emptied the coins from the tenants' laundry machines.",
-    "date": "1950s to 1960s",
-    "source": "https://www.silive.com/news/2021/01/as-trump-leave-office-a-look-at-his-staten-island-ties.html",
-    "second_source": "https://www.silive.com/opinion/columns/2015/08/trumps_staten_island_launching.html",
-    "claimants": ["prince-georges"],
-    "art": "grymes-hill",
-    "at": {
-      "x": 119,
-      "y": 139
-    },
-    "lights": ["SI01"]
-  },
-  {
-    "id": "tysens-park-3",
-    "row": "staten-island",
-    "name": "Tysens Park",
-    "place": "Staten Island",
-    "year": "before 1972",
-    "text": "1,019 apartments in all. On Father's estate tax return, the space for their value was left blank.",
-    "date": "1999 to 2000",
-    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
-    "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
-    "claimants": ["irs-park-briar"],
-    "art": "tysens-park-3",
-    "at": {
-      "x": 108,
-      "y": 165
-    },
-    "lights": ["SI03"]
-  },
-  {
     "id": "rail-yards",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "The Rail Yards",
     "place": "Manhattan",
     "year": "1974",
@@ -231,8 +133,28 @@
     "lights": ["MN04", "MN07"]
   },
   {
+    "id": "wilshire-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Wilshire Hall",
+    "place": "Queens",
+    "year": "1964",
+    "text": "A nurse applied. Father said to put the application in a drawer and leave it there. She was Black.",
+    "date": "1963",
+    "source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "second_source": "https://www.congress.gov/118/meeting/house/117470/documents/HHRG-118-GO00-20240627-SD010.pdf",
+    "claimants": ["maxine-brown"],
+    "art": "wilshire-hall",
+    "at": {
+      "x": 288,
+      "y": 92
+    },
+    "lights": ["QN08"]
+  },
+  {
     "id": "commodore",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "The Commodore",
     "place": "Manhattan",
     "year": "1976",
@@ -249,8 +171,28 @@
     "lights": ["MN06"]
   },
   {
+    "id": "kendall-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Kendall Hall",
+    "place": "Queens",
+    "year": "before 1970",
+    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "claimants": ["justice-department"],
+    "art": "kendall-hall",
+    "at": {
+      "x": 260,
+      "y": 67
+    },
+    "lights": ["QN07"]
+  },
+  {
     "id": "convention-center",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "moment",
     "name": "Convention Site",
     "place": "Manhattan",
     "year": "1978",
@@ -267,8 +209,27 @@
     "lights": []
   },
   {
+    "id": "westminster-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Westminster Hall",
+    "place": "Brooklyn",
+    "year": "before 1972",
+    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "claimants": ["hoyts"],
+    "art": "westminster-hall",
+    "at": {
+      "x": 189,
+      "y": 127
+    },
+    "lights": ["BK14", "BK12"]
+  },
+  {
     "id": "bonwit-teller",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Bonwit Teller",
     "place": "Manhattan",
     "year": "1979",
@@ -285,8 +246,27 @@
     "lights": ["MN08"]
   },
   {
+    "id": "nautilus-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Nautilus Hall",
+    "place": "Brooklyn",
+    "year": "before 1972",
+    "text": "One of Father's luxury ones. In 1973 a two-bedroom was $350 a month.",
+    "date": "1973-01-28",
+    "source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
+    "claimants": ["justice-department"],
+    "art": "nautilus-hall",
+    "at": {
+      "x": 210,
+      "y": 154
+    },
+    "lights": []
+  },
+  {
     "id": "demolition",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "moment",
     "name": "The Demolition",
     "place": "Manhattan",
     "year": "1980",
@@ -303,8 +283,46 @@
     "lights": []
   },
   {
+    "id": "park-briar",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Park Briar",
+    "place": "Queens",
+    "year": "before 1972",
+    "text": "Worth $17.1 million under oath. Eighteen days later your brother died, and the tax return said $2.9 million.",
+    "date": "1981-09",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "claimants": ["irs-park-briar"],
+    "art": "park-briar",
+    "at": {
+      "x": 249,
+      "y": 89
+    },
+    "lights": ["QN06"]
+  },
+  {
+    "id": "tysens-park-3",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Tysens Park",
+    "place": "Staten Island",
+    "year": "before 1972",
+    "text": "1,019 apartments in all. On Father's estate tax return, the space for their value was left blank.",
+    "date": "1999 to 2000",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
+    "claimants": ["irs-park-briar"],
+    "art": "tysens-park-3",
+    "at": {
+      "x": 108,
+      "y": 165
+    },
+    "lights": ["SI03"]
+  },
+  {
     "id": "grand-hyatt",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "Grand Hyatt",
     "place": "Manhattan",
     "year": "1980",
@@ -322,7 +340,8 @@
   },
   {
     "id": "central-park-south",
-    "row": "manhattan",
+    "era": "trust-fund-kid",
+    "kind": "building",
     "name": "100 Central Park S.",
     "place": "Manhattan",
     "year": "1981",
@@ -340,7 +359,8 @@
   },
   {
     "id": "trump-tower",
-    "row": "finale-trust-fund-kid",
+    "era": "trust-fund-kid",
+    "kind": "finale",
     "name": "Trump Tower",
     "place": "Manhattan",
     "year": "1983",
@@ -358,7 +378,8 @@
   },
   {
     "id": "harrahs-trump-plaza",
-    "row": "atlantic-city",
+    "era": "casinos",
+    "kind": "building",
     "name": "Trump Plaza",
     "place": "Atlantic City",
     "year": "1984",
@@ -375,98 +396,9 @@
     "lights": ["New Jersey"]
   },
   {
-    "id": "trumps-castle",
-    "row": "atlantic-city",
-    "name": "Trump's Castle",
-    "place": "Atlantic City",
-    "year": "1985",
-    "text": "Hilton spent $308 million building it and was refused a casino license. You bought it, unopened, two months later.",
-    "date": "1985-04-27",
-    "source": "https://www.nytimes.com/1985/04/28/nyregion/trump-buys-hilton-s-hotel-in-atlantic-city.html",
-    "second_source": "https://www.latimes.com/archives/la-xpm-1985-04-28-mn-21327-story.html",
-    "claimants": ["harrahs"],
-    "art": "trumps-castle",
-    "at": {
-      "x": 194,
-      "y": 118
-    },
-    "lights": []
-  },
-  {
-    "id": "trump-regency",
-    "row": "atlantic-city",
-    "name": "Trump Regency",
-    "place": "Atlantic City",
-    "year": "1989",
-    "text": "You paid $63 million for the closed Atlantis. The name changed on the telephone first. The signs took a little longer.",
-    "date": "1989-07-07",
-    "source": "https://www.upi.com/Archives/1989/07/07/Atlantis-renamed-Trump-Regency/2604615787200/",
-    "second_source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
-    "claimants": ["casino-commission"],
-    "art": "trump-regency",
-    "at": {
-      "x": 223,
-      "y": 133
-    },
-    "lights": []
-  },
-  {
-    "id": "penthouse-site",
-    "row": "atlantic-city",
-    "name": "Penthouse Site",
-    "place": "Atlantic City",
-    "year": "1989",
-    "text": "$52 million for an unfinished casino and a parking lot. Vera Coking's house stood in the middle of the job.",
-    "date": "1989-03",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
-    "second_source": "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
-    "claimants": ["vera-coking"],
-    "art": "penthouse-site",
-    "at": {
-      "x": 200,
-      "y": 139
-    },
-    "lights": []
-  },
-  {
-    "id": "taj-mahal",
-    "row": "atlantic-city",
-    "name": "The Taj Mahal",
-    "place": "Atlantic City",
-    "year": "1990",
-    "text": "You opened it by rubbing a giant glowing lamp. The junk bonds cost $94 million a year.",
-    "date": "1990-04-05",
-    "source": "https://www.upi.com/Archives/1990/04/05/Trump-officially-opens-Taj-Mahal/2036639288000/",
-    "second_source": "https://www.upi.com/Archives/1990/03/29/Trump-wins-license-to-open-Taj-Mahal-casino/5682638686800/",
-    "claimants": ["onion-domes", "pianos", "glass-walls", "carrara-marble", "stone-elephants"],
-    "art": "taj-mahal",
-    "at": {
-      "x": 240,
-      "y": 135
-    },
-    "lights": []
-  },
-  {
-    "id": "worlds-fair",
-    "row": "atlantic-city",
-    "name": "World's Fair",
-    "place": "Atlantic City",
-    "year": "1996",
-    "text": "You spent $48 million turning it into a casino. Three years later you got permission to demolish it.",
-    "date": "1996-05",
-    "source": "https://www.nytimes.com/1999/09/24/nyregion/metro-business-trump-is-allowed-to-demolish-casino.html",
-    "second_source": "https://www.nytimes.com/1996/05/12/nyregion/new-jersey-co-presenting-a-brand-new-sort-of-trump-casino.html",
-    "claimants": ["taj-bondholders"],
-    "art": "worlds-fair",
-    "at": {
-      "x": 229,
-      "y": 155
-    },
-    "lights": []
-  },
-  {
     "id": "mar-a-lago",
-    "row": "toys",
+    "era": "casinos",
+    "kind": "building",
     "name": "Mar-a-Lago",
     "place": "Palm Beach",
     "year": "1985",
@@ -483,97 +415,28 @@
     "lights": ["Florida"]
   },
   {
-    "id": "trump-princess",
-    "row": "toys",
-    "name": "Trump Princess",
-    "place": "East River",
-    "year": "1988",
-    "text": "The yacht was $29 million. So was the loan. It had 210 telephones.",
-    "date": "1988-07-04",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
-    "second_source": "https://www.latimes.com/archives/la-xpm-1988-07-08-vw-6809-story.html",
-    "claimants": ["yacht-lender"],
-    "art": "trump-princess",
-    "at": {
-      "x": 277,
-      "y": 110
-    },
-    "lights": []
-  },
-  {
-    "id": "plaza-hotel",
-    "row": "toys",
-    "name": "The Plaza Hotel",
-    "place": "Manhattan",
-    "year": "1988",
-    "text": "You paid about $409 million, or about 25 times what the hotel cleared that year.",
-    "date": "1988-03",
-    "source": "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
-    "second_source": "https://www.nytimes.com/1988/03/27/nyregion/plaza-hotel-is-sold-to-donald-trump-for-390-million.html",
-    "claimants": ["plaza-lenders"],
-    "art": "plaza-hotel",
-    "at": {
-      "x": 209,
-      "y": 95
-    },
-    "lights": ["New York"]
-  },
-  {
-    "id": "trump-air",
-    "row": "toys",
-    "name": "Trump Air",
-    "place": "West 30th Street",
-    "year": "1988",
-    "text": "You paid $4.5 million for it and it borrowed $50 million. Two of its helicopters were sold to haul logs in Oregon.",
-    "date": "1988-11",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
-    "second_source": "https://archive.seattletimes.com/archive/19910210/1265418/two-former-trump-helicopters-switched-to-blue-collar-roles",
-    "claimants": ["the-banks"],
-    "art": "trump-air",
-    "at": {
-      "x": 246,
-      "y": 91
-    },
-    "lights": []
-  },
-  {
-    "id": "trump-shuttle",
-    "row": "toys",
-    "name": "Trump Shuttle",
-    "place": "LaGuardia",
-    "year": "1989",
-    "text": "21 old Boeing 727s, worth about $4 million each. You spent about $1 million apiece redecorating them.",
-    "date": "1989-06-08",
-    "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
-    "second_source": "https://www.upi.com/Archives/1989/06/08/First-flights-take-off-on-Trumps-renamed-Northeast-shuttle/6472613281600/",
-    "claimants": ["shuttle-lenders"],
-    "art": "trump-shuttle",
-    "at": {
-      "x": 280,
-      "y": 85
-    },
-    "lights": ["Massachusetts", "District of Columbia", "shuttle"]
-  },
-  {
-    "id": "the-727",
-    "row": "toys",
-    "name": "Your 727, Again",
+    "id": "trumps-castle",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Trump's Castle",
     "place": "Atlantic City",
-    "year": "1994",
-    "text": "You had sold your own 727 when money was short. In 1994 you bought it back.",
-    "date": "1994-09",
-    "source": "https://www.deseret.com/1994/9/21/19131938/high-flying-trump-gets-727-jet-at-low-level-price/",
-    "claimants": ["mansion-lender"],
-    "art": "the-727",
+    "year": "1985",
+    "text": "Hilton spent $308 million building it and was refused a casino license. You bought it, unopened, two months later.",
+    "date": "1985-04-27",
+    "source": "https://www.nytimes.com/1985/04/28/nyregion/trump-buys-hilton-s-hotel-in-atlantic-city.html",
+    "second_source": "https://www.latimes.com/archives/la-xpm-1985-04-28-mn-21327-story.html",
+    "claimants": ["harrahs"],
+    "art": "trumps-castle",
     "at": {
-      "x": 164,
-      "y": 125
+      "x": 194,
+      "y": 118
     },
     "lights": []
   },
   {
     "id": "wollman-rink",
-    "row": "new-york",
+    "era": "casinos",
+    "kind": "building",
     "name": "Wollman Rink",
     "place": "Central Park",
     "year": "1986",
@@ -590,80 +453,9 @@
     "lights": ["New York"]
   },
   {
-    "id": "empire-state",
-    "row": "new-york",
-    "name": "Empire State",
-    "place": "Manhattan",
-    "year": "1994",
-    "text": "You got half of it for nothing. The tenant had it leased until 2075, for $1.9 million a year.",
-    "date": "1994-07-07",
-    "source": "https://www.latimes.com/archives/la-xpm-1994-07-08-fi-13416-story.html",
-    "second_source": "https://www.npr.org/2016/05/10/477041094/the-empire-state-building-and-the-art-of-trumps-deal",
-    "claimants": ["corcoran"],
-    "art": "empire-state",
-    "at": {
-      "x": 226,
-      "y": 99
-    },
-    "lights": []
-  },
-  {
-    "id": "40-wall-street",
-    "row": "new-york",
-    "name": "40 Wall Street",
-    "place": "Manhattan",
-    "year": "1995",
-    "text": "You got it for $1 million. Earlier owners who could not make it work included Ferdinand Marcos.",
-    "date": "1995",
-    "source": "https://www.eastbaytimes.com/2004/06/23/trump-hopes-to-make-big-bucks-on-building/",
-    "second_source": "https://www.nytimes.com/1995/07/12/business/about-real-estate-trump-to-buy-leasehold-at-40-wall-st.html",
-    "claimants": ["harry-diduck"],
-    "art": "40-wall-street",
-    "at": {
-      "x": 194,
-      "y": 102
-    },
-    "lights": []
-  },
-  {
-    "id": "gm-building",
-    "row": "new-york",
-    "name": "The GM Building",
-    "place": "Fifth Avenue",
-    "year": "1998",
-    "text": "Of the $878 million it cost, $11 million came from you.",
-    "date": "1998-05-29",
-    "source": "https://www.insurancejournal.com/news/east/2003/06/16/29868.htm",
-    "second_source": "https://www.nytimes.com/1998/05/31/nyregion/trump-buying-the-landmark-gm-building.html",
-    "claimants": ["conseco"],
-    "art": "gm-building",
-    "at": {
-      "x": 181,
-      "y": 101
-    },
-    "lights": []
-  },
-  {
-    "id": "trump-world-tower",
-    "row": "new-york",
-    "name": "World Tower",
-    "place": "United Nations Plaza",
-    "year": "2001",
-    "text": "You billed it as 90 stories. It has 72.",
-    "date": "2001",
-    "source": "https://www.france24.com/en/20170919-feuds-flattery-trump-quirky-history-with-un",
-    "second_source": "https://www.newyorker.com/magazine/1999/02/22/zone-defense",
-    "claimants": ["hyatt-rent"],
-    "art": "trump-world-tower",
-    "at": {
-      "x": 239,
-      "y": 97
-    },
-    "lights": []
-  },
-  {
     "id": "nj-generals",
-    "row": "spectacles",
+    "era": "casinos",
+    "kind": "building",
     "name": "NJ Generals",
     "place": "The Meadowlands",
     "year": "1983",
@@ -681,7 +473,8 @@
   },
   {
     "id": "tyson-spinks",
-    "row": "spectacles",
+    "era": "casinos",
+    "kind": "stunt",
     "name": "Tyson vs. Spinks",
     "place": "Atlantic City",
     "year": "1988",
@@ -698,26 +491,47 @@
     "lights": []
   },
   {
-    "id": "tour-de-trump",
-    "row": "spectacles",
-    "name": "Tour de Trump",
-    "place": "Albany to Atlantic City",
-    "year": "1989",
-    "text": "837 miles through five states. The man whose idea it was had planned to call it the Tour de Jersey.",
-    "date": "1989-05-05",
-    "source": "https://www.nytimes.com/1989/05/05/sports/what-s-in-a-name-it-s-tour-de-trump.html",
-    "second_source": "https://www.upi.com/Archives/1989/05/04/Tour-de-Trump-cycle-race-opens-this-weekend/8524610257600/",
-    "claimants": ["paving-stones"],
-    "art": "tour-de-trump",
+    "id": "plaza-hotel",
+    "era": "casinos",
+    "kind": "building",
+    "name": "The Plaza Hotel",
+    "place": "Manhattan",
+    "year": "1988",
+    "text": "You paid about $409 million, or about 25 times what the hotel cleared that year.",
+    "date": "1988-03",
+    "source": "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
+    "second_source": "https://www.nytimes.com/1988/03/27/nyregion/plaza-hotel-is-sold-to-donald-trump-for-390-million.html",
+    "claimants": ["plaza-lenders"],
+    "art": "plaza-hotel",
     "at": {
-      "x": 212,
-      "y": 75
+      "x": 209,
+      "y": 95
     },
-    "lights": ["Pennsylvania", "Maryland", "Virginia", "Delaware", "race"]
+    "lights": ["New York"]
+  },
+  {
+    "id": "trump-princess",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Trump Princess",
+    "place": "East River",
+    "year": "1988",
+    "text": "The yacht was $29 million. So was the loan. It had 210 telephones.",
+    "date": "1988-07-04",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://www.latimes.com/archives/la-xpm-1988-07-08-vw-6809-story.html",
+    "claimants": ["yacht-lender"],
+    "art": "trump-princess",
+    "at": {
+      "x": 277,
+      "y": 110
+    },
+    "lights": []
   },
   {
     "id": "trump-the-game",
-    "row": "spectacles",
+    "era": "casinos",
+    "kind": "product",
     "name": "Trump: The Game",
     "place": "Trump Tower",
     "year": "1989",
@@ -734,8 +548,179 @@
     "lights": []
   },
   {
+    "id": "penthouse-site",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Penthouse Site",
+    "place": "Atlantic City",
+    "year": "1989",
+    "text": "$52 million for an unfinished casino and a parking lot. Vera Coking's house stood in the middle of the job.",
+    "date": "1989-03",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
+    "claimants": ["vera-coking"],
+    "art": "penthouse-site",
+    "at": {
+      "x": 200,
+      "y": 139
+    },
+    "lights": []
+  },
+  {
+    "id": "trump-air",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Trump Air",
+    "place": "West 30th Street",
+    "year": "1988",
+    "text": "You paid $4.5 million for it and it borrowed $50 million. Two of its helicopters were sold to haul logs in Oregon.",
+    "date": "1988-11",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://archive.seattletimes.com/archive/19910210/1265418/two-former-trump-helicopters-switched-to-blue-collar-roles",
+    "claimants": ["the-banks"],
+    "art": "trump-air",
+    "at": {
+      "x": 246,
+      "y": 91
+    },
+    "lights": []
+  },
+  {
+    "id": "tour-de-trump",
+    "era": "casinos",
+    "kind": "stunt",
+    "name": "Tour de Trump",
+    "place": "Albany to Atlantic City",
+    "year": "1989",
+    "text": "837 miles through five states. The man whose idea it was had planned to call it the Tour de Jersey.",
+    "date": "1989-05-05",
+    "source": "https://www.nytimes.com/1989/05/05/sports/what-s-in-a-name-it-s-tour-de-trump.html",
+    "second_source": "https://www.upi.com/Archives/1989/05/04/Tour-de-Trump-cycle-race-opens-this-weekend/8524610257600/",
+    "claimants": ["paving-stones"],
+    "art": "tour-de-trump",
+    "at": {
+      "x": 212,
+      "y": 75
+    },
+    "lights": ["Pennsylvania", "Maryland", "Virginia", "Delaware", "race"]
+  },
+  {
+    "id": "trump-shuttle",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Trump Shuttle",
+    "place": "LaGuardia",
+    "year": "1989",
+    "text": "21 old Boeing 727s, worth about $4 million each. You spent about $1 million apiece redecorating them.",
+    "date": "1989-06-08",
+    "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
+    "second_source": "https://www.upi.com/Archives/1989/06/08/First-flights-take-off-on-Trumps-renamed-Northeast-shuttle/6472613281600/",
+    "claimants": ["shuttle-lenders"],
+    "art": "trump-shuttle",
+    "at": {
+      "x": 280,
+      "y": 85
+    },
+    "lights": ["Massachusetts", "District of Columbia", "shuttle"]
+  },
+  {
+    "id": "trump-regency",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Trump Regency",
+    "place": "Atlantic City",
+    "year": "1989",
+    "text": "You paid $63 million for the closed Atlantis. The name changed on the telephone first. The signs took a little longer.",
+    "date": "1989-07-07",
+    "source": "https://www.upi.com/Archives/1989/07/07/Atlantis-renamed-Trump-Regency/2604615787200/",
+    "second_source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "claimants": ["casino-commission"],
+    "art": "trump-regency",
+    "at": {
+      "x": 223,
+      "y": 133
+    },
+    "lights": []
+  },
+  {
+    "id": "taj-mahal",
+    "era": "casinos",
+    "kind": "building",
+    "name": "The Taj Mahal",
+    "place": "Atlantic City",
+    "year": "1990",
+    "text": "You opened it by rubbing a giant glowing lamp. The junk bonds cost $94 million a year.",
+    "date": "1990-04-05",
+    "source": "https://www.upi.com/Archives/1990/04/05/Trump-officially-opens-Taj-Mahal/2036639288000/",
+    "second_source": "https://www.upi.com/Archives/1990/03/29/Trump-wins-license-to-open-Taj-Mahal-casino/5682638686800/",
+    "claimants": ["onion-domes", "pianos", "glass-walls", "carrara-marble", "stone-elephants"],
+    "art": "taj-mahal",
+    "at": {
+      "x": 240,
+      "y": 135
+    },
+    "lights": []
+  },
+  {
+    "id": "empire-state",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Empire State",
+    "place": "Manhattan",
+    "year": "1994",
+    "text": "You got half of it for nothing. The tenant had it leased until 2075, for $1.9 million a year.",
+    "date": "1994-07-07",
+    "source": "https://www.latimes.com/archives/la-xpm-1994-07-08-fi-13416-story.html",
+    "second_source": "https://www.npr.org/2016/05/10/477041094/the-empire-state-building-and-the-art-of-trumps-deal",
+    "claimants": ["corcoran"],
+    "art": "empire-state",
+    "at": {
+      "x": 226,
+      "y": 99
+    },
+    "lights": []
+  },
+  {
+    "id": "the-727",
+    "era": "casinos",
+    "kind": "building",
+    "name": "Your 727, Again",
+    "place": "Atlantic City",
+    "year": "1994",
+    "text": "You had sold your own 727 when money was short. In 1994 you bought it back.",
+    "date": "1994-09",
+    "source": "https://www.deseret.com/1994/9/21/19131938/high-flying-trump-gets-727-jet-at-low-level-price/",
+    "claimants": ["mansion-lender"],
+    "art": "the-727",
+    "at": {
+      "x": 164,
+      "y": 125
+    },
+    "lights": []
+  },
+  {
+    "id": "40-wall-street",
+    "era": "casinos",
+    "kind": "building",
+    "name": "40 Wall Street",
+    "place": "Manhattan",
+    "year": "1995",
+    "text": "You got it for $1 million. Earlier owners who could not make it work included Ferdinand Marcos.",
+    "date": "1995",
+    "source": "https://www.eastbaytimes.com/2004/06/23/trump-hopes-to-make-big-bucks-on-building/",
+    "second_source": "https://www.nytimes.com/1995/07/12/business/about-real-estate-trump-to-buy-leasehold-at-40-wall-st.html",
+    "claimants": ["harry-diduck"],
+    "art": "40-wall-street",
+    "at": {
+      "x": 194,
+      "y": 102
+    },
+    "lights": []
+  },
+  {
     "id": "miss-universe",
-    "row": "spectacles",
+    "era": "casinos",
+    "kind": "building",
     "name": "Miss Universe",
     "place": "New York",
     "year": "1996",
@@ -752,8 +737,66 @@
     "lights": []
   },
   {
+    "id": "worlds-fair",
+    "era": "casinos",
+    "kind": "building",
+    "name": "World's Fair",
+    "place": "Atlantic City",
+    "year": "1996",
+    "text": "You spent $48 million turning it into a casino. Three years later you got permission to demolish it.",
+    "date": "1996-05",
+    "source": "https://www.nytimes.com/1999/09/24/nyregion/metro-business-trump-is-allowed-to-demolish-casino.html",
+    "second_source": "https://www.nytimes.com/1996/05/12/nyregion/new-jersey-co-presenting-a-brand-new-sort-of-trump-casino.html",
+    "claimants": ["taj-bondholders"],
+    "art": "worlds-fair",
+    "at": {
+      "x": 229,
+      "y": 155
+    },
+    "lights": []
+  },
+  {
+    "id": "gm-building",
+    "era": "casinos",
+    "kind": "building",
+    "name": "The GM Building",
+    "place": "Fifth Avenue",
+    "year": "1998",
+    "text": "Of the $878 million it cost, $11 million came from you.",
+    "date": "1998-05-29",
+    "source": "https://www.insurancejournal.com/news/east/2003/06/16/29868.htm",
+    "second_source": "https://www.nytimes.com/1998/05/31/nyregion/trump-buying-the-landmark-gm-building.html",
+    "claimants": ["conseco"],
+    "art": "gm-building",
+    "at": {
+      "x": 181,
+      "y": 101
+    },
+    "lights": []
+  },
+  {
+    "id": "trump-world-tower",
+    "era": "casinos",
+    "kind": "building",
+    "name": "World Tower",
+    "place": "United Nations Plaza",
+    "year": "2001",
+    "text": "You billed it as 90 stories. It has 72.",
+    "date": "2001",
+    "source": "https://www.france24.com/en/20170919-feuds-flattery-trump-quirky-history-with-un",
+    "second_source": "https://www.newyorker.com/magazine/1999/02/22/zone-defense",
+    "claimants": ["hyatt-rent"],
+    "art": "trump-world-tower",
+    "at": {
+      "x": 239,
+      "y": 97
+    },
+    "lights": []
+  },
+  {
     "id": "the-apprentice",
-    "row": "finale-casinos",
+    "era": "casinos",
+    "kind": "finale",
     "name": "The Apprentice",
     "place": "Trump Tower",
     "year": "2004",
@@ -769,314 +812,9 @@
     "lights": []
   },
   {
-    "row": "name-only",
-    "id": "trump-tampa",
-    "name": "Trump Tampa",
-    "place": "Tampa",
-    "year": "2005",
-    "text": "Your partners agreed to pay $4 million for your name. The 52-story tower was never built.",
-    "date": "2005-01-10",
-    "source": "https://www.propublica.org/article/pump-and-trump-the-tampa-files",
-    "second_source": "https://www.heraldnet.com/2005/01/10/trump-plans-monument-to-his-ego-in-tampa-fla/",
-    "art": "trump-tampa",
-    "at": {
-      "x": 230,
-      "y": 161
-    },
-    "lights": ["Florida", "trump-tampa"]
-  },
-  {
-    "row": "name-only",
-    "id": "new-orleans",
-    "name": "New Orleans",
-    "place": "New Orleans",
-    "year": "2005",
-    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
-    "date": "2005-08",
-    "source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
-    "second_source": "https://www.nola.com/news/donald-trumps-failed-new-orleans-tower-project-target-of-democratic-national-committee-digging/article_06fea918-af0d-5246-a001-2f8f8a7bb4cc.html",
-    "art": "new-orleans",
-    "at": {
-      "x": 198,
-      "y": 149
-    },
-    "lights": ["Louisiana", "new-orleans"]
-  },
-  {
-    "row": "name-only",
-    "id": "waikiki",
-    "name": "Trump Waikiki",
-    "place": "Honolulu",
-    "year": "2006",
-    "text": "More than 460 suites sold in a few hours, for $700 million. You did not build it. You rented it your name.",
-    "date": "2006-11",
-    "source": "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
-    "second_source": "https://www.hawaiimagazine.com/is-donald-trumps-name-still-on-waikikis-nearly-done-trump-hotel/",
-    "art": "waikiki",
-    "at": {
-      "x": 126,
-      "y": 154
-    },
-    "lights": ["Hawaii", "waikiki"]
-  },
-  {
-    "row": "name-only",
-    "id": "baja",
-    "name": "Trump Baja",
-    "place": "Mexico",
-    "year": "2006",
-    "text": "188 homes with a view of the sea sold in one day, at a hotel in San Diego. None of them was ever built.",
-    "date": "2006-12",
-    "source": "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
-    "second_source": "https://www.sandiegouniontribune.com/2012/10/05/investors-in-trump-ocean-baja-reach-725-million-settlement/",
-    "art": "baja",
-    "at": {
-      "x": 96,
-      "y": 145
-    },
-    "lights": ["Baja", "baja"]
-  },
-  {
-    "row": "name-only",
-    "id": "trump-soho",
-    "name": "Trump SoHo",
-    "place": "Manhattan",
-    "year": "2010",
-    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
-    "date": "2010",
-    "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
-    "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
-    "art": "trump-soho",
-    "at": {
-      "x": 301,
-      "y": 107
-    },
-    "lights": ["New York", "trump-soho"]
-  },
-  {
-    "row": "golf",
-    "id": "bedminster",
-    "name": "Bedminster",
-    "place": "New Jersey",
-    "year": "2004",
-    "text": "Eight goats and 113 acres of hay make part of your golf club a farm, which cuts the tax on it.",
-    "date": "2016-04",
-    "source": "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html",
-    "second_source": "https://time.com/4765663/bedminster-golf-club-trump-visit-facts/",
-    "art": "bedminster",
-    "at": {
-      "x": 227,
-      "y": 106
-    },
-    "lights": ["New Jersey", "bedminster"]
-  },
-  {
-    "row": "golf",
-    "id": "palos-verdes",
-    "name": "Palos Verdes",
-    "place": "California",
-    "year": "2006",
-    "text": "You put up a 70-foot flagpole without asking. The flag on it is the size of a studio apartment.",
-    "date": "2006",
-    "source": "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
-    "second_source": "https://www.deseret.com/2006/9/22/19975388/3-2-city-vote-says-trump-can-keep-flagpole-on-land/",
-    "art": "palos-verdes",
-    "at": {
-      "x": 78,
-      "y": 121
-    },
-    "lights": ["California", "palos-verdes"]
-  },
-  {
-    "row": "golf",
-    "id": "lowes-island",
-    "name": "Lowes Island",
-    "place": "Virginia",
-    "year": "2009",
-    "text": "You bought it for $13 million, and cut down more than 400 trees so that the golfers could see the river.",
-    "date": "2009",
-    "source": "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
-    "second_source": "https://www.virginiaplaces.org/parktour/oldgolfcourses.html",
-    "art": "lowes-island",
-    "at": {
-      "x": 256,
-      "y": 118
-    },
-    "lights": ["Virginia", "lowes-island"]
-  },
-  {
-    "row": "golf",
-    "id": "westchester",
-    "name": "Westchester",
-    "place": "New York",
-    "year": "2010",
-    "text": "A charity tournament here offered $1 million for a hole in one. Then somebody made one.",
-    "date": "2010-08",
-    "source": "https://golf.com/news/donald-trump-stiffed-winner-of-1m-hole-in-one-contest-report-says/",
-    "second_source": "https://www.cbsnews.com/news/donald-j-trump-foundation-accused-of-raising-charitable-money-to-pay-legal-fees/",
-    "art": "westchester",
-    "at": {
-      "x": 309,
-      "y": 66
-    },
-    "lights": ["New York", "westchester"]
-  },
-  {
-    "row": "golf",
-    "id": "jupiter",
-    "name": "Trump Jupiter",
-    "place": "Florida",
-    "year": "2012",
-    "text": "It cost only $5 million, because the members' deposits came with it. You might have to pay back $41 million.",
-    "date": "2012",
-    "source": "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
-    "second_source": "https://www.nbcnews.com/news/us-news/trump-jupiter-golf-club-loses-lawsuit-must-pay-ex-members-n715571",
-    "art": "jupiter",
-    "at": {
-      "x": 262,
-      "y": 145
-    },
-    "lights": ["Florida", "jupiter"]
-  },
-  {
-    "row": "golf",
-    "id": "doral",
-    "name": "Trump Doral",
-    "place": "Miami",
-    "year": "2012",
-    "text": "You paid $150 million for it, and planned to spend $200 million more on doing it up.",
-    "date": "2012-02-27",
-    "source": "https://www.foxsports.com/stories/golf/trump-plans-to-inject-200m-into-doral",
-    "second_source": "https://www.espn.com/golf/story/_/id/7625286/donald-trump-buying-doral-hotel-country-club-150-million",
-    "art": "doral",
-    "at": {
-      "x": 263,
-      "y": 170
-    },
-    "lights": ["Florida", "doral"]
-  },
-  {
-    "row": "golf",
-    "id": "ferry-point",
-    "name": "Ferry Point",
-    "place": "The Bronx",
-    "year": "2015",
-    "text": "New York City spent $127 million turning a garbage dump into a golf course. Then it let you run it.",
-    "date": "2015",
-    "source": "https://www.ndtvprofit.com/business/business-sags-at-trumps-new-york-golf-course-as-players-stay-away-1706959-10484434",
-    "second_source": "https://wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
-    "art": "ferry-point",
-    "at": {
-      "x": 303,
-      "y": 132
-    },
-    "lights": ["New York", "ferry-point"]
-  },
-  {
-    "row": "the-brand",
-    "id": "trump-university",
-    "name": "Trump University",
-    "place": "Manhattan",
-    "year": "2005",
-    "text": "The state wrote in 2005 to say that you could not call it a university. You called it one until 2010.",
-    "date": "2005-05-27",
-    "source": "https://www.nycourts.gov/reporter/3dseries/2016/2016_01430.htm",
-    "second_source": "https://ag.ny.gov/press-release/2013/ag-schneiderman-sues-donald-trump-trump-university-michael-sexton-defrauding",
-    "art": "trump-university",
-    "at": {
-      "x": 276,
-      "y": 97
-    },
-    "lights": ["New York", "trump-university"]
-  },
-  {
-    "row": "the-brand",
-    "id": "trump-vodka",
-    "name": "Trump Vodka",
-    "place": "Connecticut",
-    "year": "2006",
-    "text": "You do not drink. You said that the Trump and tonic would be the most called-for cocktail in America.",
-    "date": "2006",
-    "source": "https://www.bloomberg.com/features/2016-trump-vodka/",
-    "second_source": "https://www.courant.com/2006/01/18/tasting-celebrity/",
-    "art": "trump-vodka",
-    "at": {
-      "x": 284,
-      "y": 70
-    },
-    "lights": ["Connecticut", "trump-vodka"]
-  },
-  {
-    "row": "the-brand",
-    "id": "walk-of-fame",
-    "name": "Walk of Fame",
-    "place": "Hollywood",
-    "year": "2007",
-    "text": "A star in the sidewalk costs $15,000, and a promise to turn up when they unveil it.",
-    "date": "2007-01-16",
-    "source": "https://web.archive.org/web/20070128204038/http://www.hollywoodchamber.net/icons/faq.asp",
-    "second_source": "https://web.archive.org/web/20070117032356/http://www.hollywoodchamber.net/icons/nomination.asp",
-    "art": "walk-of-fame",
-    "at": {
-      "x": 128,
-      "y": 115
-    },
-    "lights": ["California", "walk-of-fame"]
-  },
-  {
-    "row": "the-brand",
-    "id": "wrestlemania",
-    "name": "WrestleMania 23",
-    "place": "Detroit",
-    "year": "2007",
-    "text": "Your wrestler beat Vince McMahon's wrestler. So you shaved Vince McMahon's head.",
-    "date": "2007-04-01",
-    "source": "https://www.espn.com/espn/print?id=2821823&type=story",
-    "second_source": "https://corporate.wwe.com/f/docs/press-releases/04012007_854.pdf",
-    "art": "wrestlemania",
-    "at": {
-      "x": 229,
-      "y": 79
-    },
-    "lights": ["Michigan", "wrestlemania"]
-  },
-  {
-    "row": "the-brand",
-    "id": "trump-steaks",
-    "name": "Trump Steaks",
-    "place": "San Francisco",
-    "year": "2007",
-    "text": "A gadget shop sold them for two months. Its boss said, \"We literally sold almost no steaks.\"",
-    "date": "2007",
-    "source": "https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/",
-    "second_source": "https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html",
-    "art": "trump-steaks",
-    "at": {
-      "x": 78,
-      "y": 86
-    },
-    "lights": ["California", "trump-steaks"]
-  },
-  {
-    "row": "the-brand",
-    "id": "portrait",
-    "name": "The Portrait",
-    "place": "Palm Beach",
-    "year": "2014",
-    "text": "Your charity paid $10,000 for it at an auction. Nobody else had made a bid.",
-    "date": "2014",
-    "source": "https://thehill.com/homenews/administration/413200-trump-charity-had-to-buy-portrait-of-president-because-no-one-else/",
-    "second_source": "https://www.miaminewtimes.com/news/trump-portrait-cost-10000-because-no-one-else-wanted-it-attorneys-in-new-york-lawsuit-say-10858542/",
-    "art": "portrait",
-    "at": {
-      "x": 302,
-      "y": 176
-    },
-    "lights": ["Florida", "portrait"]
-  },
-  {
-    "row": "real-money",
     "id": "maison",
+    "era": "apprentice",
+    "kind": "building",
     "name": "The Mansion",
     "place": "Palm Beach",
     "year": "2004",
@@ -1092,8 +830,171 @@
     "lights": ["Florida", "maison"]
   },
   {
-    "row": "real-money",
+    "id": "trump-tampa",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump Tampa",
+    "place": "Tampa",
+    "year": "2005",
+    "text": "Your partners agreed to pay $4 million for your name. The 52-story tower was never built.",
+    "date": "2005-01-10",
+    "source": "https://www.propublica.org/article/pump-and-trump-the-tampa-files",
+    "second_source": "https://www.heraldnet.com/2005/01/10/trump-plans-monument-to-his-ego-in-tampa-fla/",
+    "art": "trump-tampa",
+    "at": {
+      "x": 230,
+      "y": 161
+    },
+    "lights": ["Florida", "trump-tampa"]
+  },
+  {
+    "id": "trump-university",
+    "era": "apprentice",
+    "kind": "product",
+    "name": "Trump University",
+    "place": "Manhattan",
+    "year": "2005",
+    "text": "The state wrote in 2005 to say that you could not call it a university. You called it one until 2010.",
+    "date": "2005-05-27",
+    "source": "https://www.nycourts.gov/reporter/3dseries/2016/2016_01430.htm",
+    "second_source": "https://ag.ny.gov/press-release/2013/ag-schneiderman-sues-donald-trump-trump-university-michael-sexton-defrauding",
+    "art": "trump-university",
+    "at": {
+      "x": 276,
+      "y": 97
+    },
+    "lights": ["New York", "trump-university"]
+  },
+  {
+    "id": "bedminster",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Bedminster",
+    "place": "New Jersey",
+    "year": "2004",
+    "text": "Eight goats and 113 acres of hay make part of your golf club a farm, which cuts the tax on it.",
+    "date": "2016-04",
+    "source": "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html",
+    "second_source": "https://time.com/4765663/bedminster-golf-club-trump-visit-facts/",
+    "art": "bedminster",
+    "at": {
+      "x": 227,
+      "y": 106
+    },
+    "lights": ["New Jersey", "bedminster"]
+  },
+  {
+    "id": "new-orleans",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "New Orleans",
+    "place": "New Orleans",
+    "year": "2005",
+    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
+    "date": "2005-08",
+    "source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
+    "second_source": "https://www.nola.com/news/donald-trumps-failed-new-orleans-tower-project-target-of-democratic-national-committee-digging/article_06fea918-af0d-5246-a001-2f8f8a7bb4cc.html",
+    "art": "new-orleans",
+    "at": {
+      "x": 198,
+      "y": 149
+    },
+    "lights": ["Louisiana", "new-orleans"]
+  },
+  {
+    "id": "trump-vodka",
+    "era": "apprentice",
+    "kind": "product",
+    "name": "Trump Vodka",
+    "place": "Connecticut",
+    "year": "2006",
+    "text": "You do not drink. You said that the Trump and tonic would be the most called-for cocktail in America.",
+    "date": "2006",
+    "source": "https://www.bloomberg.com/features/2016-trump-vodka/",
+    "second_source": "https://www.courant.com/2006/01/18/tasting-celebrity/",
+    "art": "trump-vodka",
+    "at": {
+      "x": 284,
+      "y": 70
+    },
+    "lights": ["Connecticut", "trump-vodka"]
+  },
+  {
+    "id": "palos-verdes",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Palos Verdes",
+    "place": "California",
+    "year": "2006",
+    "text": "You put up a 70-foot flagpole without asking. The flag on it is the size of a studio apartment.",
+    "date": "2006",
+    "source": "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
+    "second_source": "https://www.deseret.com/2006/9/22/19975388/3-2-city-vote-says-trump-can-keep-flagpole-on-land/",
+    "art": "palos-verdes",
+    "at": {
+      "x": 78,
+      "y": 121
+    },
+    "lights": ["California", "palos-verdes"]
+  },
+  {
+    "id": "waikiki",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump Waikiki",
+    "place": "Honolulu",
+    "year": "2006",
+    "text": "More than 460 suites sold in a few hours, for $700 million. You did not build it. You rented it your name.",
+    "date": "2006-11",
+    "source": "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
+    "second_source": "https://www.hawaiimagazine.com/is-donald-trumps-name-still-on-waikikis-nearly-done-trump-hotel/",
+    "art": "waikiki",
+    "at": {
+      "x": 126,
+      "y": 154
+    },
+    "lights": ["Hawaii", "waikiki"]
+  },
+  {
+    "id": "walk-of-fame",
+    "era": "apprentice",
+    "kind": "moment",
+    "name": "Walk of Fame",
+    "place": "Hollywood",
+    "year": "2007",
+    "text": "A star in the sidewalk costs $15,000, and a promise to turn up when they unveil it.",
+    "date": "2007-01-16",
+    "source": "https://web.archive.org/web/20070128204038/http://www.hollywoodchamber.net/icons/faq.asp",
+    "second_source": "https://web.archive.org/web/20070117032356/http://www.hollywoodchamber.net/icons/nomination.asp",
+    "art": "walk-of-fame",
+    "at": {
+      "x": 128,
+      "y": 115
+    },
+    "lights": ["California", "walk-of-fame"]
+  },
+  {
+    "id": "baja",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump Baja",
+    "place": "Mexico",
+    "year": "2006",
+    "text": "188 homes with a view of the sea sold in one day, at a hotel in San Diego. None of them was ever built.",
+    "date": "2006-12",
+    "source": "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
+    "second_source": "https://www.sandiegouniontribune.com/2012/10/05/investors-in-trump-ocean-baja-reach-725-million-settlement/",
+    "art": "baja",
+    "at": {
+      "x": 96,
+      "y": 145
+    },
+    "lights": ["Baja", "baja"]
+  },
+  {
     "id": "las-vegas",
+    "era": "apprentice",
+    "kind": "building",
     "name": "Trump Las Vegas",
     "place": "Nevada",
     "year": "2008",
@@ -1109,8 +1010,27 @@
     "lights": ["Nevada", "las-vegas"]
   },
   {
-    "row": "real-money",
+    "id": "wrestlemania",
+    "era": "apprentice",
+    "kind": "moment",
+    "name": "WrestleMania 23",
+    "place": "Detroit",
+    "year": "2007",
+    "text": "Your wrestler beat Vince McMahon's wrestler. So you shaved Vince McMahon's head.",
+    "date": "2007-04-01",
+    "source": "https://www.espn.com/espn/print?id=2821823&type=story",
+    "second_source": "https://corporate.wwe.com/f/docs/press-releases/04012007_854.pdf",
+    "art": "wrestlemania",
+    "at": {
+      "x": 229,
+      "y": 79
+    },
+    "lights": ["Michigan", "wrestlemania"]
+  },
+  {
     "id": "chicago",
+    "era": "apprentice",
+    "kind": "building",
     "name": "Trump Chicago",
     "place": "Illinois",
     "year": "2008",
@@ -1126,8 +1046,63 @@
     "lights": ["Illinois", "chicago"]
   },
   {
-    "row": "real-money",
+    "id": "trump-steaks",
+    "era": "apprentice",
+    "kind": "product",
+    "name": "Trump Steaks",
+    "place": "San Francisco",
+    "year": "2007",
+    "text": "A gadget shop sold them for two months. Its boss said, \"We literally sold almost no steaks.\"",
+    "date": "2007",
+    "source": "https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/",
+    "second_source": "https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html",
+    "art": "trump-steaks",
+    "at": {
+      "x": 78,
+      "y": 86
+    },
+    "lights": ["California", "trump-steaks"]
+  },
+  {
+    "id": "lowes-island",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Lowes Island",
+    "place": "Virginia",
+    "year": "2009",
+    "text": "You bought it for $13 million, and cut down more than 400 trees so that the golfers could see the river.",
+    "date": "2009",
+    "source": "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
+    "second_source": "https://www.virginiaplaces.org/parktour/oldgolfcourses.html",
+    "art": "lowes-island",
+    "at": {
+      "x": 256,
+      "y": 118
+    },
+    "lights": ["Virginia", "lowes-island"]
+  },
+  {
+    "id": "trump-soho",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump SoHo",
+    "place": "Manhattan",
+    "year": "2010",
+    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
+    "date": "2010",
+    "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
+    "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
+    "art": "trump-soho",
+    "at": {
+      "x": 301,
+      "y": 107
+    },
+    "lights": ["New York", "trump-soho"]
+  },
+  {
     "id": "the-757",
+    "era": "apprentice",
+    "kind": "building",
     "name": "Your 757",
     "place": "LaGuardia",
     "year": "2011",
@@ -1143,8 +1118,27 @@
     "lights": ["New York", "the-757"]
   },
   {
-    "row": "real-money",
+    "id": "westchester",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Westchester",
+    "place": "New York",
+    "year": "2010",
+    "text": "A charity tournament here offered $1 million for a hole in one. Then somebody made one.",
+    "date": "2010-08",
+    "source": "https://golf.com/news/donald-trump-stiffed-winner-of-1m-hole-in-one-contest-report-says/",
+    "second_source": "https://www.cbsnews.com/news/donald-j-trump-foundation-accused-of-raising-charitable-money-to-pay-legal-fees/",
+    "art": "westchester",
+    "at": {
+      "x": 309,
+      "y": 66
+    },
+    "lights": ["New York", "westchester"]
+  },
+  {
     "id": "winery",
+    "era": "apprentice",
+    "kind": "building",
     "name": "Trump Winery",
     "place": "Virginia",
     "year": "2011",
@@ -1160,8 +1154,81 @@
     "lights": ["Virginia", "winery"]
   },
   {
-    "row": "finale-apprentice",
+    "id": "jupiter",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump Jupiter",
+    "place": "Florida",
+    "year": "2012",
+    "text": "It cost only $5 million, because the members' deposits came with it. You might have to pay back $41 million.",
+    "date": "2012",
+    "source": "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
+    "second_source": "https://www.nbcnews.com/news/us-news/trump-jupiter-golf-club-loses-lawsuit-must-pay-ex-members-n715571",
+    "art": "jupiter",
+    "at": {
+      "x": 262,
+      "y": 145
+    },
+    "lights": ["Florida", "jupiter"]
+  },
+  {
+    "id": "portrait",
+    "era": "apprentice",
+    "kind": "moment",
+    "name": "The Portrait",
+    "place": "Palm Beach",
+    "year": "2014",
+    "text": "Your charity paid $10,000 for it at an auction. Nobody else had made a bid.",
+    "date": "2014",
+    "source": "https://thehill.com/homenews/administration/413200-trump-charity-had-to-buy-portrait-of-president-because-no-one-else/",
+    "second_source": "https://www.miaminewtimes.com/news/trump-portrait-cost-10000-because-no-one-else-wanted-it-attorneys-in-new-york-lawsuit-say-10858542/",
+    "art": "portrait",
+    "at": {
+      "x": 302,
+      "y": 176
+    },
+    "lights": ["Florida", "portrait"]
+  },
+  {
+    "id": "doral",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Trump Doral",
+    "place": "Miami",
+    "year": "2012",
+    "text": "You paid $150 million for it, and planned to spend $200 million more on doing it up.",
+    "date": "2012-02-27",
+    "source": "https://www.foxsports.com/stories/golf/trump-plans-to-inject-200m-into-doral",
+    "second_source": "https://www.espn.com/golf/story/_/id/7625286/donald-trump-buying-doral-hotel-country-club-150-million",
+    "art": "doral",
+    "at": {
+      "x": 263,
+      "y": 170
+    },
+    "lights": ["Florida", "doral"]
+  },
+  {
+    "id": "ferry-point",
+    "era": "apprentice",
+    "kind": "building",
+    "name": "Ferry Point",
+    "place": "The Bronx",
+    "year": "2015",
+    "text": "New York City spent $127 million turning a garbage dump into a golf course. Then it let you run it.",
+    "date": "2015",
+    "source": "https://www.ndtvprofit.com/business/business-sags-at-trumps-new-york-golf-course-as-players-stay-away-1706959-10484434",
+    "second_source": "https://wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
+    "art": "ferry-point",
+    "at": {
+      "x": 303,
+      "y": 132
+    },
+    "lights": ["New York", "ferry-point"]
+  },
+  {
     "id": "escalator",
+    "era": "apprentice",
+    "kind": "finale",
     "name": "The Escalator",
     "place": "Manhattan",
     "year": "2015",
@@ -1177,8 +1244,9 @@
     "lights": ["New York", "escalator"]
   },
   {
-    "row": "rallies",
     "id": "oklahoma-city",
+    "era": "first-term",
+    "kind": "stunt",
     "name": "Oklahoma City",
     "place": "Oklahoma",
     "year": "2016",
@@ -1194,195 +1262,9 @@
     "lights": ["Oklahoma", "Arkansas", "Tennessee"]
   },
   {
-    "row": "rallies",
-    "id": "convention",
-    "name": "The Convention",
-    "place": "Cleveland",
-    "year": "2016",
-    "text": "Melania gave a speech about her values. Parts of it had been given by Michelle Obama in 2008.",
-    "date": "2016-07-18",
-    "source": "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
-    "second_source": "https://www.rollcall.com/2016/07/19/manafort-denies-melania-cribbed-michelle-obamas-speech",
-    "art": "convention",
-    "at": {
-      "x": 233,
-      "y": 85
-    },
-    "lights": ["Ohio"]
-  },
-  {
-    "row": "rallies",
-    "id": "mr-brexit",
-    "name": "Mr. Brexit",
-    "place": "Mississippi",
-    "year": "2016",
-    "text": "You brought Nigel Farage from Britain to a rally in Jackson. You had said that people would soon call you Mr. Brexit.",
-    "date": "2016-08-24",
-    "source": "https://www.bbc.com/news/uk-politics-37177938",
-    "second_source": "https://www.reuters.com/article/world/nigel-farage-addresses-trump-rally-bashes-clinton-idUSKCN10Z059/",
-    "art": "mr-brexit",
-    "at": {
-      "x": 188,
-      "y": 139
-    },
-    "lights": ["Mississippi"]
-  },
-  {
-    "row": "rallies",
-    "id": "huntington",
-    "name": "Huntington",
-    "place": "West Virginia",
-    "year": "2017",
-    "text": "West Virginia's governor was a Democrat when he came on your stage. By the end of his speech he was a Republican.",
-    "date": "2017-08-03",
-    "source": "https://www.npr.org/2017/08/03/541460116/west-virginia-governor-expected-to-switch-to-gop-at-trump-rally",
-    "second_source": "https://www.reuters.com/article/world/at-trump-rally-west-virginia-governor-switches-parties-idUSKBN1AJ2WK/",
-    "art": "huntington",
-    "at": {
-      "x": 239,
-      "y": 109
-    },
-    "lights": ["West Virginia", "huntington"]
-  },
-  {
-    "row": "rallies",
-    "id": "erie",
-    "name": "Erie",
-    "place": "Pennsylvania",
-    "year": "2018",
-    "text": "More than 12,000 people came. The city sent you a bill of $35,129, nearly all of it for overtime.",
-    "date": "2018-10-10",
-    "source": "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
-    "second_source": "https://publicintegrity.org/politics/donald-trump-police-cities-bills-maga-rallies/",
-    "art": "erie",
-    "at": {
-      "x": 254,
-      "y": 79
-    },
-    "lights": ["Pennsylvania", "erie"]
-  },
-  {
-    "row": "rallies",
-    "id": "lexington",
-    "name": "Lexington",
-    "place": "Kentucky",
-    "year": "2019",
-    "text": "You begged Kentucky to elect your man, or you would look bad. He lost. Twelve days later your man in Louisiana lost too.",
-    "date": "2019-11-04",
-    "source": "https://www.vox.com/2019/11/6/20951250/trump-kentucky-bevin-rally-bad-message",
-    "second_source": "https://www.politico.com/news/2019/11/17/trump-suffers-louisiana-loss-071300",
-    "art": "lexington",
-    "at": {
-      "x": 209,
-      "y": 121
-    },
-    "lights": ["Kentucky", "Louisiana"]
-  },
-  {
-    "row": "rallies",
-    "id": "battle-creek",
-    "name": "Battle Creek",
-    "place": "Michigan",
-    "year": "2019",
-    "text": "While the House was impeaching you, you were on this stage, complaining about dishwashers.",
-    "date": "2019-12-18",
-    "source": "https://www.npr.org/2019/12/27/791707318/trump-vs-toilets-and-showers-dishwashers-and-light-bulbs",
-    "second_source": "https://wwmt.com/news/state/president-donald-trump-delivers-fiery-2-hour-speech-in-battle-creek-amid-impeachment-vote",
-    "art": "battle-creek",
-    "at": {
-      "x": 213,
-      "y": 74
-    },
-    "lights": ["Michigan", "battle-creek"]
-  },
-  {
-    "row": "rallies",
-    "id": "wilmington",
-    "name": "Wilmington",
-    "place": "North Carolina",
-    "year": "2020",
-    "text": "You told people here to vote by mail, and then to go and vote again. Voting twice is a crime.",
-    "date": "2020-09-02",
-    "source": "https://www.cbsnews.com/news/trump-urges-nc-supporters-vote-twice-test-mail-in-voting/",
-    "second_source": "https://www.wect.com/2020/09/02/wects-jon-evans-interview-with-president-trump-he-arrives-ilm/",
-    "art": "wilmington",
-    "at": {
-      "x": 259,
-      "y": 136
-    },
-    "lights": ["North Carolina"]
-  },
-  {
-    "row": "rallies",
-    "id": "rome",
-    "name": "Rome",
-    "place": "Georgia",
-    "year": "2020",
-    "text": "Two days before the election you said that you should not even be here, because Georgia was won. You lost it by 11,779 votes.",
-    "date": "2020-11-01",
-    "source": "https://georgiarecorder.com/2020/11/02/countdown-to-a-different-kind-of-georgia-election-day-nears-the-end/",
-    "second_source": "https://www.11alive.com/article/news/politics/elections/georgia-election-recount-results-final-numbers/85-cbaacd70-f7e0-40ae-8dfa-3bf18f318645",
-    "art": "rome",
-    "at": {
-      "x": 232,
-      "y": 132
-    },
-    "lights": ["Georgia", "rome"]
-  },
-  {
-    "row": "the-wall",
-    "id": "eight-samples",
-    "name": "Eight Samples",
-    "place": "San Diego",
-    "year": "2018",
-    "text": "Eight samples of your wall cost $5 million. A test showed that you could get through every one. They were knocked down.",
-    "date": "2018-03-13",
-    "source": "https://voiceofsandiego.org/2019/03/04/border-report-wall-prototypes-are-dead-but-environmental-fights-live-on/",
-    "second_source": "https://www.nbcnews.com/politics/immigration/test-steel-prototype-border-wall-showed-it-could-be-sawed-n956856",
-    "art": "eight-samples",
-    "at": {
-      "x": 80,
-      "y": 129
-    },
-    "lights": []
-  },
-  {
-    "row": "the-wall",
-    "id": "yuma-wall",
-    "name": "The Yuma Wall",
-    "place": "Arizona",
-    "year": "2020",
-    "text": "Almost $1.3 billion for the wall near here was taken from the Pentagon. It had been meant for buildings on army bases.",
-    "date": "2020-06-23",
-    "source": "https://cronkitenews.azpbs.org/2019/09/04/yuma-border-projects-get-pentagon-funding-as-fort-huachuca-takes-a-hit/",
-    "second_source": "https://thehill.com/homenews/administration/504162-trump-signs-border-wall-during-arizona-tour/",
-    "art": "yuma-wall",
-    "at": {
-      "x": 86,
-      "y": 117
-    },
-    "lights": ["Arizona"]
-  },
-  {
-    "row": "the-wall",
-    "id": "private-wall",
-    "name": "The Private Wall",
-    "place": "Texas",
-    "year": "2020",
-    "text": "Your fans helped pay for three miles of wall, 35 feet from the Rio Grande. Within months the river was washing the bank away.",
-    "date": "2020-07-12",
-    "source": "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
-    "second_source": "https://www.usatoday.com/story/news/politics/2020/07/12/trump-denounces-private-section-border-wall/5423818002/",
-    "art": "private-wall",
-    "at": {
-      "x": 162,
-      "y": 166
-    },
-    "lights": ["Texas"]
-  },
-  {
-    "row": "official-business",
     "id": "dc-hotel",
+    "era": "first-term",
+    "kind": "building",
     "name": "The D.C. Hotel",
     "place": "Washington",
     "year": "2017",
@@ -1399,8 +1281,63 @@
     "office": true
   },
   {
-    "row": "official-business",
+    "id": "convention",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The Convention",
+    "place": "Cleveland",
+    "year": "2016",
+    "text": "Melania gave a speech about her values. Parts of it had been given by Michelle Obama in 2008.",
+    "date": "2016-07-18",
+    "source": "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
+    "second_source": "https://www.rollcall.com/2016/07/19/manafort-denies-melania-cribbed-michelle-obamas-speech",
+    "art": "convention",
+    "at": {
+      "x": 233,
+      "y": 85
+    },
+    "lights": ["Ohio"]
+  },
+  {
+    "id": "carrier",
+    "era": "first-term",
+    "kind": "building",
+    "name": "Carrier",
+    "place": "Indiana",
+    "year": "2016",
+    "text": "Carrier got $7 million in tax breaks to keep 1,069 jobs in Indiana. About 1,300 were still going to Mexico.",
+    "date": "2016-12-01",
+    "source": "https://www.reuters.com/article/business/indiana-agrees-7-million-tax-break-to-keep-carrier-jobs-in-state-company-idUSKBN13Q55V/",
+    "second_source": "https://www.cbc.ca/news/world/carrier-trump-deal-tax-incentives-1.3879089",
+    "art": "carrier",
+    "at": {
+      "x": 211,
+      "y": 97
+    },
+    "lights": ["Indiana"]
+  },
+  {
+    "id": "mr-brexit",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Mr. Brexit",
+    "place": "Mississippi",
+    "year": "2016",
+    "text": "You brought Nigel Farage from Britain to a rally in Jackson. You had said that people would soon call you Mr. Brexit.",
+    "date": "2016-08-24",
+    "source": "https://www.bbc.com/news/uk-politics-37177938",
+    "second_source": "https://www.reuters.com/article/world/nigel-farage-addresses-trump-rally-bashes-clinton-idUSKCN10Z059/",
+    "art": "mr-brexit",
+    "at": {
+      "x": 188,
+      "y": 139
+    },
+    "lights": ["Mississippi"]
+  },
+  {
     "id": "club-fee",
+    "era": "first-term",
+    "kind": "building",
     "name": "The Club Fee",
     "place": "Palm Beach",
     "year": "2017",
@@ -1416,8 +1353,81 @@
     "lights": ["Florida", "club-fee"]
   },
   {
-    "row": "official-business",
+    "id": "inauguration",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "The Inauguration",
+    "place": "Washington",
+    "year": "2017",
+    "text": "Your committee raised $107 million for the party, a record. More than $1 million of it went to your own hotel.",
+    "date": "2017-01-20",
+    "source": "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
+    "second_source": "https://oag.dc.gov/release/ag-racine-claws-back-750k-misspent-nonprofit-funds",
+    "art": "inauguration",
+    "at": {
+      "x": 310,
+      "y": 149
+    },
+    "lights": ["inauguration"]
+  },
+  {
+    "id": "eight-samples",
+    "era": "first-term",
+    "kind": "building",
+    "name": "Eight Samples",
+    "place": "San Diego",
+    "year": "2018",
+    "text": "Eight samples of your wall cost $5 million. A test showed that you could get through every one. They were knocked down.",
+    "date": "2018-03-13",
+    "source": "https://voiceofsandiego.org/2019/03/04/border-report-wall-prototypes-are-dead-but-environmental-fights-live-on/",
+    "second_source": "https://www.nbcnews.com/politics/immigration/test-steel-prototype-border-wall-showed-it-could-be-sawed-n956856",
+    "art": "eight-samples",
+    "at": {
+      "x": 80,
+      "y": 129
+    },
+    "lights": []
+  },
+  {
+    "id": "keystone",
+    "era": "first-term",
+    "kind": "building",
+    "name": "Keystone XL",
+    "place": "Montana",
+    "year": "2017",
+    "text": "You said that the pipe would be American steel, or you would not build it. It did not have to be.",
+    "date": "2017-03-24",
+    "source": "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
+    "second_source": "https://eelp.law.harvard.edu/tracker/keystone-xl-pipeline/",
+    "art": "keystone",
+    "at": {
+      "x": 146,
+      "y": 71
+    },
+    "lights": ["Montana", "Nebraska"]
+  },
+  {
+    "id": "huntington",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Huntington",
+    "place": "West Virginia",
+    "year": "2017",
+    "text": "West Virginia's governor was a Democrat when he came on your stage. By the end of his speech he was a Republican.",
+    "date": "2017-08-03",
+    "source": "https://www.npr.org/2017/08/03/541460116/west-virginia-governor-expected-to-switch-to-gop-at-trump-rally",
+    "second_source": "https://www.reuters.com/article/world/at-trump-rally-west-virginia-governor-switches-parties-idUSKBN1AJ2WK/",
+    "art": "huntington",
+    "at": {
+      "x": 239,
+      "y": 109
+    },
+    "lights": ["West Virginia", "huntington"]
+  },
+  {
     "id": "cottage",
+    "era": "first-term",
+    "kind": "building",
     "name": "The Cottage",
     "place": "Bedminster",
     "year": "2017",
@@ -1433,8 +1443,63 @@
     "lights": ["cottage"]
   },
   {
-    "row": "official-business",
+    "id": "foxconn",
+    "era": "first-term",
+    "kind": "building",
+    "name": "Foxconn",
+    "place": "Wisconsin",
+    "year": "2018",
+    "text": "You dug the first hole with a golden shovel. It was going to be 13,000 jobs. By 2021 it was going to be 1,454.",
+    "date": "2018-06-28",
+    "source": "https://www.theverge.com/2021/4/20/22393679/wisconsin-foxconn-contract-amendment-shrink",
+    "second_source": "https://patch.com/wisconsin/mountpleasant/watch-donald-trump-wisconsin-foxconn-groundbreaking",
+    "art": "foxconn",
+    "at": {
+      "x": 185,
+      "y": 74
+    },
+    "lights": ["Wisconsin", "foxconn"]
+  },
+  {
+    "id": "tax-cut",
+    "era": "first-term",
+    "kind": "building",
+    "name": "The Tax Cut",
+    "place": "Missouri",
+    "year": "2017",
+    "text": "You told a crowd in St. Charles that it would cost you a fortune. Then you told your friends, \"You all just got a lot richer.\"",
+    "date": "2017-11-29",
+    "source": "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
+    "second_source": "https://www.cbsnews.com/news/trump-mar-a-lago-christmas-trip/",
+    "art": "tax-cut",
+    "at": {
+      "x": 186,
+      "y": 103
+    },
+    "lights": ["Missouri"]
+  },
+  {
+    "id": "erie",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Erie",
+    "place": "Pennsylvania",
+    "year": "2018",
+    "text": "More than 12,000 people came. The city sent you a bill of $35,129, nearly all of it for overtime.",
+    "date": "2018-10-10",
+    "source": "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
+    "second_source": "https://publicintegrity.org/politics/donald-trump-police-cities-bills-maga-rallies/",
+    "art": "erie",
+    "at": {
+      "x": 254,
+      "y": 79
+    },
+    "lights": ["Pennsylvania", "erie"]
+  },
+  {
     "id": "stopover",
+    "era": "first-term",
+    "kind": "building",
     "name": "The Stopover",
     "place": "Alaska",
     "year": "2019",
@@ -1451,112 +1516,9 @@
     "office": true
   },
   {
-    "row": "official-business",
-    "id": "g7",
-    "name": "The G7",
-    "place": "Miami",
-    "year": "2019",
-    "text": "Seven world leaders need somewhere to meet. Your chief of staff said of your own golf resort, \"It's the best place.\"",
-    "date": "2019-10-17",
-    "source": "https://www.cbsnews.com/news/trump-doral-g7-summit-next-year-trump-national-miami-white-house-says-today-dismissing-concerns-over-ethics-optics/",
-    "second_source": "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
-    "art": "g7",
-    "at": {
-      "x": 306,
-      "y": 176
-    },
-    "lights": ["Florida", "g7"],
-    "office": true
-  },
-  {
-    "row": "washington",
-    "id": "carrier",
-    "name": "Carrier",
-    "place": "Indiana",
-    "year": "2016",
-    "text": "Carrier got $7 million in tax breaks to keep 1,069 jobs in Indiana. About 1,300 were still going to Mexico.",
-    "date": "2016-12-01",
-    "source": "https://www.reuters.com/article/business/indiana-agrees-7-million-tax-break-to-keep-carrier-jobs-in-state-company-idUSKBN13Q55V/",
-    "second_source": "https://www.cbc.ca/news/world/carrier-trump-deal-tax-incentives-1.3879089",
-    "art": "carrier",
-    "at": {
-      "x": 211,
-      "y": 97
-    },
-    "lights": ["Indiana"]
-  },
-  {
-    "row": "washington",
-    "id": "inauguration",
-    "name": "The Inauguration",
-    "place": "Washington",
-    "year": "2017",
-    "text": "Your committee raised $107 million for the party, a record. More than $1 million of it went to your own hotel.",
-    "date": "2017-01-20",
-    "source": "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
-    "second_source": "https://oag.dc.gov/release/ag-racine-claws-back-750k-misspent-nonprofit-funds",
-    "art": "inauguration",
-    "at": {
-      "x": 310,
-      "y": 149
-    },
-    "lights": ["inauguration"],
-    "office": true
-  },
-  {
-    "row": "washington",
-    "id": "keystone",
-    "name": "Keystone XL",
-    "place": "Montana",
-    "year": "2017",
-    "text": "You said that the pipe would be American steel, or you would not build it. It did not have to be.",
-    "date": "2017-03-24",
-    "source": "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
-    "second_source": "https://eelp.law.harvard.edu/tracker/keystone-xl-pipeline/",
-    "art": "keystone",
-    "at": {
-      "x": 146,
-      "y": 71
-    },
-    "lights": ["Montana", "Nebraska"]
-  },
-  {
-    "row": "washington",
-    "id": "tax-cut",
-    "name": "The Tax Cut",
-    "place": "Missouri",
-    "year": "2017",
-    "text": "You told a crowd in St. Charles that it would cost you a fortune. Then you told your friends, \"You all just got a lot richer.\"",
-    "date": "2017-11-29",
-    "source": "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
-    "second_source": "https://www.cbsnews.com/news/trump-mar-a-lago-christmas-trip/",
-    "art": "tax-cut",
-    "at": {
-      "x": 186,
-      "y": 103
-    },
-    "lights": ["Missouri"]
-  },
-  {
-    "row": "washington",
-    "id": "foxconn",
-    "name": "Foxconn",
-    "place": "Wisconsin",
-    "year": "2018",
-    "text": "You dug the first hole with a golden shovel. It was going to be 13,000 jobs. By 2021 it was going to be 1,454.",
-    "date": "2018-06-28",
-    "source": "https://www.theverge.com/2021/4/20/22393679/wisconsin-foxconn-contract-amendment-shrink",
-    "second_source": "https://patch.com/wisconsin/mountpleasant/watch-donald-trump-wisconsin-foxconn-groundbreaking",
-    "art": "foxconn",
-    "at": {
-      "x": 185,
-      "y": 74
-    },
-    "lights": ["Wisconsin", "foxconn"]
-  },
-  {
-    "row": "washington",
     "id": "burgers",
+    "era": "first-term",
+    "kind": "moment",
     "name": "The Burgers",
     "place": "Washington",
     "year": "2019",
@@ -1572,8 +1534,9 @@
     "lights": ["South Carolina", "burgers"]
   },
   {
-    "row": "washington",
     "id": "sage-grouse",
+    "era": "first-term",
+    "kind": "building",
     "name": "The Sage Grouse",
     "place": "The West",
     "year": "2019",
@@ -1589,25 +1552,9 @@
     "lights": ["Idaho", "Wyoming", "Utah"]
   },
   {
-    "row": "washington",
-    "id": "farm-money",
-    "name": "The Farm Money",
-    "place": "Iowa",
-    "year": "2019",
-    "text": "You started a trade war with China, and China hit back at American farmers. You sent them $28 billion to make up for it.",
-    "date": "2019-05-23",
-    "source": "https://www.politifact.com/factchecks/2020/feb/26/facebook-posts/fact-checking-trumps-farm-bailout-vs-obamas-gm-res/",
-    "second_source": "https://www.farmers.gov/sites/default/files/2020-11/FarmersGov-Manage_Market-Facilitation-Program-Data.pdf",
-    "art": "farm-money",
-    "at": {
-      "x": 158,
-      "y": 89
-    },
-    "lights": ["Iowa", "Kansas", "North Dakota", "farm-money"]
-  },
-  {
-    "row": "washington",
     "id": "sharpie-map",
+    "era": "first-term",
+    "kind": "moment",
     "name": "The Sharpie Map",
     "place": "Alabama",
     "year": "2019",
@@ -1623,8 +1570,99 @@
     "lights": ["Alabama"]
   },
   {
-    "row": "washington",
+    "id": "farm-money",
+    "era": "first-term",
+    "kind": "building",
+    "name": "The Farm Money",
+    "place": "Iowa",
+    "year": "2019",
+    "text": "You started a trade war with China, and China hit back at American farmers. You sent them $28 billion to make up for it.",
+    "date": "2019-05-23",
+    "source": "https://www.politifact.com/factchecks/2020/feb/26/facebook-posts/fact-checking-trumps-farm-bailout-vs-obamas-gm-res/",
+    "second_source": "https://www.farmers.gov/sites/default/files/2020-11/FarmersGov-Manage_Market-Facilitation-Program-Data.pdf",
+    "art": "farm-money",
+    "at": {
+      "x": 158,
+      "y": 89
+    },
+    "lights": ["Iowa", "Kansas", "North Dakota", "farm-money"]
+  },
+  {
+    "id": "lexington",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Lexington",
+    "place": "Kentucky",
+    "year": "2019",
+    "text": "You begged Kentucky to elect your man, or you would look bad. He lost. Twelve days later your man in Louisiana lost too.",
+    "date": "2019-11-04",
+    "source": "https://www.vox.com/2019/11/6/20951250/trump-kentucky-bevin-rally-bad-message",
+    "second_source": "https://www.politico.com/news/2019/11/17/trump-suffers-louisiana-loss-071300",
+    "art": "lexington",
+    "at": {
+      "x": 209,
+      "y": 121
+    },
+    "lights": ["Kentucky", "Louisiana"]
+  },
+  {
+    "id": "g7",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The G7",
+    "place": "Miami",
+    "year": "2019",
+    "text": "Seven world leaders need somewhere to meet. Your chief of staff said of your own golf resort, \"It's the best place.\"",
+    "date": "2019-10-17",
+    "source": "https://www.cbsnews.com/news/trump-doral-g7-summit-next-year-trump-national-miami-white-house-says-today-dismissing-concerns-over-ethics-optics/",
+    "second_source": "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
+    "art": "g7",
+    "at": {
+      "x": 306,
+      "y": 176
+    },
+    "lights": ["Florida", "g7"]
+  },
+  {
+    "id": "battle-creek",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Battle Creek",
+    "place": "Michigan",
+    "year": "2019",
+    "text": "While the House was impeaching you, you were on this stage, complaining about dishwashers.",
+    "date": "2019-12-18",
+    "source": "https://www.npr.org/2019/12/27/791707318/trump-vs-toilets-and-showers-dishwashers-and-light-bulbs",
+    "second_source": "https://wwmt.com/news/state/president-donald-trump-delivers-fiery-2-hour-speech-in-battle-creek-amid-impeachment-vote",
+    "art": "battle-creek",
+    "at": {
+      "x": 213,
+      "y": 74
+    },
+    "lights": ["Michigan", "battle-creek"]
+  },
+  {
+    "id": "yuma-wall",
+    "era": "first-term",
+    "kind": "building",
+    "name": "The Yuma Wall",
+    "place": "Arizona",
+    "year": "2020",
+    "text": "Almost $1.3 billion for the wall near here was taken from the Pentagon. It had been meant for buildings on army bases.",
+    "date": "2020-06-23",
+    "source": "https://cronkitenews.azpbs.org/2019/09/04/yuma-border-projects-get-pentagon-funding-as-fort-huachuca-takes-a-hit/",
+    "second_source": "https://thehill.com/homenews/administration/504162-trump-signs-border-wall-during-arizona-tour/",
+    "art": "yuma-wall",
+    "at": {
+      "x": 86,
+      "y": 117
+    },
+    "lights": ["Arizona"]
+  },
+  {
     "id": "rushmore",
+    "era": "first-term",
+    "kind": "moment",
     "name": "Mount Rushmore",
     "place": "South Dakota",
     "year": "2020",
@@ -1640,8 +1678,63 @@
     "lights": ["South Dakota", "rushmore"]
   },
   {
-    "row": "finale-first-term",
+    "id": "private-wall",
+    "era": "first-term",
+    "kind": "building",
+    "name": "The Private Wall",
+    "place": "Texas",
+    "year": "2020",
+    "text": "Your fans helped pay for three miles of wall, 35 feet from the Rio Grande. Within months the river was washing the bank away.",
+    "date": "2020-07-12",
+    "source": "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
+    "second_source": "https://www.usatoday.com/story/news/politics/2020/07/12/trump-denounces-private-section-border-wall/5423818002/",
+    "art": "private-wall",
+    "at": {
+      "x": 162,
+      "y": 166
+    },
+    "lights": ["Texas"]
+  },
+  {
+    "id": "wilmington",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Wilmington",
+    "place": "North Carolina",
+    "year": "2020",
+    "text": "You told people here to vote by mail, and then to go and vote again. Voting twice is a crime.",
+    "date": "2020-09-02",
+    "source": "https://www.cbsnews.com/news/trump-urges-nc-supporters-vote-twice-test-mail-in-voting/",
+    "second_source": "https://www.wect.com/2020/09/02/wects-jon-evans-interview-with-president-trump-he-arrives-ilm/",
+    "art": "wilmington",
+    "at": {
+      "x": 259,
+      "y": 136
+    },
+    "lights": ["North Carolina"]
+  },
+  {
+    "id": "rome",
+    "era": "first-term",
+    "kind": "stunt",
+    "name": "Rome",
+    "place": "Georgia",
+    "year": "2020",
+    "text": "Two days before the election you said that you should not even be here, because Georgia was won. You lost it by 11,779 votes.",
+    "date": "2020-11-01",
+    "source": "https://georgiarecorder.com/2020/11/02/countdown-to-a-different-kind-of-georgia-election-day-nears-the-end/",
+    "second_source": "https://www.11alive.com/article/news/politics/elections/georgia-election-recount-results-final-numbers/85-cbaacd70-f7e0-40ae-8dfa-3bf18f318645",
+    "art": "rome",
+    "at": {
+      "x": 232,
+      "y": 132
+    },
+    "lights": ["Georgia", "rome"]
+  },
+  {
     "id": "election-2020",
+    "era": "first-term",
+    "kind": "finale",
     "name": "The 2020 Election",
     "place": "America",
     "year": "2020",

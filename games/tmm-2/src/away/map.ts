@@ -9,20 +9,20 @@ import type { Rect } from "../layout.ts";
 import type { TableMap } from "../stage/stage.ts";
 import { middleOf, TABLE } from "../ui/tilt.ts";
 import { boundsOf } from "../ui/tips.ts";
-import { ADMIRED, COUNT, PLAYED, STATES } from "./balance.ts";
+import { COUNT, PLAYED, STATES } from "./balance.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
 import {
   admired,
-  FINALE,
   gilded,
   gripOn,
   peeledOff,
   peeling,
   progress,
-  stopFor,
+  runOf,
   works,
+  yieldOf,
 } from "./model.ts";
 import { litMap, onMap } from "./pictures.ts";
 
@@ -40,18 +40,15 @@ interface Sheet {
   /** Printed over everything that is lit. */
   labels?: string;
   sign: (share: number, state: GameState) => string;
-  /** What there will be is drawn in this colour, until there is. */
-  blueprint: number;
 }
 
 const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   "trust-fund-kid": {
     labels: "labels",
     sign: (share) => `FRED'S NEW YORK: ${share}% YOURS`,
-    blueprint: 0xe8_f4_ff,
   },
-  casinos: { sign: (share) => `THE EAST COAST: ${share}% LIT`, blueprint: 0xff_7a_d0 },
-  apprentice: { sign: (share) => `AMERICA: ${share}% STICKERED`, blueprint: 0xff_e9_8a },
+  casinos: { sign: (share) => `THE EAST COAST: ${share}% LIT` },
+  apprentice: { sign: (share) => `AMERICA: ${share}% STICKERED` },
   "first-term": {
     sign: (_, state) => {
       const { count, left } = works.of(state);
@@ -64,7 +61,6 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
             ? `${share}. HOLD IT DOWN`
             : `${share}. HOLDING ${count.holding.toUpperCase()}`;
     },
-    blueprint: 0x1c_2c_54,
   },
 };
 const CUTS: Readonly<Partial<Record<EraId, Readonly<Record<string, Cut>>>>> = maps;
@@ -81,6 +77,10 @@ const PEELS = 4;
 const FADED = 0.16;
 const LEAF = [0xff_d7_66, 0xe8_a7_24, 0xff_f6_c8, 0xa8_69_0f];
 
+/** A thing falls this far onto its place, in this long. */
+export const DROP = { from: 34, ms: 150 };
+const GAUGE = 20;
+
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
 const MANHATTAN = 14;
@@ -90,8 +90,6 @@ const SHEET = " sheet";
 
 interface Site {
   thing: Thing;
-  /** What there will be, until there is. */
-  plan: Phaser.GameObjects.Image;
   image: Phaser.GameObjects.Image;
   /** What ends an era is the only thing here that shines. */
   shine?: Phaser.GameObjects.Image;
@@ -169,9 +167,8 @@ export class EraMap implements TableMap {
       for (const image of this.lights.values()) {
         image.destroy();
       }
-      for (const { image, plan, shine } of this.sites.values()) {
+      for (const { image, shine } of this.sites.values()) {
         image.destroy();
-        plan.destroy();
         shine?.destroy();
       }
       this.lights.clear();
@@ -187,13 +184,19 @@ export class EraMap implements TableMap {
   place(rect: Rect): void {
     const { x, y } = middleOf(rect);
     this.corner = { x: x - HALF, y: y - TABLE.land.top };
+    const roomy = y - rect.y > this.sign.height;
+    this.sign.setVisible(roomy);
+    this.title.setVisible(roomy);
     this.settle();
   }
 
   restore(state: GameState): void {
     for (const thing of thingsOf(this.dressed)) {
       if (works.of(state).done.includes(thing.id)) {
-        this.stand(thing);
+        const site = this.site(thing);
+        if (thing.kind === "finale") {
+          this.polish(site, true);
+        }
         thing.lights.forEach((name) => this.light(name, false));
       }
     }
@@ -312,7 +315,7 @@ export class EraMap implements TableMap {
       return;
     }
     for (const { thing, image, shine } of this.sites.values()) {
-      image.setAlpha(thing.row === null ? 1 : FADED);
+      image.setAlpha(thing.kind === "finale" ? 1 : FADED);
       shine?.setVisible(false);
     }
     for (const [name, image] of this.lights) {
@@ -366,26 +369,25 @@ export class EraMap implements TableMap {
     this.flakes(middle.x, middle.y);
   }
 
-  /** Every frame. Whatever is being built goes up a little further. */
+  /** Every frame. */
   show(state: GameState): void {
     this.state = state;
     const { done, of } = progress(state, this.dressed);
     const last = admired(state);
-    const text = this.sheet.sign(Math.floor(((done + (last ? 1 : 0)) / of) * 100), state);
+    const text = this.sheet.sign(Math.floor((done / of) * 100), state);
     if (this.title.text !== text) {
       this.title.setText(text);
       this.sign.setSize(this.title.width + 12, 13).setOrigin(0.5);
     }
     this.work.clear();
     // Trump Tower goes up where the map says MANHATTAN, and he would not have it the other way round.
-    const covered = FINALE in works.of(state).jobs ? MANHATTAN : 0;
+    const covered = last ? MANHATTAN : 0;
     this.labels.setCrop(0, covered, this.labels.width, this.labels.height - covered);
     works.of(state).waiting.forEach((id) => this.point(thingOf(id)));
-    for (const [row, { thing: id, left }] of Object.entries(works.of(state).jobs)) {
+    for (const id of Object.keys(works.of(state).runs)) {
       const thing = thingOf(id);
-      if (thing.era === this.dressed && thing !== last) {
-        const early = thing.row === null ? ADMIRED : 0;
-        this.raise(thing, 1 - (left - early) / (thing.seconds - early), stopFor(state, row) > 0);
+      if (thing.era === this.dressed) {
+        this.gauge(thing, runOf(state, thing));
       }
     }
     if (this.dressed === COUNT.era) {
@@ -393,13 +395,22 @@ export class EraMap implements TableMap {
     }
   }
 
-  /** The last of it goes on, and the ground it stands on is his. */
-  finish(thing: Thing, calm: boolean): Point {
-    const site = this.stand(thing);
+  /** It comes down where it really stood, and the ground it stands on is his. */
+  land(thing: Thing, calm: boolean): Point {
+    const site = this.site(thing);
     if (!calm) {
-      this.wobble(site.image, 1.6, 0.5);
+      const { y } = site.image;
+      site.image.setY(y - DROP.from).setAlpha(0.4);
+      this.scene.tweens.add({
+        targets: site.image,
+        y,
+        alpha: 1,
+        duration: DROP.ms,
+        ease: "Quad.easeIn",
+        onComplete: () => this.wobble(site.image, 1.6, 0.5),
+      });
     }
-    if (thing.row === null) {
+    if (thing.kind === "finale") {
       this.polish(site, calm);
     }
     thing.lights.forEach((name) => this.light(name, !calm));
@@ -463,7 +474,10 @@ export class EraMap implements TableMap {
     if (this.state && works.of(this.state).count) {
       return null;
     }
-    const paying = [...this.sites.values()].filter(({ image }) => !image.isCropped);
+    const { state } = this;
+    const paying = [...this.sites.values()].filter(
+      ({ thing }) => state !== null && yieldOf(state, thing) > 0,
+    );
     const site = paying[Math.floor(Math.random() * paying.length)];
     if (!site || this.scene.tweens.isTweening(site.image)) {
       return null;
@@ -491,6 +505,7 @@ export class EraMap implements TableMap {
     return this.locate(at);
   }
 
+  /** Everything stands where it really stood. */
   private site(thing: Thing): Site {
     const known = this.sites.get(thing.id);
     if (known) {
@@ -498,21 +513,9 @@ export class EraMap implements TableMap {
     }
     const { x, y } = this.locate(thing.at);
     const depth = DEPTH.pins + thing.at.y / 1000;
-    const draw = () =>
-      this.scene.add.image(x, y, onMap(thing.art)).setOrigin(0.5, 1).setDepth(depth);
-    const plan = draw()
-      .setTint(this.sheet.blueprint)
-      .setTintMode(Phaser.TintModes.FILL)
-      .setAlpha(0.5);
-    const site = { thing, plan, image: draw() };
+    const image = this.scene.add.image(x, y, onMap(thing.art)).setOrigin(0.5, 1).setDepth(depth);
+    const site = { thing, image };
     this.sites.set(thing.id, site);
-    return site;
-  }
-
-  private stand(thing: Thing): Site {
-    const site = this.site(thing);
-    site.plan.setVisible(false);
-    site.image.setCrop().setVisible(true).clearTint();
     return site;
   }
 
@@ -539,21 +542,14 @@ export class EraMap implements TableMap {
     }
   }
 
-  private raise(thing: Thing, share: number, stopped: boolean): void {
-    const { image, plan } = this.site(thing);
-    const { width, height, x, y } = image;
-    const up = Math.round(height * Math.min(1, Math.max(0, share)));
-    plan.setVisible(true);
-    image.setVisible(up > 0).setCrop(0, height - up, width, up);
-    const [left, right] = [Math.round(x - width / 2) - 2, Math.round(x + width / 2) + 1];
-    const deck = y - up;
-    this.work.fillStyle(PALETTE.ink).fillRect(left, y - height - 2, 1, height + 2);
-    this.work.fillRect(right, y - height - 2, 1, height + 2);
-    this.work.fillStyle(0xd9_9a_3a).fillRect(left, deck - 1, right - left + 1, 2);
-    this.work.fillStyle(PALETTE.ink).fillRect(left, y + 2, right - left + 1, 4);
+  /** How long a stunt still lasts, or how much a product still sells, under its picture. */
+  private gauge(thing: Thing, share: number): void {
+    const { x, y } = this.site(thing).image;
+    const left = Math.round(x) - GAUGE / 2;
+    this.work.fillStyle(PALETTE.ink).fillRect(left - 1, y + 2, GAUGE + 2, 4);
     this.work
-      .fillStyle(stopped ? PALETTE.red : PALETTE.gold)
-      .fillRect(left + 1, y + 3, Math.round((right - left - 1) * share), 2);
+      .fillStyle(thing.kind === "stunt" ? PALETTE.gold : PALETTE.green)
+      .fillRect(left, y + 3, Math.ceil(GAUGE * (thing.kind === "stunt" ? 1 - share : share)), 2);
   }
 
   /** A sign over a thing with something to decide about it, until its turn comes. */
@@ -606,11 +602,10 @@ export class EraMap implements TableMap {
         image.setPosition(x + cut.left, y + cut.top);
       }
     }
-    for (const { thing, image, plan, shine } of this.sites.values()) {
+    for (const { thing, image, shine } of this.sites.values()) {
       const spot = this.locate(thing.at);
       this.scene.tweens.killTweensOf(image);
-      image.setPosition(spot.x, spot.y).setScale(1);
-      plan.setPosition(spot.x, spot.y);
+      image.setPosition(spot.x, spot.y).setScale(1).setAlpha(1);
       shine?.setPosition(spot.x, spot.y);
     }
   }

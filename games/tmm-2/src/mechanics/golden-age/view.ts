@@ -132,7 +132,7 @@ const view: MakeView = (stage) => {
 
   DEALS.forEach(({ id, name: title, state: place }, i) => {
     const button = shop.add({
-      tab: "build",
+      list: "build",
       order: ORDER + i / DEALS.length,
       icon: `golden-age/${id}`,
       smallIcon: `golden-age/${id}`,

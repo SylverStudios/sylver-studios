@@ -313,14 +313,14 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
   const tall = {
     viewport: { width: 390, height: 760 },
     scale: 1,
-    label: [270, 121],
-    middle: [300, 160],
+    label: [85, 414],
+    middle: [100, 455],
   };
   const short = {
     viewport: { width: 390, height: 664 },
     scale: 3,
-    label: [287, 131],
-    middle: [287, 215],
+    label: [125, 424],
+    middle: [100, 451],
   };
   for (const { viewport, scale, label, middle } of [tall, short]) {
     const { page, errors, context } = await openStill(viewport, save, { hasTouch: true, scale });
@@ -334,9 +334,9 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
     assert.equal((await savedState(page)).mintTier, 1, "a tap buys, label or not");
     await page.touchscreen.tap(...middle);
     await play(page, 0.5);
-    assert.equal(
-      (await savedState(page)).mechanics.works.jobs.brooklyn.thing,
-      "shore-haven",
+    assert.deepEqual(
+      (await savedState(page)).mechanics.works.done,
+      ["shore-haven"],
       "and so does its middle",
     );
     assert.deepEqual(errors, []);
@@ -412,7 +412,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   assert.ok("countersue" in earned, "an old save is given what it shows it has done");
   assert.deepEqual(fresh, [], "in one notice, not one each");
 
-  await page.touchscreen.tap(60, 408);
+  await page.touchscreen.tap(339, 69);
   await play(page, 6);
   const read = (await savedState(page)).mechanics.achievements;
   assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
@@ -422,12 +422,12 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
     mechanics.reading.pile.some(({ id }) => id === "achievement/first-in-his-class"),
   );
 
-  await page.touchscreen.tap(43, 408);
+  await page.touchscreen.tap(320, 69);
   await play(page, 0.6);
   assert.deepEqual((await savedState(page)).mechanics.achievements.unread, []);
   await page.touchscreen.tap(360, 254);
   await play(page, 0.3);
-  await page.touchscreen.tap(80, 330);
+  await page.touchscreen.tap(290, 600);
   assert.equal((await savedState(page)).clicks, 1, "the game plays on");
   assert.deepEqual(errors, []);
   await context.close();
@@ -546,24 +546,28 @@ test(
         savedAt: Date.now(),
         state: {
           era: "casinos",
-          cash: 1e6,
+          cash: 2e6,
           lifetimeEarned: 5000,
           mechanics: {
             visitors: { now: "diet-coke", left: 8, seed: 7 },
-            works: { seed: 7, jobs: { toys: { thing: "mar-a-lago", left: 1 } } },
+            works: { seed: 7 },
           },
         },
       },
     );
     await page.keyboard.press("Enter");
+    await play(page, 3);
+    assert.equal(await cardUp(page), "honors/1");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("2");
     await play(page, 20);
     assert.equal(await cardUp(page), "thing/mar-a-lago");
     assert.equal((await savedState(page)).mechanics.visitors.now, null, "it was crossed over");
-    await page.keyboard.press("2");
-    assert.ok((await savedState(page)).mechanics.works.jobs.toys, "the shop is open");
+    await page.keyboard.press("3");
+    assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
     await page.keyboard.press("Enter");
     const { book } = (await savedState(page)).mechanics.reading;
-    assert.deepEqual(book, [{ id: "thing/mar-a-lago", paid: 0 }]);
+    assert.deepEqual(book.at(-1), { id: "thing/mar-a-lago", paid: 0 });
     for (let i = 0; i < 9; i++) {
       await play(page, 1);
       await page.keyboard.press("Enter");
@@ -627,7 +631,7 @@ test(
   },
 );
 
-/** A building about to be finished, and to ask for a decision. */
+/** Enough money for something that asks for a decision. */
 const deciding = {
   version: 4,
   state: {
@@ -641,17 +645,13 @@ const deciding = {
       works: {
         seed: 7,
         done: ["shore-haven", "beach-haven", "patio-gardens", "rail-yards", "commodore"],
-        jobs: {
-          manhattan: { thing: "convention-center", left: 2 },
-          brooklyn: { thing: "trump-village", left: 60 },
-        },
       },
     },
   },
 };
 
 test(
-  "the old address leads to the game, which wants its money first and takes time to build",
+  "the old address leads to the game, which wants its money first and hands over at once",
   { timeout: 90_000 },
   async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -669,8 +669,8 @@ test(
     await play(page, 1);
     await page.keyboard.press("1");
     assert.deepEqual(
-      (await savedState(page)).mechanics.works.jobs,
-      {},
+      (await savedState(page)).mechanics.works.done,
+      [],
       "nothing without the money",
     );
     for (let i = 0; i < 5; i++) {
@@ -682,10 +682,8 @@ test(
     assert.equal((await savedState(page)).clicks, 60);
     await page.keyboard.press("1");
     const paid = await savedState(page);
-    assert.equal(paid.mechanics.works.jobs.brooklyn.thing, "shore-haven");
+    assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
     assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
-    await play(page, 7);
-    assert.deepEqual((await savedState(page)).mechanics.works.done, ["shore-haven"]);
     const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
     assert.equal(kept, older, "a save of the game before this one is left alone");
     assert.deepEqual(errors, []);
@@ -697,8 +695,9 @@ test("the last purchase of an era opens the next", { timeout: 90_000 }, async ()
   const things = JSON.parse(
     await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
   );
-  const rows = new Set(["brooklyn", "queens", "staten-island", "manhattan"]);
-  const done = things.filter(({ row }) => rows.has(row)).map(({ id }) => id);
+  const done = things
+    .filter(({ era, kind }) => era === "trust-fund-kid" && kind !== "finale")
+    .map(({ id }) => id);
   const { page, errors, context } = await openStill(
     { width: 1280, height: 720 },
     {
@@ -715,8 +714,8 @@ test("the last purchase of an era opens the next", { timeout: 90_000 }, async ()
   );
   await page.keyboard.press("Enter");
   await play(page, 0.3);
-  await page.mouse.click(1110, 210);
-  assert.equal((await savedState(page)).mechanics.works.jobs.finale.thing, "trump-tower");
+  await page.keyboard.press("1");
+  assert.equal((await savedState(page)).mechanics.works.done.at(-1), "trump-tower");
   const { era, clicks } = await until(page, (state) => state.era !== "trust-fund-kid");
   assert.equal(era, "casinos");
   let played = clicks;
@@ -731,7 +730,7 @@ test("the last purchase of an era opens the next", { timeout: 90_000 }, async ()
 });
 
 test(
-  "a finished building asks for a decision, and nothing is for sale until it has one",
+  "a purchase asks for a decision, and nothing is for sale until it has one",
   {
     timeout: 90_000,
   },
@@ -741,6 +740,8 @@ test(
       { ...deciding, savedAt: Date.now() },
     );
     await page.keyboard.press("Enter");
+    await play(page, 0.3);
+    await page.keyboard.press("6");
     await play(page, 7);
     assert.equal(await cardUp(page), "dilemma");
     const asked = await savedState(page);
@@ -751,7 +752,7 @@ test(
     const held = await savedState(page);
     assert.equal(held.mintTier, asked.mintTier);
     assert.deepEqual(held.cabinet, asked.cabinet);
-    assert.deepEqual(Object.keys(held.mechanics.works.jobs), ["brooklyn"]);
+    assert.deepEqual(held.mechanics.works.done, asked.mechanics.works.done);
     await play(page, 20);
     assert.equal(await cardUp(page), "dilemma", "it does not go away by itself");
     await page.keyboard.press("2");

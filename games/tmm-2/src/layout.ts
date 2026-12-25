@@ -19,13 +19,14 @@ export interface Layout {
   /** The Heat meter, above the map on the other side of the eagle. */
   heat: Rect;
   map: Rect;
-  /** The shop's tabs, with the open one's contents under them. */
-  tabs: Rect;
+  /** The two lists of what there is to buy. */
   shop: Rect;
   /** Small round-the-clock buttons: sound, music, achievements, statistics, settings, what's new. */
   dock: Rect;
   cabinet: Rect;
   ticker: Rect;
+  /** On a phone, what puts away the card on top of the pile: under the shop, by the thumb that is not on him. */
+  thumb?: Rect;
   /** The counter runs under Trump too, so the Cabinet starts where he ends. */
   cabinetFrom: number;
 }
@@ -33,8 +34,7 @@ export interface Layout {
 const TICKER = 24;
 const CABINET = 84;
 const CASH = 60;
-const TABS = 17;
-const DOCK = { wide: { width: 113, height: 18 }, upright: { width: 103, height: 18 } };
+const DOCK = { width: 113, height: 18 };
 const DOCK_BUTTONS = 6;
 const DOCK_BUTTON = 18;
 
@@ -48,6 +48,12 @@ export function dockButton({ x, y, width, height }: Rect, i: number): Rect {
 const EAGLE = { height: 21, reach: 33 };
 /** The nameplates are thinner on a phone, where there is no eagle to stand beside. */
 const PLATE = 18;
+/** How much of the table shows on a phone: cut short where the screen is, all of it, and with room around it. */
+const LAND = { least: 124, all: 156, most: 210 };
+/** What he and the shop want before any more of the table shows. */
+const STAGE = 225;
+/** As wide as he is with his hands held in front of him. */
+const HANDS = 158;
 
 export function layout(width: number, height: number): Layout {
   const body = height - TICKER;
@@ -58,7 +64,7 @@ export function layout(width: number, height: number): Layout {
     const left = width - right - middle;
     const plate = Math.floor((middle - 4) / 2) - EAGLE.reach;
     const cabinetFrom = Math.max(left, 236);
-    const dock = { x: 3, y: body - 20, ...DOCK.wide };
+    const dock = { x: 3, y: body - 20, ...DOCK };
     const column = { x: width - right, width: right - 4 };
     return {
       cash: { x: 0, y: 4, width: left, height: CASH },
@@ -72,33 +78,36 @@ export function layout(width: number, height: number): Layout {
         width: middle - 4,
         height: body - CABINET - EAGLE.height - 3,
       },
-      tabs: { ...column, y: 3, height: TABS },
-      shop: { ...column, y: 3 + TABS + 2, height: body - 8 - TABS },
+      shop: { ...column, y: 3, height: body - 5 },
       dock,
       cabinet: { x: 0, y: body - CABINET, width: left + middle - 4, height: CABINET },
       cabinetFrom,
       ticker,
     };
   }
-  const land = Math.min(228, Math.max(180, Math.round(body * 0.38)));
-  const stage = body - CASH - CABINET - land - 6;
-  const left = Math.round(width * 0.48);
-  const mapTop = CASH + stage + 2;
-  const plate = Math.floor((width - 10) / 2);
-  const column = { x: left, width: width - left - 4 };
-  const dock = { x: 0, y: CASH + stage - 19, ...DOCK.upright };
+  // What he presses most is where his thumbs are: the shop on the left, himself on the right.
+  const top = CASH + PLATE;
+  const spare = body - top - CABINET - 3 - STAGE;
+  const land = Math.min(
+    LAND.most,
+    Math.max(LAND.least, spare <= LAND.all ? spare : LAND.all + Math.round((spare - LAND.all) / 3)),
+  );
+  const stage = top + land + CABINET + 3;
+  const left = Math.min(Math.round(width * 0.49), width - HANDS);
+  const plate = width - DOCK.width - 12;
+  const trump = { x: left, y: stage, width: width - left, height: body - stage };
   return {
     cash: { x: 0, y: 2, width, height: CASH - 2 },
-    trump: { x: 0, y: CASH, width: left, height: stage },
-    phone: { x: 2, y: CASH + 4, width: 32, height: Math.min(76, stage - 40) },
-    era: { x: 4, y: mapTop, width: plate, height: PLATE },
-    heat: { x: 6 + plate, y: mapTop, width: plate, height: PLATE },
-    map: { x: 4, y: mapTop + PLATE, width: width - 8, height: land - PLATE },
-    tabs: { ...column, y: CASH, height: TABS },
-    shop: { ...column, y: CASH + TABS + 1, height: stage - TABS - 1 },
-    dock,
-    cabinet: { x: 4, y: body - CABINET, width: width - 8, height: CABINET },
+    era: { x: 4, y: CASH, width: plate, height: PLATE },
+    dock: { x: width - DOCK.width - 4, y: CASH, ...DOCK },
+    map: { x: 4, y: top, width: width - 8, height: land },
+    cabinet: { x: 4, y: top + land, width: width - 8, height: CABINET },
     cabinetFrom: 4,
+    shop: { x: 3, y: stage, width: left - 4, height: body - stage - 2 },
+    trump,
+    phone: { x: width - 34, y: stage + 4, width: 32, height: Math.min(76, trump.height - 40) },
+    heat: { x: left + 2, y: body - PLATE - 2, width: trump.width - 6, height: PLATE },
     ticker,
+    thumb: { ...ticker, width: left - 1 },
   };
 }
