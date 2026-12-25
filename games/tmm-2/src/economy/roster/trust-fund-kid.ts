@@ -210,7 +210,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     fired: "YOU FIRED YOURSELF. YOU TOOK IT WELL.",
     left: {
       era: "casinos",
-      word: "CAUGHT",
+      word: "OUTED",
       how: "walk",
       news: ["BARRON IS YOU!", "UNDER OATH, HE ADMITTED IT."],
       text: "You admitted under oath in 1990 that you had used the name. Barron made no more calls.",
