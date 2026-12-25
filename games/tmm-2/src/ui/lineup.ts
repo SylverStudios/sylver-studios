@@ -49,7 +49,7 @@ const REACHES: ReadonlySet<string> = new Set([
   "omarosa",
   "sidney-powell",
 ]);
-/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere. So a photograph takes the place of whoever is on it for a moment, and then goes into RECEIPTS. */
+/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere. So a photograph stands at the end of the row for a moment, and then goes into RECEIPTS. */
 const NO_WALL: ReadonlySet<EraId> = new Set(["exile"]);
 /** As long as what the screen says about them. */
 const GLIMPSE_MS = 7000;
