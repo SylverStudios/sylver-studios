@@ -89,6 +89,8 @@ const LEAF = [0xff_d7_66, 0xe8_a7_24, 0xff_f6_c8, 0xa8_69_0f];
 /** A thing falls this far onto its place, in this long. */
 export const DROP = { from: 34, ms: 150 };
 const GAUGE = 20;
+/** Whatever lies this far down is on the near edge of the table, with heads right under it, so its gauge goes over it. */
+const EDGE = 180;
 
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
@@ -585,12 +587,13 @@ export class EraMap implements TableMap {
 
   /** How long a stunt still lasts, or how much a product still sells, under its picture. */
   private gauge(thing: Thing, share: number): void {
-    const { x, y } = this.site(thing).image;
+    const { x, y, height } = this.site(thing).image;
     const left = Math.round(x) - GAUGE / 2;
-    this.work.fillStyle(PALETTE.ink).fillRect(left - 1, y + 2, GAUGE + 2, 4);
+    const top = thing.at.y > EDGE ? y - height - 5 : y + 2;
+    this.work.fillStyle(PALETTE.ink).fillRect(left - 1, top, GAUGE + 2, 4);
     this.work
       .fillStyle(thing.kind === "stunt" ? PALETTE.gold : PALETTE.green)
-      .fillRect(left, y + 3, Math.ceil(GAUGE * (thing.kind === "stunt" ? 1 - share : share)), 2);
+      .fillRect(left, top + 1, Math.ceil(GAUGE * (thing.kind === "stunt" ? 1 - share : share)), 2);
   }
 
   /** A sign over a thing with something to decide about it, until its turn comes. */
