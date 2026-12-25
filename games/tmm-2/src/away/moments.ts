@@ -1,10 +1,11 @@
+import { ALL_LINES } from "../audio/voice.ts";
 import type { VoiceMoment } from "../audio/voice.ts";
 import { leavingOf, person } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { dateline } from "../mechanics/visitors/words.ts";
-import { subjectOf } from "./dilemmas.ts";
+import { BEFORE_NOON, subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import type { Item } from "./readings.ts";
 import { offers } from "./words.ts";
@@ -38,7 +39,9 @@ export function momentOf(state: GameState, { id }: Item): Moment | null {
     case "thing": {
       const thing = thingOf(which);
       const words = thing.kind === "finale" ? "" : offers(state, thing);
-      return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks: "buy" };
+      const own = `thing/${which}` as const;
+      const speaks = ALL_LINES.has(own) ? own : "buy";
+      return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks };
     }
     case "hired": {
       const { name, hired, bark } = person(which);
@@ -65,14 +68,17 @@ export function momentOf(state: GameState, { id }: Item): Moment | null {
       const name = `Goodbye, ${first}`;
       return { name, words: "", at: "map", which, seconds: LONG, speaks: farewell };
     }
-    case "served":
+    case "served": {
+      const { name, year } = subjectOf(which);
+      const late = BEFORE_NOON.some(({ thing }) => thing === which);
       return {
-        name: "You've been served",
-        words: subjectOf(which).name.toUpperCase(),
+        name: late ? year : "You've been served",
+        words: name.toUpperCase(),
         at: "card",
         which,
         seconds: SHORT,
       };
+    }
     case "clipping": {
       const { name, happened } = VISITORS.find((each) => each.id === which)!;
       const speaks = `visitors/${which}` as const;

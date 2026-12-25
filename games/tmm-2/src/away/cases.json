@@ -1,5 +1,104 @@
 [
   {
+    "thing": "case-georgia",
+    "era": "first-term",
+    "name": "The Phone Call",
+    "year": "January 2, 2021",
+    "art": "case-georgia",
+    "heading": "How many do you need?",
+    "text": "You have lost Georgia by 11,779 votes. You have the number of the man in charge of counting them.",
+    "answers": [
+      {
+        "says": "Ask him to check",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "CHECKED",
+            "good": false,
+            "result": "He has checked. You lost.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Ask him to find 11,780",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "RECORDED",
+            "good": false,
+            "result": "He does not find them. The call is recorded.",
+            "effects": {
+              "infamy": 1
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "WRONG NUMBER",
+            "good": false,
+            "result": "He says that you have the wrong number. He means the votes.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You said, \"I just want to find 11,780 votes, which is one more than we have.\" The call was recorded.",
+    "byline": "THE JANUARY 6 COMMITTEE, 2022",
+    "sources": ["https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html"]
+  },
+  {
+    "thing": "case-187",
+    "era": "first-term",
+    "name": "187 Minutes",
+    "year": "January 6, 2021",
+    "art": "case-187",
+    "heading": "It is on television",
+    "text": "Your supporters have broken into the Capitol. Everybody you know is ringing to say that you must stop it.",
+    "answers": [
+      {
+        "says": "Tell them to go home",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY GO HOME",
+            "good": true,
+            "result": "You tell them, and they go home.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "See what is on",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "187 MINUTES",
+            "good": false,
+            "result": "You are on. You have a Diet Coke, and watch for 187 minutes.",
+            "effects": {
+              "infamy": 2,
+              "buff": {
+                "id": "backlash",
+                "seconds": 45
+              }
+            },
+            "really": true
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "It took 187 minutes from the end of your speech until you told them to leave. \"So go home. We love you. You're very special.\" Twitter closed your account two days later.",
+    "byline": "THE JANUARY 6 COMMITTEE, 2022; NPR, 2021",
+    "sources": [
+      "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch7.html",
+      "https://www.presidency.ucsb.edu/documents/videotaped-remarks-during-the-insurrection-the-united-states-capitol",
+      "https://www.npr.org/2021/01/08/954760928/twitter-bans-president-trump-citing-risk-of-further-incitement-of-violence"
+    ]
+  },
+  {
     "thing": "case-boxes",
     "era": "exile",
     "name": "The Search",

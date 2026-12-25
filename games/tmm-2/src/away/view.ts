@@ -1,4 +1,5 @@
 import { PALETTE } from "../art/art.ts";
+import { ALL_LINES } from "../audio/voice.ts";
 import { has } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
@@ -155,6 +156,11 @@ const view: MakeView = (stage) => {
         audio.speak("bankruptcy/declared");
       } else {
         audio.play("heat/gavel", 0.9);
+      }
+      const moment = `card/${table.thing}` as const;
+      if (outcome.really && ALL_LINES.has(moment)) {
+        audio.duck(4000);
+        audio.speak(moment);
       }
       juice.shake(good ? 0.4 : 0.8);
       juice.ring(x, y, 150, good ? PALETTE.green : PALETTE.red);

@@ -5,6 +5,47 @@ const SCARAMUCCI = 11;
 
 export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
   {
+    id: "billy-bush",
+    name: "Billy Bush",
+    first: "Billy",
+    they: "he",
+    opens: "first-term",
+    leaves: "first-term",
+    hotkey: "l",
+    basePrice: 4e10,
+    job: { kind: "boost", target: "click", times: 1.2, label: "CLICKS" },
+    shelfLife: 60,
+    hired: ["BILLY HAS A MICROPHONE", "HE LAUGHS AT WHATEVER YOU SAY. YOUR CLICKS COUNT FOR MORE."],
+    turned: ["THE MICROPHONE WAS ON", "SOMEBODY HAS TO BE FIRED FOR THIS. MAKE SURE IT IS BILLY!"],
+    fired: "THERE WERE TWO OF YOU ON THAT TAPE. ONE HAD TO GO.",
+    left: {
+      era: "first-term",
+      word: "FIRED",
+      how: "walk",
+      news: ["BILLY IS OUT!", "TWO MEN ON THE TAPE. NBC FIRED THE ONE WHO LAUGHED."],
+      text: "NBC fired Billy on October 17, 2016, because he had laughed along on the tape. You were elected 22 days later.",
+      date: "2016-10-17",
+      sources: [
+        "https://apnews.com/general-news-arts-and-entertainment-television-104f9a448cf74cd19d18783f0569900f",
+        "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
+      ],
+    },
+    bark: "hire",
+    ended: {
+      text: "Billy said that he was embarrassed and ashamed, and he lost his job. You said that it was locker room talk, and you got one.",
+      date: "2016-10-17",
+      sources: [
+        "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
+        "https://www.hollywoodreporter.com/news/general-news/billy-bush-nbc-reach-settlement-today-donald-trump-tape-936696/",
+      ],
+    },
+    sources: [
+      "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
+      "https://www.usatoday.com/story/life/tv/2016/10/17/billy-bush-out-today-nbc-trump-tape/91901962/",
+      "https://www.bbc.com/news/election-us-2016-37595321",
+    ],
+  },
+  {
     id: "mike-pence",
     name: "Mike Pence",
     first: "Mike",

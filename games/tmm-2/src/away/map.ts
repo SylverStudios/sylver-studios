@@ -61,7 +61,7 @@ const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
       const share = `AMERICA: ${goldShare(state, COUNT.era)}%`;
       return left
         ? "JANUARY 20. NOON."
-        : count === null
+        : count === null || COUNT.states.every((name) => peeledOff(state, name) >= 1)
           ? `${share} GILDED`
           : count.holding === null
             ? `${share}. HOLD IT DOWN`

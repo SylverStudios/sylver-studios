@@ -157,9 +157,13 @@ export function changes(state: GameState): ReadonlyArray<Change> | null {
   if (gain === undefined) {
     return null;
   }
-  const { infamy = 0, pays, bankrupt } = outcome.effects;
+  const { infamy = 0, pays, bankrupt, also } = outcome.effects;
   const subject = isThing(thing) ? thingOf(thing) : null;
-  const name = subject?.kind === "moment" ? "FAME" : (subject?.name.toUpperCase() ?? "");
+  const name = also
+    ? thingOf(also.thing).name.toUpperCase()
+    : subject?.kind === "moment"
+      ? "FAME"
+      : (subject?.name.toUpperCase() ?? "");
   const lasts = sells(thing) ? "WHILE IT SELLS" : "FOR GOOD";
   const again = `MERCHANDISE SELLS AGAIN, FOR ${infamy * INFAMY}% MORE`;
   const buff = leaves(state);
