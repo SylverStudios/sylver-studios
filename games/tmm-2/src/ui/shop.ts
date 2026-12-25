@@ -149,7 +149,7 @@ export class Shop {
     const shelf = (id: ListId) =>
       this.items.filter(({ item, onShelf }) => onShelf && item.list === id);
     const shelves = { build: shelf("build"), once: shelf("once") };
-    const { shown, head, tall, gap } = share(height, {
+    const { shown, head, tall, gap } = share(width, height, {
       build: shelves.build.length,
       once: shelves.once.length,
     });
