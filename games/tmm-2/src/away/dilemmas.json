@@ -2654,5 +2654,347 @@
       "https://www.archives.gov/electoral-college/2024",
       "https://www.newsweek.com/who-win-election-forecasts-polls-1979675"
     ]
+  },
+  {
+    "thing": "full-page",
+    "heading": "There has been no trial",
+    "text": "Five teenagers have been arrested over an attack in Central Park. There has been no trial.",
+    "answers": [
+      {
+        "says": "Wait for the trial",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU WAIT",
+            "good": true,
+            "result": "Nobody asks what you think.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Buy a page in four newspapers",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "PRINTED",
+            "good": true,
+            "result": "Everybody reads it. Your name is at the bottom.",
+            "effects": {
+              "money": -6,
+              "pays": 1.35,
+              "buff": {
+                "id": "news",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "PAGE 40",
+            "good": false,
+            "result": "It is printed beside a mattress sale.",
+            "effects": {
+              "money": -12
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "In 2002 another man confessed, and his DNA matched. The city paid the five $41 million in 2014, and you called it \"a disgrace\". Asked in 2019 if you would apologize, you said, \"You have people on both sides of that.\"",
+    "byline": "USA TODAY, 2019; GOTHAMIST, 2014",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/2019/06/19/what-trump-has-said-central-park-five/1501321001/",
+      "https://gothamist.com/news/donald-trump-calls-40m-central-park-five-settlement-a-disgrace"
+    ]
+  },
+  {
+    "thing": "40-wall-street",
+    "year": "2001",
+    "heading": "How is your building?",
+    "text": "It is September 11, 2001. A television station rings to ask if your building downtown was damaged.",
+    "answers": [
+      {
+        "says": "Ask how I can help",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "A SHORT CALL",
+            "good": true,
+            "result": "They tell you. It is a short call.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Say how tall it is",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "THE TALLEST",
+            "good": false,
+            "result": "You tell them that it is the tallest building downtown now.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 30
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "CUT OFF",
+            "good": true,
+            "result": "The line goes dead before you get to the height.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You said that 40 Wall Street had been the second tallest building downtown, \"and now it's the tallest.\" It was not. 70 Pine Street, close by, is taller.",
+    "byline": "WWOR, 2001; SNOPES",
+    "sources": ["https://www.snopes.com/fact-check/trump-911-tallest-building/"]
+  },
+  {
+    "thing": "the-tape",
+    "heading": "The microphone was on",
+    "text": "There is a tape from 2005. You are telling Billy Bush what a star can do to women.",
+    "answers": [
+      {
+        "says": "Say sorry, and nothing else",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SORRY",
+            "good": false,
+            "result": "You say sorry and stop talking. Nobody has seen you do that before.",
+            "effects": {
+              "money": -8
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that it was locker room talk",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "LOCKER ROOM TALK",
+            "good": true,
+            "result": "They talk about nothing else for a month. Then they vote.",
+            "effects": {
+              "pays": 1.35,
+              "buff": {
+                "id": "backlash",
+                "seconds": 12
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "NOT IN OURS",
+            "good": false,
+            "result": "People who use locker rooms say that they have never heard it.",
+            "effects": {
+              "money": -12,
+              "buff": {
+                "id": "backlash",
+                "seconds": 12
+              }
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You said \"I apologize\", and in the same statement called it \"nothing more than a distraction\". At the debate it was \"locker room talk\". Billy Bush, who had laughed, was fired. You were elected.",
+    "byline": "AP AND THE GUARDIAN, 2016",
+    "sources": [
+      "https://apnews.com/united-states-presidential-election-events-669a8a151c85411f8516f02f83d4525b",
+      "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked"
+    ]
+  },
+  {
+    "thing": "charlottesville",
+    "heading": "Will you go there?",
+    "text": "There has been a Nazi march in Charlottesville, and a woman has been killed. You are asked if you will go.",
+    "answers": [
+      {
+        "says": "Say who was to blame",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU SAY IT",
+            "good": true,
+            "result": "You say it, and everybody knows who you mean.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Say that I own a house there",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "IT IS THE WINERY",
+            "good": true,
+            "result": "They asked for a president. They get the wine list.",
+            "effects": {
+              "also": {
+                "thing": "winery",
+                "pays": 50
+              },
+              "buff": {
+                "id": "backlash",
+                "seconds": 15
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "NO QUESTIONS",
+            "good": false,
+            "result": "Nobody asks what is at the house.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 15
+              }
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "First you said that there were \"very fine people, on both sides\". Then: \"Does anyone know I own a house in Charlottesville?\" It was the winery. You called it one of the largest in the United States. It is not.",
+    "byline": "THE WHITE HOUSE AND TOWN & COUNTRY, 2017",
+    "sources": [
+      "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-infrastructure/",
+      "https://www.townandcountrymag.com/society/politics/a12015693/donald-trump-winery/"
+    ]
+  },
+  {
+    "thing": "the-jacket",
+    "art": "card-signature",
+    "heading": "Only Congress can",
+    "text": "Your government is taking children from their parents at the border. You are asked to stop it.",
+    "answers": [
+      {
+        "says": "Stop it",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "IT STOPS",
+            "good": true,
+            "result": "You sign one sheet of paper.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Say that only Congress can",
+        "outcomes": [
+          {
+            "odds": 90,
+            "stamp": "YOU CAN",
+            "good": false,
+            "result": "It turns out that you can. It takes one sheet of paper.",
+            "effects": {
+              "pays": 0,
+              "buff": {
+                "id": "backlash",
+                "seconds": 15
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 10,
+            "stamp": "CONGRESS SAYS YOU",
+            "good": false,
+            "result": "Congress says that you can. It takes one sheet of paper.",
+            "effects": {
+              "pays": 0,
+              "money": -10,
+              "buff": {
+                "id": "backlash",
+                "seconds": 15
+              }
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "On Friday you said, \"You can't do it through an executive order.\" On Wednesday you did it through an executive order. Your secretary of homeland security had said, \"We do not have a policy of separating families at the border. Period.\"",
+    "byline": "THE WASHINGTON POST AND FACTCHECK.ORG, 2018",
+    "sources": [
+      "https://www.seattletimes.com/nation-world/fact-checking-claims-about-trumps-plan-to-stop-family-separations/",
+      "https://www.factcheck.org/2018/06/nielsens-rhetoric-on-family-separations/"
+    ]
+  },
+  {
+    "thing": "the-briefings",
+    "heading": "What you told Bob",
+    "text": "You have told Bob Woodward that the virus is \"deadly stuff\". He is recording. What do you tell everybody else?",
+    "answers": [
+      {
+        "says": "The same",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY KNOW",
+            "good": true,
+            "result": "Now everybody knows what Bob knows.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Say that it will go away",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "A RATINGS HIT",
+            "good": true,
+            "result": "Everybody watches. You tell them how many of them are watching.",
+            "effects": {
+              "pays": 1.35,
+              "buff": {
+                "id": "news",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "BOB HAS A TAPE",
+            "good": false,
+            "result": "Bob plays them the tape.",
+            "effects": {
+              "money": -10,
+              "buff": {
+                "id": "backlash",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You told Woodward on March 19, \"I wanted to always play it down.\" On March 29 you posted, \"President Trump is a ratings hit.\" His book came out in September.",
+    "byline": "NPR, 2020",
+    "sources": [
+      "https://www.npr.org/2020/09/09/911109247/trump-admitted-to-playing-down-the-coronaviruss-severity-per-new-book",
+      "https://www.presidency.ucsb.edu/documents/tweets-march-29-2020"
+    ]
   }
 ]

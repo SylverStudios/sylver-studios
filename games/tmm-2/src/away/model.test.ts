@@ -19,7 +19,7 @@ import {
   RETURN,
 } from "./balance.ts";
 import { give, running } from "./buffs.ts";
-import { CASES, dilemmaOf } from "./dilemmas.ts";
+import { BEFORE_NOON, CASES, dilemmaOf } from "./dilemmas.ts";
 import { finaleOf, THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
   admired,
@@ -324,6 +324,15 @@ const counting = (): GameState => {
   return must(putAway(must(answer(asking, 0))));
 };
 
+/** Every state is gone, and he has done what he really did about it. */
+const lastCalls = (start: GameState): GameState =>
+  BEFORE_NOON.reduce((state, { thing }) => {
+    const asking = wait(state, state === start ? 40 : COUNT.asks + 0.5);
+    expect(onTheTable(asking)?.thing).toBe(thing);
+    expect(works.of(wait(asking, 60)).left).toBe(false);
+    return must(putAway(must(answer(asking, 1))));
+  }, start);
+
 describe("the First Term", () => {
   it("turns a state gold with the first thing he has in it, and never one that he lost", () => {
     const rich = during("first-term");
@@ -360,9 +369,29 @@ describe("the First Term", () => {
     expect(works.of(wait({ ...held, cash: 0 }, 0.25)).count?.holding).toBeNull();
   });
 
+  it("sells more of his winery for good when he brings it up", () => {
+    const open = works.put(during("first-term"), {
+      done: ["winery", "charlottesville"],
+      shares: { winery: 1.4 },
+      waiting: ["charlottesville"],
+    });
+    const told = comesOut(wait(open, OPENS_AFTER + 1), 1, 0);
+    expect(works.of(told).shares).toEqual({ winery: 1.4 * 50 });
+    expect(changes(told)![0]!.what).toBe("TRUMP WINERY, FOR GOOD");
+  });
+
+  it("never pays him for what he did at the border", () => {
+    const { answers } = dilemmaOf("the-jacket")!;
+    for (const { effects } of answers.flatMap(({ outcomes }) => outcomes)) {
+      expect(effects.money ?? 0).toBeLessThanOrEqual(0);
+      expect(effects.pays ?? 1).toBeLessThanOrEqual(1);
+      expect(effects.infamy).toBeUndefined();
+    }
+  });
+
   it("stops paying for the office at noon, and for nothing else", () => {
     const start = counting();
-    const noon = wait(start, 45);
+    const noon = wait(lastCalls(start), COUNT.waits + 1);
     expect(works.of(noon)).toMatchObject({ left: true, won: null });
     expect(gilded(noon)).toEqual([]);
     const stopped = paying(start).filter((each) => !paying(noon).includes(each));
@@ -381,8 +410,8 @@ const returning = (): GameState => {
 
 describe("Exile", () => {
   it("serves a case when he has enough, whatever he bought", () => {
-    const [first] = CASES;
-    const some = ["fund", "cullman", "casper", "oman", "selma"].slice(0, first!.served - 1);
+    const first = CASES.find(({ era }) => era === "exile");
+    const some = ["fund", "cullman", "casper", "oman", "selma"].slice(0, first!.served! - 1);
     const next = own(asExile(some, []), "photo-book");
     expect(works.of(next).waiting).toEqual([first!.thing]);
   });

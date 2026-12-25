@@ -17,6 +17,8 @@ export interface Effects {
   pays?: number | undefined;
   /** Steps of infamy. More than none, and his merchandise sells all over again. */
   infamy?: number | undefined;
+  /** What something else of his pays from now on, as a share of what it does. */
+  also?: { thing: string; pays: number } | undefined;
   /** It went through bankruptcy court to get there. */
   bankrupt?: boolean | undefined;
   /** What it leaves behind for a while, from the moment he puts the card away. */
@@ -49,6 +51,9 @@ export interface Answer {
 /** A card about one of his things that holds the game until it is answered. The word is never on the screen. */
 export interface Dilemma {
   thing: string;
+  /** Its own picture and year, where they are not those of its thing. */
+  art?: string | undefined;
+  year?: string | undefined;
   heading: string;
   text: string;
   /** Prints the odds under every answer. No other card says anything about them. */
@@ -69,12 +74,14 @@ export interface Case extends Dilemma {
   year: string;
   /** Which picture hangs on the card. */
   art: string;
-  /** It comes when he has this many of the things of its era. */
-  served: number;
+  /** It comes when he has this many of the things of its era, or else between the count and noon. */
+  served?: number | undefined;
 }
 
 const card = {
   thing: string(),
+  art: optional(string()),
+  year: optional(string()),
   heading: string(),
   text: string(),
   shows_odds: optional(boolean()),
@@ -93,6 +100,7 @@ const card = {
             dollars: optional(number()),
             pays: optional(number()),
             infamy: optional(number()),
+            also: optional(object({ thing: string(), pays: number() })),
             bankrupt: optional(boolean()),
             buff: optional(object({ id: picklist(BUFFS.map(({ id }) => id)), seconds: number() })),
           }),
@@ -115,11 +123,11 @@ export const CASES: ReadonlyArray<Case> = parse(
   array(
     object({
       ...card,
-      era: picklist(["exile"]),
+      era: picklist(["first-term", "exile"]),
       name: string(),
       year: string(),
       art: string(),
-      served: number(),
+      served: optional(number()),
     }),
   ),
   caseList,
@@ -127,11 +135,17 @@ export const CASES: ReadonlyArray<Case> = parse(
 const BY_THING = new Map([...DILEMMAS, ...CASES].map((each) => [each.thing, each]));
 const CASE_BY_ID = new Map(CASES.map((each) => [each.thing, each]));
 
+/** What happens to him after the votes are counted and before he has to go, in order. */
+export const BEFORE_NOON: ReadonlyArray<Case> = CASES.filter(({ served }) => served === undefined);
+
 export const isCase = (id: string): boolean => CASE_BY_ID.has(id);
 
 /** What a card is about: one of his things, or a case. */
-export const subjectOf = (id: string): Pick<Thing, "name" | "year" | "art"> =>
-  CASE_BY_ID.get(id) ?? thingOf(id);
+export function subjectOf(id: string): Pick<Thing, "name" | "year" | "art"> {
+  const { name, year, art } = CASE_BY_ID.get(id) ?? thingOf(id);
+  const own = dilemmaOf(id);
+  return { name, year: own?.year ?? year, art: own?.art ?? art };
+}
 
 /** What there is to decide about a thing or in a case. Most things have nothing. */
 export const dilemmaOf = (thing: string): Dilemma | undefined => BY_THING.get(thing);
