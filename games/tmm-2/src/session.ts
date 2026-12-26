@@ -20,6 +20,8 @@ export class Session {
   unsaved = false;
   /** Another tab has opened the game since. This one must leave the save alone. */
   displaced = false;
+  /** The last tick made up for a gap, so whatever was on the screen before it is long over. */
+  slept = false;
   private readonly keys: Readonly<Record<"save" | "own" | "unreadable" | "tab", string>>;
   private readonly tab = crypto.getRandomValues(new Uint32Array(4)).join("-");
   private opened = false;
@@ -96,6 +98,7 @@ export class Session {
     const now = Date.now();
     const since = this.lastTick;
     this.lastTick = now;
+    this.slept = now - since >= ASLEEP_MS;
     if (now - since > AWAY_MS) {
       const report = catchUp(this.state, since, now);
       this.state = report.state;
@@ -103,7 +106,7 @@ export class Session {
       return report;
     }
     this.state =
-      watching && now - since < ASLEEP_MS
+      watching && !this.slept
         ? advance(this.state, (now - since) / 1000)
         : catchUp(this.state, since, now).state;
     if (now - this.lastSave > AUTOSAVE_MS) {

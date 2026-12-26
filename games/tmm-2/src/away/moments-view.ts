@@ -64,6 +64,8 @@ interface Live {
 /** One that has been opened. It has no timer: it stays. */
 interface Open {
   item: Item;
+  /** When it opened. The press that did it goes on to the rest of the screen, and must not shut it. */
+  at: number;
   root: Phaser.GameObjects.Container;
   bounds: Rect;
 }
@@ -374,7 +376,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     const root = scene.add
       .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
       .setDepth(LAYER.sheet);
-    open = { item, root, bounds };
+    open = { item, at: scene.time.now, root, bounds };
     stage.act((state) => look(state, item.id));
     return true;
   };
@@ -574,7 +576,12 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   };
 
   scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-    if (open && floor.kind === null && !inside(open.bounds, pointer)) {
+    if (
+      open &&
+      open.at !== scene.time.now &&
+      floor.kind === null &&
+      !inside(open.bounds, pointer)
+    ) {
       close();
     }
   });
@@ -676,7 +683,13 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       }
       document.body.dataset.moments = live
         .filter(({ root }) => root.visible)
-        .map(({ item, bounds: { x, y } }) => `${item.id}@${Math.round(x)},${Math.round(y)}`)
+        .map(({ item, more, bounds: { x, y } }) =>
+          [
+            item.id,
+            `${Math.round(x)},${Math.round(y)}`,
+            ...(more ? [`${Math.round(x + more.x + 9)},${Math.round(y + more.y + 4)}`] : []),
+          ].join("@"),
+        )
         .join(" ");
       document.body.dataset.open = open?.item.id ?? "";
     },

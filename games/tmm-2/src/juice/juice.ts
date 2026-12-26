@@ -157,6 +157,15 @@ export class Juice {
     }
   }
 
+  /** Takes away all the money in the air. None of it lands. */
+  clear(): void {
+    for (const { image } of this.chips) {
+      image.setVisible(false);
+      this.spare.push(image);
+    }
+    this.chips.length = 0;
+  }
+
   /** Sends one coin straight to where the cash is counted. */
   deliver(from: Point, target: Point, frame: number): void {
     this.addChip(from.x, from.y, frame, {

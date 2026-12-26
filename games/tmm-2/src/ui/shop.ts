@@ -112,6 +112,12 @@ export class Shop {
     this.logo = scene.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
   }
 
+  /** The right-hand end of the first heading, where a few words fit beside its name. */
+  get corner(): Point {
+    const { x, y } = this.heads[0]!.hint;
+    return { x, y };
+  }
+
   /** Which of the things he has is the first in sight. */
   get first(): number {
     return this.from;
