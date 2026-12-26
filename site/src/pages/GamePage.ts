@@ -2,8 +2,8 @@ import { Effect, Queue, Schema, Stream } from "effect";
 import { Command, Mount, Router, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Icon } from "../components/Icon.ts";
-import type { Line } from "../domain/game.ts";
-import { dated, find, title } from "../domain/games.ts";
+import type { Game, Line } from "../domain/game.ts";
+import { dated, find, page, title } from "../domain/games.ts";
 import { AppRoute } from "../routes.ts";
 
 const GameMessage = UiSchema.TaggedEnum({
@@ -115,6 +115,28 @@ const Keys = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>, on: "desktop" | "mobi
   );
 
 /**
+ * What a touch screen is told under an archive game, in place of its controls: what it was made
+ * for, and where its remake is. The styles show it there alone.
+ */
+const Note = <M>(h: Html.H<M>, game: Game) => {
+  const remake = game.remake === undefined ? undefined : find(game.remake);
+  return h.p
+    .class("made")
+    .children(
+      h.span(
+        `Made in ${game.published?.slice(0, 4)} for a desktop with a ${game.controls.join(" and ")}.`,
+      ),
+      remake && " ",
+      remake &&
+        h.span.children(
+          "Try the remake, ",
+          h.a.attr("href", page(remake)).children(title(remake)),
+          ".",
+        ),
+    );
+};
+
+/**
  * A game's page: the site around the game's own build, which runs in a frame at the address
  * _data/games.json gives it.
  */
@@ -212,6 +234,7 @@ export const GamePage = Html.component({
                 )
               : [...Keys(h, keys, "desktop"), ...Keys(h, touch ?? [], "mobile")],
           ),
+        old && game.published !== null && Note(h, game),
         // The dark behind a game that fills the window. It is a box of its own, and the last
         // one, so that it can leave the page without disturbing the game (see styles.css).
         model.full && h.div.class("dark"),

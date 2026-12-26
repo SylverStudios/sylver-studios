@@ -34,8 +34,9 @@ A game also owns how the website shows it. All of this is optional, and it is in
 | `touch`  | The same for a phone, shown in place of `keys` on a narrow screen. Either kind of line may have an `icon`: `mouse-pointer-click` or `hand`        |
 | `size`   | `[width, height]` in pixels, for a game made at one fixed size. The website scales its frame to fit the screen                                    |
 | `posted` | An archive game only: the day its page went up, `YYYY-MM-DD`. It is the date on the card and the address of the page, so it never changes         |
+| `remake` | An archive game only: the slug of the game that remakes it. On a touch screen the page links to it under the frame                                |
 
-Without `keys`, the website lists the game's `controls` under its frame.
+Without `keys`, the website lists the game's `controls` under its frame. On a touch screen an archive game's page says instead when it was published and that it was made for a desktop with those controls.
 
 In `card`:
 
