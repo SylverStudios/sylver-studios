@@ -24,6 +24,9 @@ pub const BIG: f32 = 8.0
 priv const MIDDLING: f32 = 5.0
 /// A line that belongs to one duck is not said again until this many other lines have been.
 priv const LATELY: u32 = 45
+/// Once she has made a kind of remark, she does not make that kind again for this long, however
+/// often the pool gives her cause. Big moments are excused.
+priv const ENOUGH_OF_THAT: f32 = 45.0
 /// The spare lines matter less than the ones they stand in for.
 priv const SPARE_COST: f32 = 2.5
 
@@ -41,6 +44,13 @@ pub struct Narrator {
     priv heard: Vec<u32>
     priv said: u32 = 0
     priv rng: std.rand.Rng
+    /// The kinds of remark she has made lately, and how long each still has to rest.
+    priv rested: Vec<Rest> = []
+}
+
+priv struct Rest {
+    group: str
+    left: f32
 }
 
 pub fn Narrator.new(seed: u64) -> Narrator {
@@ -72,7 +82,7 @@ priv fn Narrator.pause(n: Narrator, weight: f32) -> f32 {
     if weight >= BIG { return 0.9 }
     // A big line is left to sink in.
     let breath: f32 = if n.last >= BIG { 3.5 } else { 0.0 }
-    if weight >= MIDDLING { 4.5f32 + breath } else { 14.0f32 + breath }
+    if weight >= MIDDLING { 7.0f32 + breath } else { 16.0f32 + breath }
 }
 
 /// The line of a group that was heard longest ago, never-heard lines first, and when that was.
@@ -112,6 +122,8 @@ priv fn Narrator.forget(mut n: Narrator, at: u64) { let _ = try n.wishes.swap_re
 pub fn Narrator.step(mut n: Narrator, dt: f32, coming: Option<Coming>) -> Option<u64> {
     for w in mut n.wishes { w.keep -= dt }
     n.wishes.retain { w => w.keep > 0.0 }
+    for r in mut n.rested { r.left -= dt }
+    n.rested.retain { r => r.left > 0.0 }
     if n.left > 0.0 {
         n.left -= dt
         if n.left <= 0.0 { n.silence = 0.0 }
@@ -122,6 +134,9 @@ pub fn Narrator.step(mut n: Narrator, dt: f32, coming: Option<Coming>) -> Option
     let chosen: Option<u64> = .None
     let heaviest: f32 = -1.0
     for i in 0..n.wishes.len() {
+        let tired = false
+        for r in n.rested { if r.group == n.wishes[i].group && n.wishes[i].weight < BIG { tired = true } }
+        if tired { continue }
         if n.wishes[i].weight > heaviest {
             heaviest = n.wishes[i].weight
             chosen = .Some(i)
@@ -149,6 +164,7 @@ pub fn Narrator.step(mut n: Narrator, dt: f32, coming: Option<Coming>) -> Option
             return .None
         }
     }
+    if !LINES[i].group.starts_with("duck.") { n.rested.push(Rest { group: LINES[i].group.clone(), left: ENOUGH_OF_THAT }) }
     n.forget(at)
     n.said += 1
     n.heard[i] = n.said

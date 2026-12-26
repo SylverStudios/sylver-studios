@@ -57,6 +57,8 @@ pub struct Shot {
     pub lens: f32 = 1.0
     /// Radians a second it turns by itself.
     pub drift: f32 = 0.0
+    /// A close look keeps to the duck's face: `yaw` is then measured from the way the duck faces.
+    pub front: bool = false
     /// Seconds it has been on, and seconds it is meant to last.
     pub age: f32 = 0.0
     pub length: f32 = 24.0
@@ -95,8 +97,9 @@ priv const SKIN: f32 = 0.3
 priv const APRON: f32 = 2.0
 /// Further out than the apron, the camera stays above the parasols and the bar.
 priv const ROOFS: f32 = 4.6
-/// The ring of palms and lanterns round the terrace, and the height that clears them.
-priv const RING: f32 = 12.8
+/// The far side of the ring of palms and lanterns round the terrace, and the height that clears
+/// them. Inside it the picture fades whatever scenery stands between a low camera and the pool.
+priv const RING: f32 = 18.5
 priv const CROWNS: f32 = 10.0
 /// A press that moves less than this share of the picture's height, and lasts less than this, is a tap.
 priv const TAP_REACH: f32 = 0.015
@@ -139,6 +142,58 @@ pub struct Camera {
     priv press_y: f32 = 0.0
     priv press_age: f32 = 0.0
     priv dragged: bool = false
+    /// The diving board and the ladders, which stand where a low camera would like to be.
+    priv posts: Vec<Post> = []
+}
+
+/// Something upright at the pool's edge: everything within `radius` of the line from `a` to `b`,
+/// from the bottom of the pool up to `top`.
+@derive(Copy)
+priv struct Post {
+    a: math.Vec3
+    b: math.Vec3
+    radius: f32
+    top: f32
+}
+
+/// The point on the pool's edge in a direction from the middle of the terrace, as `render` places
+/// its furniture: an angle of 0 is along +z.
+priv fn rim(angle: f32) -> math.Vec3 {
+    let (s, c) = std.f32.sin_cos(angle)
+    let near: f32 = 0.0
+    let far: f32 = 30.0
+    for _i in 0..24u64 {
+        let mid = (near + far) * 0.5
+        if sim.shore(s * mid, c * mid).distance > 0.0 { near = mid } else { far = mid }
+    }
+    math.Vec3.new(s * near, 0.0, c * near)
+}
+
+/// Where `render.resort` stands the springboard, its sign and the three ladders.
+priv fn furniture() -> Vec<Post> {
+    let posts: Vec<Post> = []
+    for angle in [0.21f32, 1.88, 3.45, 5.02] {
+        let at = rim(angle)
+        let n = sim.shore(at.x, at.z).inward
+        let front = math.Vec3.new(n.x, 0.0, n.y)
+        if angle < 1.0 {
+            // The board's legs and its sign on land, and the plank over the water.
+            posts.push(Post { a: at.sub(front.scale(2.1)), b: at, radius: 1.45, top: DECK + 1.73f32 + SKIN })
+            posts.push(Post { a: at, b: at.add(front.scale(1.7)), radius: 0.8, top: DECK + 1.14f32 + SKIN })
+        } else {
+            posts.push(Post { a: at.sub(front.scale(0.4)), b: at.add(front.scale(0.45)), radius: 0.75, top: DECK + 0.8f32 + SKIN })
+        }
+    }
+    posts
+}
+
+/// How far `p` is from a post, measured flat, and the way out.
+priv fn Post.away(post: Post, p: math.Vec3) -> (f32, math.Vec3) {
+    let along = flat(post.b.sub(post.a))
+    let t = std.f32.clamp(flat(p.sub(post.a)).dot(along) / std.f32.max(along.dot(along), 0.0001), 0.0, 1.0)
+    let out = flat(p.sub(post.a.add(along.scale(t))))
+    let far = out.length()
+    (far, if far > 0.001 { out.scale(1.0f32 / far) } else { math.Vec3.X })
 }
 
 priv fn orbit(target: math.Vec3, yaw: f32, pitch: f32, distance: f32) -> math.Vec3 {
@@ -216,11 +271,12 @@ priv fn Camera.aim(c: Camera, world: sim.World, blend: f32) -> Aim {
             let way = facing.lerp(toward, 0.6).normalize_or_zero()
             let (sy, cy) = std.f32.sin_cos(s.yaw)
             let turned = math.Vec3.new(way.x * cy + way.z * sy, 0.0, way.z * cy - way.x * sy)
+            // Just above its forehead, so nothing of the duck itself is in its own way.
             let r = d.body.radius
-            let eye = at.add(math.Vec3.new(0.0, 1.75f32 * r, 0.0)).sub(turned.scale(1.5f32 * r))
+            let eye = at.add(math.Vec3.new(0.0, 2.3f32 * r + 0.1, 0.0)).add(turned.scale(0.5f32 * r))
             return Aim {
                 eye
-                target: eye.add(turned.scale(4.0)).add(math.Vec3.new(0.0, -1.1f32 + s.pitch * 3.0, 0.0))
+                target: eye.add(turned.scale(4.0)).add(math.Vec3.new(0.0, -1.0f32 + s.pitch * 3.0, 0.0))
                 fov: 1.0f32 * s.lens
                 grip: 7.0
             }
@@ -261,10 +317,10 @@ priv fn Camera.aim(c: Camera, world: sim.World, blend: f32) -> Aim {
             // Side on to the line between them; `yaw` chooses the side and leans a little.
             let side = math.Vec3.new(-along.z * cy + along.x * sy, 0.0, along.x * cy + along.z * sy)
             let wide: f32 = if tall { 1.5 } else { 1.0 }
-            let back = (std.f32.max(apart * 0.8, 1.2) + 2.4f32 * a.size) * wide * s.distance
+            let back = (std.f32.max(apart * 1.05, 1.2) + 2.4f32 * a.size) * wide * s.distance
             let mid = here.lerp(there, 0.5)
             return Aim {
-                eye: mid.add(side.scale(back)).add(math.Vec3.new(0.0, 0.5f32 + back * (0.12f32 + s.pitch), 0.0))
+                eye: mid.add(side.scale(back)).add(math.Vec3.new(0.0, 0.6f32 + back * (0.2f32 + s.pitch), 0.0))
                 target: mid.add(math.Vec3.new(0.0, 0.15, 0.0))
                 fov: 0.75f32 * s.lens
                 grip: 3.5
@@ -282,7 +338,8 @@ priv fn Camera.aim(c: Camera, world: sim.World, blend: f32) -> Aim {
         }
         .Hero => if subject is .Some(d) {
             let at = d.body.pose.at.add(math.Vec3.new(0.0, 0.15f32 * d.size, 0.0))
-            return Aim { eye: orbit(at, s.yaw, s.pitch, s.distance * d.size), target: at, fov: 0.7f32 * s.lens, grip: 3.0 }
+            let round = if s.front { c.heading + s.yaw } else { s.yaw }
+            return Aim { eye: orbit(at, round, s.pitch, s.distance * d.size), target: at, fov: 0.7f32 * s.lens, grip: 3.0 }
         }
         .Wide => {}
     }
@@ -300,7 +357,11 @@ priv fn Camera.aim(c: Camera, world: sim.World, blend: f32) -> Aim {
     }
 }
 
-/// Moves a point the shot wants out of the water's skin, the tiles, the walls and every duck.
+/// The loose things with enough bulk to fill the picture from inside.
+priv fn solid(kind: sim.ThingKind) -> bool { kind is .BeachBall | .Flamingo | .PoolRobot | .Guest | .DepthCharge }
+
+/// Moves a point the shot wants out of the water's skin, the tiles, the walls, every duck and
+/// anything else big enough to be inside.
 priv fn Camera.clear(c: Camera, world: sim.World, wish: math.Vec3, blend: f32) -> math.Vec3 {
     let eye = wish
     let below = c.shot.angle is .Under | .Drain
@@ -314,6 +375,23 @@ priv fn Camera.clear(c: Camera, world: sim.World, wish: math.Vec3, blend: f32) -
                 let out = if far > 0.001 { away.scale(1.0f32 / far) } else { math.Vec3.Y }
                 eye = at.add(out.scale(room))
             }
+        }
+        for t in world.things {
+            if !solid(t.kind) { continue }
+            let at = t.pose(blend).at
+            let room = t.body.radius * 1.15f32 + SKIN
+            let away = eye.sub(at)
+            let far = away.length()
+            if far < room {
+                let out = if far > 0.001 { away.scale(1.0f32 / far) } else { math.Vec3.Y }
+                eye = at.add(out.scale(room))
+            }
+        }
+        for post in c.posts {
+            let (far, out) = post.away(eye)
+            if far >= post.radius || eye.y >= post.top { continue }
+            // Over it or round it, whichever is nearer. Under water there is only round.
+            if !below && post.top - eye.y < post.radius - far { eye.y = post.top } else { eye = eye.add(out.scale(post.radius - far)) }
         }
         let edge = sim.shore(eye.x, eye.z)
         let inward = math.Vec3.new(edge.inward.x, 0.0, edge.inward.y)
@@ -351,6 +429,12 @@ pub fn Camera.in_the_clear(c: Camera, world: sim.World) -> bool {
     for d in world.ducks {
         if c.eye.distance(d.body.pose.at) < d.body.radius * 1.2 { return false }
     }
+    for t in world.things {
+        if solid(t.kind) && c.eye.distance(t.body.pose.at) < t.body.radius { return false }
+    }
+    for post in c.posts {
+        if post.away(c.eye).0 < post.radius - 0.05 && c.eye.y < post.top - 0.05 { return false }
+    }
     let edge = sim.shore(c.eye.x, c.eye.z)
     if edge.distance > 0.0 { return c.eye.y > sim.floor_height(c.eye.x, c.eye.z) }
     if std.f32.hypot(c.eye.x, c.eye.z) > RING + 0.1 && c.eye.y < CROWNS - 0.1 { return false }
@@ -360,6 +444,7 @@ pub fn Camera.in_the_clear(c: Camera, world: sim.World) -> bool {
 
 /// `blend` is how far time has moved through the world's latest step, 0 to 1.
 pub fn Camera.step(mut c: Camera, world: sim.World, blend: f32, dt: f32) {
+    if c.posts.is_empty() { c.posts = furniture() }
     c.idle += dt
     c.clock += dt
     c.press_age += dt

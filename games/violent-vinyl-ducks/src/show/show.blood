@@ -141,7 +141,8 @@ pub fn Show.start(mut s: Show) {
     s.scene = .Pool
     s.still = 0.0
     show_scene(mut s)
-    if s.camera.auto { s.camera.put(Shot { yaw: 0.5, pitch: 0.52, distance: 14.5, drift: 0.022, length: 14.0 }, true) }
+    // From the terrace, with the whole resort behind the pool: the establishing shot.
+    if s.camera.auto { s.camera.put(Shot { yaw: 0.47, pitch: if s.height > s.width { 0.5 } else { 0.286 }, distance: if s.height > s.width { 14.5 } else { 17.4 }, lens: if s.height > s.width { 1.0 } else { 0.78 }, drift: 0.02, length: 14.0 }, true) }
     s.cues.push(.Focus { id: "pool" })
 }
 

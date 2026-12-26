@@ -96,6 +96,17 @@ pub fn Game.step(mut g: Game) {
     g.show.react(g.world)
 }
 
+/// Plays this many steps at once, with the show watching but making no sound, for an address that
+/// asks for a moment of a match.
+pub fn Game.skip(mut g: Game, steps: u32) {
+    for _i in 0..steps {
+        g.step()
+        if g.options.lineup { continue }
+        g.show.step(g.world, 1.0, sim.DT)
+        g.show.cues.retain { c => !(c is .Play { .. } | .Say { .. }) }
+    }
+}
+
 /// Lets time pass and prepares the picture.
 pub fn Game.advance(mut g: Game, seconds: f32) {
     if g.options.lineup {

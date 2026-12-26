@@ -91,7 +91,7 @@ pub fn vvd_frame(handle: u64, seconds: f32)
 /// Simulates steps without drawing them, for screenshots and tests.
 @export("vvd_skip")
 pub fn vvd_skip(handle: u64, steps: u32) {
-    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => for _i in 0..steps { g.step() } }
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.skip(steps) }
 }
 
 /// See `sim.World.fingerprint`.

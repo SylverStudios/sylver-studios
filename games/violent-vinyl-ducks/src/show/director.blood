@@ -48,6 +48,18 @@ priv fn Director.either(mut d: Director) -> f32 { if d.rng.below(2) == 0 { -1.0 
 priv fn Director.wide(mut d: Director, tall: bool, busy: bool) -> Shot {
     // On a tall screen the pool fits best seen along its length.
     let yaw = if tall { std.f32.HALF_PI * d.either() + d.between(-0.35, 0.35) } else { d.between(0.0, std.f32.TAU) }
+    // Now and then from the terrace, low and far back, with the palms and the sea behind the pool.
+    if !tall && d.rng.below(100) < 35 {
+        return Shot {
+            angle: .Wide
+            yaw
+            pitch: d.between(0.27, 0.33)
+            distance: d.between(16.4, 17.6)
+            lens: 0.78
+            drift: d.between(0.012, 0.026) * d.either()
+            length: if busy { d.between(10.0, 16.0) } else { d.between(18.0, 30.0) }
+        }
+    }
     Shot {
         angle: .Wide
         yaw
@@ -75,7 +87,7 @@ priv fn Director.shot_for(mut d: Director, b: Beat, world: sim.World, c: Camera)
     let roll = d.rng.below(100)
     let deep = world.pool.level > -0.8 && world.phase is .Calm | .Squeak | .Brawl
     match b.what {
-        .Win => Shot { angle: .Hero, subject: b.duck, yaw: d.between(0.0, std.f32.TAU), pitch: 0.2, distance: 3.6, drift: 0.09, length: 40.0 }
+        .Win => Shot { angle: .Hero, subject: b.duck, front: true, yaw: d.between(-0.7, 0.7), pitch: 0.2, distance: 3.6, drift: 0.02 * d.either(), length: 40.0 }
         .Plug => Shot { drift: 0.05, length: EARLY + 5.0, ..Shot.of(.Drain, .None) }
         .Incident => {
             // From across the pool, so the whole of it is in the picture.
@@ -89,7 +101,7 @@ priv fn Director.shot_for(mut d: Director, b: Beat, world: sim.World, c: Camera)
         }
         .Squeak | .FinalTwo => {
             let .Some(a) = b.duck else { return d.wide(c.aspect < 1.0, true) }
-            Shot { other: b.by, yaw: side_for(world, a, b.by) + d.between(-0.25, 0.25), distance: 1.15, length: 9.0, ..Shot.of(.Duel, b.duck) }
+            Shot { other: b.by, yaw: side_for(world, a, b.by) + d.between(-0.25, 0.25), distance: 1.3, length: 9.0, ..Shot.of(.Duel, b.duck) }
         }
         _ => {
             // A blow has someone who gives it and someone who takes it. With no giver, watch the taker.
@@ -97,7 +109,7 @@ priv fn Director.shot_for(mut d: Director, b: Beat, world: sim.World, c: Camera)
             let struck = if b.by is .Some(_) { b.duck } else { Option<u32>.None }
             let .Some(a) = striker else { return d.wide(c.aspect < 1.0, true) }
             if struck is .None {
-                return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.12 * d.either(), length: 8.0, ..Shot.of(.Hero, striker) }
+                return Shot { front: true, yaw: d.between(-0.9, 0.9), drift: 0.03 * d.either(), length: 8.0, ..Shot.of(.Hero, striker) }
             }
             if roll < 16 && !c.gentle { return Shot { other: struck, length: 7.0, ..Shot.of(.Eye, striker) } }
             if roll < 32 && !c.gentle { return Shot { other: struck, yaw: d.between(-0.5, 0.5), length: 8.0, ..Shot.of(.Chase, striker) } }
@@ -112,8 +124,25 @@ priv fn Director.calm(mut d: Director, world: sim.World, c: Camera, star: Option
     let tall = c.aspect < 1.0
     let deep = world.pool.level > -0.5 && world.phase is .Calm | .Brawl
     let roll = d.rng.below(100)
-    // Mostly the whole pool, and never two close looks in a row.
     let quiet = world.phase is .Calm | .Squeak | .Refill
+    // The last two have the pool to themselves, and most of the camera's attention.
+    if world.alive() == 2 && !quiet && roll < 70 {
+        let pair: Vec<u32> = []
+        for k in world.ducks { if k.alive() { pair.push(k.id) } }
+        if pair.len() == 2 {
+            d.wides = 0
+            let first = if d.featured == Option.Some(pair[0]) { 1u64 } else { 0u64 }
+            return Shot {
+                other: .Some(pair[1 - first])
+                yaw: side_for(world, pair[first], .Some(pair[1 - first])) + d.between(-0.4, 0.4)
+                pitch: d.between(0.02, 0.3)
+                distance: d.between(1.0, 1.5)
+                length: d.between(9.0, 14.0)
+                ..Shot.of(.Duel, .Some(pair[first]))
+            }
+        }
+    }
+    // Mostly the whole pool, and never two close looks in a row.
     let close: u64 = if d.wides == 0 || star is .None { 0 } else if quiet { 22 } else { 50 }
     if roll >= close {
         d.wides += 1
@@ -125,7 +154,7 @@ priv fn Director.calm(mut d: Director, world: sim.World, c: Camera, star: Option
         return Shot { yaw: d.between(-0.6, 0.6), pitch: d.between(0.2, 0.42), length: d.between(9.0, 14.0), ..Shot.of(.Chase, star) }
     }
     if pick < 48 && d.latest != Angle.Hero {
-        return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.1 * d.either(), length: d.between(7.0, 11.0), ..Shot.of(.Hero, star) }
+        return Shot { front: true, yaw: d.between(-0.9, 0.9), drift: 0.03 * d.either(), length: d.between(7.0, 11.0), ..Shot.of(.Hero, star) }
     }
     if pick < 66 && deep && d.latest != Angle.Under {
         return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.05 * d.either(), distance: d.between(2.5, 5.0), length: d.between(8.0, 12.0), ..Shot.of(.Under, .None) }
