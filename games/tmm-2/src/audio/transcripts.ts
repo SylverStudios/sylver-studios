@@ -1,7 +1,14 @@
 import { array, object, safeParse, string } from "valibot";
 
 /** The sources of every recording that this game can play. */
-const FILES = ["sources", "sources-cabinet", "sources-events", "sources-soundbites"];
+const FILES = [
+  "sources",
+  "sources-cabinet",
+  "sources-events",
+  "sources-soundbites",
+  "sources-heat",
+  "sources-cards",
+];
 const sources = object({ clips: array(object({ file: string(), transcript: string() })) });
 
 const words = new Map<string, string>();

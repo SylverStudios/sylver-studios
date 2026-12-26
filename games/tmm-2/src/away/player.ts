@@ -129,7 +129,7 @@ export interface Run {
   dull: number;
 }
 
-/** He likes to see somebody new. Whatever they bring in, he hires them as if they paid for themselves in this many seconds. */
+/** He likes to see somebody new. Once he has the money, he hires them as if they paid for themselves in this many seconds. */
 const CURIOUS = 60;
 /** Putting more in has to earn its price back in this share of the time it would take to save up for the rest. */
 const KEEN = 0.8;
@@ -188,7 +188,8 @@ function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
         return [];
       }
       const gain = income(after) - was;
-      return [{ price, buy, back: gain > 0 ? Math.min(CURIOUS, price / gain) : CURIOUS }];
+      const back = gain > 0 ? price / gain : Infinity;
+      return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
     });
     const rest = thingsOf(now.era)
       .filter(({ id }) => !works.of(now).done.includes(id))

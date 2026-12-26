@@ -17,6 +17,7 @@ import {
   addEffect,
   canAfford,
   discount,
+  dismiss,
   earn,
   has,
   moveOn,
@@ -47,7 +48,7 @@ import {
 } from "./balance.ts";
 import { factor, give, MOST, running, SHORT, without } from "./buffs.ts";
 import type { Given } from "./buffs.ts";
-import { CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
+import { BEFORE_NOON, CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
 import usMap from "../content/us-map.json";
@@ -581,12 +582,17 @@ export function settle(state: GameState, { thing, answer: which, outcome }: Said
     pays = 1,
     infamy = 0,
     bankrupt = false,
+    also,
   } = dilemmaOf(thing)!.answers[which]!.outcomes[outcome]!.effects;
   const again = slice.done.map(thingOf).filter((each) => sellsAgain(each) && infamy > 0);
   return works.put(state, {
     runs: { ...slice.runs, ...Object.fromEntries(again.map(({ id, seconds }) => [id, seconds])) },
     answers: [...slice.answers, { thing, answer: which, outcome }],
-    shares: pays === 1 ? slice.shares : { ...slice.shares, [thing]: pays },
+    shares: {
+      ...slice.shares,
+      ...(pays !== 1 && { [thing]: pays }),
+      ...(also && { [also.thing]: shareOf(state, also.thing) * also.pays }),
+    },
     bankruptcies: slice.bankruptcies + (bankrupt ? 1 : 0),
   });
 }
@@ -603,7 +609,8 @@ export function comeOut(state: GameState, said: Said): GameState {
   const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
   const seconds = payingOff(settled) - payingOff(state);
   const amount = rates(without(settled, SHORT)).perSecond - rates(settled).perSecond;
-  return works.put(settled, {
+  const job = dilemmaOf(thing)!.costs_job;
+  return works.put(job ? dismiss(settled, job) : settled, {
     open: {
       thing,
       rate,
@@ -732,8 +739,8 @@ export const tryState = (state: GameState): GameState | null =>
 
 /** The gold comes off, whatever he does. At noon the rest of it goes, and so does whatever the office paid him. */
 function peelAway(state: GameState, seconds: number): GameState {
-  const { count: now } = works.of(state);
-  if (!now) {
+  const { count: now, open: card, answers, left } = works.of(state);
+  if (!now || card) {
     return state;
   }
   const cost = now.rate * COUNT.costs * seconds;
@@ -749,10 +756,20 @@ function peelAway(state: GameState, seconds: number): GameState {
   const held = holding ? { ...now.held, [holding]: (now.held[holding] ?? 0) + seconds } : now.held;
   const over = COUNT.states.every((name) => peeledOff(state, name) >= 1);
   const after = over ? now.after + seconds : 0;
-  const next = works.put(holding ? { ...state, cash: state.cash - cost } : state, {
-    count: { ...now, seconds: now.seconds + seconds, peeled, held, holding, after },
-    left: after >= COUNT.waits,
-  });
+  const paid = holding ? { ...state, cash: state.cash - cost } : state;
+  const going = { ...now, seconds: now.seconds + seconds, peeled, held, holding, after };
+  const asks = left
+    ? undefined
+    : BEFORE_NOON.find(({ thing }) => !answers.some((each) => each.thing === thing));
+  if (asks) {
+    return after < COUNT.asks
+      ? works.put(paid, { count: going })
+      : works.put(paid, {
+          count: { ...going, after: 0 },
+          open: { thing: asks.thing, rate: now.rate, said: null },
+        });
+  }
+  const next = works.put(paid, { count: going, left: after >= COUNT.waits });
   return after >= COUNT.waits + COUNT.falls ? finish(next) : next;
 }
 

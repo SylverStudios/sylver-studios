@@ -10,6 +10,8 @@ import { inShop, onMap, upClose } from "./pictures.ts";
 const picture = (key: string): URL => new URL(`../../public/art/${key}.png`, import.meta.url);
 const WEB = /^https?:\/\/[^/\s]+\/\S+$/;
 
+const CARDS = [...DILEMMAS, ...CASES];
+
 describe("everything he had", () => {
   it("says when, and where that comes from", () => {
     const upgrades = UPGRADES.map((each) => ({ ...each, id: each.name }));
@@ -41,7 +43,7 @@ describe("everything he had", () => {
     expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
     const keys = [
       ...THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]),
-      ...CASES.flatMap(({ art }) => [inShop(art).icon, upClose(art)]),
+      ...CARDS.flatMap(({ art }) => (art ? [inShop(art).icon, upClose(art)] : [])),
     ];
     keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
   });
@@ -80,8 +82,6 @@ describe("everything he had", () => {
     }
   });
 });
-
-const CARDS = [...DILEMMAS, ...CASES];
 
 describe("what he has to decide", () => {
   it("is about something he had, once each, and says who tells what really happened", () => {
@@ -152,7 +152,7 @@ describe("what he has to decide", () => {
   });
 
   it("serves him his cases in order, one at a time, before he has everything", () => {
-    const served = CASES.map((each) => each.served);
+    const served = CASES.flatMap((each) => each.served ?? []);
     expect(served).toEqual([...new Set(served)].toSorted((a, b) => a - b));
     expect(served.at(-1)).toBeLessThan(thingsOf("exile").length);
   });

@@ -565,6 +565,24 @@
     "lights": []
   },
   {
+    "id": "full-page",
+    "era": "casinos",
+    "kind": "moment",
+    "name": "The Full Page",
+    "place": "Manhattan",
+    "year": "1989",
+    "text": "You bought a page in four newspapers. It said: \"Bring Back The Death Penalty. Bring Back Our Police!\"",
+    "date": "1989-05-01",
+    "source": "https://www.nytimes.com/1989/05/01/nyregion/angered-by-attack-trump-urges-return-of-the-death-penalty.html",
+    "second_source": "https://www.theguardian.com/us-news/2016/feb/17/central-park-five-donald-trump-jogger-rape-case-new-york",
+    "art": "full-page",
+    "at": {
+      "x": 150,
+      "y": 75
+    },
+    "lights": []
+  },
+  {
     "id": "penthouse-site",
     "era": "casinos",
     "kind": "building",
@@ -845,10 +863,10 @@
     "name": "The Mansion",
     "place": "Palm Beach",
     "year": "2004",
-    "text": "Maison de l'Amitie cost you $41 million at a bankruptcy auction. Four years later you sold it for $95 million.",
+    "text": "You outbid Jeffrey Epstein for it: $41 million, at a bankruptcy auction. Four years later you sold it for $95 million.",
     "date": "2004",
     "source": "https://www.theguardian.com/world/2008/jul/17/donaldtrump.usa",
-    "second_source": "https://www.cnn.com/2018/02/10/politics/russia-trump-real-estate-deal-wyden",
+    "second_source": "https://www.pbs.org/newshour/politics/the-facts-and-timeline-of-trump-and-epsteins-falling-out",
     "art": "maison",
     "at": {
       "x": 299,
@@ -1374,6 +1392,24 @@
     "lights": ["Mississippi"]
   },
   {
+    "id": "the-tape",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The Tape",
+    "place": "Los Angeles",
+    "year": "2016",
+    "text": "In 2005 you told Billy Bush what a star can do to women. The microphone was on. The tape came out a month before the election.",
+    "date": "2016-10-07",
+    "source": "https://www.bbc.com/news/election-us-2016-37595321",
+    "second_source": "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
+    "art": "the-tape",
+    "at": {
+      "x": 80,
+      "y": 94
+    },
+    "lights": []
+  },
+  {
     "id": "club-fee",
     "era": "first-term",
     "kind": "building",
@@ -1486,6 +1522,24 @@
     "lights": ["cottage"]
   },
   {
+    "id": "charlottesville",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The Wine List",
+    "place": "Charlottesville",
+    "year": "2017",
+    "text": "You were asked about a Nazi march in Charlottesville. On your way out you told everybody that you own a winery there.",
+    "date": "2017-08-15",
+    "source": "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-infrastructure/",
+    "second_source": "https://www.townandcountrymag.com/society/politics/a12015693/donald-trump-winery/",
+    "art": "charlottesville",
+    "at": {
+      "x": 245,
+      "y": 125
+    },
+    "lights": []
+  },
+  {
     "id": "foxconn",
     "era": "first-term",
     "kind": "building",
@@ -1540,6 +1594,24 @@
       "y": 79
     },
     "lights": ["Pennsylvania", "erie"]
+  },
+  {
+    "id": "the-jacket",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The Jacket",
+    "place": "Texas",
+    "year": "2018",
+    "text": "Melania flew to see children taken from their parents in a jacket that said \"I really don't care, do u?\" Her office said that it had no hidden message. Then you explained the message.",
+    "date": "2018-06-21",
+    "source": "https://apnews.com/article/cf927d4412604313af8ac0d81b8c540f",
+    "second_source": "https://www.snopes.com/fact-check/melania-trump-wear-jacket-visiting-children-separated-families/",
+    "art": "the-jacket",
+    "at": {
+      "x": 140,
+      "y": 166
+    },
+    "lights": []
   },
   {
     "id": "stopover",
@@ -1687,6 +1759,24 @@
       "y": 74
     },
     "lights": ["Michigan", "battle-creek"]
+  },
+  {
+    "id": "the-briefings",
+    "era": "first-term",
+    "kind": "moment",
+    "name": "The Briefings",
+    "place": "Washington",
+    "year": "2020",
+    "text": "You went on television almost every day to talk about the virus, and posted about how many people were watching.",
+    "date": "2020-03-29",
+    "source": "https://www.presidency.ucsb.edu/documents/tweets-march-29-2020",
+    "second_source": "https://www.npr.org/2020/09/09/911109247/trump-admitted-to-playing-down-the-coronaviruss-severity-per-new-book",
+    "art": "the-briefings",
+    "at": {
+      "x": 290,
+      "y": 140
+    },
+    "lights": []
   },
   {
     "id": "yuma-wall",
@@ -2324,6 +2414,24 @@
       "y": 157
     },
     "lights": ["Louisiana"]
+  },
+  {
+    "id": "fight-shoes",
+    "era": "exile",
+    "kind": "product",
+    "name": "The Fight Shoes",
+    "place": "Butler, Pennsylvania",
+    "year": "2024",
+    "text": "Somebody shot at you and hit your ear. You asked for your shoes, and then put up your fist. Four days later you were selling shoes with the picture on them, for $299.",
+    "date": "2024-07-17",
+    "source": "https://apnews.com/article/trump-fight-sneakers-04527b269e1883da1ee9575f16a712c5",
+    "second_source": "https://www.axios.com/2024/07/17/trump-sneakers-shooting-pre-order",
+    "art": "fight-shoes",
+    "at": {
+      "x": 240,
+      "y": 85
+    },
+    "lights": []
   },
   {
     "id": "jeddah",
