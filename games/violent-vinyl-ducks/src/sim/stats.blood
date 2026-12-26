@@ -1,0 +1,54 @@
+namespace sim
+
+/// What sets one duck apart from another, in numbers. Temperaments run from 0 to 1.
+@derive(Copy)
+pub struct Stats {
+    /// Against the plain duck. Models are built at the plain duck's size, and drawn this much bigger.
+    pub size: f32
+    pub mass: f32
+    /// How much it takes to frighten it.
+    pub nerve: f32
+    /// How long it stays angry, and how far it goes to get even.
+    pub spite: f32
+    /// How long it waits between attacks.
+    pub patience: f32
+    /// How much it minds being ignored, laughed at or splashed.
+    pub vanity: f32
+    /// How hard Polar Bill's magnet pulls it.
+    pub metal: f32
+    /// The furthest it attacks from, in metres.
+    pub reach: f32
+    /// Seconds of an attack: the wind-up everyone can see coming, the strike, the recovery.
+    pub wind: f32
+    pub strike: f32
+    pub recover: f32
+}
+
+priv const STATS: [Stats; 24] = [
+    Stats { size: 1.0, mass: 1.0, nerve: 0.5, spite: 0.0, patience: 1.0, vanity: 0.1, metal: 0.0, reach: 0.0, wind: 1.5, strike: 0.6, recover: 1.5 } // Gerald
+    Stats { size: 1.1, mass: 1.4, nerve: 0.95, spite: 0.5, patience: 0.3, vanity: 0.9, metal: 0.8, reach: 9.0, wind: 1.3, strike: 1.6, recover: 1.6 } // Sir Loin of Beak
+    Stats { size: 1.0, mass: 1.1, nerve: 0.8, spite: 0.6, patience: 0.2, vanity: 0.6, metal: 0.3, reach: 3.2, wind: 0.8, strike: 0.25, recover: 1.4 } // Southpaw
+    Stats { size: 1.0, mass: 1.1, nerve: 0.85, spite: 0.8, patience: 0.15, vanity: 0.3, metal: 1.0, reach: 5.0, wind: 0.9, strike: 1.6, recover: 1.2 } // Buzzbill
+    Stats { size: 1.05, mass: 1.0, nerve: 0.7, spite: 0.9, patience: 0.6, vanity: 0.4, metal: 0.0, reach: 8.0, wind: 1.2, strike: 0.8, recover: 1.8 } // Mother Superior
+    Stats { size: 1.3, mass: 1.9, nerve: 0.6, spite: 0.7, patience: 0.7, vanity: 0.5, metal: 0.0, reach: 9.0, wind: 2.2, strike: 1.2, recover: 2.2 } // Quackatoa
+    Stats { size: 1.1, mass: 1.3, nerve: 0.8, spite: 0.4, patience: 0.6, vanity: 0.7, metal: 0.5, reach: 7.0, wind: 1.0, strike: 0.5, recover: 1.6 } // Depth Charles
+    Stats { size: 1.0, mass: 1.0, nerve: 0.9, spite: 0.7, patience: 1.0, vanity: 1.0, metal: 0.3, reach: 2.5, wind: 1.5, strike: 0.4, recover: 1.0 } // Count Down
+    Stats { size: 1.05, mass: 1.1, nerve: 0.7, spite: 0.7, patience: 0.4, vanity: 0.8, metal: 0.4, reach: 2.8, wind: 0.8, strike: 1.5, recover: 1.1 } // Mallard Reaction
+    Stats { size: 0.95, mass: 0.9, nerve: 0.3, spite: 0.6, patience: 0.8, vanity: 0.3, metal: 0.1, reach: 6.0, wind: 1.0, strike: 0.4, recover: 1.5 } // Bill Due
+    Stats { size: 1.0, mass: 0.9, nerve: 0.7, spite: 0.4, patience: 0.5, vanity: 1.0, metal: 0.7, reach: 4.0, wind: 1.0, strike: 1.8, recover: 1.4 } // Swan Lake
+    Stats { size: 1.4, mass: 2.1, nerve: 0.75, spite: 0.7, patience: 0.5, vanity: 0.7, metal: 0.5, reach: 7.0, wind: 1.3, strike: 0.6, recover: 2.2 } // Long Bill Silver
+    Stats { size: 1.3, mass: 1.6, nerve: 0.6, spite: 0.3, patience: 0.4, vanity: 0.2, metal: 0.3, reach: 5.0, wind: 1.2, strike: 1.4, recover: 1.4 } // Quackuum
+    Stats { size: 1.0, mass: 1.0, nerve: 0.5, spite: 0.9, patience: 0.5, vanity: 0.8, metal: 0.2, reach: 7.0, wind: 1.1, strike: 2.6, recover: 1.2 } // Sunny Side
+    Stats { size: 0.75, mass: 0.7, nerve: 0.3, spite: 0.0, patience: 0.9, vanity: 0.1, metal: 0.9, reach: 6.0, wind: 0.9, strike: 1.4, recover: 1.0 } // Pinprick
+    Stats { size: 1.05, mass: 1.1, nerve: 0.7, spite: 0.4, patience: 0.8, vanity: 0.5, metal: 0.0, reach: 4.5, wind: 1.0, strike: 1.2, recover: 1.4 } // Cold Duck
+    Stats { size: 0.95, mass: 0.5, nerve: 0.9, spite: 0.8, patience: 0.5, vanity: 0.4, metal: 0.0, reach: 20.0, wind: 1.4, strike: 6.0, recover: 2.0 } // Poltergoose
+    Stats { size: 1.15, mass: 1.5, nerve: 0.8, spite: 0.4, patience: 0.3, vanity: 0.6, metal: 1.0, reach: 9.0, wind: 1.0, strike: 2.0, recover: 1.6 } // Polar Bill
+    Stats { size: 1.45, mass: 2.0, nerve: 0.5, spite: 0.5, patience: 1.0, vanity: 0.5, metal: 0.2, reach: 5.0, wind: 1.4, strike: 1.2, recover: 2.4 } // The Trojan Duck
+    Stats { size: 1.3, mass: 1.9, nerve: 0.6, spite: 0.5, patience: 0.6, vanity: 0.5, metal: 0.3, reach: 10.0, wind: 1.6, strike: 0.4, recover: 1.8 } // Quackapult
+    Stats { size: 1.0, mass: 1.0, nerve: 1.0, spite: 0.0, patience: 1.0, vanity: 0.3, metal: 0.0, reach: 5.0, wind: 1.2, strike: 5.0, recover: 2.0 } // Dr. Feelgoose
+    Stats { size: 0.95, mass: 1.0, nerve: 0.6, spite: 0.2, patience: 0.6, vanity: 0.6, metal: 0.0, reach: 3.0, wind: 1.4, strike: 2.5, recover: 1.5 } // Bath Bomb
+    Stats { size: 2.3, mass: 8.0, nerve: 1.0, spite: 0.0, patience: 1.0, vanity: 0.0, metal: 0.0, reach: 0.0, wind: 2.0, strike: 0.8, recover: 3.0 } // Tiny
+    Stats { size: 1.35, mass: 1.8, nerve: 1.0, spite: 1.0, patience: 0.4, vanity: 1.0, metal: 0.0, reach: 12.0, wind: 1.8, strike: 1.6, recover: 1.6 } // Goosifer
+]
+
+pub fn Kind.stats(k: Kind) -> Stats { STATS[k.index()] }

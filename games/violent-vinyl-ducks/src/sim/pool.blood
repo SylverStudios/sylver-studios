@@ -44,6 +44,10 @@ pub struct Pool {
     /// Strength of the whirlpool over the drain, 0 to 1.
     pub whirl: f32 = 0.0
     pub plug: Plug = Plug.In
+    /// The wave machine, 0 to 1.
+    pub swell: f32 = 0.0
+    /// Colour from Bath Bomb, 0 to 1.
+    pub dye: f32 = 0.0
 }
 
 priv fn outline(x: f32, z: f32) -> f32 {

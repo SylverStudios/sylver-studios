@@ -32,6 +32,7 @@ Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright 
 | `yaw`, `pitch`, `distance` | Where the camera starts: radians, radians, metres.      |
 | `follow`                   | Keeps the duck with this id in the middle.              |
 | `plug`                     | Pulls the plug after this many seconds.                 |
+| `cast`                     | Only these ducks take part: `cast=buzzbill,gerald`.     |
 | `air`                      | Holds every duck at this much air, 0 to 1.              |
 | `stats`                    | Shows frame rate and the time we spend on each frame.   |
 
@@ -57,7 +58,11 @@ New `.blood` files in a package are picked up by themselves.
 
 **Simulation.** `World.new(seed)`, then `World.step()` 60 times for each second. A step reads nothing but the world, so a seed always gives the same match, on every machine. `World.events` holds what happened in the latest step; drawing and sound react to it and never write back. Shove ducks with `Body.push(at, impulse)`. `Duck.air` is health, and `Duck.heat` runs from -1, frozen, to 1, soft. Ask `shore(x, z)` how far the edge of the pool is, and `Pool.surface` and `Pool.current` about the water: nothing else should assume a shape or a level. Units are metres, y is up, full water is at 0, and a duck faces +z.
 
-**Models.** Add a `sim.Kind`, list it in `models.KINDS`, and return its `Model` from `models.build`. A model is a list of parts, each a mesh that turns around a `Joint`. `Mesh.sculpt` skins a distance function (`egg`, `capsule`, `melt`, `carve`), which suits soft bodies; `lathe`, `tube` and `ellipsoid` suit hard parts. `Paint` gives colour, gloss, light through the skin, metal and glow. The vertex shader in `render/ducks.blood` sags and wrinkles any model by its air.
+Fights are described by plain fields, so nobody has to guess. `Duck.act` and `Duck.progress` say what a duck is doing (`Winding`, `Striking`, `Recovering`, `Stunned` and so on) and how far through it is. `Duck.weapon` says where the weapon points and how much of it is happening, with a list of what that means for each duck. `gaze`, `look`, `nod`, `fear` and `anger` are for the face, `wounds` for the marks on the vinyl, and `jolt` for squash. `World.things` holds everything loose: lava bombs, ducklings, the beach ball. `World.phase` is where the match stands. `World.moments` lists what is worth watching, best first, with how many seconds remain until each strike.
+
+The world plays match after match by itself. `World.time` starts again every hour, so anything that waves in step with it should repeat in a whole number of hours.
+
+**Models.** The kinds are in `sim.KINDS`. Return a kind's `Model` from `models.build`, built at the plain duck's size: `Duck.size` makes it bigger when it is drawn. A model is a list of parts, each a mesh that turns around a `Joint`. `Mesh.sculpt` skins a distance function (`egg`, `capsule`, `melt`, `carve`), which suits soft bodies; `lathe`, `tube` and `ellipsoid` suit hard parts. `Paint` gives colour, gloss, light through the skin, metal and glow. The vertex shader in `render/ducks.blood` sags and wrinkles any model by its air.
 
 **Drawing.** `Renderer.draw` fills `Frame` with commands and per-copy numbers, and `host/gl.js` runs them in one call. The host has no idea what a duck is: programs, meshes, buffer layouts and render targets are all declared in `render/setup.blood`, so a new effect needs no JavaScript. Shaders share the uniform block in `render/shaders.blood`. To read what has been drawn so far, as the water does, `resolve` a target and bind its colour or depth. Particles are copies in one draw.
 

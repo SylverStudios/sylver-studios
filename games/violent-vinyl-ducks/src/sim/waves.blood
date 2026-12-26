@@ -7,15 +7,16 @@ pub struct Wave {
     /// Direction of travel times waves per metre, in radians.
     pub kx: f32
     pub kz: f32
+    /// Radians a second, in whole steps of TAU / 60: see `CLOCK`.
     pub speed: f32
     pub height: f32
 }
 
 pub const WAVES: [Wave; 4] = [
-    Wave { kx: 0.62, kz: 0.35, speed: 1.10, height: 0.050 }
-    Wave { kx: -0.48, kz: 0.92, speed: 1.45, height: 0.034 }
-    Wave { kx: 1.70, kz: -0.80, speed: 2.10, height: 0.016 }
-    Wave { kx: -1.20, kz: -2.10, speed: 2.60, height: 0.010 }
+    Wave { kx: 0.62, kz: 0.35, speed: 1.0471976, height: 0.050 }
+    Wave { kx: -0.48, kz: 0.92, speed: 1.4660766, height: 0.034 }
+    Wave { kx: 1.70, kz: -0.80, speed: 2.0943951, height: 0.016 }
+    Wave { kx: -1.20, kz: -2.10, speed: 2.6179939, height: 0.010 }
 ]
 
 /// How deep and how wide the whirlpool's funnel is at full strength.

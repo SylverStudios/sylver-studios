@@ -1,0 +1,59 @@
+namespace sim
+
+/// Something loose in the pool that is not a duck.
+@derive(Copy, Eq, Show)
+pub enum ThingKind {
+    /// Quackatoa's. Glows and arcs through the air.
+    LavaBomb
+    /// Mother Superior's. Small, furious, paddles after its target.
+    Duckling
+    /// Depth Charles's. A drum that sinks; `progress` 1 is the bang.
+    DepthCharge
+    /// Long Bill Silver's.
+    Cannonball
+    /// Bill Due's. A form that glides to its target.
+    Paperwork
+    /// One of the six small ducks from inside the Trojan Duck. Each carries a tiny sword.
+    Stowaway
+    /// A floating sheet of Cold Duck's ice. `radius` is how wide it is; `progress` 1 is melted.
+    Ice
+    /// Goosifer's. A ball of fire.
+    Hellfire
+    /// Foam from Bath Bomb. `radius` is how wide it has spread.
+    Foam
+    /// The beach ball the size of a house.
+    BeachBall
+    /// The lost inflatable flamingo. A duck may sit on it: see `Duck.riding`.
+    Flamingo
+    /// The pool-cleaning robot. It crawls along the floor and up the walls.
+    PoolRobot
+    /// The end of a cat's leg that reaches in from the poolside. The leg comes from `from`.
+    CatPaw
+    /// A guest in mid-air, knees tucked, on the way down. We only ever see this much.
+    Guest
+    /// The long-handled net that lifts the winner and the flat skins out while the pool refills. The
+    /// pole comes from `from`.
+    Net
+}
+
+/// Ducks and things share no ids, so an id alone does not say which it is.
+@derive(Copy)
+pub struct Thing {
+    /// Never reused.
+    pub id: u32
+    pub kind: ThingKind
+    pub body: Body
+    /// The pose one step ago. Drawing blends from it to `body.pose`.
+    pub before: Pose
+    /// The duck it belongs to.
+    pub owner: Option<u32> = Option.None
+    pub target: Option<u32> = Option.None
+    /// How far through its life it is, 0 to 1. At 1 it is gone.
+    pub progress: f32 = 0.0
+    /// How long it lasts in all, in seconds.
+    pub span: f32 = 10.0
+    /// Where it is attached, for `CatPaw` and `Net`.
+    pub from: math.Vec3 = math.Vec3.ZERO
+}
+
+pub fn Thing.pose(t: Thing, blend: f32) -> Pose { t.before.blend(t.body.pose, blend) }

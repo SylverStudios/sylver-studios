@@ -3,36 +3,79 @@ namespace sim
 pub const STEPS_PER_SECOND: u64 = 60
 pub const DT: f32 = 0.016666668
 
-priv const FIRST_DUCKS: u32 = 6
-priv const DROP_EVERY: u64 = 75
-
-/// Something that happened during a step. Drawing and sound react to these and never feed back.
-@derive(Copy)
-pub enum Event {
-    Dropped { duck: u32 }
-    Splashed { duck: u32, at: math.Vec3, speed: f32 }
-    Bumped { a: u32, b: u32, at: math.Vec3, speed: f32 }
-    HitWall { duck: u32, at: math.Vec3, speed: f32 }
-    PlugPulled
-    PoolFull
-}
+/// `World.time` starts again from 0 after this many seconds, to stay exact in a game that runs for days.
+/// Anything that waves in step with it should repeat in a whole number of these: a speed of TAU / 60
+/// radians a second, or a multiple.
+pub const CLOCK: u64 = 3600
 
 pub struct World {
+    /// The match in progress. The next one gets a seed of its own.
     pub seed: u64
+    /// Steps since the game began, over all matches.
     pub tick: u64 = 0
+    /// 1 is the first match.
+    pub number: u32 = 1
+    pub phase: Phase = Phase.Calm
+    /// Steps since `phase` began.
+    pub phase_tick: u64 = 0
+    /// What the light should be moving to: 0 day, 1 sunset, 2 night, then day again. Sunny Side needs the sun.
+    pub hour: f32 = 0.0
+    /// How far the sky has turned for Goosifer, 0 to 1.
+    pub omen: f32 = 0.0
     pub pool: Pool = Pool {}
+    /// Everyone who has arrived in this match. The flat ones stay until the refill.
     pub ducks: Vec<Duck> = []
+    pub things: Vec<Thing> = []
+    pub incident: Option<Incident> = Option.None
     /// Events of the latest step only.
     pub events: Vec<Event> = []
+    /// How much each kind resents each other kind, 0 to 1: `grudges[from * 24 + to]`. Kept between matches.
+    priv grudges: Vec<f32>
     priv rng: std.rand.Rng
     priv next_id: u32 = 0
+    priv next_thing: u32 = 0
+    /// Who is still to arrive, in order, last first.
+    priv queue: Vec<Kind> = []
+    /// Kinds allowed in: one bit for each `Kind.index`.
+    priv cast: u32 = 0
     /// The plug came out since the last step.
     priv pulled: bool = false
 }
 
-pub fn World.new(seed: u64) -> World { World { seed, rng: std.rand.seeded(seed) } }
+/// The set of kinds that lets everyone in.
+pub const EVERYONE: u32 = 0
 
-pub fn World.time(w: World) -> f32 { w.tick.to_f32() * DT }
+/// Starts the first match of a game.
+pub fn World.new(seed: u64) -> World { World.with_cast(seed, EVERYONE) }
+
+/// The same, but only some kinds take part, for looking at them. `cast` has one bit for each `Kind.index`.
+pub fn World.with_cast(seed: u64, cast: u32) -> World {
+    let w = World { seed, cast, rng: std.rand.seeded(seed), grudges: Vec.filled<f32>(KINDS.len() * KINDS.len(), 0.0) }
+    w.fill_queue()
+    w
+}
+
+/// Seconds for anything that waves. See `CLOCK`.
+pub fn World.time(w: World) -> f32 { (w.tick % (CLOCK * STEPS_PER_SECOND)).to_f32() * DT }
+
+/// Seconds since the phase began.
+pub fn World.phase_time(w: World) -> f32 { w.phase_tick.to_f32() * DT }
+
+/// How much `from` resents `to`, 0 to 1.
+pub fn World.grudge(w: World, from: Kind, to: Kind) -> f32 { w.grudges[from.index() * KINDS.len() + to.index()] }
+
+/// Where a duck is in `ducks`.
+pub fn World.find(w: World, id: u32) -> Option<u64> {
+    for i in 0..w.ducks.len() { if w.ducks[i].id == id { return .Some(i) } }
+    .None
+}
+
+/// Ducks still in the fight.
+pub fn World.alive(w: World) -> u64 {
+    let n: u64 = 0
+    for d in w.ducks { if d.alive() { n += 1 } }
+    n
+}
 
 /// Starts sudden death.
 pub fn World.pull_plug(mut w: World) {
@@ -40,34 +83,57 @@ pub fn World.pull_plug(mut w: World) {
     w.pulled = true
 }
 
-priv fn drop_duck(mut w: World) {
+fn World.fill_queue(mut w: World) {
+    w.queue.clear()
+    for k in KINDS {
+        if w.cast == EVERYONE || (w.cast >> k.index().to_u32()) & 1 == 1 { w.queue.push(k) }
+    }
+    w.rng.shuffle(mut w.queue)
+}
+
+fn World.begin_phase(mut w: World, phase: Phase) {
+    w.phase = phase
+    w.phase_tick = 0
+    w.events.push(.PhaseBegan { phase })
+}
+
+fn World.drop_duck(mut w: World) {
+    let .Some(kind) = (try w.queue.pop()).ok() else { return }
     let angle = w.rng.range_f32(0.0, std.f32.TAU)
     let far = w.rng.range_f32(1.5, 5.5)
     let yaw = w.rng.range_f32(0.0, std.f32.TAU)
     let at = math.Vec3.new(far * std.f32.cos(angle), 4.5, far * std.f32.sin(angle))
-    let duck = Duck.new(w.next_id, .Gerald, at, yaw)
+    let duck = Duck.new(w.next_id, kind, at, yaw)
     w.next_id += 1
     w.ducks.push(duck)
     w.events.push(.Dropped { duck: duck.id })
 }
 
-/// Advances the match by one fixed step.
+/// Advances the game by one fixed step.
 pub fn World.step(mut w: World) {
     w.events.clear()
+    if w.tick == 0 {
+        w.events.push(.MatchBegan { number: w.number })
+        w.events.push(.PhaseBegan { phase: w.phase })
+    }
     if w.pulled { w.events.push(.PlugPulled) }
     w.pulled = false
-    if w.next_id < FIRST_DUCKS && w.tick % DROP_EVERY == 30 { drop_duck(mut w) }
+    rehearse(mut w)
     let was_full = w.pool.plug is .In
     w.pool.step(DT)
     if !was_full && w.pool.plug is .In { w.events.push(.PoolFull) }
+    move_ducks(mut w)
+    w.tick += 1
+    w.phase_tick += 1
+}
 
+priv fn move_ducks(mut w: World) {
     let time = w.time()
     let count = w.ducks.len()
     for i in 0..count {
         let d = w.ducks[i]
         d.before = d.body.pose
         d.body.step(w.pool, time, d.lift(), DT)
-        d.look = 0.45f32 * std.f32.sin(time * 0.7 + d.id.to_f32() * 2.1)
         let at = d.body.pose.at
         let speed = d.body.keep_in()
         if speed > 0.4 { w.events.push(.HitWall { duck: d.id, at, speed }) }
@@ -91,7 +157,6 @@ pub fn World.step(mut w: World) {
             }
         }
     }
-    w.tick += 1
 }
 
 /// A number that differs if anything about the ducks or the water differs, for replay tests.
@@ -102,7 +167,13 @@ pub fn World.fingerprint(w: World) -> u64 {
     for x in mix { h = (h ^ std.f32.to_bits(x).to_u64()) * 1099511628211 }
     for d in w.ducks {
         let p = d.body.pose
-        for x in [p.at.x, p.at.y, p.at.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w, d.air] {
+        for x in [p.at.x, p.at.y, p.at.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w, d.air, d.heat, d.progress] {
+            h = (h ^ std.f32.to_bits(x).to_u64()) * 1099511628211
+        }
+    }
+    for t in w.things {
+        let at = t.body.pose.at
+        for x in [at.x, at.y, at.z, t.progress] {
             h = (h ^ std.f32.to_bits(x).to_u64()) * 1099511628211
         }
     }

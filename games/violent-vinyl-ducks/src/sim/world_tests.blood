@@ -16,7 +16,7 @@ test "another seed gives another match" {
 
 test "ducks float upright inside the pool" {
     let w = after(3, 1800)
-    assert w.ducks.len() == 6
+    assert w.ducks.len() == 10
     for d in w.ducks {
         let at = d.body.pose.at
         assert shore(at.x, at.z).distance > 0.0

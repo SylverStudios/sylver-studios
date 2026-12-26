@@ -1,0 +1,152 @@
+namespace sim
+
+/// Which duck it is. Each is one character: never two of a kind in the pool at once.
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    Gerald
+    SirLoinOfBeak
+    Southpaw
+    Buzzbill
+    MotherSuperior
+    Quackatoa
+    DepthCharles
+    CountDown
+    MallardReaction
+    BillDue
+    SwanLake
+    LongBillSilver
+    Quackuum
+    SunnySide
+    Pinprick
+    ColdDuck
+    Poltergoose
+    PolarBill
+    TrojanDuck
+    Quackapult
+    DrFeelgoose
+    BathBomb
+    Tiny
+    Goosifer
+}
+
+pub const KINDS: [Kind; 24] = [
+    .Gerald,
+    .SirLoinOfBeak,
+    .Southpaw,
+    .Buzzbill,
+    .MotherSuperior,
+    .Quackatoa,
+    .DepthCharles,
+    .CountDown,
+    .MallardReaction,
+    .BillDue,
+    .SwanLake,
+    .LongBillSilver,
+    .Quackuum,
+    .SunnySide,
+    .Pinprick,
+    .ColdDuck,
+    .Poltergoose,
+    .PolarBill,
+    .TrojanDuck,
+    .Quackapult,
+    .DrFeelgoose,
+    .BathBomb,
+    .Tiny,
+    .Goosifer,
+]
+
+/// The kind's place in `KINDS`.
+pub fn Kind.index(k: Kind) -> u64 {
+    match k {
+        .Gerald => 0
+        .SirLoinOfBeak => 1
+        .Southpaw => 2
+        .Buzzbill => 3
+        .MotherSuperior => 4
+        .Quackatoa => 5
+        .DepthCharles => 6
+        .CountDown => 7
+        .MallardReaction => 8
+        .BillDue => 9
+        .SwanLake => 10
+        .LongBillSilver => 11
+        .Quackuum => 12
+        .SunnySide => 13
+        .Pinprick => 14
+        .ColdDuck => 15
+        .Poltergoose => 16
+        .PolarBill => 17
+        .TrojanDuck => 18
+        .Quackapult => 19
+        .DrFeelgoose => 20
+        .BathBomb => 21
+        .Tiny => 22
+        .Goosifer => 23
+    }
+}
+
+/// The name on its card.
+pub fn Kind.title(k: Kind) -> str {
+    match k {
+        .Gerald => "Gerald"
+        .SirLoinOfBeak => "Sir Loin of Beak"
+        .Southpaw => "Southpaw"
+        .Buzzbill => "Buzzbill"
+        .MotherSuperior => "Mother Superior"
+        .Quackatoa => "Quackatoa"
+        .DepthCharles => "Depth Charles"
+        .CountDown => "Count Down"
+        .MallardReaction => "Mallard Reaction"
+        .BillDue => "Bill Due"
+        .SwanLake => "Swan Lake"
+        .LongBillSilver => "Long Bill Silver"
+        .Quackuum => "Quackuum"
+        .SunnySide => "Sunny Side"
+        .Pinprick => "Pinprick"
+        .ColdDuck => "Cold Duck"
+        .Poltergoose => "Poltergoose"
+        .PolarBill => "Polar Bill"
+        .TrojanDuck => "The Trojan Duck"
+        .Quackapult => "Quackapult"
+        .DrFeelgoose => "Dr. Feelgoose"
+        .BathBomb => "Bath Bomb"
+        .Tiny => "Tiny"
+        .Goosifer => "Goosifer"
+    }
+}
+
+/// The name in the audio manifest and in page addresses: `duck.<slug>.attack`.
+pub fn Kind.slug(k: Kind) -> str {
+    match k {
+        .Gerald => "gerald"
+        .SirLoinOfBeak => "sir_loin_of_beak"
+        .Southpaw => "southpaw"
+        .Buzzbill => "buzzbill"
+        .MotherSuperior => "mother_superior"
+        .Quackatoa => "quackatoa"
+        .DepthCharles => "depth_charles"
+        .CountDown => "count_down"
+        .MallardReaction => "mallard_reaction"
+        .BillDue => "bill_due"
+        .SwanLake => "swan_lake"
+        .LongBillSilver => "long_bill_silver"
+        .Quackuum => "quackuum"
+        .SunnySide => "sunny_side"
+        .Pinprick => "pinprick"
+        .ColdDuck => "cold_duck"
+        .Poltergoose => "poltergoose"
+        .PolarBill => "polar_bill"
+        .TrojanDuck => "trojan_duck"
+        .Quackapult => "quackapult"
+        .DrFeelgoose => "dr_feelgoose"
+        .BathBomb => "bath_bomb"
+        .Tiny => "tiny"
+        .Goosifer => "goosifer"
+    }
+}
+
+pub fn Kind.from_slug(slug: str) -> Option<Kind> {
+    for k in KINDS { if k.slug() == slug { return .Some(k) } }
+    .None
+}

@@ -22,11 +22,14 @@ pub fn Joint.rotation(j: Joint, duck: sim.Duck) -> math.Quat {
 }
 
 /// Every kind of duck. The position in this list is the kind's number in the renderer.
-pub const KINDS: [sim.Kind; 1] = [.Gerald]
+pub const KINDS: [sim.Kind; 24] = sim.KINDS
 
 /// Builds the model of a duck. It faces +z, and its body is centred on the origin.
+/// Every duck is built as big as the plain one: `Duck.size` makes it bigger when it is drawn.
 pub fn build(kind: sim.Kind) -> Model {
     match kind {
         .Gerald => placeholder_duck()
+        // A stand-in for every duck that is not modelled yet.
+        _ => placeholder_duck()
     }
 }

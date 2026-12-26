@@ -1,0 +1,76 @@
+namespace sim
+
+/// Why a moment is worth watching.
+@derive(Copy, Eq, Show)
+pub enum Why {
+    /// Nothing much: a duck drifting.
+    Drifting
+    /// A duck is on its way down from the sky for the first time.
+    Arriving
+    /// An attack is on its way. `seconds` until the strike.
+    Striking
+    /// The strike is happening.
+    Fighting
+    /// Count Down's clock is nearly out. `seconds` until midnight.
+    Midnight
+    /// One more hit and it is gone.
+    Failing
+    /// An empty duck is flying about the sky, or falling.
+    Deflating
+    /// Something is flying towards it.
+    Incoming
+    /// Close to the open drain.
+    Circling
+}
+
+/// One thing a camera could look at.
+@derive(Copy)
+pub struct Moment {
+    pub why: Why
+    pub duck: u32
+    /// The other one in the picture.
+    pub other: Option<u32>
+    /// Where to look: the middle of it all.
+    pub at: math.Vec3
+    /// How much it is worth, 0 to about 1.
+    pub worth: f32
+    /// Seconds until it happens. 0 is now.
+    pub seconds: f32
+}
+
+/// Lists one moment for each duck worth looking at, best first: what is interesting now and what is about to be.
+/// Cheap enough to ask at every step. Reads the world and changes nothing.
+pub fn World.moments(w: World, mut out: Vec<Moment>) {
+    out.clear()
+    for d in w.ducks {
+        if d.act is .Flat && d.progress >= 1.0 { continue }
+        let at = d.body.pose.at
+        let m = Moment { why: .Drifting, duck: d.id, other: d.target, at, worth: 0.1, seconds: 0.0 }
+        match d.act {
+            .Winding => {
+                m.why = .Striking
+                m.seconds = d.left()
+                m.worth = 0.5
+            }
+            .Striking => {
+                m.why = .Fighting
+                m.worth = 0.6
+            }
+            .Deflating | .Flat => {
+                m.why = .Deflating
+                m.worth = 0.8
+            }
+            _ => if !d.wet && at.y > 1.0 {
+                m.why = .Arriving
+                m.worth = 0.4
+            }
+        }
+        if m.why is .Striking | .Fighting && d.target is .Some(id) && w.find(id) is .Some(i) {
+            let other = w.ducks[i]
+            m.at = at.lerp(other.body.pose.at, 0.5)
+            m.worth += (1.0f32 - other.air) * 0.3
+        }
+        out.push(m)
+    }
+    out.sort_by { a, b => if a.worth > b.worth { Ordering.Less } else if a.worth < b.worth { Ordering.Greater } else { a.duck.cmp(b.duck) } }
+}

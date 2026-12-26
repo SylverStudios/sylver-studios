@@ -37,9 +37,11 @@ test "duck copies fill their layout" {
     let _uploads = r.meshes()
     let w = world_with_ducks()
     r.draw(w, VIEW, 0.5, 800, 600)
+    let copies: u64 = 0
+    for d in w.ducks { for p in r.parts { if p.kind == d.kind { copies += 1 } } }
     for l in layouts() {
         if l.id == DUCK_LAYOUT {
-            assert r.frame.instances.len() * 4 == l.stride.to_u64() * w.ducks.len() * r.parts.len()
+            assert r.frame.instances.len() * 4 == l.stride.to_u64() * copies
         }
     }
 }

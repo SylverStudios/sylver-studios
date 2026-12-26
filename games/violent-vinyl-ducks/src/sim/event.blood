@@ -1,0 +1,162 @@
+namespace sim
+
+/// What did the harm.
+@derive(Copy, Eq, Show)
+pub enum Cause {
+    Lance
+    Punch
+    Saw
+    Duckling
+    Lava
+    DepthCharge
+    /// Count Down at midnight.
+    Midnight
+    Torch
+    /// A paper cut.
+    Paperwork
+    Blades
+    Cannonball
+    Swallowed
+    /// Flung by Quackuum or Quackapult, or hit by a duck that was.
+    Flung
+    Sunbeam
+    Pin
+    Cold
+    /// Hit while brittle, and cracked.
+    Shattered
+    Haunted
+    /// Dragged onto something sharp by Polar Bill.
+    Magnet
+    Stowaway
+    Fizz
+    /// Tiny arrived, turned round, or breathed out.
+    Tiny
+    Hellfire
+    /// Rammed without a weapon.
+    Bump
+    CatPaw
+    BeachBall
+    WaveMachine
+    Flamingo
+    PoolRobot
+    Guest
+    /// Pulled down the drain.
+    Drain
+    /// An old puncture that was never patched.
+    Leak
+    /// Nobody can say.
+    Gerald
+}
+
+/// Something that goes off at a place, for drawing and sound.
+@derive(Copy, Eq, Show)
+pub enum Burst {
+    /// A lava bomb or hellfire landing in water: steam.
+    Steam
+    /// A depth charge: a column of water.
+    Column
+    /// Count Down.
+    Midnight
+    /// Muzzle smoke. One for each gun.
+    Smoke
+    /// Ice breaking apart.
+    Shards
+    /// Bath Bomb fizzing over.
+    Foam
+    /// A guest arriving.
+    Cannonball
+    /// A duck's seam going.
+    Confetti
+}
+
+/// Something the pool does to everyone, about once or twice in a match.
+@derive(Copy, Eq, Show)
+pub enum Incident { CatPaw, BeachBall, WaveMachine, Flamingo, PoolRobot, Guest }
+
+@derive(Copy, Eq, Show)
+pub enum Mood { Calm, Offended, Alarmed, Triumphant }
+
+@derive(Copy, Eq, Show)
+pub enum Phase {
+    /// Ducks drop in one at a time and are polite.
+    Calm
+    /// Someone has taken offence. One long squeak, then a pause.
+    Squeak
+    Brawl
+    /// The plug is out: the last few fight on the way down.
+    Plug
+    /// One duck left, on damp tiles.
+    Winner
+    /// The water comes back, the net clears up, and the light moves on.
+    Refill
+}
+
+/// Something that happened during a step. Drawing and sound react to these and never feed back.
+/// Ducks are named by `Duck.id`. A duck that is out stays in `World.ducks`, flat, until the refill.
+@derive(Copy)
+pub enum Event {
+    // The match.
+    /// A new match. 1 is the first.
+    MatchBegan { number: u32 }
+    PhaseBegan { phase: Phase }
+    /// `duck` has taken offence at `by`: the one that starts the brawl.
+    Squeaked { duck: u32, by: u32 }
+    PlugPulled
+    /// The last of the water has gone down the drain.
+    Drained
+    PoolFull
+    FinalTwo { a: u32, b: u32 }
+    Won { duck: u32 }
+    /// The light has moved on to `World.hour`.
+    LightMoved { hour: f32 }
+
+    // Bodies.
+    /// A duck starts to fall into the pool: show its name card.
+    Dropped { duck: u32 }
+    Splashed { duck: u32, at: math.Vec3, speed: f32 }
+    Bumped { a: u32, b: u32, at: math.Vec3, speed: f32 }
+    HitWall { duck: u32, at: math.Vec3, speed: f32 }
+
+    // Fights.
+    /// A wind-up starts. The strike follows in `seconds`.
+    Readied { duck: u32, target: Option<u32>, seconds: f32 }
+    /// The strike starts: this is when `duck.<slug>.attack` sounds.
+    Struck { duck: u32, target: Option<u32> }
+    /// Something harmed a duck. `power` is 0 to 1; `toward` is the way it pushed.
+    Hit { duck: u32, by: Option<u32>, cause: Cause, at: math.Vec3, toward: math.Vec3, power: f32 }
+    /// A strike came close and did nothing. Mostly this is about Gerald.
+    Missed { duck: u32, by: u32, at: math.Vec3 }
+    Punctured { duck: u32, by: Option<u32>, at: math.Vec3 }
+    SeamSplit { duck: u32, by: Option<u32>, at: math.Vec3 }
+    Patched { duck: u32, at: math.Vec3 }
+    DentPopped { duck: u32, at: math.Vec3 }
+    FrozeSolid { duck: u32, by: Option<u32> }
+    /// Ice broke off a duck.
+    Thawed { duck: u32 }
+    /// `cause` is the last thing that hurt it, and `by` who that was.
+    Defeated { duck: u32, by: Option<u32>, cause: Cause, at: math.Vec3 }
+    /// An empty skin comes down, on water or on tiles.
+    Landed { duck: u32, at: math.Vec3 }
+    /// A skin comes to rest on the bottom.
+    Settled { duck: u32 }
+    Went { burst: Burst, by: Option<u32>, at: math.Vec3, power: f32 }
+    ThingAppeared { thing: u32 }
+    /// `by` swallowed, loaded or possessed `duck`. `Duck.holder` says the rest.
+    Taken { duck: u32, by: u32 }
+    /// `by` threw `duck`, or let go of it.
+    Released { duck: u32, by: u32 }
+    /// A second has passed on Count Down's clock, with `left` to go.
+    Ticked { duck: u32, left: u32 }
+
+    // Minds.
+    Quacked { duck: u32, mood: Mood }
+    /// `duck` now holds a grudge. `old` when it brought it along from an earlier match.
+    Grudged { duck: u32, against: u32, old: bool }
+    Allied { a: u32, b: u32 }
+    /// `duck` ended its alliance the unpleasant way.
+    Betrayed { duck: u32, ally: u32 }
+
+    // The pool.
+    IncidentBegan { incident: Incident, at: math.Vec3 }
+    IncidentEnded { incident: Incident }
+}

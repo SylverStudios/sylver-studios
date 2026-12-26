@@ -35,6 +35,7 @@ pub fn Show.react(mut s: Show, world: sim.World) {
                 s.say("narrator.plug")
             }
             .PoolFull => s.say("narrator.refill")
+            _ => {}
         }
     }
 }

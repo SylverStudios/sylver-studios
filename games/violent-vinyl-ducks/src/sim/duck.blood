@@ -1,29 +1,168 @@
 namespace sim
 
-/// Which duck it is. Add one here, then give it a model in the models package.
-@derive(Copy, Eq)
-pub enum Kind { Gerald }
+/// What a duck is doing right now. `Duck.progress` says how far through it is.
+@derive(Copy, Eq, Show)
+pub enum Act {
+    /// Drifting, paddling, looking about.
+    Idle
+    /// Winding up: the moment to see an attack coming. Lasts `Stats.wind` seconds.
+    Winding
+    /// The attack itself, for `Stats.strike` seconds. The hit can land at any point in it.
+    Striking
+    /// Catching its breath, exposed.
+    Recovering
+    /// Knocked silly.
+    Stunned
+    /// Encased in ice.
+    Frozen
+    /// Reading paperwork it has been served.
+    Reading
+    /// Talking about its feelings with Dr. Feelgoose.
+    Talking
+    /// Laughing, preening or bowing after someone else's misfortune.
+    Gloating
+    /// Pressing a repair patch over a puncture.
+    Patching
+    /// Inside or on top of another duck, `Duck.holder`: swallowed, loaded on a catapult, or haunting it.
+    Held
+    /// Out of air: rocketing about the sky like a let-go balloon.
+    Deflating
+    /// An empty skin: falling, sinking, then lying on the tiles.
+    Flat
+}
+
+/// A mark on the vinyl.
+@derive(Copy, Eq, Show)
+pub enum Mark {
+    None
+    /// A hole that leaks. Its size is how fast.
+    Puncture
+    /// A repair patch where a puncture was. It stays for the rest of the match.
+    Patch
+    /// Pushed in. It pops back out after a while.
+    Dent
+    /// Browned by heat.
+    Scorch
+    /// Rimed with ice. It melts.
+    Frost
+    /// A burst seam: a long tear that leaks worse than a puncture.
+    Split
+}
+
+@derive(Copy)
+pub struct Wound {
+    pub mark: Mark = Mark.None
+    /// Direction from the middle of the body to the place, in body space, one unit long.
+    /// Follow it out to the skin to find where to draw. For a `Split`, the middle of the tear.
+    pub toward: math.Vec3 = math.Vec3.Y
+    /// 0 to 1.
+    pub size: f32 = 0.0
+    /// Seconds since it was made.
+    pub age: f32 = 0.0
+}
+
+pub const WOUNDS: u64 = 8
+
+/// What the weapon is doing.
+@derive(Copy)
+pub struct Weapon {
+    /// Where it points, one unit long, in world space.
+    pub aim: math.Vec3 = math.Vec3.Z
+    /// Metres from the duck to what it is aimed at: the end of the sunbeam, the flame, the lance's target.
+    pub reach: f32 = 0.0
+    /// How much of it is happening, 0 to 1. What it means depends on the duck:
+    ///
+    /// - Sir Loin of Beak: the lance, from upright to level.
+    /// - Southpaw: how far the spring is out. Slightly negative while he winds it back.
+    /// - Buzzbill: speed of the saw.
+    /// - Mother Superior: how far her wings are raised.
+    /// - Quackatoa: pressure. At 1 he erupts.
+    /// - Depth Charles: how far the launching rack is lifted.
+    /// - Count Down: how much of the clock has run. At 1 it is midnight and he explodes. It never stops.
+    /// - Mallard Reaction: length of the flame.
+    /// - Bill Due: how far the paperwork is held out.
+    /// - Swan Lake: speed of the pirouette, and how far the blades stand out.
+    /// - Long Bill Silver: how far the guns are run out. `aim` tells which side.
+    /// - Quackuum: suction, and how wide the mouth is open.
+    /// - Sunny Side: strength of the beam. Its end is `aim` times `reach` away from the duck.
+    /// - Pinprick: how far the pins stand up.
+    /// - Cold Duck: how hard the cold breath blows.
+    /// - Poltergoose: how solid the ghost is.
+    /// - Polar Bill: strength of the magnet.
+    /// - The Trojan Duck: how far the hatch is open.
+    /// - Quackapult: how far back the arm is drawn. It drops to 0 as he throws.
+    /// - Dr. Feelgoose: how far the calm has spread.
+    /// - Bath Bomb: how much of it has dissolved.
+    /// - Goosifer: the fire around him.
+    /// - Gerald and Tiny: nothing, ever.
+    pub amount: f32 = 0.0
+}
 
 @derive(Copy)
 pub struct Duck {
-    /// Never reused within a match.
+    /// Never reused, not even in a later match.
     pub id: u32
     pub kind: Kind
     pub body: Body
     /// The pose one step ago. Drawing blends from it to `body.pose`.
     pub before: Pose
+    /// How big to draw it, against the plain duck. It can change: Bath Bomb dissolves, Quackuum bulges.
+    pub size: f32
     /// Health: 1 is taut and shiny, 0 is flat.
     pub air: f32 = 1.0
     /// -1 is frozen brittle, 1 is soft with heat.
     pub heat: f32 = 0.0
-    /// Where the head points, relative to the body, in radians.
-    pub look: f32 = 0.0
     pub wet: bool = false
+
+    // What it is doing.
+    pub act: Act = Act.Idle
+    /// How far through `act` it is, 0 to 1.
+    pub progress: f32 = 0.0
+    /// How long `act` lasts in all, in seconds.
+    pub span: f32 = 1.0
+    /// The duck its attack, or its anger, is meant for.
+    pub target: Option<u32> = Option.None
+    pub weapon: Weapon = Weapon {}
+
+    // How it feels.
+    /// The point its eyes are on, in world space.
+    pub gaze: math.Vec3 = math.Vec3.ZERO
+    /// Where the head points, relative to the body, in radians. Positive is towards its left, +x.
+    pub look: f32 = 0.0
+    /// The same up and down. Positive is up.
+    pub nod: f32 = 0.0
+    /// 0 is at ease, 1 is terror. Widen the eyes with it.
+    pub fear: f32 = 0.0
+    /// 0 is at ease, 1 is fury. Lower the brows with it.
+    pub anger: f32 = 0.0
+
+    // What has been done to it.
+    pub wounds: [Wound; 8] = [Wound {}; 8]
+    /// Jumps to as much as 1 when something hits it and fades in about half a second: squash the body with it.
+    pub jolt: f32 = 0.0
+    /// Which way the latest hit pushed, one unit long, in world space.
+    pub jolt_toward: math.Vec3 = math.Vec3.Z
+    /// Dye soaked up from Bath Bomb, 0 to 1.
+    pub dye: f32 = 0.0
+    /// The duck it is inside or on top of, when `act` is `Held`.
+    pub holder: Option<u32> = Option.None
+    /// The ghost inside it.
+    pub haunted_by: Option<u32> = Option.None
+    /// A duck it has agreed not to hurt for now.
+    pub ally: Option<u32> = Option.None
+    /// The flamingo it is sitting on: a `Thing.id`.
+    pub riding: Option<u32> = Option.None
+    /// Opponents it has flattened in this match.
+    pub defeats: u32 = 0
 }
 
+/// Radius of a duck of size 1, in metres.
+pub const DUCK_RADIUS: f32 = 0.55
+
 pub fn Duck.new(id: u32, kind: Kind, at: math.Vec3, yaw: f32) -> Duck {
-    let body = Body.new(at, yaw, 0.55, 1.0)
-    Duck { id, kind, body, before: body.pose }
+    let stats = kind.stats()
+    let body = Body.new(at, yaw, DUCK_RADIUS * stats.size, stats.mass)
+    Duck { id, kind, body, before: body.pose, size: stats.size }
 }
 
 /// Buoyancy left at this much air. An empty duck cannot float.
@@ -31,3 +170,48 @@ pub fn Duck.lift(d: Duck) -> f32 { 0.35f32 + 0.65f32 * d.air }
 
 /// Where the duck is `t` of the way through the current step.
 pub fn Duck.pose(d: Duck, t: f32) -> Pose { d.before.blend(d.body.pose, t) }
+
+/// Still in the fight, rather than flying about empty or lying on the tiles.
+pub fn Duck.alive(d: Duck) -> bool { !(d.act is .Deflating | .Flat) }
+
+/// Seconds until `act` ends.
+pub fn Duck.left(d: Duck) -> f32 { std.f32.max(1.0f32 - d.progress, 0.0) * d.span }
+
+/// How fast air is getting out, 0 to 1: how loud the hiss and how many bubbles.
+pub fn Duck.leaking(d: Duck) -> f32 {
+    let sum: f32 = 0.0
+    for w in d.wounds {
+        if w.mark is .Puncture { sum += w.size * 0.5 }
+        if w.mark is .Split { sum += w.size }
+    }
+    std.f32.min(sum, 1.0)
+}
+
+/// Starts an act that lasts `span` seconds.
+pub fn Duck.begin(mut d: Duck, act: Act, span: f32) {
+    d.act = act
+    d.progress = 0.0
+    d.span = std.f32.max(span, DT)
+}
+
+/// Adds a mark. When there is no room, the least important one makes way.
+pub fn Duck.mark(mut d: Duck, mark: Mark, toward: math.Vec3, size: f32) {
+    let best: u64 = 0
+    let worth: f32 = 1000.0
+    for i in 0..WOUNDS {
+        let w = d.wounds[i]
+        let keep: f32 = match w.mark {
+            .None => -1.0
+            .Frost | .Dent => 0.0
+            .Scorch => 1.0
+            .Patch => 2.0
+            .Puncture => 3.0
+            .Split => 4.0
+        } + w.size * 0.5
+        if keep < worth {
+            worth = keep
+            best = i
+        }
+    }
+    d.wounds[best] = Wound { mark, toward: toward.try_normalize() ?? math.Vec3.Y, size: std.f32.clamp(size, 0.0, 1.0) }
+}
