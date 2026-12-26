@@ -16,11 +16,6 @@ Revamping my [Spotify post]({{ site.baseurl }}{% post_url 2020-01-24-my-favorite
 
 My hunch was that Netlify Functions would simplify getting a serverless function deployed. In addition, one of the original problems was that Spotify provides a new refreshed token every hour, so I had set up DynamoDB to store that key. My hypothesis is that single Key Value store could be replaced by having Netlify cache the result of the lambda and only expire it once a day.
 
-<!-- Includes header, styling, & link to the Repo -->
-{% include spotifyArtistsV2.html %}
-
-☝️ Live! `Elm -> Netlify function -> Spotify API`
-
 ## Scoping the Project
 1. Learn Netlify functions and remove the AWS serverless boilerplate.
 2. Re-architect the solution to not need a DB.

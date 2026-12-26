@@ -1,0 +1,298 @@
+import Phaser from "phaser";
+import { Accordion } from "./accordion.ts";
+import { HAND_FRAMES, PALETTE, TALK_FRAMES, TRUMP_FRAMES } from "../art/art.ts";
+import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
+import { Spring } from "../juice/spring.ts";
+import type { Rect } from "../layout.ts";
+
+/** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
+const SUNK = 12;
+/** From the middle of him to the edge of his hand, and from the top of his picture to his hair. */
+const HAND = 118;
+const HAIR = 8;
+/** How much further than that they go when he hops or throws them. */
+const HOP = { up: 20, out: 9 };
+/** The widest his hands go while he talks and holds them near. */
+const NEAR_REACH = 2;
+/** With nothing to do, he finds something. */
+const FIDGET = { least: 3500, most: 9000 };
+/** How loud he has to be to open his mouth, and to open it wide. */
+const MOUTH = { half: 0.3, wide: 0.7 };
+/** A mouth that changes faster than this is only a flicker. */
+const MOUTH_MS = 75;
+
+/**
+ * From the mark he stands on: how far his face reaches to each side and up, and his hands, wide and near.
+ * Every pose is inside them.
+ */
+const FACE = { left: 57, right: 55, from: 254, to: 106 };
+const HANDS = { up: 126, wide: 117, near: 86 };
+
+type Pose = keyof typeof TRUMP_FRAMES;
+type Sheet = "trump" | "trump-near";
+
+/** The trust fund himself. Squashes from the waist, leans away from pokes and gets giddy with speed. */
+export class Trump {
+  /** 0 when bored, 1 when being clicked as fast as a person can click. */
+  excitement = 0;
+  readonly zone: Phaser.GameObjects.Zone;
+  private readonly sprite: Phaser.GameObjects.Sprite;
+  /** Which of his pictures there is room for. */
+  private sheet: Sheet = "trump";
+  private posing: Pose = "idle";
+  /** Stand in for the sprite while his hands are up. */
+  private readonly body: Phaser.GameObjects.Image;
+  /** His face and his hands again, over anything held up in front of him. */
+  private readonly head: Phaser.GameObjects.Image;
+  private readonly hands: Phaser.GameObjects.Image;
+  private readonly rays: Phaser.GameObjects.Graphics;
+  private readonly halo: Phaser.GameObjects.Graphics;
+  private readonly squash = new Spring(0, 520, 13);
+  private readonly lean = new Spring(0, 340, 12);
+  private readonly hop = new Spring(0, 460, 18);
+  /** The middle of him, and his mark on the floor. */
+  feet = { x: 0, y: 0 };
+  /** Which side of him has room beside it: 1 is right, and -1 is left. */
+  open: 1 | -1 = 1;
+  talking = false;
+  /** How far below his mark he is, while he makes an entrance. */
+  private readonly below = new Spring(0, 120, 11);
+  private fidgetMs = FIDGET.least;
+  private time = 0;
+  private cheerMs = 0;
+  private shoutMs = 0;
+  private readonly accordion = new Accordion();
+  private mouth = 0;
+  private mouthMs = 0;
+
+  constructor(scene: Phaser.Scene) {
+    for (const sheet of ["trump", "trump-near"] satisfies Array<Sheet>) {
+      for (const [pose, { frames, fps, repeat }] of Object.entries(TRUMP_FRAMES)) {
+        scene.anims.create({
+          key: `${sheet}-${pose}`,
+          frames: scene.anims.generateFrameNumbers(sheet, { frames }),
+          frameRate: fps,
+          repeat,
+        });
+      }
+    }
+    this.rays = scene.add.graphics().setDepth(DEPTH.rays);
+    this.halo = scene.add.graphics().setDepth(DEPTH.rays);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      this.rays
+        .fillStyle(PALETTE.rays, 1)
+        .fillTriangle(
+          0,
+          0,
+          Math.cos(angle) * 420,
+          Math.sin(angle) * 420,
+          Math.cos(angle + 0.26) * 420,
+          Math.sin(angle + 0.26) * 420,
+        );
+    }
+    for (let i = 5; i > 0; i--) {
+      this.halo.fillStyle(PALETTE.gold, 0.09).fillCircle(0, 0, i * 20);
+    }
+    this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1);
+    this.body = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
+    this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1);
+    this.hands = scene.add.image(0, 0, "trump-hands");
+    this.hands.setOrigin(0.5, 1 + (256 - HAND_FRAMES.foot) / this.hands.height);
+    for (const part of [this.sprite, this.body]) {
+      part.setDepth(DEPTH.trumpInFront);
+    }
+    for (const part of [this.head, this.hands]) {
+      part.setDepth(DEPTH.trumpInFront + 0.4);
+    }
+    this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
+    this.pose("idle");
+  }
+
+  get handPoint(): Point {
+    return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.6 };
+  }
+
+  /** Everywhere his hands go, hopping and all, so that nothing is ever put there. */
+  get reach(): Rect {
+    const { x, y, width, height } = this.grasp;
+    return { x: x - HOP.out, y: y - HOP.up, width: width + HOP.out * 2, height };
+  }
+
+  /** The knot of his tie. */
+  get chest(): Point {
+    return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.47 };
+  }
+
+  /** On his tie, right under his chin and between his hands. */
+  get tie(): Point {
+    return { x: this.feet.x, y: this.feet.y - FACE.to };
+  }
+
+  /** His face, and his hands, which nothing may cover. */
+  get face(): Rect {
+    const { x, y } = this.feet;
+    return {
+      x: x - FACE.left,
+      y: y - FACE.from,
+      width: FACE.left + FACE.right,
+      height: FACE.from - FACE.to,
+    };
+  }
+
+  get grasp(): Rect {
+    const { x, y } = this.feet;
+    const reach = this.near ? HANDS.near : HANDS.wide;
+    return { x: x - reach, y: y - HANDS.up, width: reach * 2, height: HANDS.up };
+  }
+
+  /** Comes up from under the counter like a man on a stage lift. */
+  enter(calm: boolean): void {
+    if (!calm) {
+      this.below.value = this.sprite.height * 0.9;
+    }
+    this.cheer(1600);
+  }
+
+  /** Whether he holds his hands in front of him, for want of room. */
+  get near(): boolean {
+    return this.sheet === "trump-near";
+  }
+
+  /** A shrug, a sway, a word to nobody. */
+  private fidget(): void {
+    const mood = Math.random();
+    if (mood < 0.4) {
+      this.lean.kick(Math.random() < 0.5 ? 0.9 : -0.9);
+    } else if (mood < 0.75) {
+      this.squash.kick(-1.6);
+      this.pose("grab", true);
+    } else {
+      this.hop.kick(-110);
+      this.squash.kick(1.6);
+    }
+  }
+
+  /** He is never drawn smaller. Where there is no room for his hands, he holds them nearer. */
+  place(rect: Rect): void {
+    const right = rect.x + rect.width;
+    const tall = this.sprite.height;
+    this.feet = {
+      x: Math.round(
+        rect.x === 0
+          ? Math.max(rect.width / 2, this.sprite.width * 0.45)
+          : Math.max(rect.x + rect.width / 2, right - HAND),
+      ),
+      y: Math.max(rect.y + rect.height + SUNK, rect.y + tall - HAIR),
+    };
+    this.open = rect.x > 0 ? 1 : -1;
+    const sheet = rect.x > 0 && rect.width < HAND * 2 ? "trump-near" : "trump";
+    if (sheet !== this.sheet) {
+      this.sheet = sheet;
+      this.pose(this.posing);
+    }
+    this.zone.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
+    for (const light of [this.rays, this.halo]) {
+      light.setPosition(this.handPoint.x, this.handPoint.y);
+    }
+  }
+
+  poke(x: number): void {
+    this.excitement = Math.min(1, this.excitement + 0.085);
+    this.squash.kick(-2.4 - this.excitement * 1.2);
+    this.lean.kick(x < this.feet.x ? 1.5 : -1.5);
+    if (this.excitement < 0.55 && this.cheerMs <= 0 && this.shoutMs <= 0) {
+      this.pose("grab", true);
+    }
+  }
+
+  /** Bellows with his mouth wide open. */
+  shout(ms: number): void {
+    this.shoutMs = ms;
+    this.hop.kick(-200);
+    this.squash.kick(-5);
+    this.pose("grab", true);
+  }
+
+  cheer(ms: number): void {
+    this.cheerMs = Math.max(this.cheerMs, ms);
+    this.hop.kick(-300);
+    this.squash.kick(4);
+  }
+
+  /** `voice` is how loud he is talking, or null when he is not. */
+  update(deltaMs: number, calm: boolean, voice: number | null): void {
+    this.time += deltaMs;
+    this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
+    this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
+    this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
+    if (this.shoutMs > 0) {
+      if (this.posing !== "grab") {
+        this.pose("grab");
+      }
+    } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
+      this.pose("cheer");
+    } else if (this.posing !== "grab" || !this.sprite.anims.isPlaying) {
+      this.pose("idle");
+    }
+    const busy = this.excitement > 0 || this.cheerMs + this.shoutMs > 0 || voice !== null;
+    this.fidgetMs -= deltaMs;
+    if (busy || this.fidgetMs <= 0) {
+      if (!busy && !calm) {
+        this.fidget();
+      }
+      this.fidgetMs = FIDGET.least + Math.random() * (FIDGET.most - FIDGET.least);
+    }
+    const breath = Math.sin(this.time * 0.0032) * 0.012;
+    const squash = Phaser.Math.Clamp(this.squash.update(deltaMs) + breath, -0.3, 0.3);
+    const lift = Math.min(0, this.hop.update(deltaMs));
+    const y = this.feet.y + lift + Math.max(0, this.below.update(deltaMs));
+    const tilt = this.lean.update(deltaMs) * 0.5;
+    for (const part of [this.sprite, this.body, this.head, this.hands]) {
+      part
+        .setPosition(this.feet.x, y)
+        .setScale(1 - squash * 0.8, 1 + squash)
+        .setRotation(tilt);
+    }
+    this.gesture(deltaMs, calm, voice);
+    const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
+    this.rays.rotation += calm ? 0 : (deltaMs / 1000) * (0.1 + glow * 1.4);
+    this.rays.setAlpha(0.22 + glow * 0.4);
+    this.halo.setAlpha(0.5 + glow * 0.5).setScale(1.5 + glow * 0.5);
+  }
+
+  /** Puts his hands up while he talks, under whatever face he is making. */
+  private gesture(deltaMs: number, calm: boolean, voice: number | null): void {
+    const reach = this.accordion.update(deltaMs, voice !== null, calm);
+    this.sprite.setVisible(reach === null);
+    this.body.setVisible(reach !== null);
+    this.talking = voice !== null;
+    this.mouthMs -= deltaMs;
+    if (this.mouthMs <= 0) {
+      const loud = voice ?? 0;
+      const mouth = Number(loud > MOUTH.half) + Number(loud > MOUTH.wide);
+      this.mouthMs = mouth === this.mouth ? 0 : MOUTH_MS;
+      this.mouth = mouth;
+    }
+    const frame = Number(this.sprite.frame.name);
+    if (reach === null) {
+      this.head.setTexture("trump-talk", TALK_FRAMES.heads + frame);
+      this.hands.setFrame(HAND_FRAMES[this.sheet] + frame);
+      return;
+    }
+    const reacting = this.posing !== "idle";
+    const apart = this.near ? Math.min(reach, NEAR_REACH) : reach;
+    this.body.setTexture("trump-talk", apart);
+    this.hands.setFrame(HAND_FRAMES["trump-talk"] + apart);
+    this.head.setTexture(
+      "trump-talk",
+      reacting ? TALK_FRAMES.heads + frame : TALK_FRAMES.mouths[this.mouth],
+    );
+  }
+
+  private pose(pose: Pose, restart = false): void {
+    this.posing = pose;
+    this.sprite.play(`${this.sheet}-${pose}`, !restart);
+  }
+}

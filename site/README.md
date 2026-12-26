@@ -17,16 +17,24 @@ The goal is to make this a safe and easy place to post anything we want. Games, 
 
 ## Deployment
 
-- [Sylverstudios.dev](https://sylverstudios.dev) Netlify deploys this from Master
-  - PRs are deployed via Netlify to temporary addresses as well
-- Github will build/deploy master to [SylverStudios.github.io](https://SylverStudios.github.io)
-  - Netlify functions won't work here?
+[sylverstudios.dev](https://sylverstudios.dev) is served by Cloudflare, from this folder of the `sylver-studios` repository. New posts go in `site/_posts/` here. The older `SylverStudios.github.io` repository no longer feeds the site.
+
+The "Website" workflow (`.github/workflows/site.yml`) builds the site with its games and uploads it:
+
+- A pull request that touches `site/` is built, and nothing is uploaded.
+- A merge to main that touches `site/` or `games/` goes live.
+- Run the workflow by hand on a branch to get a preview address, printed in its log.
+
+The site is a Cloudflare Worker named `sylverstudios` that serves only the built files, in the "Sylver Studios" account. `wrangler.jsonc` says how addresses are answered, and `_redirects` keeps the `.html` form of post addresses working. The workflow signs in with the `CLOUDFLARE_API_TOKEN` secret. The `www` and http redirects are settings on the domain in Cloudflare, not files here.
+
+To see the site as Cloudflare serves it, run `TZ=UTC npm run build` and then `npx wrangler dev`. Without `TZ=UTC`, some post addresses move by a day.
+
 - [Sylverstud.io](https://sylverstud.io)
   - Do we still own this domain? We should redirect it
 
 ## How can I contribute?
 
-Open a PR, add a new `post` file (Post format: `YEAR-MONTH-DAY-title.MARKUP`). If the file is under drafts, it won't need the date. Run it locally to make sure everything is working. Pretty straight forward. If you're using vscode or cursor, the dev container should handle most things, but you'll need to build the CSS first since `assets/css/site.css` is generated and not committed to the repo:
+Open a PR, add a new `post` file in `site/_posts/` (Post format: `YEAR-MONTH-DAY-title.MARKUP`). If the file is under drafts, it won't need the date. Run it locally to make sure everything is working. Pretty straight forward. If you're using vscode or cursor, the dev container should handle most things, but you'll need to build the CSS first since `assets/css/site.css` is generated and not committed to the repo:
 
 ```bash
 # 1. Build the Tailwind CSS (run this locally or in the dev container)
@@ -94,8 +102,7 @@ Example: The `head.html` is copied from `Minima` our current theme, the only dif
 
 Auto included when we build for production: `JEKYLL_ENV=production jekyll build`
 
-- ✅ Github Pages are adding
-- ✅ Netlify Pages include
+- ✅ The "Website" workflow builds for production
 
 
 ## Notes to self

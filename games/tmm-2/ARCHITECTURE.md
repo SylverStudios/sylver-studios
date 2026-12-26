@@ -1,0 +1,304 @@
+# How the game fits together
+
+Two halves. `src/economy` is the whole game as plain data and pure functions, with no Phaser. The rest shows it. A `GameState` goes in, a new one comes out, and `null` means the check bounced.
+
+The game is `src/away`, described under "The game itself". It is built on an earlier game with seven eras, which can no longer be played. The rest of this page covers what the two share, and what is kept for the eras to come although the game does not use it yet:
+
+- **`heat`, `posting`, `grift` and `golden-age`** in `src/mechanics`. Achievements and statistics read their rules. Their views are not in the build, and their files and lines are not loaded, until they are listed as "Adding a mechanic" says.
+- **`bankruptcy`.** Only its rules and the record of his six filings are left.
+- **The properties:** their rules, places, facts and pictures. Nothing sells them.
+- **The map of the states** (`src/ui/us-map.ts`), which turns states gold and finds the one under a finger, and `src/ui/foil.ts`, which cuts the gold off a state and lets it fall.
+
+A run of the earlier game was seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
+
+## Words
+
+- **Visitors** cross the screen: the eagle, the windmill, the subpoena (`src/mechanics/visitors`). Some offer a choice. They leave on their own, and they never hold the game.
+- **Dilemmas** are cards that hold the game until they are answered, in the middle of the screen: he has bought something, and somebody wants something (`src/away/dilemmas.ts`). They wait in a line of their own. While one is up no visitor comes, nothing can be bought, and time goes on. The word is ours alone, and never on the screen.
+- **Events** are neither. A `GameEvent` is one part of the code telling the others what has just happened.
+
+## Versions and the changelog
+
+The version is in `package.json`, and so is the word for how finished the game is (`stage`, which the formatter keeps last). The player sees both on the opening card and on the settings page, as "ALPHA 0.1.0". The changelog opens from the dock. A save's version is another matter.
+
+Every pull request that changes the game raises it, from 0.MINOR.PATCH:
+
+- **How the game plays changes**, which includes any new mechanic or number: raise MINOR, set PATCH to 0, and add an entry at the top of `src/content/changelog.json` with the version, the date and at least one line. A line is one plain sentence to the player ("you") about what plays differently.
+- **Anything else** (fixes, art, text, sound, tests): raise PATCH. It needs no entry.
+
+`changelog.test.ts` fails when MINOR has gone up without an entry. Nothing can tell that a mechanic changed and MINOR did not, so that part is up to you.
+
+While `stage` is "alpha" the settings page also has PLAYTEST: SWITCH ERAS. See "Switching eras" at the end.
+
+## Adding a mechanic
+
+A mechanic is a folder in `src/mechanics`. List its rules and its files in `src/away/set.ts` and its view in `makeViews` in `src/away/scene.ts`, or the game goes without it. They take turns there in the order they are listed. The tests find every folder on their own, and there they take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
+
+| File            | What it holds                                                             |
+| --------------- | ------------------------------------------------------------------------- |
+| `model.ts`      | Its rules. The default export is `defineMechanic(slot, hooks)`. Required. |
+| `model.test.ts` | Tests of those rules                                                      |
+| `view.ts`       | What it looks like. The default export is a `MakeView`.                   |
+| `assets.ts`     | Its files. The default export is a `MechanicAssets`.                      |
+
+`src/mechanics/statistics` is a small real one. `src/economy/mechanics.test.ts` has a made-up one, the Diet Coke button, that uses every hook.
+
+### Rules: `model.ts`
+
+```ts
+export const cans = defineSlot("diet-coke", { fizz: 0 }, object({ fizz: number() }));
+
+export default defineMechanic(cans, {
+  unlock: "casinos",
+  react: (state, { type }) =>
+    type === "click" ? cans.put(state, { fizz: cans.of(state).fizz + 1 }) : state,
+});
+```
+
+- **State and saving.** `slot.of(state)` reads your slice and `slot.put(state, patch)` changes it. It is saved for you, and checked against the schema on loading. A slice that does not fit starts over alone. Give a field you add later a default with `optional(...)`, or old saves lose the slice.
+- **Income.** `income` is a stream of your own. `modifiers` multiply other income for as long as you return them. For a timed boost, call `addEffect(state, { id, target, multiplier, secondsLeft })`. A target is `click`, `withdrawal`, `property`, `all`, one property's id or one mechanic's id.
+- **Time.** `advance` runs as time passes. When `watching` is false the game is closed or behind a card, so do nothing the player should have seen. If your income changes by itself, `nextChange` says in how many seconds, and no step runs past it.
+- **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how posting should raise Heat.
+- **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
+- **The map.** `gild(state, "Alaska")` turns states gold, and each one raises every rent by 2% (`GILDED_BONUS`). The properties can reach 35 states. The other fifteen are left for the Golden Age. Only gild a state for something of his that was really there, and give its source.
+- **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does. If yours keeps something, add it to `SURVIVES` in `src/mechanics/bankruptcy/model.test.ts`, which checks every mechanic.
+- **Interruptions.** `wake` runs once on a save that has just been read. Use it to finish something the game was closed in the middle of.
+- **Pacing.** `src/away/player.ts` plays the whole game in a second. If a sensible player would use your mechanic, have him do it there.
+
+Nothing here runs before the `unlock` era.
+
+### Looks: `view.ts`
+
+```ts
+const view: MakeView = (stage) => {
+  const can = stage.scene.add.image(0, 0, "diet-coke/can").setDepth(DEPTH.hud);
+  return {
+    place: ({ phone }) => can.setPosition(phone.x, phone.y),
+    update: (_, before) => {
+      /* compare `before` with stage.state */
+    },
+  };
+};
+export default view;
+```
+
+It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `floor`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
+
+- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `shop` on the right, `dock` at the bottom left. On a phone the shop is at the bottom left and Trump at the bottom right, under the thumbs. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes.
+- **Selling things.** `stage.shop.add({ list, order, face, buy, ... })` puts a button in one of the three lists, `build`, `more` or `once`. Their names come from `makeShop`. `face` returns null to keep it off the shelf, and its `brief` is what a phone prints. The shop handles its `key` and holding a button down. All of them are always in sight: `share` in `src/ui/shelves.ts` says how many buttons of each fit, and the rest wait.
+- **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
+- **The table.** The country lies on a table in the room. `src/ui/tilt.ts` is the only code that knows how it is tilted, so ask `stage.map.locate` where a state or a point in map pixels is, and never add an offset yourself. The table belongs to `Room` and the country to `UsMap`.
+- **A room in parts** is a `Parts`, one file for each room in `src/art/rooms` (the first is in `src/art/rooms.ts`), with its pictures in `public/art/rooms/<folder>`, named by the era's row in `looks.ts`. The wall repeats both ways. The floor, the skirting and the cornice repeat sideways, and the cornice shows only on a tall screen. What hangs on the wall (`hung`) is one long arrangement around the middle of the map, so a wider or taller screen shows more of it. `aloft` is what hangs from the ceiling, such as a chandelier, with `down` measured from there. What stands in front of the wall is set out once for a wide screen and once for a tall one, from the wall to the player. In both, `by` is what it is measured from, `x` how far its middle is from there, and `up` how high its foot is above the foot of the wall. The floor always starts the same distance above the ticker. A piece measured from the `table` is left out where the table does not stand on the floor. `from` and `to` are the widths of screen that have a place for a piece. Rooms without parts are still one picture that repeats.
+- **An era's look** is a row in `src/art/looks.ts`: how the room is framed, the land before it is gold, and what the panels are made of. It needs `table-<era>.png`, painted so that the land fits `TABLE`. A view that has colours to match takes them in `dress(look)`.
+- **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
+- **Something that happens** is a moment, with `tell` in `src/away/receipts.ts`. See "Reading" under "The game itself". There is nothing he must read, and everything he can.
+- **Cards.** One is up at a time. Ask for a turn with `stage.floor.ask({ kind, rank, lasts, show, hide, bounds })`, draw at `DEPTH.card`, and call `floor.done(kind)` when it is pressed away. A `court` card cuts in on an `alarm`, that on a `deed` (what the player just did), and that on `chatter`. The others wait, and are dropped once they are old. `fresh: Infinity` is for one that must be read. Give `bounds`, so that nothing under the card answers for it. While a `case` or a `dilemma` is up, whatever is crossing the screen stands still. The curtain and the ending clear the floor.
+- **Shouts.** `banner.show("YOU'RE FIRED!")` puts a few words across the screen for a moment, behind any card. The second line it can print is for mechanics that are not in the game yet. When one comes in, its hints are moments.
+- **Words.** Anything longer than a line is in the `body` font. Titles, prices and answers are in `title`, and labels in `label`. Where a description may be too long for its place, `fit` in `src/ui/fit.ts` steps it down to `body-small`, and then to small capitals.
+- **Money and words in the air.** `juice.burst` flies behind everything printed. `juice.words` stays on the screen and off the cash and the news. Give a run of them the same `as` and each takes the last one's place.
+- **Amounts.** `shortMoney` ("$1.25 quintillion") where there is room and in every tooltip, `tightMoney` ("$1.25QI") in small labels and floating words. There is no third way.
+- **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
+- **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
+- **Covering the game.** While `covers()` returns true, the game counts as unwatched, nothing under your view can be pressed and every key goes to `key`. Draw at `DEPTH.overlay` or above. The gold coming off the map does this.
+- **A new run.** `greeting()` is what the letter at the start of a run says, for a mechanic that remembers earlier runs.
+- **Depths** are in `DEPTH` in `src/juice/juice.ts`.
+
+### Files: `assets.ts`
+
+Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-coke/can.png`, and `diet-coke/hiss` is `public/audio/diet-coke/hiss.mp3`. Play it with `audio.play("diet-coke/hiss")`.
+
+For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them, listed in `src/audio/transcripts.ts`, which prints his words from it. Those of `posting`, `grift` and `golden-age` are in `voice-sources.json` in their own folders until they are in the game, so that they are not published. Then call `audio.speak("diet-coke/refreshed")`.
+
+## Tips and touch
+
+Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and explains only where there is nothing to press. Give a button a spot with `press: true` through `stage.tips.add` and press it through `stage.tips.tap(pointer, act)`, which acts when the finger lifts and explains instead if it stays. A second tap soon after the first acts at once, so tap and then hold keeps buying.
+
+## His voice
+
+`src/audio/lines.ts` has the game's own moments and each `assets.ts` has its mechanic's. A moment is a pool of clips, and `src/audio/voice.ts` decides whether he speaks and which one it is.
+
+- **Pools.** Nothing comes round again until the pool is spent, and a clip another moment has just used goes last. `eras` adds more when an era opens, and they stay. `inOrder` goes from the top instead of at random.
+- **Rank.** `bark`, `remark`, `moment`, `showpiece`. A line only cuts off one that matters less, and is dropped otherwise. Use `moment` for something the player did, and `showpiece` for a firing or a curtain.
+- **Silence.** `quietMs` is how long he must have been quiet first. After four lines in 75 seconds the barks stop for a while.
+- **Loading.** A moment's clips are fetched when the era in its `from` opens, or at the start without one, and decoded as he says them. One that has not arrived is passed over.
+- **A visitor** speaks if `visitors/<id>` has lines, and **a Heat case** if it has a `voice`. What suits each property is in `property/<id>` in `lines.ts`, which nothing says now.
+- **His hands** play the accordion while a clip sounds (`src/ui/accordion.ts`), under whatever face he is making. `audio.voice` says how loud he is, or null, and moves his mouth. Nothing has to start or stop them. A frame added to `trump.png` needs its head in `trump-talk.png`. Then run `node tools/near-hands.mjs`, which makes `trump-near.png`: the same frames with his hands held in front of him, for a phone, and `trump-hands.png`: only his hands, from every picture of him. He is always drawn at full size.
+- **Every clip** is a real recording, trimmed and never spliced. The tests want each one used, and accounted for in a sources file with its exact words, date and link.
+
+## Bankruptcy
+
+`src/mechanics/bankruptcy` was the loop of the earlier game: `declare` sets `filing` in its slice, with the terms fixed at that moment, and `restart` starts the next run. Nothing in the game declares it now. A card can still end in bankruptcy, which is `works`' own business. `record.ts` has his six real filings and the people he did not pay.
+
+`filings`, `stiffed` and `runs` (every run's time, and whether it gilded all fifty states) last for ever. `declare` emits `{ from: "bankruptcy", what: "declared", amount }`, where the amount is which bankruptcy it is, so the sixth is 6.
+
+## The Golden Age
+
+`src/mechanics/golden-age` is the last era. The next names to buy sit where the signature purchase used to, two at a time, in the order of `deals.json`. Fifteen of them turn the states that no property reaches, and a test checks that the two lists make fifty. Each pays a fee of its own, so the next one can always be saved for, and takes `CREW_SECONDS` before another can be bought.
+
+- **A deal** is a row in `deals.json`, plus `<id>.png` for the shop and `<id>-stamp.png` for the map. `fate` is stamped on it if the name came off again or never went on. Everything in it is true, so check the status before a release: several are still in court.
+- **His own money.** The last two rows of `DENOMINATIONS` have `opens: "golden-age"`, and each makes everything pay `OWN_FACE` more.
+- **Branding.** `brand.ts` puts his name on the ticker, the edge of the table, the wallpaper, the buttons (`stage.shop.dress`), the cursor and the browser tab. `BRANDED` says at what share of America each one goes up.
+- **The ending.** The state that makes fifty sets `won`, however it was gilded. From then on the view covers the game. `ending.ts` plays `ending.json` and then `last-words.json`, sets `seen`, and leaves one button, which calls `declare`. A save made in the middle plays it again from the top.
+- **What it tells the others.** All of these are `{ type: "mechanic", from: "golden-age", what, amount }`:
+  - `named`: a naming deal was bought. The amount is how many he has now, 25 at most. The last id in the slice's `named` is the one just bought.
+  - `won`: the fiftieth state turned gold, before the ending plays. The amount is the run's seconds.
+  - `watched`: the ending has played through to the bill. The amount is the seconds the run took to win. It comes once a run, even if the game is closed and opened on the bill.
+  - The bankruptcy that follows is `declared`, from `bankruptcy`, as above.
+
+Your own view can ask `stage.started` whether the opening letter has been put away.
+
+## His cronies
+
+People are rows in `src/economy/roster`, one file per era, plus a sheet at `public/art/person-<id>.png`: nine frames of 72 by 72, standing, four at work, four in trouble. `src/economy/cabinet.ts` has what a row can say and the numbers they all share. Hiring, firing and ageing are in `economy.ts`, and the row of people on the screen is `src/ui/lineup.ts`. On the screen they are his cronies. In the code the folder is still called the cabinet.
+
+- **Hiring.** One of them is for hire at a time, the cheapest first, and whoever comes next is a silhouette. At most `ROOM` are in the room, counting those two. The next one waits until somebody leaves, and nothing on the screen says so. An era can have more people than that over its length.
+- **Jobs** (`Job`): what somebody does, at one fixed strength. `withdraw` clicks, `boost` multiplies income, `cuts` divides prices, `bursts` multiplies what other firings pay, `sleep` pays while nobody clicks. A `habit` adds Heat or takes it off.
+- **The chance to fire them** opens after `stayOf` seconds at work and stays open for `CHANCE_SECONDS`. Firing pays what you make in a second, for a share of every second they served, and the share grows while you wait (`PAYOFF`). Wait too long and they walk out and pay nothing. All of these clocks stand still while a decision is open (`isHeld`). In an era with few people everybody stays longer (`PACE`), because nobody comes back. `exact` keeps the eleven of Anthony Scaramucci at eleven. A `shelfLife` of Infinity is somebody you can never fire and who never walks out: the children, and Mike Pence, who served his whole term. `family` is somebody you can never fire who does walk out once his time is up: Robert Trump.
+- **How they really left** is `left`: the era it was in, one short word for the photograph, how it looks (`jail`, `sink` or `walk`), the telling of it and its sources. If they walk out in that era, they go that way and the photograph has that word. In an earlier era the word is AWAY, and they are back later. Somebody without one never left. Never guess one. The photographs hang on the table's edge, as many as have room for their word. In Exile (`NO_WALL`) the merchandise lies there, so a photograph stands at the end of the row for `GLIMPSE_MS` and then flies into RECEIPTS.
+- **Eras.** `opens` and `leaves` are when they were really around. `closeEra` retires whoever was gone by then, and `src/ui/send-off.ts` says how it ended. Everybody else has to be hired again, for what they want in that era (`again`), so no era starts with a room full of people for nothing. Only the children, who can never go, stay at work. Whoever has gone (`state.gone`) does not come back in the same era.
+- **Quotes** are his real words with a date and a source. Somebody he never disowned has none, and `ended` is shown instead. Never make one up.
+- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes the habits on to Heat. Firing (`fire`) and walking out (`walk`) are events of their own, and Heat hears those by itself.
+
+| `what`                       | When                                                | `amount`                  |
+| ---------------------------- | --------------------------------------------------- | ------------------------- |
+| `fired`                      | You got rid of them in time                         | 0, and `paid` is what for |
+| `left`, `jailed`             | They walked out, or went to jail for you            | 0                         |
+| `hushed`, `heated`, `leaked` | Each time their `habit` comes round                 | the habit's own           |
+| `retired`                    | The era ended, and they were not around in the next | 0                         |
+
+## Properties and eras
+
+- **Prices** are in `src/economy/balance.ts` and `eras.ts`. The game's own prices are in `src/away/balance.ts`.
+- **Facts.** `src/content/properties.json` has what each property cost and its three upgrades, `sites.json` where each copy goes, and `story.ts` the words on the curtain between eras. Everything has a source.
+- **Pictures.** A property is `<id>.png` on the map and `<id>-shop.png` in the shop. An era's room is a folder of parts in `rooms/` (see "A room in parts"), or still one picture, `room-<era>.png`.
+- **The curtain.** `enterEra` in `scenes/game.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed.
+
+## Music
+
+`src/audio/music.ts` is the score as data and `src/audio/band.ts` plays it.
+
+Each era has two loops, one for working and one for idling. They share a key and tempo and start together, so the game can fade between them at any moment. They load when their era comes and leave memory when it goes. A new era plays `sting-era` first, in the new era's key.
+
+Everything here follows the music volume and drops while he talks. A mechanic plays music through `stage.audio`:
+
+- `audio.layer("frenzy", 1)` puts percussion over the era's music, from the next bar line and at the era's tempo. `audio.layer("frenzy", 0)` takes it off. Posting plays it for as long as its frenzy lasts. The first call loads the file even at 0, so call it before you need it.
+- `audio.layer("heat", heat)` does the same for Heat, from 0 to 1. It is a clock and a heartbeat, so bring it in only when Heat is high.
+- `audio.sting("bankruptcy")` (15 seconds) and `audio.sting("ending")` (35 seconds) stop the loops, play once and let them back in. Call `stage.restart()` after the bankruptcy one has finished, because restarting stops all sound. `audio.stinging` says whether one is still playing.
+
+Stings load on first use.
+
+To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
+
+## When nobody can hear it
+
+`src/audio/phone.ts` starts the sound again at any press if the phone has stopped it, and stops it while the page is hidden. It also asks Safari to treat the game as media, which an iPhone's silent switch does not mute. That pauses the player's own music, so it lets go when both of the game's switches are off.
+
+The browser stops the clock of the sound whenever the window is not in front, and the game goes on, often with frames and all. A sound started then would wait for the clock, and all of them would play at once when he comes back. So `audio.play` and `audio.speak` start nothing while the sound is off (`src/audio/hearing.ts`), unless he has just pressed something, which is what brings it back. Play every sound through them. After more than a second of silence, effects and lines that were cut off do not carry on.
+
+A hidden page has no frames, and `Session` makes up for the gap in one tick. `session.slept` is true for that tick. Money that was in the air is gone, and the stunts that ended meanwhile are paid together, or only by the letter if there is one.
+
+## Saves
+
+`src/economy/save.ts` reads and checks the save. A new field in the core state needs a default in the schema. If a saved field changes meaning, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save that cannot be read is moved to `tmm2.save.unreadable`, not written over.
+
+Settings belong to the browser and are in `src/settings.ts`.
+
+## Before a pull request
+
+```sh
+pnpm check && pnpm test && pnpm test:browser   # here
+pnpm ready                                     # at the root: format and lint
+```
+
+## Achievements and statistics
+
+`src/mechanics/achievements` and `src/mechanics/statistics` only listen. Neither pays anything, so neither can move the pacing.
+
+- **Adding an achievement.** Add an entry to `achievements.json` (the name and hint are ours, the fact is true and has a source), a trigger with the same id to `triggers.ts`, a way to earn it to `WAYS` in `model.test.ts`, and a 28 by 28 picture to the "achievements/icons" sheet, in the same place as in the JSON.
+- **Triggers.** `when` looks at the state, so an older save gets it too. `on` hears one event. The first look at a save from before achievements grants what it shows, with one notice for all of them.
+- **The notice** is a moment by the trophy, which takes each one out of `fresh` once the view has dated it.
+- **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Visitors says `missed` when one gets away unpressed.
+
+## The game itself
+
+`src/away` is the game at `index.html`. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
+
+- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
+- **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
+- **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number.
+- **Kinds.** `kind` in `things.json` says what becomes of a thing. A `building` stands and pays for good. The other three happen once, are sold in the list called PUBLICITY and give Fame: a `product` pays a lot at first and fades to nothing, a `stunt` pays one lump when it is over, and a `moment` gives only Fame, but twice as much. `ONCE` in `balance.ts` has their numbers. The `finale` ends its era, and is for sale once he has the rest. Choose by what the thing really was.
+- **Fame** is a percentage on everything he owns, for good. `fameOf` adds it up from what he has bought, so nothing about it is saved.
+- **The press** (`press.ts`) is Fame to look at. `PLACES` has who comes and the Fame that brings them: one microphone at first, a forest by 50, cameras that flash from 60 on. It never says a figure, and nothing in it can be pressed. Each has one place for when his hands are out wide and one for when he holds them near. `FLASHES` keeps flashes small and at least half a second apart, and there are none with LESS MOTION on. What they hold in each era is in `press.json`, with where each outlet really covered him, in our own plain letters and never a logo. After a change to it run `node tools/press.mjs`.
+- **Things held up in front of him** go between his body and the second drawing of his face and hands in `Trump`, at a depth just over `trumpInFront`, so nothing there can cover either. `Around` in `src/ui/around.ts` brings up any set of things around him one by one, given a sheet and their places. A set for something other than Fame is another `Around`.
+- **Prices.** The things of an era are in `things.json` in the order he had them, and their prices climb in that order by equal steps. The shop shows the cheapest he has not bought. `deal` says whether he really did well or badly out of a building, and makes it pay more or less for its price (`DEALS`), so that they are not all alike.
+- **Buying further.** A building can be bought into again and again (`putIn`, `MORE`): each time adds what it paid at first and costs more. Only in its own era, and only while it is his. `works.more` counts the times after the first. On the map it grows in what its era is made of (`growth.ts`): more floors, lights and a flag, then neon, then his name on a board, and gold leaf only from the First term on. That is worked out from its own picture, so nothing has to be drawn. A new era needs a row in `LOOKS`.
+- **Upgrades.** `upgrades.json` has at most one for a building: something real about that very property, with its source. It comes up for sale once he has put money in `needs` times, multiplies what that one thing pays (`UPGRADE`), and leaves a star over it, made of the same stuff. In the shop the steps up to that star fill as he puts money in.
+- **The three lists.** `offers.ts` works out everything he could buy. BUILD is what is new, cheapest first. EXPAND is what he has: one upgrade if there is any, and then whatever adds most, so buying changes no places. PUBLICITY happens once. A row says the price and what it adds, and nothing about which is the better buy, because a mark for it would make the choice for him. Somebody who does not use EXPAND is shown it: when he could pay for something there and has spent nothing for eight seconds, the arrow points at the row in sight that earns its price back soonest (`lesson`), in any era, until he has put more in three times. What each dollar brings in is in the story of a building, for whoever asks. When he has more than fits, a strip under EXPAND says which part is in sight (`turner.ts`), and a wheel, a finger or a press on it moves the list.
+- **Dilemmas.** `dilemmas.json` holds what each asks, its answers, and the odds and effects of every outcome. The outcome comes from the seed in the save and the name of the thing, so loading a save again changes nothing. What an outcome costs is fixed when the card opens, in seconds of what he makes. What he cannot pay comes out of half his income for a while.
+- **What an answer entails.** `entails` in `words.ts` works out what is under every answer by letting each outcome happen (`comeOut`) and asking `changes` what it did, so it is never typed into the data and cannot differ from the outcome. A tick marks what happens in any case and a question mark what may, the better one first whichever is likelier. It is pictures and figures: a bill for money at once, a pile of bills for income, a price tag for what he sells, and the picture of a buff with its seconds.
+- **What came of it** is kept in the save as it happened (`Came`): the cash, the income and the debt. `changes` makes the rows of the card from that. Where an older save does not say, the card leaves the row out.
+- **Buffs.** An outcome's `buff` names one of the kinds in `buffs.json` and its seconds. It is an ordinary effect that starts when the card is put away, and its name in the save says which card, which kind and how long. `factor` is where the model asks for it, `buff-tray.ts` shows the timers, and the order of `buffs.json` is the order of the pictures in `buffs.png`, `buffs-small.png` and `buffs-tiny.png`. There is room for `MOST` of them beside him, clear of `face` and `grasp` in `trump.ts`, and no card comes up while its answer could leave more.
+- **Real money and his.** His is on the stock of his money counter, with a bill. Real money is only in the story, on newsprint, and always has its year: from its own sentence, or from `years` on the card, which `withYears` prints after the sum. A test checks it.
+- **Holding the game.** A mechanic with `holds` returning true locks everything for sale, because `canAfford` says no, and stops visitors from coming. A view with `firstKey` gets every key before the shop does.
+- **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
+- **Odds.** Every outcome has its odds in the data, and they decide the result, but a card says nothing about them unless it has `shows_odds`. An answer's `claims` is then printed in place of the real ones.
+- **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. `also` changes what something else of his pays, and `costs_job` names the crony who is out of work once the card is answered. Any other outcome is only money, or what the thing pays, and never a made-up headline or quote.
+- **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling, and buys whatever pays best, whatever comes first in the shop, or only what is new. `player.test.ts` checks that minding the odds and the prices pays, that nobody gets stuck, and that never using EXPAND takes no more than about twice as long in any era.
+
+### Reading
+
+- **Nothing you must read, everything you can read.** Only a card with a decision has to be pressed, and it locks the shop. Everything else that happens is a moment, and stops nothing.
+- **Moments** (`moments.ts` has their words, `moments-view.ts` draws them) come up where the thing happened: at a thing on the map, a crony, the trophy. Each has a name, a few words, his line as a caption if he says one, and a timer along its foot. Five fit on a wide screen and three on a tall one. When another comes, the one with the least time left makes way. None ever waits its turn.
+- **Staying.** The timer stops and lights up while a mouse or a finger is on a moment, and starts again from full. A click or a short tap on one, or on MORE, opens the whole story on the spot, one at a time. That has an X and no timer. It shuts with the X or with the next press anywhere else, which still does its own job.
+- **A card stands alone.** While a decision card is up every moment and any open story steps out, and comes back when it is put away. A story about the card's own thing closes, because the card tells it.
+- **Nothing is half hidden.** Whatever is open to be read is in front. A moment, RECEIPTS, the names on the map or the arrow that would show from behind it is taken away until it closes, and a moment's timer waits (`isUnder`). A shout that would cross it waits too, and is dropped after six seconds (`banner.ts`). On a phone a shout covers the whole of the nameplate and the dock, and a story that needs more than the map covers whole rows.
+- **Where they go.** `spot.ts` finds the nearest free place on the map, whatever the moment is about, so none touches the news, the dock or his money. It never covers his hands (`reach` in `trump.ts`).
+- **An item** is a name and nothing else: `thing/mar-a-lago`, `fired/fred-trump`, `clipping/pizza/0`. `readings.ts` turns a name into words and a picture, `sheet.ts` prints it, and a save drops names that mean nothing any more. For something new, add its name there, in `moment-kinds.ts` and in `moments.ts`, and `tell` it from `receipts.ts`, which hears every event and looks at the state.
+- **MORE** is on a moment only if `readings.ts` has a story for it, and a story says more than its moment did. The browser test presses it on every kind in `moment-kinds.ts`, so a new kind needs a way to come up there.
+- **Once a run.** `seen` keeps the same thing from coming up twice.
+- **RECEIPTS** (`book.ts`) has everything bought, every decision, whoever left and how, and the news, newest first, and lasts from run to run. A decision goes in when its card is put away. A red dot marks what is new, and is never a number. `chapterOf` says which page something belongs on. Pressing a thing on the map opens its story there. A finger gets the nearest thing within 9 pixels.
+- **In the shop** a thing tells its story before it is bought: under a mouse, or under a finger that is held on it, which then buys nothing. HOLD TO READ is printed in the head of the list until somebody has done it once. `story` in `button.ts` is what makes a whole button do this. It opens on the map, off the cronies, and so does what a buff says on a phone.
+- **His captions** come from the `sources` files of his recordings, through `src/audio/transcripts.ts`.
+- **What stays out:** the ticker, words and money in the air, shouts, and whatever has to be caught.
+
+### The First Term
+
+- **Gold.** `gilded` lists the gold states: those named in the `lights` of a thing he has. Only the 30 he won in 2016 are named, so the sign stops at 60%. Pressing one he lost calls `tryState`, which takes a few seconds of income and nothing more. The map shows a sheet of gold sliding off.
+- **The card that lies.** The two elections are the only cards with `shows_odds`, and every one of their answers has a `claims`. The first one lies. The second prints the last real forecast, and he wins whatever he says. A test keeps it that way.
+- **The count.** An era whose last thing has a card does not end when it is bought. Putting the card away starts `count` in the `works` slot, and `COUNT` in `balance.ts` has every number of it. Five states peel in turn. `holdDown` stops one for as long as he pays and his grip lasts, and then it goes. It runs only while somebody is watching, and nothing else stops for it.
+- **Noon.** When the last of the five has gone, `left` is set, all the gold falls and the era ends a few seconds later. From then on a thing with `office: true` in `things.json` pays nothing, in every later era too. Give that only to money that came to his own businesses because he was the president.
+- **Pieces of the map.** Besides `<state>`, `maps.json` has `<state> 1` to `4` and `<state> blue` for the five that peel, and `<state> sheet` for each one he lost.
+
+### Exile
+
+- **Cases.** `cases.json` holds what is served on him. A case is a decision card with a name, a year and a picture of its own, because he never buys it and nothing on the map stands for it. It comes when he owns `served` things of its era, so by how far he has got and never by the clock. The moment that says he has been served is up for two seconds before the card (`SERVED_MS`), with the shop already locked. Whatever a case costs, he may owe it (`costOf` is 0), so the sensible answer is never out of reach. A case without `served` belongs to the First Term. It comes after the last state has gone and before noon on January 20 (`BEFORE_NOON`), `COUNT.asks` seconds after the one before it, and the moment that announces it gives its date.
+- **Infamy.** An outcome with `infamy` adds that many steps of `INFAMY` percent to what his merchandise pays, and all the merchandise he has sold starts selling again. `infamyOf` adds it up from the answers, so nothing about it is saved. It comes only from cases, and shows only as a word beside Fame.
+- **E. Jean Carroll.** Her case only ever costs him money. It has no `infamy` and pays nothing, whatever he says, and a test keeps it that way.
+- **The map.** It is the map of 2020 without its gold. Only the 25 states he held are in any `lights`, so the sign stops at 50%.
+- **The end.** Putting the election's card away starts `returned`, and `RETURN` in `balance.ts` has every number of it. Six states turn gold in the order in which they were called, and then the era is over. `<state> 1` to `3` in `maps.json` are the gold on its way.
+
+### Adding an era
+
+The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist for all seven eras and come by themselves. An era of this game is what you buy in it, its cards and its map.
+
+1. **`balance.ts`.** Add the era to the end of `PLAYED`: its map's name, the name of its two map pictures, the prices of its first and last thing and of what ends it, and `payback`, how many seconds the first and the last building take to earn back their price before anything multiplies it. `fame` is what a moment gives. Start the prices a little under what the era before ended on, because he brings money with him.
+2. **`things.json`.** One entry for each thing, with its `era` and `kind`, in the order he had them. What ends the era has the kind `finale` and comes last. A name of more than 16 letters goes on a second line on the shop button, over the price.
+3. **`dilemmas.json`.** About two in five things get one.
+4. **Pictures.** `public/art/away/<id>.png` for the map (at most about 40 wide), `-shop` (44 by 46 at most) and `-big` (128 by 127 at most). A taller big one makes the card cover the cash on a phone.
+5. **The map.** `<sheet>.png` is the bare map, 384 by 236, and `<sheet>-lit.png` holds every piece that a thing can light, packed together. `maps.json` says where each piece is and where it goes. `lights` in `things.json` names the pieces. Keep everything between 62 and 322 across, which is what a phone shows.
+6. **`map.ts`.** Add the era to `SHEETS`: what the sign over the map says and the colour of an unbuilt thing.
+7. **The changelog and the version.**
+
+The last page, the end of the game, the loading of pictures and the tests follow `PLAYED`. A save that finished when there were fewer eras goes on into the new one, and its best time is forgotten because it was for a shorter game.
+
+`player.test.ts` fails if an era takes under 4 minutes or over 12, or if there is ever more than 75 seconds with nothing to buy, decide or press. Tune it with `run` in `player.ts`, which plays all of it in a second.
+
+## Switching eras
+
+For testing, the settings page of an alpha starts any era in `PLAYED`, forwards or backwards (`src/away/switch-eras.ts`).
+
+- **The switch.** `PLAYTEST` in `vite.config.ts` is true while `stage` in `package.json` is "alpha" and the version is 0.x, and it is the only one. When it is false the build leaves out all of it, so ask for it where the thing is used and not through a function. `release.test.ts` builds the game both ways.
+- **What he starts with.** `landingIn` has the simulated player who buys well (`SHREWD` in `player.ts`) play every era before it, on a fixed seed, when the button is pressed. It takes a second or two, and it is never out of date. Do not write such a state by hand. A new era needs nothing done here, as long as that player can finish the one before it.
+- **What stays his.** Achievements, the best time and whether he has learned to hold come from his own game.
+- **His own game** goes to `tmm2.away.save.own` before the first jump and comes back as it was, having earned nothing meanwhile. A save he loads during a playtest is part of the playtest. If the game leaves alpha while he is in one, his own game comes back by itself.
+- **It does not count.** `isPlaytest` is saved with the state (`src/playtest.ts`) and lasts until he goes back. No achievement is earned and no best time is set, and the last page says so.

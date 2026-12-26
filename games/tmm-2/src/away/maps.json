@@ -1,0 +1,2028 @@
+{
+  "trust-fund-kid": {
+    "tower": {
+      "x": 0,
+      "y": 0,
+      "width": 94,
+      "height": 142,
+      "left": 98,
+      "top": 21
+    },
+    "labels": {
+      "x": 95,
+      "y": 0,
+      "width": 198,
+      "height": 79,
+      "left": 96,
+      "top": 50
+    },
+    "QN07": {
+      "x": 294,
+      "y": 0,
+      "width": 48,
+      "height": 37,
+      "left": 234,
+      "top": 39
+    },
+    "SI01": {
+      "x": 343,
+      "y": 0,
+      "width": 71,
+      "height": 32,
+      "left": 71,
+      "top": 113
+    },
+    "QN08": {
+      "x": 415,
+      "y": 0,
+      "width": 41,
+      "height": 27,
+      "left": 251,
+      "top": 68
+    },
+    "BK15": {
+      "x": 457,
+      "y": 0,
+      "width": 34,
+      "height": 25,
+      "left": 180,
+      "top": 133
+    },
+    "BK11": {
+      "x": 0,
+      "y": 143,
+      "width": 25,
+      "height": 23,
+      "left": 161,
+      "top": 128
+    },
+    "BK14": {
+      "x": 26,
+      "y": 143,
+      "width": 18,
+      "height": 23,
+      "left": 183,
+      "top": 117
+    },
+    "BK12": {
+      "x": 45,
+      "y": 143,
+      "width": 24,
+      "height": 22,
+      "left": 166,
+      "top": 118
+    },
+    "SI03": {
+      "x": 70,
+      "y": 143,
+      "width": 66,
+      "height": 20,
+      "left": 51,
+      "top": 149
+    },
+    "QN02": {
+      "x": 137,
+      "y": 143,
+      "width": 38,
+      "height": 20,
+      "left": 189,
+      "top": 63
+    },
+    "MN01": {
+      "x": 176,
+      "y": 143,
+      "width": 26,
+      "height": 20,
+      "left": 149,
+      "top": 83
+    },
+    "QN06": {
+      "x": 203,
+      "y": 143,
+      "width": 23,
+      "height": 19,
+      "left": 232,
+      "top": 73
+    },
+    "MN08": {
+      "x": 227,
+      "y": 143,
+      "width": 17,
+      "height": 19,
+      "left": 186,
+      "top": 51
+    },
+    "MN04": {
+      "x": 245,
+      "y": 143,
+      "width": 14,
+      "height": 18,
+      "left": 167,
+      "top": 58
+    },
+    "MN06": {
+      "x": 260,
+      "y": 143,
+      "width": 14,
+      "height": 18,
+      "left": 178,
+      "top": 64
+    },
+    "MN07": {
+      "x": 275,
+      "y": 143,
+      "width": 16,
+      "height": 18,
+      "left": 176,
+      "top": 43
+    },
+    "MN64": {
+      "x": 292,
+      "y": 143,
+      "width": 15,
+      "height": 18,
+      "left": 182,
+      "top": 45
+    },
+    "BK13": {
+      "x": 308,
+      "y": 143,
+      "width": 32,
+      "height": 17,
+      "left": 164,
+      "top": 143
+    },
+    "MN05": {
+      "x": 341,
+      "y": 143,
+      "width": 12,
+      "height": 17,
+      "left": 175,
+      "top": 61
+    },
+    "BK09": {
+      "x": 354,
+      "y": 143,
+      "width": 19,
+      "height": 14,
+      "left": 190,
+      "top": 104
+    },
+    "MN02": {
+      "x": 374,
+      "y": 143,
+      "width": 13,
+      "height": 13,
+      "left": 165,
+      "top": 74
+    },
+    "MN03": {
+      "x": 388,
+      "y": 143,
+      "width": 14,
+      "height": 13,
+      "left": 172,
+      "top": 78
+    },
+    "MN11": {
+      "x": 403,
+      "y": 143,
+      "width": 19,
+      "height": 11,
+      "left": 194,
+      "top": 43
+    },
+    "MN10": {
+      "x": 423,
+      "y": 143,
+      "width": 7,
+      "height": 3,
+      "left": 192,
+      "top": 43
+    },
+    "MN09": {
+      "x": 431,
+      "y": 143,
+      "width": 3,
+      "height": 1,
+      "left": 190,
+      "top": 43
+    }
+  },
+  "casinos": {
+    "race": {
+      "x": 0,
+      "y": 0,
+      "width": 106,
+      "height": 112,
+      "left": 116,
+      "top": 51
+    },
+    "shuttle": {
+      "x": 107,
+      "y": 0,
+      "width": 129,
+      "height": 78,
+      "left": 151,
+      "top": 57
+    },
+    "New York": {
+      "x": 237,
+      "y": 0,
+      "width": 166,
+      "height": 63,
+      "left": 97,
+      "top": 39
+    },
+    "Pennsylvania": {
+      "x": 0,
+      "y": 113,
+      "width": 129,
+      "height": 60,
+      "left": 75,
+      "top": 58
+    },
+    "New Jersey": {
+      "x": 130,
+      "y": 113,
+      "width": 40,
+      "height": 56,
+      "left": 181,
+      "top": 78
+    },
+    "Virginia": {
+      "x": 171,
+      "y": 113,
+      "width": 145,
+      "height": 53,
+      "left": 47,
+      "top": 118
+    },
+    "Florida": {
+      "x": 317,
+      "y": 113,
+      "width": 70,
+      "height": 50,
+      "left": 259,
+      "top": 118
+    },
+    "Maryland": {
+      "x": 388,
+      "y": 113,
+      "width": 101,
+      "height": 44,
+      "left": 96,
+      "top": 112
+    },
+    "Massachusetts": {
+      "x": 0,
+      "y": 174,
+      "width": 79,
+      "height": 41,
+      "left": 222,
+      "top": 45
+    },
+    "Delaware": {
+      "x": 80,
+      "y": 174,
+      "width": 21,
+      "height": 34,
+      "left": 176,
+      "top": 110
+    },
+    "District of Columbia": {
+      "x": 102,
+      "y": 174,
+      "width": 4,
+      "height": 2,
+      "left": 149,
+      "top": 130
+    }
+  },
+  "apprentice": {
+    "ferry-point": {
+      "x": 0,
+      "y": 0,
+      "width": 65,
+      "height": 60,
+      "left": 253,
+      "top": 84
+    },
+    "California": {
+      "x": 66,
+      "y": 0,
+      "width": 30,
+      "height": 44,
+      "left": 66,
+      "top": 78
+    },
+    "winery": {
+      "x": 97,
+      "y": 0,
+      "width": 32,
+      "height": 43,
+      "left": 213,
+      "top": 99
+    },
+    "portrait": {
+      "x": 130,
+      "y": 0,
+      "width": 67,
+      "height": 40,
+      "left": 249,
+      "top": 145
+    },
+    "baja": {
+      "x": 198,
+      "y": 0,
+      "width": 31,
+      "height": 39,
+      "left": 79,
+      "top": 118
+    },
+    "lowes-island": {
+      "x": 230,
+      "y": 0,
+      "width": 27,
+      "height": 36,
+      "left": 243,
+      "top": 94
+    },
+    "the-757": {
+      "x": 258,
+      "y": 0,
+      "width": 105,
+      "height": 36,
+      "left": 153,
+      "top": 54
+    },
+    "trump-soho": {
+      "x": 364,
+      "y": 0,
+      "width": 64,
+      "height": 34,
+      "left": 252,
+      "top": 85
+    },
+    "bedminster": {
+      "x": 429,
+      "y": 0,
+      "width": 40,
+      "height": 33,
+      "left": 215,
+      "top": 85
+    },
+    "doral": {
+      "x": 470,
+      "y": 0,
+      "width": 30,
+      "height": 33,
+      "left": 248,
+      "top": 149
+    },
+    "trump-tampa": {
+      "x": 0,
+      "y": 61,
+      "width": 27,
+      "height": 32,
+      "left": 217,
+      "top": 141
+    },
+    "Nevada": {
+      "x": 28,
+      "y": 61,
+      "width": 26,
+      "height": 31,
+      "left": 80,
+      "top": 81
+    },
+    "Florida": {
+      "x": 55,
+      "y": 61,
+      "width": 40,
+      "height": 26,
+      "left": 212,
+      "top": 132
+    },
+    "Baja": {
+      "x": 96,
+      "y": 61,
+      "width": 25,
+      "height": 26,
+      "left": 79,
+      "top": 122
+    },
+    "westchester": {
+      "x": 122,
+      "y": 61,
+      "width": 72,
+      "height": 25,
+      "left": 252,
+      "top": 63
+    },
+    "escalator": {
+      "x": 195,
+      "y": 61,
+      "width": 27,
+      "height": 25,
+      "left": 245,
+      "top": 65
+    },
+    "trump-university": {
+      "x": 223,
+      "y": 61,
+      "width": 38,
+      "height": 24,
+      "left": 252,
+      "top": 85
+    },
+    "Michigan": {
+      "x": 262,
+      "y": 61,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Illinois": {
+      "x": 292,
+      "y": 61,
+      "width": 17,
+      "height": 23,
+      "left": 190,
+      "top": 87
+    },
+    "new-orleans": {
+      "x": 310,
+      "y": 61,
+      "width": 27,
+      "height": 22,
+      "left": 185,
+      "top": 136
+    },
+    "trump-vodka": {
+      "x": 338,
+      "y": 61,
+      "width": 44,
+      "height": 22,
+      "left": 254,
+      "top": 66
+    },
+    "maison": {
+      "x": 383,
+      "y": 61,
+      "width": 65,
+      "height": 21,
+      "left": 249,
+      "top": 145
+    },
+    "New York": {
+      "x": 449,
+      "y": 61,
+      "width": 30,
+      "height": 18,
+      "left": 232,
+      "top": 70
+    },
+    "Louisiana": {
+      "x": 480,
+      "y": 61,
+      "width": 24,
+      "height": 15,
+      "left": 182,
+      "top": 127
+    },
+    "waikiki": {
+      "x": 0,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 113,
+      "top": 151
+    },
+    "palos-verdes": {
+      "x": 28,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 65,
+      "top": 118
+    },
+    "wrestlemania": {
+      "x": 56,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 217,
+      "top": 76
+    },
+    "trump-steaks": {
+      "x": 84,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 65,
+      "top": 83
+    },
+    "las-vegas": {
+      "x": 112,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 89,
+      "top": 106
+    },
+    "chicago": {
+      "x": 140,
+      "y": 94,
+      "width": 27,
+      "height": 15,
+      "left": 187,
+      "top": 88
+    },
+    "Hawaii": {
+      "x": 168,
+      "y": 94,
+      "width": 25,
+      "height": 14,
+      "left": 109,
+      "top": 143
+    },
+    "Virginia": {
+      "x": 194,
+      "y": 94,
+      "width": 29,
+      "height": 13,
+      "left": 226,
+      "top": 96
+    },
+    "jupiter": {
+      "x": 224,
+      "y": 94,
+      "width": 28,
+      "height": 13,
+      "left": 248,
+      "top": 141
+    },
+    "walk-of-fame": {
+      "x": 253,
+      "y": 94,
+      "width": 66,
+      "height": 13,
+      "left": 76,
+      "top": 111
+    },
+    "New Jersey": {
+      "x": 320,
+      "y": 94,
+      "width": 5,
+      "height": 9,
+      "left": 251,
+      "top": 85
+    },
+    "Connecticut": {
+      "x": 326,
+      "y": 94,
+      "width": 6,
+      "height": 6,
+      "left": 255,
+      "top": 80
+    }
+  },
+  "first-term": {
+    "inauguration": {
+      "x": 0,
+      "y": 0,
+      "width": 67,
+      "height": 52,
+      "left": 244,
+      "top": 94
+    },
+    "California sheet": {
+      "x": 68,
+      "y": 0,
+      "width": 31,
+      "height": 46,
+      "left": 66,
+      "top": 78
+    },
+    "Texas": {
+      "x": 100,
+      "y": 0,
+      "width": 59,
+      "height": 44,
+      "left": 126,
+      "top": 111
+    },
+    "Nevada sheet": {
+      "x": 160,
+      "y": 0,
+      "width": 27,
+      "height": 33,
+      "left": 80,
+      "top": 81
+    },
+    "Idaho": {
+      "x": 188,
+      "y": 0,
+      "width": 24,
+      "height": 31,
+      "left": 96,
+      "top": 55
+    },
+    "Arizona 1": {
+      "x": 213,
+      "y": 0,
+      "width": 32,
+      "height": 29,
+      "left": 91,
+      "top": 105
+    },
+    "Arizona 2": {
+      "x": 246,
+      "y": 0,
+      "width": 33,
+      "height": 28,
+      "left": 91,
+      "top": 105
+    },
+    "Michigan 1": {
+      "x": 280,
+      "y": 0,
+      "width": 33,
+      "height": 28,
+      "left": 192,
+      "top": 67
+    },
+    "Michigan 2": {
+      "x": 314,
+      "y": 0,
+      "width": 32,
+      "height": 28,
+      "left": 192,
+      "top": 67
+    },
+    "dc-hotel": {
+      "x": 347,
+      "y": 0,
+      "width": 66,
+      "height": 28,
+      "left": 244,
+      "top": 94
+    },
+    "Arizona 3": {
+      "x": 414,
+      "y": 0,
+      "width": 33,
+      "height": 27,
+      "left": 91,
+      "top": 105
+    },
+    "Florida": {
+      "x": 448,
+      "y": 0,
+      "width": 40,
+      "height": 26,
+      "left": 212,
+      "top": 132
+    },
+    "Arizona 4": {
+      "x": 0,
+      "y": 53,
+      "width": 31,
+      "height": 26,
+      "left": 90,
+      "top": 104
+    },
+    "Minnesota sheet": {
+      "x": 32,
+      "y": 53,
+      "width": 24,
+      "height": 26,
+      "left": 169,
+      "top": 60
+    },
+    "rushmore": {
+      "x": 57,
+      "y": 53,
+      "width": 6,
+      "height": 26,
+      "left": 143,
+      "top": 79
+    },
+    "Alaska": {
+      "x": 64,
+      "y": 53,
+      "width": 55,
+      "height": 25,
+      "left": 48,
+      "top": 132
+    },
+    "Arizona": {
+      "x": 120,
+      "y": 53,
+      "width": 29,
+      "height": 25,
+      "left": 91,
+      "top": 105
+    },
+    "Arizona blue": {
+      "x": 150,
+      "y": 53,
+      "width": 29,
+      "height": 25,
+      "left": 91,
+      "top": 105
+    },
+    "Illinois sheet": {
+      "x": 180,
+      "y": 53,
+      "width": 18,
+      "height": 25,
+      "left": 190,
+      "top": 87
+    },
+    "New Mexico sheet": {
+      "x": 199,
+      "y": 53,
+      "width": 31,
+      "height": 25,
+      "left": 115,
+      "top": 108
+    },
+    "Michigan 3": {
+      "x": 231,
+      "y": 53,
+      "width": 29,
+      "height": 24,
+      "left": 192,
+      "top": 67
+    },
+    "g7": {
+      "x": 261,
+      "y": 53,
+      "width": 59,
+      "height": 24,
+      "left": 248,
+      "top": 149
+    },
+    "Michigan": {
+      "x": 321,
+      "y": 53,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Georgia 1": {
+      "x": 351,
+      "y": 53,
+      "width": 25,
+      "height": 23,
+      "left": 218,
+      "top": 116
+    },
+    "Georgia 2": {
+      "x": 377,
+      "y": 53,
+      "width": 24,
+      "height": 23,
+      "left": 218,
+      "top": 116
+    },
+    "Michigan 4": {
+      "x": 402,
+      "y": 53,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Michigan blue": {
+      "x": 432,
+      "y": 53,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Wisconsin 1": {
+      "x": 462,
+      "y": 53,
+      "width": 23,
+      "height": 23,
+      "left": 184,
+      "top": 70
+    },
+    "Oregon sheet": {
+      "x": 0,
+      "y": 80,
+      "width": 33,
+      "height": 23,
+      "left": 71,
+      "top": 62
+    },
+    "club-fee": {
+      "x": 34,
+      "y": 80,
+      "width": 29,
+      "height": 23,
+      "left": 249,
+      "top": 145
+    },
+    "Utah": {
+      "x": 64,
+      "y": 80,
+      "width": 23,
+      "height": 22,
+      "left": 100,
+      "top": 85
+    },
+    "Wisconsin 2": {
+      "x": 88,
+      "y": 80,
+      "width": 22,
+      "height": 22,
+      "left": 184,
+      "top": 70
+    },
+    "Alabama": {
+      "x": 111,
+      "y": 80,
+      "width": 17,
+      "height": 21,
+      "left": 207,
+      "top": 116
+    },
+    "Montana": {
+      "x": 129,
+      "y": 80,
+      "width": 40,
+      "height": 21,
+      "left": 107,
+      "top": 56
+    },
+    "Georgia 3": {
+      "x": 170,
+      "y": 80,
+      "width": 22,
+      "height": 21,
+      "left": 218,
+      "top": 116
+    },
+    "Colorado sheet": {
+      "x": 193,
+      "y": 80,
+      "width": 30,
+      "height": 21,
+      "left": 120,
+      "top": 91
+    },
+    "cottage": {
+      "x": 224,
+      "y": 80,
+      "width": 56,
+      "height": 21,
+      "left": 250,
+      "top": 70
+    },
+    "Mississippi": {
+      "x": 281,
+      "y": 80,
+      "width": 16,
+      "height": 20,
+      "left": 193,
+      "top": 117
+    },
+    "Maine sheet": {
+      "x": 298,
+      "y": 80,
+      "width": 15,
+      "height": 20,
+      "left": 257,
+      "top": 57
+    },
+    "New York sheet": {
+      "x": 314,
+      "y": 80,
+      "width": 31,
+      "height": 20,
+      "left": 232,
+      "top": 70
+    },
+    "battle-creek": {
+      "x": 346,
+      "y": 80,
+      "width": 5,
+      "height": 20,
+      "left": 210,
+      "top": 69
+    },
+    "foxconn": {
+      "x": 352,
+      "y": 80,
+      "width": 21,
+      "height": 20,
+      "left": 184,
+      "top": 69
+    },
+    "Wyoming": {
+      "x": 374,
+      "y": 80,
+      "width": 28,
+      "height": 19,
+      "left": 116,
+      "top": 74
+    },
+    "Wisconsin 3": {
+      "x": 403,
+      "y": 80,
+      "width": 20,
+      "height": 19,
+      "left": 184,
+      "top": 70
+    },
+    "Georgia": {
+      "x": 424,
+      "y": 80,
+      "width": 22,
+      "height": 18,
+      "left": 218,
+      "top": 116
+    },
+    "Missouri": {
+      "x": 447,
+      "y": 80,
+      "width": 26,
+      "height": 18,
+      "left": 175,
+      "top": 96
+    },
+    "Wisconsin": {
+      "x": 474,
+      "y": 80,
+      "width": 19,
+      "height": 18,
+      "left": 184,
+      "top": 70
+    },
+    "Georgia 4": {
+      "x": 0,
+      "y": 104,
+      "width": 22,
+      "height": 18,
+      "left": 218,
+      "top": 116
+    },
+    "Georgia blue": {
+      "x": 23,
+      "y": 104,
+      "width": 22,
+      "height": 18,
+      "left": 218,
+      "top": 116
+    },
+    "Pennsylvania 1": {
+      "x": 46,
+      "y": 104,
+      "width": 25,
+      "height": 18,
+      "left": 230,
+      "top": 83
+    },
+    "Pennsylvania 2": {
+      "x": 72,
+      "y": 104,
+      "width": 25,
+      "height": 18,
+      "left": 230,
+      "top": 83
+    },
+    "Wisconsin 4": {
+      "x": 98,
+      "y": 104,
+      "width": 19,
+      "height": 18,
+      "left": 184,
+      "top": 70
+    },
+    "Wisconsin blue": {
+      "x": 118,
+      "y": 104,
+      "width": 19,
+      "height": 18,
+      "left": 184,
+      "top": 70
+    },
+    "Hawaii sheet": {
+      "x": 138,
+      "y": 104,
+      "width": 28,
+      "height": 18,
+      "left": 108,
+      "top": 142
+    },
+    "Indiana": {
+      "x": 167,
+      "y": 104,
+      "width": 12,
+      "height": 17,
+      "left": 204,
+      "top": 89
+    },
+    "Pennsylvania 3": {
+      "x": 180,
+      "y": 104,
+      "width": 24,
+      "height": 17,
+      "left": 230,
+      "top": 83
+    },
+    "Pennsylvania 4": {
+      "x": 205,
+      "y": 104,
+      "width": 24,
+      "height": 17,
+      "left": 229,
+      "top": 81
+    },
+    "Washington sheet": {
+      "x": 230,
+      "y": 104,
+      "width": 27,
+      "height": 17,
+      "left": 80,
+      "top": 52
+    },
+    "election-2020": {
+      "x": 258,
+      "y": 104,
+      "width": 29,
+      "height": 16,
+      "left": 244,
+      "top": 94
+    },
+    "Arkansas": {
+      "x": 288,
+      "y": 104,
+      "width": 20,
+      "height": 15,
+      "left": 179,
+      "top": 112
+    },
+    "Louisiana": {
+      "x": 309,
+      "y": 104,
+      "width": 24,
+      "height": 15,
+      "left": 182,
+      "top": 127
+    },
+    "Ohio": {
+      "x": 334,
+      "y": 104,
+      "width": 16,
+      "height": 15,
+      "left": 215,
+      "top": 86
+    },
+    "Oklahoma": {
+      "x": 351,
+      "y": 104,
+      "width": 35,
+      "height": 15,
+      "left": 145,
+      "top": 109
+    },
+    "South Dakota": {
+      "x": 387,
+      "y": 104,
+      "width": 28,
+      "height": 15,
+      "left": 143,
+      "top": 73
+    },
+    "New Hampshire sheet": {
+      "x": 416,
+      "y": 104,
+      "width": 10,
+      "height": 15,
+      "left": 254,
+      "top": 66
+    },
+    "Virginia sheet": {
+      "x": 427,
+      "y": 104,
+      "width": 30,
+      "height": 15,
+      "left": 226,
+      "top": 96
+    },
+    "Vermont sheet": {
+      "x": 458,
+      "y": 104,
+      "width": 9,
+      "height": 14,
+      "left": 250,
+      "top": 68
+    },
+    "erie": {
+      "x": 468,
+      "y": 104,
+      "width": 26,
+      "height": 14,
+      "left": 229,
+      "top": 74
+    },
+    "Iowa": {
+      "x": 0,
+      "y": 123,
+      "width": 23,
+      "height": 13,
+      "left": 171,
+      "top": 83
+    },
+    "Kansas": {
+      "x": 24,
+      "y": 123,
+      "width": 31,
+      "height": 13,
+      "left": 148,
+      "top": 98
+    },
+    "Nebraska": {
+      "x": 56,
+      "y": 123,
+      "width": 33,
+      "height": 13,
+      "left": 142,
+      "top": 85
+    },
+    "North Dakota": {
+      "x": 90,
+      "y": 123,
+      "width": 26,
+      "height": 13,
+      "left": 145,
+      "top": 61
+    },
+    "Pennsylvania": {
+      "x": 117,
+      "y": 123,
+      "width": 23,
+      "height": 13,
+      "left": 230,
+      "top": 83
+    },
+    "South Carolina": {
+      "x": 141,
+      "y": 123,
+      "width": 21,
+      "height": 13,
+      "left": 227,
+      "top": 114
+    },
+    "West Virginia": {
+      "x": 163,
+      "y": 123,
+      "width": 17,
+      "height": 13,
+      "left": 226,
+      "top": 93
+    },
+    "Pennsylvania blue": {
+      "x": 181,
+      "y": 123,
+      "width": 23,
+      "height": 13,
+      "left": 230,
+      "top": 83
+    },
+    "New Jersey sheet": {
+      "x": 205,
+      "y": 123,
+      "width": 8,
+      "height": 13,
+      "left": 250,
+      "top": 84
+    },
+    "Kentucky": {
+      "x": 214,
+      "y": 123,
+      "width": 28,
+      "height": 12,
+      "left": 201,
+      "top": 99
+    },
+    "North Carolina": {
+      "x": 243,
+      "y": 123,
+      "width": 37,
+      "height": 12,
+      "left": 222,
+      "top": 106
+    },
+    "rome": {
+      "x": 281,
+      "y": 123,
+      "width": 16,
+      "height": 12,
+      "left": 217,
+      "top": 117
+    },
+    "Massachusetts sheet": {
+      "x": 298,
+      "y": 123,
+      "width": 16,
+      "height": 10,
+      "left": 254,
+      "top": 76
+    },
+    "Connecticut sheet": {
+      "x": 315,
+      "y": 123,
+      "width": 9,
+      "height": 10,
+      "left": 254,
+      "top": 79
+    },
+    "Delaware sheet": {
+      "x": 325,
+      "y": 123,
+      "width": 8,
+      "height": 10,
+      "left": 249,
+      "top": 91
+    },
+    "Maryland sheet": {
+      "x": 334,
+      "y": 123,
+      "width": 21,
+      "height": 10,
+      "left": 236,
+      "top": 92
+    },
+    "Tennessee": {
+      "x": 356,
+      "y": 123,
+      "width": 33,
+      "height": 9,
+      "left": 198,
+      "top": 109
+    },
+    "farm-money": {
+      "x": 390,
+      "y": 123,
+      "width": 27,
+      "height": 8,
+      "left": 157,
+      "top": 84
+    },
+    "Rhode Island sheet": {
+      "x": 418,
+      "y": 123,
+      "width": 6,
+      "height": 7,
+      "left": 260,
+      "top": 79
+    },
+    "huntington": {
+      "x": 425,
+      "y": 123,
+      "width": 16,
+      "height": 7,
+      "left": 224,
+      "top": 99
+    },
+    "burgers": {
+      "x": 442,
+      "y": 123,
+      "width": 64,
+      "height": 5,
+      "left": 244,
+      "top": 94
+    }
+  },
+  "exile": {
+    "California sheet": {
+      "x": 0,
+      "y": 0,
+      "width": 31,
+      "height": 46,
+      "left": 66,
+      "top": 78
+    },
+    "Texas": {
+      "x": 32,
+      "y": 0,
+      "width": 59,
+      "height": 44,
+      "left": 126,
+      "top": 111
+    },
+    "Idaho": {
+      "x": 92,
+      "y": 0,
+      "width": 24,
+      "height": 37,
+      "left": 96,
+      "top": 55
+    },
+    "Nevada": {
+      "x": 117,
+      "y": 0,
+      "width": 26,
+      "height": 33,
+      "left": 80,
+      "top": 81
+    },
+    "Nevada sheet": {
+      "x": 144,
+      "y": 0,
+      "width": 27,
+      "height": 33,
+      "left": 80,
+      "top": 81
+    },
+    "jet": {
+      "x": 172,
+      "y": 0,
+      "width": 37,
+      "height": 31,
+      "left": 249,
+      "top": 119
+    },
+    "Alaska": {
+      "x": 210,
+      "y": 0,
+      "width": 55,
+      "height": 30,
+      "left": 48,
+      "top": 132
+    },
+    "Arizona": {
+      "x": 266,
+      "y": 0,
+      "width": 29,
+      "height": 29,
+      "left": 91,
+      "top": 105
+    },
+    "playlist": {
+      "x": 296,
+      "y": 0,
+      "width": 18,
+      "height": 29,
+      "left": 248,
+      "top": 64
+    },
+    "saudi-golf": {
+      "x": 315,
+      "y": 0,
+      "width": 43,
+      "height": 28,
+      "left": 250,
+      "top": 63
+    },
+    "pickens": {
+      "x": 359,
+      "y": 0,
+      "width": 15,
+      "height": 28,
+      "left": 217,
+      "top": 113
+    },
+    "Arizona sheet": {
+      "x": 375,
+      "y": 0,
+      "width": 30,
+      "height": 27,
+      "left": 91,
+      "top": 105
+    },
+    "casper": {
+      "x": 406,
+      "y": 0,
+      "width": 10,
+      "height": 27,
+      "left": 128,
+      "top": 82
+    },
+    "super-tuesday": {
+      "x": 417,
+      "y": 0,
+      "width": 6,
+      "height": 27,
+      "left": 110,
+      "top": 66
+    },
+    "Florida": {
+      "x": 424,
+      "y": 0,
+      "width": 40,
+      "height": 26,
+      "left": 212,
+      "top": 132
+    },
+    "Montana": {
+      "x": 465,
+      "y": 0,
+      "width": 40,
+      "height": 26,
+      "left": 107,
+      "top": 56
+    },
+    "Utah": {
+      "x": 0,
+      "y": 47,
+      "width": 23,
+      "height": 26,
+      "left": 100,
+      "top": 85
+    },
+    "Wyoming": {
+      "x": 24,
+      "y": 47,
+      "width": 28,
+      "height": 26,
+      "left": 116,
+      "top": 74
+    },
+    "Michigan": {
+      "x": 53,
+      "y": 47,
+      "width": 29,
+      "height": 26,
+      "left": 192,
+      "top": 67
+    },
+    "Minnesota sheet": {
+      "x": 83,
+      "y": 47,
+      "width": 24,
+      "height": 26,
+      "left": 169,
+      "top": 60
+    },
+    "Alabama": {
+      "x": 108,
+      "y": 47,
+      "width": 17,
+      "height": 25,
+      "left": 207,
+      "top": 116
+    },
+    "Illinois sheet": {
+      "x": 126,
+      "y": 47,
+      "width": 18,
+      "height": 25,
+      "left": 190,
+      "top": 87
+    },
+    "New Mexico sheet": {
+      "x": 145,
+      "y": 47,
+      "width": 31,
+      "height": 25,
+      "left": 115,
+      "top": 108
+    },
+    "Michigan sheet": {
+      "x": 177,
+      "y": 47,
+      "width": 30,
+      "height": 25,
+      "left": 192,
+      "top": 67
+    },
+    "Mississippi": {
+      "x": 208,
+      "y": 47,
+      "width": 16,
+      "height": 24,
+      "left": 193,
+      "top": 117
+    },
+    "Missouri": {
+      "x": 225,
+      "y": 47,
+      "width": 26,
+      "height": 23,
+      "left": 175,
+      "top": 96
+    },
+    "Oregon sheet": {
+      "x": 252,
+      "y": 47,
+      "width": 33,
+      "height": 23,
+      "left": 71,
+      "top": 62
+    },
+    "ticker": {
+      "x": 286,
+      "y": 47,
+      "width": 62,
+      "height": 23,
+      "left": 252,
+      "top": 67
+    },
+    "Georgia": {
+      "x": 349,
+      "y": 47,
+      "width": 22,
+      "height": 22,
+      "left": 218,
+      "top": 116
+    },
+    "greenwood": {
+      "x": 372,
+      "y": 47,
+      "width": 5,
+      "height": 22,
+      "left": 169,
+      "top": 75
+    },
+    "Indiana": {
+      "x": 378,
+      "y": 47,
+      "width": 12,
+      "height": 21,
+      "left": 204,
+      "top": 89
+    },
+    "South Dakota": {
+      "x": 391,
+      "y": 47,
+      "width": 28,
+      "height": 21,
+      "left": 143,
+      "top": 73
+    },
+    "Nevada 3": {
+      "x": 420,
+      "y": 47,
+      "width": 26,
+      "height": 21,
+      "left": 80,
+      "top": 81
+    },
+    "Colorado sheet": {
+      "x": 447,
+      "y": 47,
+      "width": 30,
+      "height": 21,
+      "left": 120,
+      "top": 91
+    },
+    "Arizona 3": {
+      "x": 478,
+      "y": 47,
+      "width": 28,
+      "height": 20,
+      "left": 92,
+      "top": 105
+    },
+    "Georgia sheet": {
+      "x": 0,
+      "y": 74,
+      "width": 23,
+      "height": 20,
+      "left": 218,
+      "top": 116
+    },
+    "Maine sheet": {
+      "x": 24,
+      "y": 74,
+      "width": 15,
+      "height": 20,
+      "left": 257,
+      "top": 57
+    },
+    "New York sheet": {
+      "x": 40,
+      "y": 74,
+      "width": 31,
+      "height": 20,
+      "left": 232,
+      "top": 70
+    },
+    "Wisconsin sheet": {
+      "x": 72,
+      "y": 74,
+      "width": 20,
+      "height": 20,
+      "left": 184,
+      "top": 70
+    },
+    "Kansas": {
+      "x": 93,
+      "y": 74,
+      "width": 31,
+      "height": 19,
+      "left": 148,
+      "top": 98
+    },
+    "Louisiana": {
+      "x": 125,
+      "y": 74,
+      "width": 24,
+      "height": 19,
+      "left": 182,
+      "top": 127
+    },
+    "North Dakota": {
+      "x": 150,
+      "y": 74,
+      "width": 26,
+      "height": 19,
+      "left": 145,
+      "top": 61
+    },
+    "Ohio": {
+      "x": 177,
+      "y": 74,
+      "width": 16,
+      "height": 19,
+      "left": 215,
+      "top": 86
+    },
+    "Michigan 3": {
+      "x": 194,
+      "y": 74,
+      "width": 29,
+      "height": 19,
+      "left": 192,
+      "top": 67
+    },
+    "oil-dinner": {
+      "x": 224,
+      "y": 74,
+      "width": 23,
+      "height": 19,
+      "left": 249,
+      "top": 145
+    },
+    "Arkansas": {
+      "x": 248,
+      "y": 74,
+      "width": 20,
+      "height": 18,
+      "left": 179,
+      "top": 112
+    },
+    "Nebraska": {
+      "x": 269,
+      "y": 74,
+      "width": 33,
+      "height": 18,
+      "left": 142,
+      "top": 85
+    },
+    "Oklahoma": {
+      "x": 303,
+      "y": 74,
+      "width": 35,
+      "height": 18,
+      "left": 145,
+      "top": 109
+    },
+    "Wisconsin": {
+      "x": 339,
+      "y": 74,
+      "width": 19,
+      "height": 18,
+      "left": 184,
+      "top": 70
+    },
+    "Hawaii sheet": {
+      "x": 359,
+      "y": 74,
+      "width": 28,
+      "height": 18,
+      "left": 108,
+      "top": 142
+    },
+    "Iowa": {
+      "x": 388,
+      "y": 74,
+      "width": 23,
+      "height": 17,
+      "left": 171,
+      "top": 83
+    },
+    "Washington sheet": {
+      "x": 412,
+      "y": 74,
+      "width": 27,
+      "height": 17,
+      "left": 80,
+      "top": 52
+    },
+    "history-tour": {
+      "x": 440,
+      "y": 74,
+      "width": 17,
+      "height": 17,
+      "left": 162,
+      "top": 137
+    },
+    "South Carolina": {
+      "x": 458,
+      "y": 74,
+      "width": 21,
+      "height": 16,
+      "left": 227,
+      "top": 114
+    },
+    "Pennsylvania": {
+      "x": 480,
+      "y": 74,
+      "width": 23,
+      "height": 16,
+      "left": 230,
+      "top": 83
+    },
+    "Georgia 3": {
+      "x": 0,
+      "y": 95,
+      "width": 21,
+      "height": 16,
+      "left": 218,
+      "top": 116
+    },
+    "Kentucky": {
+      "x": 22,
+      "y": 95,
+      "width": 28,
+      "height": 15,
+      "left": 201,
+      "top": 99
+    },
+    "Wisconsin 3": {
+      "x": 51,
+      "y": 95,
+      "width": 19,
+      "height": 15,
+      "left": 184,
+      "top": 70
+    },
+    "Pennsylvania sheet": {
+      "x": 71,
+      "y": 95,
+      "width": 24,
+      "height": 15,
+      "left": 230,
+      "top": 83
+    },
+    "New Hampshire sheet": {
+      "x": 96,
+      "y": 95,
+      "width": 10,
+      "height": 15,
+      "left": 254,
+      "top": 66
+    },
+    "Virginia sheet": {
+      "x": 107,
+      "y": 95,
+      "width": 30,
+      "height": 15,
+      "left": 226,
+      "top": 96
+    },
+    "front-door": {
+      "x": 138,
+      "y": 95,
+      "width": 11,
+      "height": 15,
+      "left": 243,
+      "top": 135
+    },
+    "Arizona 2": {
+      "x": 150,
+      "y": 95,
+      "width": 26,
+      "height": 14,
+      "left": 94,
+      "top": 105
+    },
+    "Michigan 2": {
+      "x": 177,
+      "y": 95,
+      "width": 25,
+      "height": 14,
+      "left": 192,
+      "top": 67
+    },
+    "Nevada 2": {
+      "x": 203,
+      "y": 95,
+      "width": 26,
+      "height": 14,
+      "left": 80,
+      "top": 81
+    },
+    "Vermont sheet": {
+      "x": 230,
+      "y": 95,
+      "width": 9,
+      "height": 14,
+      "left": 250,
+      "top": 68
+    },
+    "North Carolina": {
+      "x": 240,
+      "y": 95,
+      "width": 37,
+      "height": 13,
+      "left": 222,
+      "top": 106
+    },
+    "Tennessee": {
+      "x": 278,
+      "y": 95,
+      "width": 33,
+      "height": 13,
+      "left": 198,
+      "top": 109
+    },
+    "West Virginia": {
+      "x": 312,
+      "y": 95,
+      "width": 17,
+      "height": 13,
+      "left": 226,
+      "top": 93
+    },
+    "New Jersey sheet": {
+      "x": 330,
+      "y": 95,
+      "width": 8,
+      "height": 13,
+      "left": 250,
+      "top": 84
+    },
+    "Georgia 2": {
+      "x": 339,
+      "y": 95,
+      "width": 20,
+      "height": 12,
+      "left": 218,
+      "top": 116
+    },
+    "Pennsylvania 3": {
+      "x": 360,
+      "y": 95,
+      "width": 22,
+      "height": 11,
+      "left": 230,
+      "top": 83
+    },
+    "Wisconsin 2": {
+      "x": 383,
+      "y": 95,
+      "width": 19,
+      "height": 11,
+      "left": 184,
+      "top": 70
+    },
+    "Massachusetts sheet": {
+      "x": 403,
+      "y": 95,
+      "width": 16,
+      "height": 10,
+      "left": 254,
+      "top": 76
+    },
+    "Connecticut sheet": {
+      "x": 420,
+      "y": 95,
+      "width": 9,
+      "height": 10,
+      "left": 254,
+      "top": 79
+    },
+    "Delaware sheet": {
+      "x": 430,
+      "y": 95,
+      "width": 8,
+      "height": 10,
+      "left": 249,
+      "top": 91
+    },
+    "Maryland sheet": {
+      "x": 439,
+      "y": 95,
+      "width": 21,
+      "height": 10,
+      "left": 236,
+      "top": 92
+    },
+    "cullman": {
+      "x": 461,
+      "y": 95,
+      "width": 26,
+      "height": 10,
+      "left": 189,
+      "top": 118
+    },
+    "Arizona 1": {
+      "x": 0,
+      "y": 112,
+      "width": 25,
+      "height": 9,
+      "left": 95,
+      "top": 105
+    },
+    "Nevada 1": {
+      "x": 26,
+      "y": 112,
+      "width": 24,
+      "height": 9,
+      "left": 82,
+      "top": 81
+    },
+    "election-2024": {
+      "x": 51,
+      "y": 112,
+      "width": 36,
+      "height": 9,
+      "left": 244,
+      "top": 94
+    },
+    "Georgia 1": {
+      "x": 88,
+      "y": 112,
+      "width": 19,
+      "height": 8,
+      "left": 218,
+      "top": 116
+    },
+    "Michigan 1": {
+      "x": 108,
+      "y": 112,
+      "width": 24,
+      "height": 8,
+      "left": 192,
+      "top": 67
+    },
+    "Pennsylvania 2": {
+      "x": 133,
+      "y": 112,
+      "width": 22,
+      "height": 8,
+      "left": 230,
+      "top": 83
+    },
+    "fund": {
+      "x": 156,
+      "y": 112,
+      "width": 43,
+      "height": 8,
+      "left": 249,
+      "top": 142
+    },
+    "truth-social": {
+      "x": 200,
+      "y": 112,
+      "width": 19,
+      "height": 8,
+      "left": 249,
+      "top": 142
+    },
+    "the-party": {
+      "x": 220,
+      "y": 112,
+      "width": 66,
+      "height": 8,
+      "left": 244,
+      "top": 94
+    },
+    "Wisconsin 1": {
+      "x": 287,
+      "y": 112,
+      "width": 17,
+      "height": 7,
+      "left": 185,
+      "top": 70
+    },
+    "Rhode Island sheet": {
+      "x": 305,
+      "y": 112,
+      "width": 6,
+      "height": 7,
+      "left": 260,
+      "top": 79
+    },
+    "Pennsylvania 1": {
+      "x": 312,
+      "y": 112,
+      "width": 21,
+      "height": 6,
+      "left": 230,
+      "top": 83
+    }
+  }
+}

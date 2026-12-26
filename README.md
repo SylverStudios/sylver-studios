@@ -17,6 +17,7 @@ Each game lives in its own directory under `games/`. The website, [sylverstudios
 | `published`   | The original publication date, `YYYY-MM-DD`, or `null` until decided |
 | `era`         | `modern` or `archive`                                                |
 | `controls`    | Any of `keyboard`, `mouse` and `touch`                               |
+| `stage`       | `alpha` for a game still being made. Leave it out otherwise          |
 
 The website publishes only the games listed in `site/_data/games.json`, each at the address given there. Merging a game does not publish it.
 

@@ -1,0 +1,272 @@
+{
+  "version": 3,
+  "savedAt": 1766000000000,
+  "state": {
+    "cash": 1268795849.3048253,
+    "lifetimeEarned": 1930315425.7948234,
+    "clicks": 1284,
+    "mintTier": 9,
+    "cabinet": {
+      "roy-cohn": { "level": 13, "earned": 1744912687.787477, "served": 69, "away": 0 },
+      "louise-sunshine": { "level": 9, "earned": 1365756366.339727, "served": 25.5, "away": 0 },
+      "fred-trump": { "level": 50, "earned": 0, "served": 0, "away": 0 },
+      "john-barron": { "level": 8, "earned": 0, "served": 0, "away": 16.5 }
+    },
+    "seats": ["roy-cohn", "louise-sunshine"],
+    "properties": {
+      "tenement": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "grand-hyatt": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "casino": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "shuttle": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "golf": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "licensed": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "chicago": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "dc-hotel": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "wall": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "rally": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "mar-a-lago": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "truth-social": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "gold-card": { "owned": 0, "revenue": 0, "upgrades": 0 },
+      "ballroom": { "owned": 0, "revenue": 0, "upgrades": 0 }
+    },
+    "gilded": [],
+    "effects": [
+      {
+        "id": "events-sixty-eight",
+        "target": "all",
+        "multiplier": 1.1724137931034482,
+        "secondsLeft": 113
+      }
+    ],
+    "era": "casinos",
+    "seconds": 398.5,
+    "eraStarts": [0, 238],
+    "mechanics": {
+      "events": {
+        "seed": 2516284547,
+        "wait": 103.92649877769873,
+        "now": null,
+        "left": 0,
+        "behind": false,
+        "hits": 0,
+        "said": "",
+        "taken": 0,
+        "seen": ["john-barron", "pizza", "sixty-eight"],
+        "leaked": false,
+        "wall": 0,
+        "stalled": 0,
+        "pen": 0,
+        "ink": 0,
+        "debt": 0,
+        "due": 0,
+        "caught": { "john-barron": 1, "pizza": 1, "sixty-eight": 1 },
+        "told": {
+          "n": 3,
+          "id": "sixty-eight",
+          "words": "TEN FLOORS THAT ARE NOT THERE",
+          "pay": 0,
+          "good": true,
+          "times": 0
+        }
+      },
+      "works": {
+        "done": [
+          "shore-haven",
+          "beach-haven",
+          "sunnyside-towers",
+          "patio-gardens",
+          "wilshire-hall",
+          "rail-yards",
+          "trump-village",
+          "commodore",
+          "grymes-hill",
+          "kendall-hall",
+          "westminster-hall",
+          "convention-center",
+          "bonwit-teller",
+          "park-briar",
+          "tysens-park-3",
+          "nautilus-hall",
+          "demolition",
+          "grand-hyatt",
+          "central-park-south",
+          "trump-tower",
+          "harrahs-trump-plaza",
+          "mar-a-lago",
+          "trumps-castle",
+          "trump-princess",
+          "wollman-rink",
+          "trump-regency",
+          "nj-generals",
+          "plaza-hotel",
+          "empire-state",
+          "penthouse-site",
+          "tyson-spinks",
+          "trump-air",
+          "40-wall-street",
+          "tour-de-trump",
+          "taj-mahal",
+          "trump-shuttle",
+          "gm-building"
+        ],
+        "jobs": {
+          "spectacles": {
+            "thing": "trump-the-game",
+            "left": 8.5,
+            "price": 590000000,
+            "prepaid": false
+          },
+          "atlantic-city": {
+            "thing": "worlds-fair",
+            "left": 24.5,
+            "price": 410000000,
+            "prepaid": false
+          },
+          "toys": { "thing": "the-727", "left": 27, "price": 790000000, "prepaid": false }
+        },
+        "line": [
+          {
+            "thing": "trump-shuttle:shuttle-lenders",
+            "owed": 210000000,
+            "left": 37,
+            "meek": true,
+            "delays": 0
+          },
+          {
+            "thing": "gm-building:conseco",
+            "owed": 190000000,
+            "left": 60,
+            "meek": false,
+            "delays": 0
+          }
+        ],
+        "called": null,
+        "quiet": 0,
+        "shouting": 0,
+        "shouts": 0,
+        "rest": 0,
+        "buried": 3,
+        "bills": 0,
+        "debt": 0,
+        "padlocks": {},
+        "filings": 2,
+        "halved": { "toys": 1, "spectacles": 1 },
+        "father": 19.5,
+        "tally": {
+          "gave-up": { "people": 9, "amount": 415913.5 },
+          "paid": { "people": 5, "amount": 43202 },
+          "shouted": { "people": 3, "amount": 25205 },
+          "lawyers": { "people": 2, "amount": 1532 },
+          "left": { "people": 2, "amount": 830000 },
+          "bankrupt": { "people": 18, "amount": 513800000 }
+        },
+        "leftBehind": [
+          { "thing": "grand-hyatt:subway-stairs", "owed": 180000 },
+          { "thing": "central-park-south:park-south-tenants", "owed": 650000 }
+        ],
+        "news": [
+          { "n": 58, "what": "bankrupt", "thing": "wollman-rink:tower-taxes", "amount": 4000000 },
+          {
+            "n": 59,
+            "what": "bankrupt",
+            "thing": "trump-regency:casino-commission",
+            "amount": 6400000
+          },
+          { "n": 60, "what": "bankrupt", "thing": "nj-generals:verina-hixon", "amount": 15000000 },
+          { "n": 61, "what": "bankrupt", "thing": "plaza-hotel:plaza-lenders", "amount": 14000000 },
+          { "n": 62, "what": "finished", "thing": "empire-state", "amount": 14000000 },
+          { "n": 63, "what": "finished", "thing": "penthouse-site", "amount": 26000000 },
+          { "n": 64, "what": "finished", "thing": "tyson-spinks", "amount": 51000000 },
+          { "n": 65, "what": "finished", "thing": "trump-air", "amount": 55000000 },
+          { "n": 66, "what": "finished", "thing": "40-wall-street", "amount": 52000000 },
+          { "n": 67, "what": "finished", "thing": "tour-de-trump", "amount": 170000000 },
+          { "n": 68, "what": "finished", "thing": "taj-mahal", "amount": 100000000 },
+          { "n": 69, "what": "bankrupt", "thing": "empire-state:corcoran", "amount": 14000000 },
+          {
+            "n": 70,
+            "what": "bankrupt",
+            "thing": "penthouse-site:vera-coking",
+            "amount": 26000000
+          },
+          {
+            "n": 71,
+            "what": "bankrupt",
+            "thing": "tyson-spinks:bathroom-stalls",
+            "amount": 51000000
+          },
+          { "n": 72, "what": "bankrupt", "thing": "trump-air:the-banks", "amount": 55000000 },
+          {
+            "n": 73,
+            "what": "bankrupt",
+            "thing": "40-wall-street:harry-diduck",
+            "amount": 52000000
+          },
+          {
+            "n": 74,
+            "what": "bankrupt",
+            "thing": "tour-de-trump:paving-stones",
+            "amount": 170000000
+          },
+          { "n": 75, "what": "bankrupt", "thing": "taj-mahal:onion-domes", "amount": 20000000 },
+          { "n": 76, "what": "bankrupt", "thing": "taj-mahal:pianos", "amount": 20000000 },
+          { "n": 77, "what": "bankrupt", "thing": "taj-mahal:glass-walls", "amount": 20000000 },
+          { "n": 78, "what": "bankrupt", "thing": "taj-mahal:carrara-marble", "amount": 20000000 },
+          { "n": 79, "what": "bankrupt", "thing": "taj-mahal:stone-elephants", "amount": 20000000 },
+          { "n": 80, "what": "finished", "thing": "trump-shuttle", "amount": 210000000 },
+          { "n": 81, "what": "finished", "thing": "gm-building", "amount": 190000000 }
+        ],
+        "told": 81,
+        "won": null,
+        "best": null
+      },
+      "achievements": {
+        "earned": {
+          "countersue": 0,
+          "self-made": 0,
+          "millionaire-at-eight": 0,
+          "a-small-loan": 0,
+          "cheese-sandwiches": 0,
+          "artistic-merit": 0
+        },
+        "fresh": [
+          "countersue",
+          "self-made",
+          "millionaire-at-eight",
+          "a-small-loan",
+          "cheese-sandwiches",
+          "artistic-merit"
+        ],
+        "unread": [
+          "countersue",
+          "self-made",
+          "millionaire-at-eight",
+          "a-small-loan",
+          "cheese-sandwiches",
+          "artistic-merit"
+        ],
+        "backdated": 0,
+        "casinoAt": null,
+        "bookedAt": null,
+        "hired": "louise-sunshine",
+        "hiredAt": 373,
+        "dozing": 0
+      },
+      "statistics": {
+        "clicks": 1284,
+        "minted": 9,
+        "bought": 37,
+        "upgraded": 0,
+        "hired": 80,
+        "fired": 4,
+        "promoted": 0,
+        "stiffed": 0,
+        "jailed": 0,
+        "flipped": 0,
+        "launched": 0,
+        "missed": 0,
+        "frenzied": 0,
+        "before": {}
+      }
+    }
+  }
+}
