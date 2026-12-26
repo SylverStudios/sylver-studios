@@ -29,6 +29,8 @@ export interface Spot {
 const ARROW = "guide-arrow";
 const TURN = { up: 180, down: 0, right: -90, left: 90 };
 const SIZE = 19;
+/** How much gold lies over whatever is lit up. A gold rim alone is lost on a button that has one already. */
+const WASH = 0.45;
 /** An arrow pointing down, a row at a time: how far in from the left it starts. */
 const ROWS = [6, 6, 6, 6, 6, 6, 6, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -56,6 +58,7 @@ export class Guide {
     this.frame = scene.add
       .rectangle(0, 0, 10, 10)
       .setOrigin(0)
+      .setFillStyle(PALETTE.gold, WASH)
       .setStrokeStyle(3, PALETTE.gold)
       .setDepth(DEPTH.words + 1)
       .setVisible(false);
@@ -207,6 +210,26 @@ export const beside = ({ x, y, height }: Rect): Spot => ({
   y: y + height / 2,
   way: "right",
 });
+/** How far an arrow with its words beside it reaches over and under its tip. */
+const HALF = 11;
+
+/**
+ * Beside a row of the shop, clear of his cronies. A row that is level with them lights up, and the arrow is
+ * at the name of its list instead, or nowhere if that is as low.
+ */
+export function besideRow(
+  { at, under }: { at: Rect; under?: Rect | undefined },
+  cronies: Rect,
+): Spot {
+  const isClear = (spot: Spot): boolean => spot.y + HALF <= cronies.y;
+  const spot = beside(at);
+  if (isClear(spot)) {
+    return spot;
+  }
+  const higher = beside(under ?? at);
+  return { ...higher, frame: at, silent: !isClear(higher) };
+}
+
 export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
 
 /** Under something, and pointing up at it. */

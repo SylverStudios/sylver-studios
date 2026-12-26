@@ -18,7 +18,7 @@ import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
-import { above, after, below, beside } from "../ui/guide.ts";
+import { above, after, below, besideRow } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ListId } from "../ui/shop.ts";
@@ -273,15 +273,14 @@ export class AwayScene extends GameScene {
     const point = (button: ShopButton | undefined): Spot | null => {
       const way = this.shop.way(button);
       if (!way || !upright) {
-        return way && beside(way.at);
+        return way && besideRow(way, this.lineup.crowd);
       }
       if (way.to === "tab") {
         return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
       }
-      // Beside a low row are his hands, so the arrow is at the name of its list, and the row lights up.
-      return way.under
-        ? { ...after({ ...way.under, y: way.under.y - 3 }, this.trump.tie), frame: way.at }
-        : after(way.at, this.trump.tie);
+      // Beside what he has are his phone, his face and his hands, so nothing but the row lights up.
+      const spot = after(way.at, this.trump.tie);
+      return way.under ? { ...spot, frame: way.at, silent: true } : spot;
     };
     const [lot] = this.lots;
     const [next] = forSale(state, "build");

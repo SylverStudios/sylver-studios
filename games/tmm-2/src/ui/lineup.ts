@@ -43,6 +43,8 @@ const DESK = 8;
 const SUNK = 9;
 /** Those at the back stand on a step this high, so that a chin clears the hair in front of it. */
 const RAISED = 32;
+/** How tall their pictures are. */
+const PERSON = 72;
 /** The least a finger can press, in pixels of the real screen. */
 const THUMB = 44;
 /** Nobody gets more room than this. */
@@ -252,6 +254,13 @@ export class Lineup {
       }
     });
     this.createAnimations();
+  }
+
+  /** Everywhere that one of them or a chair may be, those at the back included. */
+  get crowd(): Rect {
+    const { rect, from } = this.spot ?? { rect: { x: 0, y: 0, width: 0, height: 0 }, from: 0 };
+    const y = this.top + SUNK - RAISED - PERSON;
+    return { x: from, y, width: rect.x + rect.width - from, height: rect.y + rect.height - y };
   }
 
   /** Nobody makes way after all. False if he was not choosing. */
