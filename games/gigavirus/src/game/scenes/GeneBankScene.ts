@@ -60,6 +60,7 @@ export class GeneBankScene extends Phaser.Scene {
   private buyBtn: PixelButton | null = null;
   private leaving = false;
   private from = "Title";
+  private unit: number | null = null;
   private cellH = CELL_H;
   private compact = false;
   private detailShort = false;
@@ -68,7 +69,8 @@ export class GeneBankScene extends Phaser.Scene {
     super("GeneBank");
   }
 
-  init(data: { from?: string } | undefined): void {
+  init(data: { from?: string; unit?: number } | undefined): void {
+    this.unit = data?.unit ?? null;
     this.from = data?.from ?? "Title";
   }
 
@@ -77,6 +79,7 @@ export class GeneBankScene extends Phaser.Scene {
     this.leaving = false;
     ensureMetaTextures(this);
     const L = services.layout;
+    L.setUnit(this.unit);
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
     this.view = new MenuView(this);
@@ -148,6 +151,7 @@ export class GeneBankScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
+      L.setUnit(null);
     });
     if (PLAYTEST && services.debug) {
       this.input.keyboard?.on("keydown-G", () => {
@@ -158,6 +162,9 @@ export class GeneBankScene extends Phaser.Scene {
       });
     }
     this.view.fit();
+    if (this.view.zoom < 1) {
+      this.scene.restart({ from: this.from, unit: Math.round(this.view.zoom * u) });
+    }
   }
 
   private readonly rebuild = (): void => {
@@ -171,8 +178,8 @@ export class GeneBankScene extends Phaser.Scene {
     const iconScale = Math.max(1, Math.floor((u * 26) / 32));
     const icon = this.add.image(0, -12 * u, art.tex).setScale(iconScale);
     const level = geneLevel(services.save.data.meta.genes, gene.id);
-    const row = pips(this, 0, 5 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
-    const cost = pixelText(this, 0, 14 * u, "", { bold: true, outline: true });
+    const row = pips(this, 0, 4 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
+    const cost = pixelText(this, 0, 15 * u, "", { bold: true, outline: true });
     const root = this.add.container(x, y, [panel, icon, ...row, cost]);
     root.setSize(CELL_W * u, this.cellH * u);
     root.setInteractive({ useHandCursor: true });
@@ -280,7 +287,7 @@ export class GeneBankScene extends Phaser.Scene {
         worst = Math.max(worst, bottom);
       }
     }
-    const tail = (2 + 8 + (this.compact ? 14 : 11)) * u;
+    const tail = (2 + 8 + 14) * u;
     return Math.ceil((worst + tail) / u);
   }
 
@@ -349,7 +356,7 @@ export class GeneBankScene extends Phaser.Scene {
       .image(cx, box.y + 8 * u + 16 * iconScale, cell.icon.texture.key)
       .setScale(shown);
     this.detail.add([icon, ...texts.parts]);
-    const by = box.y + (box.h - (this.compact ? 14 : 11)) * u;
+    const by = box.y + (box.h - 14) * u;
     if (cost === null) {
       const maxed = pixelText(this, cx, by, "FULLY SPLICED", {
         bold: true,

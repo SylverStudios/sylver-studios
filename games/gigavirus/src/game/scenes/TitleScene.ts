@@ -12,7 +12,7 @@ import { unlockKey } from "../meta.ts";
 import { HINT_HOLD_MS, HintHold, LOCK_ART, LOCK_FPS, LOCK_FRAMES } from "../ui/lockArt.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
+import { COLORS, MenuNav, PixelButton, badgeGap, pixelText, touchUnits } from "../ui/widgets.ts";
 import { logoScale } from "./PreloadScene.ts";
 import { colony3Start } from "./Colony3Scene.ts";
 import { transitionBusy, transitionTo } from "./TransitionScene.ts";
@@ -178,8 +178,8 @@ export class TitleScene extends Phaser.Scene {
     const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
     const bw = smallW * 2 + 4;
     const rowH = Math.max(18, touchUnits(44));
-    const playH = Math.max(22, touchUnits(52));
-    const rowSpace = 6 * u;
+    const playH = Math.max(28, touchUnits(52));
+    const rowSpace = badgeGap(rowH, 6) * u;
     const menuCols = !portrait && L.uiW >= smallW * 3 + 24 ? 3 : 2;
     const menuRows = menuCols === 3 ? 1 : 2;
     const noteStyle = {
@@ -206,7 +206,7 @@ export class TitleScene extends Phaser.Scene {
       rowH * u +
       3 * u +
       noteH +
-      6 * u +
+      rowSpace +
       menuRows * rowH * u +
       (menuRows - 1) * rowSpace;
     const hasLogo = this.textures.exists("ui.logo");
@@ -325,7 +325,7 @@ export class TitleScene extends Phaser.Scene {
       ["CODEX", () => this.go("Codex"), newMutation ? "NEW" : undefined],
       ["SETTINGS", () => this.openSettings(), undefined],
     ];
-    const menuY = noteY + noteH + 6 * u + (rowH * u) / 2;
+    const menuY = noteY + noteH + rowSpace + (rowH * u) / 2;
     const pitchX = (smallW + 4) * u;
     for (const [i, [label, onPress, badge]] of menu.entries()) {
       const col = i % menuCols;

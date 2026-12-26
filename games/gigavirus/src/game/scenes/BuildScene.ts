@@ -6,14 +6,16 @@ import { runStrain } from "../meta.ts";
 import { bodyPortrait } from "../render/bodyParts.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
-import { MenuView } from "../ui/menuView.ts";
+import { coarsePointer, MenuView } from "../ui/menuView.ts";
 import { LINE_HEIGHT } from "../ui/font.ts";
 import { iconTierFrame, tierPips } from "../ui/tierFrame.ts";
 import { TIER } from "../ui/tiers.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, isContainer, nine, pixelText } from "../ui/widgets.ts";
 
 type Mode = "full" | "compact" | "dense";
 
+/** The list's width in ui pixels, unless it only fits wider. */
+const WIDTH = 432;
 /** The build portrait's frame in ui pixels; the body inside is drawn at its 21 px master radius. */
 const PORTRAIT = 56;
 /** The pip column before a text-only row's name, in ui px: four pips and a gap. */
@@ -47,15 +49,41 @@ export class BuildScene extends Phaser.Scene {
   create(): void {
     this.closing = false;
     const L = services.layout;
-    const u = L.ui;
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_05_06, 1).setOrigin(0, 0);
     dim.setInteractive();
     dim.on("pointerup", () => this.close());
     const view = new MenuView(this);
+    const least = coarsePointer() ? L.ui : Math.min(L.ui, Math.max(2, Math.ceil(2 * L.dpr)));
+    const tries: Array<[number, number]> = [];
+    for (let unit = L.ui; unit >= least; unit--) {
+      tries.push([unit, WIDTH], [unit, Infinity]);
+    }
+    for (const [i, [unit, width]] of tries.entries()) {
+      L.setUnit(unit);
+      const before = this.children.length;
+      if (this.build(width) || i === tries.length - 1) {
+        break;
+      }
+      for (const o of this.children.list.slice(before)) {
+        o.destroy();
+      }
+    }
+    this.input.keyboard?.on("keydown", () => this.close());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.input.keyboard?.removeAllListeners(),
+    );
+    view.fit();
+    L.setUnit(null);
+  }
+
+  /** Lays the screen out at the current unit, its list at most `width` wide, and says whether the build fits above the hint. */
+  private build(width: number): boolean {
+    const L = services.layout;
+    const u = L.ui;
     const sim = run.sim;
     const ctx = sim ? buildContext(sim) : null;
     const held = ctx ? heldBuild(ctx) : [];
-    const pw = Math.min(L.uiW - 12, 432);
+    const pw = Math.min(L.uiW - 12, width);
     const left = L.w / 2 - (pw / 2) * u;
     let y = L.safe.top + 10 * u;
     const title = pixelText(this, L.w / 2, y, "YOUR BUILD", {
@@ -106,14 +134,15 @@ export class BuildScene extends Phaser.Scene {
     const bottom = hint.y - hint.height / 2 - 6 * u;
     if (held.length === 0) {
       pixelText(this, L.w / 2, y + 10 * u, "No mutations yet", { color: COLORS.dim, originY: 0 });
-    } else {
-      this.layout(held, left, y, pw, bottom);
+      return true;
     }
-    this.input.keyboard?.on("keydown", () => this.close());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      this.input.keyboard?.removeAllListeners(),
-    );
-    view.fit();
+    const fits = this.layout(held, left, y, pw, bottom);
+    if (!fits) {
+      const rows = this.children.list.filter(isContainer);
+      const low = Math.max(...rows.map((o) => o.getBounds().bottom));
+      hint.setY(Math.round(Math.max(hint.y, low + 6 * u + hint.height / 2)));
+    }
+    return fits;
   }
 
   private layout(
@@ -122,7 +151,7 @@ export class BuildScene extends Phaser.Scene {
     top: number,
     pw: number,
     bottom: number,
-  ): void {
+  ): boolean {
     const gap = 6;
     const room = bottom - top;
     let last: Fit = { mode: "dense", cols: 1, colW: pw };
@@ -133,7 +162,7 @@ export class BuildScene extends Phaser.Scene {
         const colW = (pw - (cols - 1) * gap) / cols;
         const rows = held.map((h) => this.row(h, colW, mode));
         if (this.place(rows, left, top, colW, gap, cols, room)) {
-          return;
+          return true;
         }
         for (const r of rows) {
           r.root.destroy();
@@ -153,6 +182,7 @@ export class BuildScene extends Phaser.Scene {
         Math.round(top + above),
       );
     }
+    return false;
   }
 
   private place(

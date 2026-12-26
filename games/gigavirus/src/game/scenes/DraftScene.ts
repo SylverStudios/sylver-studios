@@ -1021,15 +1021,18 @@ export class DraftScene extends Phaser.Scene {
       lines.push([changeText, COLORS.aqua]);
     }
     if (g.horizontal && !grid) {
-      const inner = (cw - 12) * u;
+      const inner = (cw - 16) * u;
       const name = pixelText(this, 0, 0, def.name.toUpperCase(), {
         bold: true,
         outline: true,
-        maxWidth: inner,
+        maxWidth: (cw - 18) * u,
         align: 1,
         originY: 0,
         scale: Math.max(textScale(), this.textLeast),
       });
+      while (name.width > (cw - 18) * u && name.scaleX > this.textLeast + 1 - 1e-6) {
+        name.setScale(name.scaleX - 1);
+      }
       const body = lines.map(([text, color]) =>
         pixelText(this, 0, 0, text, { color, scale: size, maxWidth: inner, align: 1, originY: 0 }),
       );
@@ -1037,7 +1040,7 @@ export class DraftScene extends Phaser.Scene {
         name,
         body,
         change: changeText,
-        room: ch * u - 26 * u - 32 - name.height,
+        room: ch * u - 30 * u - 32 - name.height,
         gap: 4 * u,
       };
     }
