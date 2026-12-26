@@ -5,6 +5,13 @@ import { explain, Memory } from "./wasm.js";
 
 /** Enough detail for a sharp picture without drawing four times the pixels on a dense screen. */
 const MOST_DENSITY = 2;
+const FONTS = [
+  "1em Caprasimo",
+  "500 1em 'Barlow Condensed'",
+  "700 1em 'Barlow Condensed'",
+  "500 1em Fraunces",
+  "italic 1em Fraunces",
+];
 const PRESSES = { pointerdown: 0, pointermove: 1, pointerup: 2, pointercancel: 2 };
 
 const canvas = document.getElementById("pool");
@@ -54,6 +61,12 @@ async function load(imports) {
   return instance.exports;
 }
 
+/** The address options, and what the visitor's system asks for unless the address says otherwise. */
+function wishes() {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches && !options.has("motion");
+  return location.search.slice(1) + (calm ? "&motion=reduced" : "");
+}
+
 /** Shows how long frames take, with `?stats`. */
 function meter(gpu) {
   if (!options.has("stats")) {
@@ -88,7 +101,15 @@ function listen(handle, gpu, memory) {
         if (press === 0) {
           canvas.setPointerCapture(event.pointerId);
         }
-        game.vvd_pointer(handle, press, event.pointerId, event.clientX, event.clientY);
+        // In pixels of the picture, which a dense screen has more of than the page.
+        const scale = canvas.width / canvas.clientWidth;
+        game.vvd_pointer(
+          handle,
+          press,
+          event.pointerId,
+          event.clientX * scale,
+          event.clientY * scale,
+        );
       }),
     );
   }
@@ -104,6 +125,11 @@ function listen(handle, gpu, memory) {
     "keydown",
     guarded((event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      // A button under the keyboard presses itself, and text boxes keep their letters.
+      const pressing = event.code === "Enter" || event.code === "Space";
+      if ((pressing && event.target.closest?.("button, a")) || event.target.closest?.("input")) {
         return;
       }
       if (memory.lend(event.code, (at, length) => game.vvd_key(handle, at, length)) === 1) {
@@ -137,10 +163,12 @@ async function start() {
   const gpu = new Gpu(canvas, memory);
   const sound = new Sound(memory);
   game = await load({ ...gpu.imports(), ...pageImports(memory), ...sound.imports() });
+  // The words must not change shape after the first picture.
+  await Promise.allSettled(FONTS.map((font) => document.fonts.load(font)));
   game.__wasm_call_ctors?.();
   [canvas.width, canvas.height] = size();
   const [chance] = crypto.getRandomValues(new Uint32Array(1));
-  const handle = memory.lend(location.search.slice(1), (at, length) =>
+  const handle = memory.lend(wishes(), (at, length) =>
     game.vvd_open(at, length, chance, canvas.width, canvas.height),
   );
   const frame = guarded((seconds) => {
