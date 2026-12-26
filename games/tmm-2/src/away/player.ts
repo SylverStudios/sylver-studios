@@ -18,25 +18,30 @@ import { press } from "../mechanics/visitors/model.ts";
 import { RULES } from "../mechanics/visitors/rules.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { dilemmaOf } from "./dilemmas.ts";
+import { MORE, UPGRADE } from "./balance.ts";
+import { upgradeFor } from "./upgrades.ts";
 import type { Answer, Effects, Outcome } from "./dilemmas.ts";
 import {
   answer,
-  buy,
-  canBuy,
   costOf,
   dollarsFor,
   fameOf,
   forSale,
   isHeld,
+  moreOf,
   onTheTable,
   priceOf,
   putAway,
   runOf,
   sellsAgain,
+  stakeIn,
+  upgradePrice,
   works,
   yieldOf,
 } from "./model.ts";
-import { isThing, thingOf } from "./facts.ts";
+import { moreOffers, multiplier, newOffers, take } from "./offers.ts";
+import type { Offer } from "./offers.ts";
+import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 
 /** How somebody makes up his mind: the higher an answer scores, the sooner he gives it. */
@@ -44,16 +49,14 @@ export type Mind = (state: GameState, answer: Answer) => number;
 
 /** How long a change to what a thing pays goes on counting. */
 const AHEAD = 120;
-/** He sees this many of what he can build, and of what happens once. */
-const SHOWN = { build: 4, once: 2 };
+/** He sees this many of what is new, of what he can put more into, and of what happens once. */
+const SHOWN = { build: 2, more: 3, once: 2 };
 
-/** What a thing adds to his income in a second, all in all, over the next while. */
+/** What a thing of his adds to his income in a second, all in all, over the next while. */
 function gainOf(state: GameState, thing: Thing): number {
-  const { kind, lump, seconds } = thing;
-  const all = rates(state).mechanics[works.id] ?? 0;
-  const plain = works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0);
-  const famous = (all * thing.fame) / (100 + fameOf(state));
-  const pays = thing.income * (plain > 0 ? all / plain : 1);
+  const { kind, lump, seconds, income, fame } = thing;
+  const famous = ((rates(state).mechanics[works.id] ?? 0) * fame) / (100 + fameOf(state));
+  const pays = (kind === "product" ? income : yieldOf(state, thing)) * multiplier(state);
   return famous + lump / AHEAD + (kind === "product" ? (pays * seconds) / 2 / AHEAD : pays);
 }
 
@@ -96,6 +99,9 @@ export const HOPELESS: Mind = (state, each) => -chances(state, each);
 /** Never gambles, if there is another way. */
 export const CAUTIOUS: Mind = (_, { outcomes }) => -outcomes.length;
 
+/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, or whatever is new and cheapest. */
+export type Buys = "best" | "order" | "new";
+
 export interface Habits {
   clicksPerSecond: number;
   firesAfter: number;
@@ -103,6 +109,7 @@ export interface Habits {
   reads: { every: number; seconds: number };
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
+  buys: Buys;
 }
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
@@ -111,6 +118,7 @@ export const HAND: Habits = {
   shopsEvery: 3,
   reads: { every: 5, seconds: 1.2 },
   decides: 6,
+  buys: "best",
 };
 
 export interface Run {
@@ -121,27 +129,44 @@ export interface Run {
   dull: number;
 }
 
-/** He likes to see somebody new. Whatever they bring in, he hires them as if they paid for themselves in this many seconds. */
+/** He likes to see somebody new. Once he has the money, he hires them as if they paid for themselves in this many seconds. */
 const CURIOUS = 60;
+/** Putting more in has to earn its price back in this share of the time it would take to save up for the rest. */
+const KEEN = 0.8;
 const STEP = 0.5;
 const NOON = 12;
-const TOO_LONG = 60 * 60;
-/** What the shop shows him. */
-const onShow = (state: GameState): ReadonlyArray<Thing> => [
-  ...forSale(state, "build").slice(0, SHOWN.build),
-  ...forSale(state, "once").slice(0, SHOWN.once),
+const TOO_LONG = 3 * 60 * 60;
+/** What the shop shows him, from the top. */
+const onShow = (state: GameState): ReadonlyArray<Offer> => [
+  ...newOffers(state, "build").slice(0, SHOWN.build),
+  ...moreOffers(state).slice(0, SHOWN.more),
+  ...newOffers(state, "once").slice(0, SHOWN.once),
 ];
 
 /** Whether there is anything at all that he could press besides himself. */
 export const isBusy = (state: GameState): boolean =>
   isHeld(state) ||
   visitors.of(state).now !== null ||
-  onShow(state).some((thing) => canBuy(state, thing)) ||
+  onShow(state).some(({ price }) => canAfford(state, price)) ||
   canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
   PEOPLE.some(({ id }) => standing(state, id) === "chance" || hire(state, id) !== null);
 
-/** Always buys whatever pays for itself soonest, and saves up for it if he must. */
-function shop(state: GameState, clicksPerSecond: number): GameState {
+/** How soon more of a thing earns its price back, if its upgrade is what he is after. */
+function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
+  const { needs = 0 } = upgradeFor(thing.id) ?? {};
+  const has = stakeIn(state, thing);
+  if (how !== "more" || needs <= has) {
+    return back;
+  }
+  let cost = upgradePrice(state, thing);
+  for (let i = 0; i < needs - has; i++) {
+    cost += moreOf(state, thing) * MORE.grows ** i;
+  }
+  return Math.min(back, cost / (gain * (needs * UPGRADE.times - has)));
+}
+
+/** Buys what he likes best, and saves up for it if he must. His people and bigger money he buys for what they bring in, whatever else he does. */
+function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
   const income = (each: GameState): number => {
     const { perClick, perSecond } = rates(each);
     return perClick * clicksPerSecond + perSecond;
@@ -150,9 +175,7 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
   while (!isHeld(now)) {
     const was = income(now);
     const mint = nextDenomination(now);
-    const [next] = forSale(now, "build");
-    const wanted = onShow(now);
-    const last = next?.kind === "finale" || wanted.length === 1;
+    const last = forSale(now, "build")[0]?.kind === "finale";
     const people = [
       ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
       ...PEOPLE.map(({ id }) => ({
@@ -165,26 +188,43 @@ function shop(state: GameState, clicksPerSecond: number): GameState {
         return [];
       }
       const gain = income(after) - was;
-      return [{ price, buy, payback: gain > 0 ? Math.min(CURIOUS, price / gain) : CURIOUS }];
+      const back = gain > 0 ? price / gain : Infinity;
+      return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
     });
-    const things = wanted.map((thing) => {
-      const price = priceOf(now, thing);
-      const payback = last ? 60 : price / gainOf(now, thing);
-      return { price, buy: (from: GameState) => buy(from, thing), payback };
-    });
-    const best = [...things, ...people.filter(({ payback }) => !last || payback < 30)]
-      .map((each) => ({
-        ...each,
-        when: each.payback + Math.max(0, each.price - now.cash) / Math.max(was, 0.001),
-      }))
-      .toSorted((a, b) => a.when - b.when)[0];
+    const rest = thingsOf(now.era)
+      .filter(({ id }) => !works.of(now).done.includes(id))
+      .reduce((sum, thing) => sum + priceOf(now, thing), 0);
+    const seen = onShow(now).filter(({ how }) => buys !== "new" || how === "new");
+    const first = seen.find(({ price }) => canAfford(now, price));
+    const liked =
+      buys === "best"
+        ? seen.filter(({ how, back }) => how === "new" || back < (rest / was) * KEEN)
+        : buys === "order"
+          ? [first ?? seen[0]].filter((offer) => offer !== undefined)
+          : seen.toSorted((a, b) => a.price - b.price).slice(0, 1);
+    const things = liked.map((offer) => ({
+      price: offer.price,
+      buy: (from: GameState) => take(from, offer),
+      back:
+        offer.how === "new" && last
+          ? 60
+          : buys === "best"
+            ? foresees(now, offer)
+            : Math.min(CURIOUS, offer.back),
+    }));
+    const when = ({ back, price }: { back: number; price: number }): number =>
+      back + Math.max(0, price - now.cash) / Math.max(was, 0.001);
+    const best = [...things, ...people.filter(({ back }) => !last || back < 30)].toSorted(
+      (a, b) => when(a) - when(b),
+    )[0];
     if (!best || !canAfford(now, best.price)) {
       break;
     }
-    now = best.buy(now) ?? now;
-    if (now.cash === Infinity) {
+    const after = best.buy(now);
+    if (!after) {
       break;
     }
+    now = after;
   }
   return now;
 }
@@ -215,10 +255,11 @@ export function decide(state: GameState, mind: Mind): GameState {
 
 export function run(
   mind: Mind,
-  { clicksPerSecond, firesAfter, shopsEvery, reads, decides }: Habits,
+  habits: Habits,
   seed = 1,
   watch?: (state: GameState, seconds: number) => void,
 ): Run {
+  const { clicksPerSecond, firesAfter, shopsEvery, reads, decides } = habits;
   let state = works.put(visitors.put(createGame(), { seed }), { seed });
   let clicks = 0;
   let shopped = -Infinity;
@@ -258,7 +299,7 @@ export function run(
     state = catches(state);
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
-      state = shop(state, clicksPerSecond);
+      state = shop(state, habits);
     }
   }
   const { eraStarts, seconds } = state;

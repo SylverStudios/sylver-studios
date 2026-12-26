@@ -551,7 +551,7 @@ test(
         savedAt: Date.now(),
         state: {
           era: "casinos",
-          cash: 2e6,
+          cash: 2e7,
           lifetimeEarned: 5000,
           clicks: 9,
           mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, quiet: 900 } },
@@ -569,6 +569,9 @@ test(
     assert.ok(await momentAt(page, ID), "it stays while it is pointed at");
     await page.keyboard.press("3");
     assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
+    await page.keyboard.press("4");
+    const { more } = (await savedState(page)).mechanics.works;
+    assert.equal(Object.values(more).length, 1, "and sells more of what he has");
     await page.mouse.click(...at);
     await play(page, 20);
     assert.equal(await story(page), ID, "it stays while it is open");
@@ -745,7 +748,7 @@ test(
     );
     await page.keyboard.press("Enter");
     await play(page, 0.3);
-    await page.keyboard.press("6");
+    await page.keyboard.press("7");
     await play(page, 7);
     assert.equal(await cardUp(page), "dilemma");
     const asked = await savedState(page);
