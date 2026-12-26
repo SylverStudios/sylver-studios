@@ -30,7 +30,6 @@ import { layout } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
-import { showRegions } from "../stage/region-guide.ts";
 import type { Stage, TableMap } from "../stage/stage.ts";
 import type { Views } from "../stage/views.ts";
 import type { Session } from "../session.ts";
@@ -577,9 +576,6 @@ export abstract class GameScene extends Phaser.Scene {
     this.dock.place(spots.dock);
     this.views.place(spots);
     this.overlays.build();
-    if (new URLSearchParams(location.search).has("regions")) {
-      showRegions(this, spots);
-    }
   }
 
   private bindKeys(): void {
