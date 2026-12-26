@@ -4,7 +4,7 @@ This file contains project-specific context for Claude Code sessions.
 
 ## Project Overview
 
-Sylver Studios personal website - a Jekyll blog with game showcases. Deployed to Netlify at sylverstudios.dev.
+Sylver Studios personal website - a Jekyll blog with game showcases. Deployed to Cloudflare at sylverstudios.dev.
 
 ## Tech Stack
 
@@ -12,7 +12,7 @@ Sylver Studios personal website - a Jekyll blog with game showcases. Deployed to
 - **CSS Framework:** Tailwind CSS 3.4 with Typography plugin
 - **Ruby:** System Ruby 2.6+ (Gemfile is flexible, uses local vendor/bundle)
 - **Node:** For Tailwind build toolchain
-- **Deployment:** Netlify (configured in `netlify.toml`)
+- **Deployment:** Cloudflare, as a Worker that serves only the built files (configured in `wrangler.jsonc` and `_redirects`)
 
 ## Local Development
 
@@ -37,6 +37,14 @@ npm run build        # Runs css:build + jekyll:build
 ```bash
 /Users/aaronvotre/.gem/ruby/2.6.0/bin/bundle exec jekyll serve
 ```
+
+## Deployment
+
+The "Website" workflow (`../.github/workflows/site.yml`) builds the site and uploads it with Wrangler. A pull request is only built. A merge to main that touches `site/` or `games/` goes live. A manual run on a branch uploads a preview and prints its address.
+
+New posts go in `_posts/` here. The older `SylverStudios.github.io` repository no longer feeds the site.
+
+To check addresses and redirects as Cloudflare serves them, run `TZ=UTC npm run build` and then `npx wrangler dev`. Jekyll takes the day in a post's address from the build machine's time zone, and the workflow builds in UTC.
 
 ## Games
 
