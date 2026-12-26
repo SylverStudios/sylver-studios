@@ -1,0 +1,38 @@
+import type { Rect } from "../layout.ts";
+
+export interface Flight {
+  x: number;
+  y: number;
+  /** How far up it drifts. Negative is down. */
+  rise: number;
+}
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+const MARGIN = 2;
+
+/** Where words centred on a point may float without leaving the screen or crossing print that is read. */
+export function settle(
+  { x, y, rise }: Flight,
+  size: Size,
+  screen: Size,
+  print: ReadonlyArray<Rect>,
+): Flight {
+  const [halfWide, halfTall] = [size.width / 2 + MARGIN, size.height / 2 + MARGIN];
+  const across = Math.max(halfWide, Math.min(screen.width - halfWide, x));
+  let [from, to] = [y, y - rise];
+  for (const { x: left, y: top, width, height } of print) {
+    const beside = across + halfWide <= left || across - halfWide >= left + width;
+    if (beside) {
+      continue;
+    }
+    const upper = top + height / 2 < screen.height / 2;
+    const edge = upper ? top + height + halfTall : top - halfTall;
+    const clear = (at: number): number => (upper ? Math.max(at, edge) : Math.min(at, edge));
+    [from, to] = [clear(from), clear(to)];
+  }
+  return { x: across, y: from, rise: from - to };
+}

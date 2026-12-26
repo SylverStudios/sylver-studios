@@ -5,24 +5,70 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push to a pull request makes the run for the last one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
+  lint:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - name: Check out (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth=2 origin "${{ github.sha }}" ${{ github.event_name == 'push' && github.event.before || '' }}
+          git checkout --detach "${{ github.sha }}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@12.11.2
+      - run: pnpm install --frozen-lockfile
+      - name: Plan the tests
+        id: plan
+        # A pull request is checked out merged, so its first parent is the branch it would go into.
+        run: |
+          jobs="$(node .github/plan.mjs "${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}")"
+          echo "$jobs"
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+      - run: pnpm ready
+      - run: pnpm -r run check
+
+  test:
+    needs: lint
+    if: needs.lint.outputs.jobs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.lint.outputs.jobs) }}
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out (SHA-256 repository)
         run: |
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          git fetch --depth=1 origin "${{ github.ref }}"
-          git checkout --detach FETCH_HEAD
+          git fetch --depth=2 origin "${{ github.sha }}" ${{ github.event_name == 'push' && github.event.before || '' }}
+          git checkout --detach "${{ github.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm install -g pnpm@12.11.2
       - run: pnpm install --frozen-lockfile
-      - run: pnpm ready
-      - run: pnpm -r run check
-      - run: pnpm -r test
-      - run: pnpm -r run test:browser
+      - run: ${{ matrix.run }}
         env:
           CHROMIUM_BIN: google-chrome
+          TEST_GROUP: ${{ matrix.group }}
+
+  # The one result to look at, whatever the plan was.
+  check:
+    needs: [lint, test]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          [ "${{ needs.lint.result }}" = success ]
+          [ "${{ needs.test.result }}" = success ] || [ "${{ needs.test.result }}" = skipped ]
