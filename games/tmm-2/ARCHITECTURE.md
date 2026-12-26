@@ -84,7 +84,7 @@ export default view;
 
 It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `floor`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
 
-- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `shop` on the right, `dock` at the bottom left. On a phone the shop is at the bottom left and Trump at the bottom right, under the thumbs. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
+- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `shop` on the right, `dock` at the bottom left. On a phone the shop is at the bottom left and Trump at the bottom right, under the thumbs. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes.
 - **Selling things.** `stage.shop.add({ list, order, face, buy, ... })` puts a button in one of the three lists, `build`, `more` or `once`. Their names come from `makeShop`. `face` returns null to keep it off the shelf, and its `brief` is what a phone prints. The shop handles its `key` and holding a button down. All of them are always in sight: `share` in `src/ui/shelves.ts` says how many buttons of each fit, and the rest wait.
 - **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
 - **The table.** The country lies on a table in the room. `src/ui/tilt.ts` is the only code that knows how it is tilted, so ask `stage.map.locate` where a state or a point in map pixels is, and never add an offset yourself. The table belongs to `Room` and the country to `UsMap`.
@@ -107,7 +107,7 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 
 Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-coke/can.png`, and `diet-coke/hiss` is `public/audio/diet-coke/hiss.mp3`. Play it with `audio.play("diet-coke/hiss")`.
 
-For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them. Then call `audio.speak("diet-coke/refreshed")`.
+For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them, listed in `src/audio/transcripts.ts`, which prints his words from it. Those of `posting`, `grift` and `golden-age` are in `voice-sources.json` in their own folders until they are in the game, so that they are not published. Then call `audio.speak("diet-coke/refreshed")`.
 
 ## Tips and touch
 
@@ -221,7 +221,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
