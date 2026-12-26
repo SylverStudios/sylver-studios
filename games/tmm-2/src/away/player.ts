@@ -15,6 +15,7 @@ import {
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { press } from "../mechanics/visitors/model.ts";
+import { post } from "../mechanics/posting/model.ts";
 import { RULES } from "../mechanics/visitors/rules.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { dilemmaOf } from "./dilemmas.ts";
@@ -112,6 +113,8 @@ export interface Habits {
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
   buys: Buys;
+  /** Whether he posts as soon as he has typed enough. */
+  posts: boolean;
 }
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
@@ -121,6 +124,7 @@ export const HAND: Habits = {
   reads: { every: 5, seconds: 1.2 },
   decides: 6,
   buys: "best",
+  posts: true,
 };
 
 export interface Run {
@@ -302,6 +306,9 @@ export function run(
     }
     for (clicks += clicksPerSecond * STEP; clicks >= 1; clicks--) {
       state = click(state);
+    }
+    if (habits.posts) {
+      state = post(state, NOON) ?? state;
     }
     state = catches(state);
     state = accept(state) ?? state;

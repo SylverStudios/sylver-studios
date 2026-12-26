@@ -48,7 +48,7 @@ import {
   WON_2024,
   UPGRADE,
 } from "./balance.ts";
-import { factor, give, MOST, running, SHORT, without } from "./buffs.ts";
+import { cards, factor, give, MOST, SHORT, without } from "./buffs.ts";
 import type { Given } from "./buffs.ts";
 import { BEFORE_NOON, CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
@@ -806,7 +806,7 @@ function deal(state: GameState, seconds: number): GameState {
   const busy = visitors.of(state).now !== null || isOffered(state);
   const left = Math.max(busy ? AFTER_VISITOR : 0, quiet - seconds);
   const [next, ...others] = waiting;
-  const full = running(state).length > MOST - ANSWER_LEAVES;
+  const full = cards(state).length > MOST - ANSWER_LEAVES;
   if (left > DRIFT || next === undefined || full) {
     return works.put(state, { quiet: left > DRIFT ? left : 0 });
   }

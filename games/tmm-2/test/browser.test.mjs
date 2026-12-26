@@ -472,6 +472,32 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await context.close();
 });
 
+test("a finger sends a post once it is written, and not before", { timeout: 90_000 }, async () => {
+  const save = {
+    version: 5,
+    savedAt: Date.now() + 60_000,
+    state: { era: "apprentice", mechanics: { ...begun, posting: { typed: 138 } } },
+  };
+  const { page, errors, context } = await openStill({ width: 320, height: 568 }, save, {
+    hasTouch: true,
+    scale: 3,
+  });
+  await page.touchscreen.tap(160, 280);
+  await play(page, 1);
+  const tap = async (x, y) => {
+    await page.touchscreen.tap(x, y);
+    await play(page, 0.1);
+    const { typed, posts } = (await savedState(page)).mechanics.posting;
+    return [typed, posts];
+  };
+  assert.deepEqual(await tap(180, 368), [139, 0], "his phone is still a place to press him");
+  assert.deepEqual(await tap(250, 420), [140, 0]);
+  assert.deepEqual(await tap(207, 368), [141, 0], "beside it is him");
+  assert.deepEqual(await tap(201, 368), [0, 1], "and it is 44 pixels wide");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 const withMoney = {
   version: 3,
   savedAt: Date.now(),

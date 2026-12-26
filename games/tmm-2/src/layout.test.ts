@@ -15,15 +15,9 @@ const SCREENS = {
 } as const;
 
 /** Regions that hold something to press or read, so none may cover another. */
-const APART = [
-  "cash",
-  "phone",
-  "era",
-  "heat",
-  "shop",
-  "dock",
-  "ticker",
-] as const satisfies ReadonlyArray<keyof Layout>;
+const APART = ["cash", "era", "heat", "shop", "dock", "ticker"] as const satisfies ReadonlyArray<
+  keyof Layout
+>;
 
 describe.each(Object.entries(SCREENS))("on a %s", (_, [width, height, dpr]) => {
   const view = fitView(width, height, dpr);

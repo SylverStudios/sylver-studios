@@ -11,7 +11,7 @@ const KEPT = ["wish-her-well", "showboat"];
 
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
 /** The sources of what he says in mechanics that are not in the game, which a player need not download. */
-const WAITING = ["golden-age", "grift", "posting"].map(
+const WAITING = ["golden-age", "grift"].map(
   (id) => new URL(`../mechanics/${id}/voice-sources.json`, import.meta.url),
 );
 

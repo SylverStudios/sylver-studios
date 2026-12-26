@@ -186,7 +186,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
 
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
-  tips.card = () => card() ?? open?.bounds ?? null;
+  tips.card = () => card() ?? stage.landed ?? open?.bounds ?? null;
 
   const targetOf = ({ at, which }: Moment): Rect => {
     const { map, dock } = layout!;
@@ -209,6 +209,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       open?.root.visible ? open.bounds : null,
       tips.bounds,
       floor.bounds,
+      stage.landed,
       stage.banner.bounds,
     ].filter((each) => each !== null);
 
@@ -653,7 +654,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       const { book: all, fresh } = reading.of(state);
       dot.setVisible(fresh.length > 0);
       const here = live.map(({ bounds }) => bounds);
-      const opened = [tips.bounds, floor.bounds].filter((each) => each !== null);
+      const opened = [tips.bounds, floor.bounds, stage.landed].filter((each) => each !== null);
       if (floor.kind !== null && open?.item.id.split("/")[1] === works.of(state).open?.thing) {
         // The card tells the same story, and more of it.
         close();

@@ -4,6 +4,7 @@ import { advance, createGame, rates, restart } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { pack, serialize } from "../economy/save.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
+import { frenzy, isBanned, posting } from "../mechanics/posting/model.ts";
 import { asPlaytest, isPlaytest } from "../playtest.ts";
 import { Session } from "../session.ts";
 import { PLAYED } from "./balance.ts";
@@ -69,6 +70,8 @@ it.each(PLAYED.map(({ id }, i) => ({ id, i })))(
     expect(rates(state).perSecond > 0).toBe(i > 0);
     expect(achievements.of(advance(state, 5)).earned).toEqual(earned);
     expect(works.of(state).best).toEqual(best);
+    expect([posting.of(state).typed, frenzy(state)]).toEqual([0, null]);
+    expect(isBanned(state)).toBe(id === "exile");
   },
 );
 

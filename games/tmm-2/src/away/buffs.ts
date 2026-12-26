@@ -1,6 +1,7 @@
 import { array, number, object, parse, picklist, string } from "valibot";
 import { addEffect } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { FRENZY, frenzy, posting } from "../mechanics/posting/slot.ts";
 import list from "./buffs.json";
 
 /** What one multiplies. `works` is everything he owns, and `one` is the thing its card was about. */
@@ -30,6 +31,9 @@ export function buffOf(id: string): Buff {
   return found;
 }
 
+/** Where its picture is on the sheets. */
+export const frameOf = ({ id }: Buff): number => BUFFS.findIndex((each) => each.id === id);
+
 export const isGood = ({ target, multiplier }: Buff): boolean =>
   target === "prices" ? multiplier < 1 : multiplier > 1;
 
@@ -37,8 +41,12 @@ export const isGood = ({ target, multiplier }: Buff): boolean =>
 export const SHORT = "works-short";
 const KIND = "card";
 
-/** There is room for this many beside him. No card comes up that could leave him with more. */
+/** No card comes up that could leave him with more than this many. */
 export const MOST = 6;
+/** What a post leaves behind. It is kept with his phone and not with the effects, because it waits while he decides something. */
+export const POSTED = "posting";
+/** There is room for all of those beside him, and for a post. */
+export const PLACES = MOST + 1;
 
 /** One that is running now. */
 export interface Running {
@@ -52,8 +60,29 @@ export interface Running {
   left: number;
 }
 
-/** What decisions have left him with. The save knows each by its name: "card/taj-mahal/credit/60". */
-export const running = ({ effects }: GameState): ReadonlyArray<Running> =>
+/** What decisions and his last post have left him with. The save knows each by its name: "card/taj-mahal/credit/60". */
+export const running = (state: GameState): ReadonlyArray<Running> => [
+  ...cards(state),
+  ...posts(state),
+];
+
+function posts(state: GameState): ReadonlyArray<Running> {
+  const now = frenzy(state);
+  return now
+    ? [
+        {
+          key: POSTED,
+          buff: { ...buffOf("frenzy"), multiplier: now.multiplier },
+          thing: "",
+          seconds: FRENZY.seconds,
+          left: now.secondsLeft,
+        },
+      ]
+    : [];
+}
+
+/** Only what decisions have left. */
+export const cards = ({ effects }: GameState): ReadonlyArray<Running> =>
   effects.flatMap(({ id: key, secondsLeft: left }) => {
     if (left === null) {
       return [];
@@ -74,10 +103,10 @@ export const factor = (state: GameState, target: Buff["target"], thing = ""): nu
     1,
   );
 
-export const without = (state: GameState, key: string): GameState => ({
-  ...state,
-  effects: state.effects.filter(({ id }) => id !== key),
-});
+export const without = (state: GameState, key: string): GameState =>
+  key === POSTED
+    ? posting.put(state, { left: 0 })
+    : { ...state, effects: state.effects.filter(({ id }) => id !== key) };
 
 /** What the save calls one that came from a thing, a card or a gift. */
 export const keyOf = (thing: string, { id, seconds }: Given): string =>

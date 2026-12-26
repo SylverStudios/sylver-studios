@@ -5,6 +5,8 @@ import { loadOnly } from "../mechanics/assets.ts";
 import bankruptcyAssets from "../mechanics/bankruptcy/assets.ts";
 import cabinetAssets from "../mechanics/cabinet/assets.ts";
 import cabinet from "../mechanics/cabinet/model.ts";
+import postingAssets from "../mechanics/posting/assets.ts";
+import posting from "../mechanics/posting/model.ts";
 import visitorsAssets from "../mechanics/visitors/assets.ts";
 import visitors from "../mechanics/visitors/model.ts";
 import { keepOut } from "../mechanics/visitors/visitors.ts";
@@ -20,6 +22,7 @@ import { MOMENTS } from "./spoken.ts";
 playWith(
   cabinet,
   visitors,
+  posting,
   works,
   secondTerm,
   statistics,
@@ -30,7 +33,15 @@ playWith(
 /** He buys the penguins, the escalator and the posts there, and somebody brings him the prize. */
 keepOut("second-term", "penguins", "un-escalator", "fifty-five", "peace-prize");
 /** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels, and the press takes pictures. */
-loadOnly(cabinetAssets, visitorsAssets, achievementsAssets, bankruptcyAssets, secondTermAssets, {
-  voice: MOMENTS,
-  sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel", "away/shutter"],
-});
+loadOnly(
+  cabinetAssets,
+  visitorsAssets,
+  postingAssets,
+  achievementsAssets,
+  bankruptcyAssets,
+  secondTermAssets,
+  {
+    voice: MOMENTS,
+    sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel", "away/shutter"],
+  },
+);

@@ -208,3 +208,10 @@ export const beside = ({ x, y, height }: Rect): Spot => ({
   way: "right",
 });
 export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
+
+/** Under something, and pointing up at it. */
+export const below = ({ x, y, width, height }: Rect): Spot => ({
+  x: x + width / 2,
+  y: y + height + 2,
+  way: "up",
+});

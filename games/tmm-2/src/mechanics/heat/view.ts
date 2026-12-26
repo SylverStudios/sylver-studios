@@ -5,6 +5,7 @@ import { reached } from "../../economy/eras.ts";
 import { shortMoney, tightMoney } from "../../economy/format.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { posting } from "../posting/model.ts";
+import { phoneSpot } from "../posting/spot.ts";
 import { Docket } from "./docket.ts";
 import type { Live, Verdict } from "./docket.ts";
 import { Gag } from "./gag.ts";
@@ -386,7 +387,7 @@ const view: MakeView = (stage) => {
       screen = { width: scene.scale.width, height: layout.ticker.y };
       meter.place(layout.heat);
       marks.place(layout.map);
-      gag.place(layout.phone);
+      gag.place(phoneSpot(layout.trump, stage.trump));
       docket.place(layout.map, screen);
     },
 
