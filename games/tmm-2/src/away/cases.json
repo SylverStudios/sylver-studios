@@ -604,5 +604,738 @@
       "https://www.axios.com/2024/05/31/trump-donation-site-crashes-trial-conviction",
       "https://www.npr.org/2025/01/10/nx-s1-5253927/trump-sentencing-new-york"
     ]
+  },
+  {
+    "thing": "case-liberation",
+    "era": "second-term",
+    "name": "Liberation Day",
+    "year": "2025",
+    "art": "card-liberation",
+    "served": 6,
+    "heading": "Everybody is selling",
+    "text": "You have put a tariff on nearly the whole world, penguins included. The stock market is falling. What now?",
+    "answers": [
+      {
+        "says": "Tell them to buy, then pause it",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "A GREAT TIME TO BUY",
+            "good": true,
+            "result": "You tell everybody to buy. By lunchtime the tariffs are off, and it all goes up.",
+            "effects": {
+              "buff": {
+                "id": "dip",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "SOMEBODY BOUGHT FIRST",
+            "good": false,
+            "result": "People ask who knew. You say that everybody could read it.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Put them up again",
+        "outcomes": [
+          {
+            "odds": 70,
+            "stamp": "IT ALL COSTS MORE",
+            "good": false,
+            "result": "The things you buy come from abroad too.",
+            "effects": {
+              "buff": {
+                "id": "credit",
+                "seconds": 40
+              }
+            }
+          },
+          {
+            "odds": 30,
+            "stamp": "CANADA PAYS",
+            "good": true,
+            "result": "Canada pays the higher rate, and says something in French.",
+            "effects": {
+              "also": {
+                "thing": "canada",
+                "pays": 2
+              }
+            }
+          }
+        ]
+      },
+      {
+        "says": "Go and play golf",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU MISSED IT",
+            "good": false,
+            "result": "You win at your own club. The market does not.",
+            "effects": {
+              "buff": {
+                "id": "debt",
+                "seconds": 20
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "after": "On April 9, 2025 you wrote, \"THIS IS A GREAT TIME TO BUY!!!\" By lunchtime you had paused the tariffs, and the market had one of its best days since 2008.",
+    "byline": "NBC NEWS AND CNN, 2025",
+    "sources": [
+      "https://www.nbcnews.com/business/markets/trump-tariff-pause-experts-question-timing-trump-social-media-posts-rcna200526",
+      "https://www.cnn.com/2025/04/09/business/reciprocal-tariff-pause-trump"
+    ]
+  },
+  {
+    "thing": "case-free-plane",
+    "era": "second-term",
+    "name": "The Free Airplane",
+    "year": "2025",
+    "art": "card-plane",
+    "when": "gift/jet",
+    "heading": "Is there a problem?",
+    "text": "A foreign government has given you a 747. Somebody asks whether you may keep it.",
+    "answers": [
+      {
+        "says": "Only a stupid person says no",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "IT'S FREE",
+            "good": true,
+            "result": "It is free. Somebody else pays to make it safe.",
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "UNDER OATH",
+            "good": false,
+            "result": "A judge would like to hear more about it.",
+            "effects": {
+              "buff": {
+                "id": "oath",
+                "seconds": 15
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Ask a lawyer first",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "HE WORKS FOR YOU",
+            "good": true,
+            "result": "The lawyer works for you. He finds that it is fine.",
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 25
+              }
+            }
+          }
+        ]
+      },
+      {
+        "says": "Send it back",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NOBODY BELIEVES IT",
+            "good": false,
+            "result": "Nobody believes that you did it. It is still outside.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "You took it. A federal employee may keep a gift of up to $50 (2025) from anybody else. This one, in 2025, was worth about $400 million.",
+    "byline": "CBS NEWS, 2025, AND THE GUARDIAN, 2026",
+    "sources": [
+      "https://www.theguardian.com/us-news/2026/jun/19/trump-air-force-one-qatar",
+      "https://www.cbsnews.com/news/air-force-one-new-plane-trump-qatar/"
+    ]
+  },
+  {
+    "thing": "case-group-chat",
+    "era": "second-term",
+    "name": "The Group Chat",
+    "year": "2025",
+    "art": "card-chat",
+    "when": "hired/pete-hegseth",
+    "heading": "Who added him?",
+    "text": "Your people planned the bombing of Yemen in a group chat. There was a journalist in it. Who put him there?",
+    "answers": [
+      {
+        "says": "I know nothing about it",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "THE ONLY NEWS",
+            "good": true,
+            "result": "You know nothing about it. Everybody wants to hear more about that.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 20
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "HE PRINTS IT",
+            "good": false,
+            "result": "He prints the rest of the chat.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Send away the man who did it",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "A BETTER JOB",
+            "good": false,
+            "result": "He goes to the United Nations. It costs you a party.",
+            "effects": {
+              "money": -10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Add more journalists",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "47 NEW MEMBERS",
+            "good": true,
+            "result": "They all send a thumbs up.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 15
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "after": "Mike Waltz had added him. He was sent to the United Nations. In December 2026 you made him your press secretary, so now he talks to journalists for a living.",
+    "byline": "THE ATLANTIC, 2025, AND THE ASSOCIATED PRESS, 2026",
+    "sources": [
+      "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/",
+      "https://apnews.com/article/trump-waltz-national-security-signal-db2443f6fed98e4067edd57f26f23603",
+      "https://apnews.com/article/trump-press-secretary-un-mike-waltz-65505a7128b82541f350eb46179e995c",
+      "https://www.cbsnews.com/news/what-is-signal-app-messaging/"
+    ]
+  },
+  {
+    "thing": "case-elon",
+    "era": "second-term",
+    "name": "Elon's Last Word",
+    "year": "2025",
+    "art": "tesla",
+    "when": "gone/elon-musk",
+    "heading": "He says you would have lost",
+    "text": "Elon has gone home. Now he says that without him you would have lost the election.",
+    "answers": [
+      {
+        "says": "Threaten his contracts",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "HE THREATENS BACK",
+            "good": false,
+            "result": "You both post all afternoon. Everything that he made cheaper costs more again.",
+            "effects": {
+              "buff": {
+                "id": "credit",
+                "seconds": 30
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "THE ONLY NEWS",
+            "good": true,
+            "result": "Nobody can look away.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 30
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Say nothing",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "HE POSTS AGAIN",
+            "good": false,
+            "result": "He posts again, and again. People begin to believe him.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 15
+              }
+            }
+          }
+        ]
+      },
+      {
+        "says": "Sell the red car",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SOLD",
+            "good": true,
+            "result": "One careful owner. It has never been driven.",
+            "effects": {
+              "money": 8
+            }
+          }
+        ]
+      }
+    ],
+    "after": "Tesla lost $150 billion in value that day, June 5, 2025. By September 2026 he was back beside you at the White House. After the midterms he backed away again.",
+    "byline": "REUTERS, 2025, AND THE ASSOCIATED PRESS, 2026",
+    "sources": [
+      "https://www.reuters.com/world/us/trump-blames-musks-criticism-decision-cut-ev-tax-credits-2025-06-05/",
+      "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05"
+    ]
+  },
+  {
+    "thing": "case-pay-me",
+    "years": {
+      "$230 million": "2025",
+      "$10 billion": "2026"
+    },
+    "era": "second-term",
+    "name": "The Bill",
+    "year": "2025",
+    "art": "card-pay-me",
+    "served": 11,
+    "heading": "Pay yourself",
+    "text": "The government investigated you. Now you are the government. Should it pay you for that?",
+    "answers": [
+      {
+        "says": "Ask myself for $230 million",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "IT IS ON YOUR DESK",
+            "good": false,
+            "result": "The request goes all the way to the top. That is you. You will have to think about it.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "PAID",
+            "good": true,
+            "result": "You agree with yourself, and shake hands.",
+            "effects": {
+              "money": 45,
+              "buff": {
+                "id": "refunds",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Sue myself for $10 billion",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "YOU WON AND LOST",
+            "good": true,
+            "result": "Your lawyers settle with your lawyers.",
+            "effects": {
+              "money": 25,
+              "buff": {
+                "id": "oath",
+                "seconds": 30
+              }
+            }
+          }
+        ]
+      },
+      {
+        "says": "Let it go",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "IT STAYS THERE",
+            "good": true,
+            "result": "The paper stays on the desk, and looks at you.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "In 2025 you asked your own Justice Department for $230 million. In 2026 you sued your own tax office for $10 billion, and settled. A judge called it self-dealing.",
+    "byline": "CNN, 2025, AND THE ASSOCIATED PRESS, 2026",
+    "sources": [
+      "https://www.cnn.com/2025/10/22/politics/trump-doj-request-230-mil-explained",
+      "https://apnews.com/article/trump-irs-justice-department-61adebe5de8982eb214b30889ad4f251"
+    ]
+  },
+  {
+    "thing": "case-lawyers",
+    "era": "second-term",
+    "name": "The Free Lawyers",
+    "year": "2025",
+    "art": "card-lawyers",
+    "served": 16,
+    "heading": "A firm you do not like",
+    "text": "A big law firm once worked for people you do not like. What do you want from it?",
+    "answers": [
+      {
+        "says": "Free work, for years",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "DONE",
+            "good": true,
+            "result": "They will work for nothing. You find them plenty to do.",
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "THEY SUE",
+            "good": false,
+            "result": "The firm goes to court. It knows the way.",
+            "effects": {
+              "buff": {
+                "id": "oath",
+                "seconds": 15
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "A long apology",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "40 PAGES",
+            "good": true,
+            "result": "It comes to 40 pages. They charge nobody for it.",
+            "effects": {
+              "money": 6
+            }
+          }
+        ]
+      },
+      {
+        "says": "Nothing",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY ASK WHY",
+            "good": true,
+            "result": "They have never been so nervous.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "Nine firms promised you $940 million of free work in 2025. Four went to court instead, and all four won. Your appeals were still going on in December 2026.",
+    "byline": "THE UNIVERSITY OF WISCONSIN, 2025, AND LAW.COM, 2026",
+    "sources": [
+      "https://ladd.law.wisc.edu/2025/08/15/trumps-940-million-law-firm-deals-face-uncertainty/",
+      "https://www.law.com/americanlawyer/2026/12/22/trumps-law-firm-eos-and-deals-to-hang-over-legal-industry-in-2027/",
+      "https://news.bloomberglaw.com/business-and-practice/kirkland-did-millions-in-work-for-trump-agencies-lawmakers-say"
+    ]
+  },
+  {
+    "thing": "case-tariff-ruling",
+    "era": "second-term",
+    "name": "The Tariff Ruling",
+    "year": "2026",
+    "art": "card-court",
+    "served": 21,
+    "heading": "It was never legal",
+    "text": "The Supreme Court says that you never had the power to do any of this. The money has to go back.",
+    "answers": [
+      {
+        "says": "Do it again under another law",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "REFUNDS, AND MORE TARIFFS",
+            "good": false,
+            "result": "The money goes out of one door and comes in at the other.",
+            "effects": {
+              "buff": {
+                "id": "refunds",
+                "seconds": 20
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "NOT THAT LAW EITHER",
+            "good": false,
+            "result": "The next court says no as well.",
+            "effects": {
+              "money": -15,
+              "buff": {
+                "id": "refunds",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Say that I am ashamed of them",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY HEARD YOU",
+            "good": false,
+            "result": "You are ashamed of the court. It still has to go back.",
+            "effects": {
+              "buff": {
+                "id": "refunds",
+                "seconds": 40
+              }
+            }
+          }
+        ]
+      },
+      {
+        "says": "Give it back and say sorry",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NOBODY HAS EVER SEEN THIS",
+            "good": false,
+            "result": "Everybody gets a check, and a card. It takes a long time.",
+            "effects": {
+              "buff": {
+                "id": "refunds",
+                "seconds": 60
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "after": "The court ruled on February 20, 2026. You said that you were ashamed of some of the judges. Four days later you had new tariffs under another law. By November 2026 $130.94 billion had been sent back.",
+    "byline": "THE SUPREME COURT AND MARKETSTORY, 2026",
+    "sources": [
+      "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf",
+      "https://marketstory.com/data/tariff-refunds",
+      "https://www.china-briefing.com/news/us-china-tariff-rates-2025/"
+    ]
+  },
+  {
+    "thing": "case-greenland",
+    "era": "second-term",
+    "name": "Greenland",
+    "year": "2026",
+    "art": "card-greenland",
+    "when": "fights/8",
+    "heading": "It is not for sale",
+    "text": "You want Greenland. Denmark says that it is not for sale.",
+    "answers": [
+      {
+        "says": "Put a tariff on eight countries",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "CALLED OFF",
+            "good": true,
+            "result": "You call it off within the week. Everybody talked about nothing else.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 25
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "IT ALL COSTS MORE",
+            "good": false,
+            "result": "Eight countries send you the bill.",
+            "effects": {
+              "buff": {
+                "id": "credit",
+                "seconds": 25
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Ask how much it is",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "NOT FOR SALE",
+            "good": false,
+            "result": "They tell you again, slowly.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Offer them Lake America",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY LOOK AT THE MAP",
+            "good": true,
+            "result": "They look for it on the map, and ask if you are all right.",
+            "effects": {
+              "money": 5
+            }
+          }
+        ]
+      }
+    ],
+    "after": "In January 2026 you announced the tariffs on a Saturday, and dropped them four days later for a \"framework of a future deal\". In September 2026 you signed one, for bases. You called it \"a dream come true\". It is still not yours.",
+    "byline": "NBC NEWS, 2026",
+    "sources": [
+      "https://www.nbcnews.com/business/economy/trump-pauses-greenland-tariffs-rcna255270",
+      "https://www.nbcnews.com/world/greenland/trump-greenland-deal-us-denmark-agreement-arctic-territory-rcna599358"
+    ]
+  },
+  {
+    "thing": "case-dividend",
+    "years": {
+      "$2,000": "2025",
+      "$5,000": "2026"
+    },
+    "era": "second-term",
+    "name": "The Dividend",
+    "year": "2026",
+    "art": "card-dividend",
+    "served": 28,
+    "heading": "Where is my $2,000?",
+    "text": "You told every American that the tariffs would pay them $2,000 each. They are asking where it is.",
+    "answers": [
+      {
+        "says": "Promise them $5,000",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "THEY CHEER",
+            "good": true,
+            "result": "Everybody talks about it. Nobody asks when.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "THEY CAN COUNT",
+            "good": false,
+            "result": "They remember the last number.",
+            "effects": {
+              "buff": {
+                "id": "backlash",
+                "seconds": 20
+              }
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Send the $2,000",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY GOT IT",
+            "good": false,
+            "result": "They all get it. They are so surprised that some send it back.",
+            "effects": {
+              "money": -40
+            }
+          }
+        ]
+      },
+      {
+        "says": "Send them two dolls",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "TWO EACH",
+            "good": true,
+            "result": "They were hoping for 30.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 15
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "after": "Ten months later nobody had been sent the money. So in September 2026 you promised $5,000 instead, if Republicans kept the House and the Senate. They lost both.",
+    "byline": "ABC NEWS, 2026",
+    "sources": [
+      "https://abcnews.com/Politics/trump-promised-2000-tariff-dividends-materialized-10-months/story?id=136329468"
+    ]
   }
 ]

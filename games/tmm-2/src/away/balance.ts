@@ -56,6 +56,14 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     payback: [1066, 3835],
     fame: 15,
   },
+  {
+    id: "second-term",
+    map: "The map of 2024",
+    sheet: "map-2024",
+    prices: [4e19, 3e24, 4e24],
+    payback: [500, 14_000],
+    fame: 15,
+  },
 ];
 export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
 
@@ -120,6 +128,44 @@ export const COUNT = {
   /** From the last one gone until noon, and from noon until the end of the era. */
   waits: 5,
   falls: 7,
+};
+
+/** The states that were gold when his second term began. He picks a fight with each of the others. */
+export const WON_2024 = {
+  era: "second-term" as EraId,
+  states: [
+    "Alabama",
+    "Alaska",
+    "Arizona",
+    "Arkansas",
+    "Florida",
+    "Georgia",
+    "Idaho",
+    "Indiana",
+    "Iowa",
+    "Kansas",
+    "Kentucky",
+    "Louisiana",
+    "Michigan",
+    "Mississippi",
+    "Missouri",
+    "Montana",
+    "Nebraska",
+    "Nevada",
+    "North Carolina",
+    "North Dakota",
+    "Ohio",
+    "Oklahoma",
+    "Pennsylvania",
+    "South Carolina",
+    "South Dakota",
+    "Tennessee",
+    "Texas",
+    "Utah",
+    "West Virginia",
+    "Wisconsin",
+    "Wyoming",
+  ],
 };
 
 /** What the last purchase of Exile brings: the states that come back by themselves. All in seconds. */

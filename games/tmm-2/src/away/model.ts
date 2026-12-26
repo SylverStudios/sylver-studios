@@ -45,6 +45,7 @@ import {
   RETURN,
   MORE,
   SLIP_COST,
+  WON_2024,
   UPGRADE,
 } from "./balance.ts";
 import { cards, factor, give, MOST, SHORT, without } from "./buffs.ts";
@@ -53,6 +54,8 @@ import { BEFORE_NOON, CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
 import usMap from "../content/us-map.json";
+import { FIGHTS } from "./second-term/facts.ts";
+import { fameBeside, isOffered, secondTerm } from "./second-term/slot.ts";
 import type { Thing } from "./facts.ts";
 import { upgradeFor } from "./upgrades.ts";
 
@@ -348,6 +351,10 @@ export function progress(state: GameState, era: EraId = state.era): Progress {
 /** What is for sale is in two lists: what he can build, and what happens only once. */
 export type ListId = "build" | "once";
 
+/** In the last era the map has to be gold from coast to coast before anything can end it. */
+const isAllGold = (state: GameState): boolean =>
+  state.era !== WON_2024.era || secondTerm.of(state).fights.length === FIGHTS.length;
+
 /**
  * What he can buy now, cheapest first. What ends the era comes once he has the rest, and everything has
  * been decided.
@@ -358,7 +365,7 @@ export function forSale(state: GameState, list: ListId): ReadonlyArray<Thing> {
     return [];
   }
   const left = thingsOf(state.era).filter(({ id }) => !isDone(state, id));
-  const last = left.length === 1 && waiting.length === 0 && card === null;
+  const last = left.length === 1 && waiting.length === 0 && card === null && isAllGold(state);
   return left.filter(({ kind }) =>
     kind === "finale"
       ? list === "build" && last
@@ -492,7 +499,7 @@ export const fameFrom = (state: GameState, { id, kind, fame }: Thing): number =>
 
 /** How many percent more everything he owns pays, all told. */
 export const fameOf = (state: GameState): number =>
-  works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), 0);
+  works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), fameBeside(state));
 
 /** How many percent more his merchandise pays for all the cases he has lost. */
 export const infamyOf = (state: GameState): number =>
@@ -666,6 +673,9 @@ export function putAway(state: GameState): GameState | null {
 
 /** The states in which he has something, less the ones that have come off since. */
 export function gilded(state: GameState, era: EraId = state.era): ReadonlyArray<string> {
+  if (era === WON_2024.era) {
+    return [...WON_2024.states, ...secondTerm.of(state).fights];
+  }
   if (era !== COUNT.era) {
     return [...lit(state, era), ...RETURN.states.filter((name) => turnedGold(state, name) >= 1)];
   }
@@ -793,7 +803,7 @@ function deal(state: GameState, seconds: number): GameState {
   if (card) {
     return state;
   }
-  const busy = visitors.of(state).now !== null;
+  const busy = visitors.of(state).now !== null || isOffered(state);
   const left = Math.max(busy ? AFTER_VISITOR : 0, quiet - seconds);
   const [next, ...others] = waiting;
   const full = cards(state).length > MOST - ANSWER_LEAVES;

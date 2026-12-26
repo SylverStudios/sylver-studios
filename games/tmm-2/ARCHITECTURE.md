@@ -120,7 +120,7 @@ Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and 
 - **Pools.** Nothing comes round again until the pool is spent, and a clip another moment has just used goes last. `eras` adds more when an era opens, and they stay. `inOrder` goes from the top instead of at random.
 - **Rank.** `bark`, `remark`, `moment`, `showpiece`. A line only cuts off one that matters less, and is dropped otherwise. Use `moment` for something the player did, and `showpiece` for a firing or a curtain.
 - **Silence.** `quietMs` is how long he must have been quiet first. After four lines in 75 seconds the barks stop for a while.
-- **Things and decisions.** `src/away/spoken.json` names the clip for `thing/<id>` and for `outcome/<id>/<answer>/<outcome>`. The clip's transcript is the caption. Leave a name out and he is silent: he never says a line that does not fit. Its lines have `prompt`, so one that would come late is dropped, and `only`, so they are fetched for their own era alone.
+- **Things and decisions.** `src/away/spoken.json` names the clip for `thing/<id>` and for `outcome/<id>/<answer>/<outcome>`, and in the Second term for `tribute/<id>`. The clip's transcript is the caption. Leave a name out and he is silent: he never says a line that does not fit. Its lines have `prompt`, so one that would come late is dropped, and `only`, so they are fetched for their own era alone.
 - **Cronies.** `bark` and `farewell` in the roster name lines in `src/mechanics/cabinet/assets.ts`.
 - **Loading.** A moment's clips are fetched when the era in its `from` opens, or at the start without one, and decoded as he says them. One that has not arrived is passed over.
 - **A visitor** speaks if `visitors/<id>` has lines, and **a Heat case** if it has a `voice`. What suits each property is in `property/<id>` in `lines.ts`, which nothing says now.
@@ -224,7 +224,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. It covers six eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term, Exile and the Second Term. You pay for real things, they are yours at once, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
@@ -292,9 +292,22 @@ pnpm ready                                     # at the root: format and lint
 - **The map.** It is the map of 2020 without its gold. Only the 25 states he held are in any `lights`, so the sign stops at 50%.
 - **The end.** Putting the election's card away starts `returned`, and `RETURN` in `balance.ts` has every number of it. Six states turn gold in the order in which they were called, and then the era is over. `<state> 1` to `3` in `maps.json` are the gold on its way.
 
+### The Second Term
+
+`src/away/second-term` holds what is this era's own, in one slot of its own: tributes, fights with states and judges.
+
+- **Tributes.** `tributes.json` has what he was really given. One comes `TRIBUTES.first` seconds in and then one every `TRIBUTES.every`, in the order of the list, less those whose `needs` he has not bought. Nobody can refuse one. One he misses comes back after all the others. Each has a bearer of its own in `BEARERS` in `view.ts`, which says how it comes, waits and goes. Beside him they come and go on the right and stop short of `FACE`; on a phone they cross over the map. Nothing may ever rest on his face or hands. `checks` makes one tribute into several, each pressed by itself, and the last pays double.
+- **The crown** goes on his head with `trump.wear` for as long as its buff runs, and into the room after that.
+- **The room** is the First Term's with gold added. `furniture` in `room.ts` says what is there: `gold-7` once he has seven things, `gift-crown` once he has been given the crown.
+- **Fights.** The 31 states of 2024 are gold from the start. The other 19 are in `fights.json`, and come up one by one as he buys. A state turns gold when he picks the fight, however it ended. The hat goes on sale only when all 50 are gold.
+- **Judges.** `judges.json` has who blocked which thing of his. It comes `waits` seconds after he buys the thing, which then pays nothing for `seconds`, less `lifts` where a higher court really lifted it. `end` says how it stands in court, with the date, because a block that runs out here may still hold there. Check them all before a release.
+- **Cards.** A case may come with an event and not with a number of things: `when` is `hired/<person>`, `gone/<person>`, `gift/<tribute>` or `fights/<how many>`.
+- **Steps.** `steps` on a thing in `things.json` is what it comes to each time he puts more into it, as far as it ever really went: China is 10%, 20%, 54%, 104% and 145%.
+- **`elected`** on a person is the era from which he can neither be fired nor walk out. The Vice President comes back that way.
+
 ### Adding an era
 
-The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist for all seven eras and come by themselves. An era of this game is what you buy in it, its cards and its map.
+The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist and come by themselves. An era of this game is what you buy in it, its cards and its map.
 
 1. **`balance.ts`.** Add the era to the end of `PLAYED`: its map's name, the name of its two map pictures, the prices of its first and last thing and of what ends it, and `payback`, how many seconds the first and the last building take to earn back their price before anything multiplies it. `fame` is what a moment gives. Start the prices a little under what the era before ended on, because he brings money with him.
 2. **`things.json`.** One entry for each thing, with its `era` and `kind`, in the order he had them. What ends the era has the kind `finale` and comes last. A name of more than 16 letters goes on a second line on the shop button, over the price.

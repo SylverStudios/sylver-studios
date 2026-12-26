@@ -53,6 +53,10 @@ import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
 import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
 import { receipts } from "./book.ts";
+import { fightCost, nextFight, pickFight } from "./second-term/model.ts";
+import { secondTerm } from "./second-term/slot.ts";
+import secondTermView from "./second-term/view.ts";
+import { furniture } from "./second-term/room.ts";
 import { spokenOn } from "./spoken.ts";
 import view from "./view.ts";
 import {
@@ -63,6 +67,7 @@ import {
   offersBriefly,
   adds,
   addsBriefly,
+  grewTo,
   moreTip,
   MORE_TIP,
   priceBriefly,
@@ -172,6 +177,8 @@ export class AwayScene extends GameScene {
           return this.yard.boundsOf(which);
         case "crony":
           return this.lineup.boundsOf(which);
+        case "state":
+          return { ...this.yard.locate(which), width: 0, height: 0 };
         case "crossing":
           return { ...stage.crossed, width: 0, height: 0 };
         default:
@@ -184,6 +191,7 @@ export class AwayScene extends GameScene {
       visitors,
       posting,
       [works.id]: view,
+      [secondTerm.id]: secondTermView,
       [reading.id]: () => this.moments.view,
     });
   }
@@ -227,6 +235,10 @@ export class AwayScene extends GameScene {
       phone: this.phoneAt(),
     });
     this.watchCount(before);
+    for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
+      this.juice.ring(x, y, 30, PALETTE.gold);
+      this.juice.burst(x, y, { frame: state.mintTier, count: 5, power: 0.5 });
+    }
     if (state.era !== before.era) {
       this.enterEra();
     }
@@ -322,6 +334,10 @@ export class AwayScene extends GameScene {
     if (this.covered || behind || this.input.hitTestPointer(pointer).length > 0) {
       return;
     }
+    if (this.yard.daredAt(at, pointer.wasTouch ? FINGER.state : 1) !== null) {
+      this.pickFight();
+      return;
+    }
     const thing = this.yard.thingAt(at, pointer.wasTouch ? FINGER.thing : 0);
     if (thing && this.moments.open(thing.id, pointer)) {
       return;
@@ -368,6 +384,23 @@ export class AwayScene extends GameScene {
     return reached(this.look, "apprentice")
       ? phoneSpot(layout(width, height).trump, this.trump)
       : null;
+  }
+
+  private pickFight(): void {
+    const { state } = this.session;
+    const name = nextFight(state)?.state;
+    const cost = fightCost(state);
+    if (name === undefined || !this.session.act(pickFight)) {
+      this.audio.play("denied", 0.45);
+      return;
+    }
+    const calm = this.settings.now.reducedMotion;
+    const { x, y } = this.yard.gild(name, calm);
+    this.audio.play("heat/gavel", 0.5);
+    this.audio.play("mint-upgrade", 0.4);
+    this.juice.shake(0.3);
+    this.juice.ring(x, y, 44);
+    this.say(name, `-${tightMoney(cost)}`, PALETTE.red);
   }
 
   private say(name: string, words: string, tint: number): void {
@@ -512,11 +545,7 @@ export class AwayScene extends GameScene {
       });
       this.announce(at, (upgradeFor(thing.id)?.name ?? "").toUpperCase(), PALETTE.gold);
     } else {
-      this.announce(
-        at,
-        `${thing.name.toUpperCase()} X${stakeIn(this.session.state, thing)}`,
-        PALETTE.gold,
-      );
+      this.announce(at, grewTo(this.session.state, thing), PALETTE.gold);
     }
   }
 

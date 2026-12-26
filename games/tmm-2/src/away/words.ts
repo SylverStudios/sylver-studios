@@ -4,11 +4,11 @@ import type { GameState } from "../economy/economy.ts";
 import { lastPost } from "../mechanics/posting/model.ts";
 import { appOf, day } from "../mechanics/posting/words.ts";
 import { money, rate, shortMoney, split, tightMoney, tightRate } from "../economy/format.ts";
-import { COUNT, INFAMY, PLAYED, RETURN, UPGRADE } from "./balance.ts";
+import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, UPGRADE, WON_2024 } from "./balance.ts";
 import { buffOf, frameOf, give, isGood, POSTED, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
 import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
-import { isThing, THINGS, thingOf } from "./facts.ts";
+import { finaleOf, isThing, THINGS, thingOf } from "./facts.ts";
 import { multiplier } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
@@ -32,6 +32,8 @@ import {
   yieldOf,
 } from "./model.ts";
 import { upClose } from "./pictures.ts";
+import { isTribute, JUDGES, tributeOf } from "./second-term/facts.ts";
+import type { Tribute } from "./second-term/facts.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
@@ -67,6 +69,16 @@ export const ONCE_TIP: Tip = {
   body: "Each of these happens once. It adds to your fame, and fame makes everything you own pay more, for good.",
 };
 
+/** What a gift does for him, besides any money. */
+export const gave = ({ works: more = 0, fame = 0, buff }: Tribute): string =>
+  [
+    buff && `${buffOf(buff.id).name}, ${buff.seconds} SECONDS`,
+    more > 0 && `ALL YOU OWN +${percent(more)}, FOR GOOD`,
+    fame > 0 && `FAME +${percent(fame)}`,
+  ]
+    .filter((part) => typeof part === "string")
+    .join("\n");
+
 export const MORE_TIP: Tip = {
   title: "Expand",
   body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and an upgrade may come up for sale.",
@@ -92,7 +104,7 @@ export function offers(state: GameState, thing: Thing): string {
     case "moment":
       return famous;
     case "finale":
-      return "NEXT ERA";
+      return thing.era === LAST_ERA ? "ONE MORE TIME" : "NEXT ERA";
   }
 }
 
@@ -363,9 +375,13 @@ export function buffTip(state: GameState, { key, buff, thing, left }: Running): 
     ? undefined
     : works.of(state).answers.findLast((each) => thing === "" || each.thing === thing);
   const card = said && dilemmaOf(said.thing);
+  const gift = isTribute(thing);
+  const judge = buff.id === "judge" ? JUDGES.find((each) => each.thing === thing) : undefined;
   return {
     title: buff.name,
-    body: buff.does,
+    body: judge
+      ? `${judge.who} blocked ${judge.what}. It pays you nothing until the time is up.`
+      : buff.does,
     running: {
       icon: frameOf(buff),
       good: isGood(buff),
@@ -376,11 +392,15 @@ export function buffTip(state: GameState, { key, buff, thing, left }: Running): 
             : "NOTHING LEFT TO BUY"
           : `${sign}${loud(impact.amount)} A ${impact.per}`,
       left: `${Math.ceil(left)} SECONDS LEFT`,
-      from: card
-        ? `${aboutOf(subjectOf(said.thing))}\nYOU: ${withYears(card, card.answers[said.answer]!.says).toUpperCase()}`
-        : post
-          ? `${appOf(post)}, ${day(post)}\n${post.text.toUpperCase()}`
-          : "",
+      from: gift
+        ? tributeOf(thing).name.toUpperCase()
+        : judge
+          ? `${judge.who}, ${judge.happened.slice(0, 4)}`.toUpperCase()
+          : card
+            ? `${aboutOf(subjectOf(said.thing))}\nYOU: ${withYears(card, card.answers[said.answer]!.says).toUpperCase()}`
+            : post
+              ? `${appOf(post)}, ${day(post)}\n${post.text.toUpperCase()}`
+              : "",
     },
   };
 }
@@ -401,7 +421,11 @@ const TERMS: Readonly<Record<Kind, (state: GameState, thing: Thing) => string>> 
     `It pays you ${shortMoney(thing.lump)} when it is over, in ${thing.seconds} seconds. ${famously(thing)}`,
   moment: (_, thing) => famously(thing),
   finale: (_, { id }) =>
-    dilemmaOf(id) ? "Then they count the votes." : "Then you move up in life.",
+    dilemmaOf(id)
+      ? "Then they count the votes."
+      : id === finaleOf(LAST_ERA)?.id
+        ? "Then you start thinking about the next one."
+        : "Then you move up in life.",
 };
 
 const famously = ({ fame }: Thing): string =>
@@ -415,6 +439,12 @@ export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
 
 const times = (count: number): string => (count === 1 ? "once more" : `${count} more times`);
 
+/** What it has come to, now that he has put more into it. */
+export function grewTo(state: GameState, thing: Thing): string {
+  const stake = stakeIn(state, thing);
+  return (thing.steps?.[stake - 1] ?? `${thing.name} X${stake}`).toUpperCase();
+}
+
 /** What the shop says about putting more into something of his, or about its upgrade. */
 export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
   const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
@@ -425,11 +455,13 @@ export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Ti
     };
   }
   const has = stakeIn(state, thing);
+  const step = thing.steps?.[has];
+  const real = step ? ` Next is ${step}, as it really was.` : "";
   const next =
     has < needs ? ` Put money in ${times(needs - has)}, and an upgrade comes up for sale.` : "";
   return {
     title: `More of ${thing.name}`,
-    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${next}`,
+    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${real}${next}`,
   };
 }
 
@@ -483,7 +515,7 @@ export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
   return {
     title: PLAYED.find(({ id }) => id === state.era)?.map ?? "",
-    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : state.era === RETURN.era ? " Gold only sticks to the 25 states that you kept." : ""}`,
+    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : state.era === RETURN.era ? " Gold only sticks to the 25 states that you kept." : state.era === WON_2024.era ? " Every state that you lost turns gold when you pick a fight with it." : ""}`,
   };
 }
 
