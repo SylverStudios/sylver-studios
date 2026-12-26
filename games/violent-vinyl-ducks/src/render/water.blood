@@ -1,7 +1,5 @@
 namespace render
 
-// Placeholder water. It reads the scene drawn so far, so it can bend and tint what lies below.
-
 /// The same surface as `sim.Pool.surface`, with its slope.
 priv const WATER_SURFACE: str = r#"
 float surface(vec2 p, out vec2 slope) {
@@ -23,15 +21,35 @@ float surface(vec2 p, out vec2 slope) {
 priv const WATER_VERTEX: str = r#"
 layout(location = 0) in vec3 at;
 out vec3 at_world;
+out vec4 ripple;
 void main() {
   vec2 slope;
   at_world = vec3(at.x, surface(at.xz, slope), at.z);
+  ripple = vec4(slope,at.y,0.0);
+  for (int i = 0; i < int(sky_low.w); i++) {
+    vec2 away = at.xz-wakes[i].xy;
+    float r = length(away);
+    if (r > 3.6) continue;
+    vec2 vel = wakes[i].zw;
+    float speed = min(length(vel),3.0);
+    vec2 axis = vel / max(length(vel),0.001);
+    float behind = -dot(away,axis);
+    float crosswise = abs(dot(away,vec2(axis.y,-axis.x)));
+    float wave = sin(r*17.0-eye.w*5.8);
+    float rings = (1.0-smoothstep(0.4,1.52,r));
+    float wake = smoothstep(0.02,0.54,behind)*(1.0-smoothstep(0.46,3.5,behind)) *
+                 (1.0-smoothstep(0.0,0.38,abs(crosswise-0.28-0.28*behind))) * min(speed,1.5);
+    ripple.xy += away/max(0.01,r) * (wave*rings*0.14+wake*0.11);
+    ripple.w += wake * (0.36+wave*0.15) + rings * smoothstep(0.54,1.0,wave)*0.32;
+    at_world.y += 0.018 * (wave*rings+wake);
+  }
   gl_Position = view_proj * vec4(at_world, 1.0);
 }
 "#
 
 priv const WATER_FRAGMENT: str = r#"
 in vec3 at_world;
+in vec4 ripple;
 
 vec3 behind(vec2 uv) {
   vec4 p = inverse_view_proj * vec4(uv * 2.0 - 1.0, texture(tex2, uv).r * 2.0 - 1.0, 1.0);
@@ -39,36 +57,66 @@ vec3 behind(vec2 uv) {
 }
 
 void main() {
-  vec2 slope;
-  surface(at_world.xz, slope);
+  vec2 slope = ripple.xy;
   vec2 q = at_world.xz;
   float t = eye.w;
-  slope += 0.045 * vec2(sin(q.x * 5.1 + q.y * 3.3 + t * 2.3), cos(q.y * 5.7 - q.x * 2.9 + t * 2.0));
-  slope += 0.022 * vec2(cos(q.y * 11.0 + q.x * 7.0 - t * 3.1), sin(q.x * 12.3 - q.y * 6.1 + t * 3.4));
+  vec2 swirl = q - drain.xz;
+  float r = max(0.001,length(swirl));
+  float spiral = r * 6.0 + atan(swirl.y,swirl.x)*3.0 - t*5.4;
+  float pull = water.y * (1.0-smoothstep(0.4,4.6,r));
+  q += pull * vec2(cos(spiral),sin(spiral))*0.106;
+  slope += 0.032 * vec2(sin(q.x * 5.1 + q.y * 3.3 + t * 2.3), cos(q.y * 5.7 - q.x * 2.9 + t * 2.0));
+  slope += 0.016 * vec2(cos(q.y * 11.0 + q.x * 7.0 - t * 3.1), sin(q.x * 12.3 - q.y * 6.1 + t * 3.4));
+  slope += pull * 0.15 * vec2(sin(spiral),cos(spiral));
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 v = normalize(eye.xyz - at_world);
   vec2 uv = gl_FragCoord.xy * screen.zw;
-  vec2 bent = clamp(uv + n.xz * 0.05, 0.001, 0.999);
+  vec2 distortion = vec2(dot(params[0].xz,n.xz),dot(params[1].xz,n.xz));
+  distortion.y += n.y*0.03;
+  vec2 bent = clamp(uv + distortion * 0.111, 0.001, 0.999);
+  if (!gl_FrontFacing) {
+    vec3 through = texture(tex1,clamp(uv-distortion*0.35,0.002,0.998)).rgb;
+    float cosine = max(dot(-n,v),0.0);
+    float window = smoothstep(0.51,0.68,cosine);
+    vec3 underside = vec3(0.026,0.23,0.37) * (sky_low.rgb + sun_color.rgb*0.17);
+    vec3 shaft = sky(refract(-v,-n,1.32)) * 0.19;
+    float lace = sin(8.0*q.x+sin(q.y*6.0+t))+cos(8.4*q.y+cos(q.x*7.0-t));
+    float shafts = pow(max(dot(-v,sun.xyz),0.0),11.0);
+    float light = 0.085 * (1.0-smoothstep(0.0,0.24,abs(lace))) + 0.9*abs(n.x);
+    vec3 c = mix(underside*(0.85+light*3.0),through+shaft,window);
+    c += sun_color.rgb*(light*0.26 + shafts*(0.095+0.045*sin(23.0*q.x+lace)));
+    color_out = vec4(c,1.0);
+    return;
+  }
   vec3 low = behind(bent);
   if (low.y > at_world.y) {
     bent = uv;
     low = behind(uv);
   }
   float thick = distance(low, at_world);
-  vec3 clear = exp(-thick * vec3(0.52, 0.10, 0.075));
-  vec3 deep = vec3(0.01, 0.30, 0.36) * (sky_high.rgb + sun_color.rgb * 0.25);
+  vec3 clear = exp(-thick * vec3(0.57, 0.168, 0.085));
+  vec3 deep = vec3(0.005, 0.18, 0.31) * (sky_high.rgb + sun_color.rgb * 0.21);
   vec3 c = texture(tex1, bent).rgb * clear + deep * (1.0 - clear);
-  float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-  c = mix(c, sky(reflect(-v, n)), fresnel);
-  float glint = pow(max(dot(n, normalize(v + sun.xyz)), 0.0), 700.0);
-  color_out = vec4(c + sun_color.rgb * glint * 6.0, 1.0);
+  float fresnel = 0.038 + 0.92 * pow(1.0 - max(dot(n, v), 0.0), 3.7);
+  vec4 mirror = texture(tex3,clamp(uv+distortion*vec2(0.18,0.27),0.001,0.999));
+  vec3 reflected = mix(sky(reflect(-v, n)), mirror.rgb,mirror.a);
+  c = mix(c,reflected,fresnel);
+  float glint = pow(max(dot(n, normalize(v + sun.xyz)), 0.0), 600.0);
+  float fleck = 0.5 + 0.25*sin(q.x*53.0 + t*1.9 + cos(q.y*55.0)) + 0.25*sin(q.y*48.0+t*2.8);
+  float foam = ripple.w + (1.0-smoothstep(0.0,0.11,ripple.z))*0.8;
+  foam += pull * (smoothstep(0.64,1.0,cos(spiral+0.5*fleck)) + 1.0-smoothstep(0.24,0.66,r));
+  foam += (1.0-smoothstep(0.01,0.10,thick))*0.54;
+  foam += drain.w*(1.0-smoothstep(0.32,2.2,r))*smoothstep(0.52,1.0,cos(12.0*r-6.8*t));
+  c *= 1.0 - 0.61*pull*(1.0-smoothstep(0.1,0.7,r));
+  c += 0.81 * (sky_low.rgb + 0.22*sun_color.rgb) * smoothstep(0.09,0.74,foam*fleck);
+  color_out = vec4(c + sun_color.rgb * glint * 4.0, 1.0);
 }
 "#
 
 priv fn water_mesh() -> models.Mesh {
     let m = models.Mesh {}
-    sheet(mut m, 48, models.Paint { color: 0xFFFFFF },
+    sheet(mut m, 84, models.Paint { color: 0xFFFFFF },
         { (t: f32, edge: f32) -> f32 => t * edge },
-        { (_x: f32, _z: f32) -> f32 => 0.0f32 })
+        { (x: f32, z: f32) -> f32 => sim.shore(x,z).distance })
     m
 }

@@ -27,6 +27,7 @@ pub fn Renderer.meshes(mut r: Renderer) -> Vec<Upload> {
     all.push(Upload { id: WATER_MESH, mesh: water_mesh() })
     all.push(Upload { id: SCREEN_MESH, mesh: screen_mesh() })
     all.push(Upload { id: RESORT_MESH, mesh: resort_mesh() })
+    all.push(Upload { id: PLUG_MESH, mesh: plug_mesh() })
     r.parts.clear()
     let id = FIRST_DUCK_MESH
     for kind in models.KINDS {
@@ -65,7 +66,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     let right = forward.cross(math.Vec3.Y).normalize_or_zero()
     let up = right.cross(forward)
     r.frame.clear()
-    r.frame.uniforms(Uniforms {
+    let uniforms = Uniforms {
         view_proj
         inverse_view_proj: view_proj.try_inverse() ?? math.Mat4.IDENTITY
         sun_view_proj: math.Mat4.orthographic_rh_no(-17.0, 17.0, -17.0, 17.0, 1.0, 80.0).mul(from_sun)
@@ -75,9 +76,19 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
         sky_high: light.high.extend(0.0)
         sky_low: light.low.extend(0.0)
         water: math.Vec4.new(world.pool.level, world.pool.whirl, sim.FUNNEL_DEPTH, sim.FUNNEL_WIDTH)
-        drain: sim.DRAIN.extend(0.0)
+        drain: sim.DRAIN.extend(if world.pool.plug is .Refilling { 1.0 } else { 0.0 })
         screen: math.Vec4.new(w, h, 1.0f32 / w, 1.0f32 / h)
-    })
+    }
+    let count: u64 = 0
+    for d in world.ducks {
+        if count >= uniforms.wakes.len() { break }
+        let p = d.pose(blend).at
+        if (p.y - world.pool.level).abs() > d.body.radius { continue }
+        uniforms.wakes[count] = math.Vec4.new(p.x,p.z,d.body.vel.x,d.body.vel.z)
+        count += 1
+    }
+    uniforms.sky_low.w = count.to_f32()
+    r.frame.uniforms(uniforms)
     place_ducks(mut r.frame, mut r.batches, r.parts, world, blend)
     let solid = Raster {}
     let backdrop = Raster { depth_test: false, depth_write: false, cull: false }
@@ -91,8 +102,24 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SHADOW_TARGET)
 
-    r.frame.target(SCENE_TARGET, math.Vec4.ZERO)
     r.frame.texture(0, SHADOW_TARGET, .Depth)
+    if view.eye.y > world.pool.level - 0.2 {
+        let reflection = uniforms
+        let flip = math.Mat4.from_translation(v(0.0, 2.0 * world.pool.level, 0.0)).mul(math.Mat4.from_scale(v(1.0,-1.0,1.0)))
+        reflection.view_proj = view_proj.mul(flip)
+        reflection.sky_high.w = 1.0
+        r.frame.uniforms(reflection)
+        r.frame.target(MIRROR_TARGET, math.Vec4.ZERO)
+        r.frame.raster(Raster { cull: false })
+        r.frame.program(RESORT_PROGRAM)
+        r.frame.draw(RESORT_MESH)
+        r.frame.program(DUCK_PROGRAM)
+        for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+        r.frame.resolve(MIRROR_TARGET)
+        r.frame.uniforms(uniforms)
+    }
+    r.frame.texture(3, MIRROR_TARGET, .Color)
+    r.frame.target(SCENE_TARGET, math.Vec4.ZERO)
     r.frame.raster(backdrop)
     r.frame.program(SKY_PROGRAM)
     r.frame.draw(SCREEN_MESH)
@@ -102,13 +129,17 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.raster(Raster { cull: false })
     r.frame.program(RESORT_PROGRAM)
     r.frame.draw(RESORT_MESH)
+    r.frame.program(PLUG_PROGRAM)
+    r.frame.draw(PLUG_MESH)
     r.frame.raster(solid)
     r.frame.program(DUCK_PROGRAM)
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SCENE_TARGET)
     r.frame.texture(1, SCENE_TARGET, .Color)
     r.frame.texture(2, SCENE_TARGET, .Depth)
+    r.frame.raster(Raster { cull: false })
     r.frame.program(WATER_PROGRAM)
+    r.frame.params([right.extend(0.0), up.extend(0.0)])
     r.frame.draw(WATER_MESH)
     draw_drops(r.drops, mut r.frame, right, up)
     r.frame.resolve(SCENE_TARGET)

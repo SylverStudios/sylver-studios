@@ -43,11 +43,13 @@ pub const DROP_LAYOUT: u32 = 3
 
 pub const SCENE_TARGET: u32 = 1
 pub const SHADOW_TARGET: u32 = 2
+priv const MIRROR_TARGET: u32 = 3
 
 pub const POOL_MESH: u32 = 1
 pub const WATER_MESH: u32 = 2
 pub const SCREEN_MESH: u32 = 3
 priv const RESORT_MESH: u32 = 4
+priv const PLUG_MESH: u32 = 5
 priv const FIRST_DUCK_MESH: u32 = 100
 
 pub fn layouts() -> Vec<Layout> {
@@ -79,6 +81,7 @@ pub fn targets(width: u32, height: u32) -> Vec<Target> {
     [
         Target { id: SCENE_TARGET, width, height, samples: 4, hdr: true },
         Target { id: SHADOW_TARGET, width: 1024, height: 1024, samples: 1, hdr: false },
+        Target { id: MIRROR_TARGET, width: 576, height: 320, samples: 1, hdr: true },
     ]
 }
 

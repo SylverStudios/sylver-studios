@@ -109,6 +109,7 @@ pub fn Frame.instance4(mut f: Frame, v: math.Vec4) {
 }
 
 /// Values every shader can read. The order matches the `Frame` block in `shaders.blood`.
+@derive(Copy)
 pub struct Uniforms {
     pub view_proj: math.Mat4
     pub inverse_view_proj: math.Mat4
@@ -125,6 +126,7 @@ pub struct Uniforms {
     pub drain: math.Vec4
     /// Width, height, one over width, one over height.
     pub screen: math.Vec4
+    pub wakes: [math.Vec4; 16] = [math.Vec4.ZERO; 16]
 }
 
 pub fn Frame.uniforms(mut f: Frame, u: Uniforms) {
@@ -136,5 +138,6 @@ pub fn Frame.uniforms(mut f: Frame, u: Uniforms) {
     words16(mut f, u.sun_view_proj)
     for v in [u.eye, u.sun, u.sun_color, u.sky_high, u.sky_low, u.water, u.drain, u.screen] { words4(mut f, v) }
     for w in sim.WAVES { words4(mut f, math.Vec4.new(w.kx, w.kz, w.speed, w.height)) }
+    for wake in u.wakes { words4(mut f, wake) }
     f.commands[at] = (f.commands.len() - at - 1).to_u32()
 }

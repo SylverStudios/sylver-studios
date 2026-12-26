@@ -9,6 +9,7 @@ pub const DROP_PROGRAM: u32 = 6
 pub const FINISH_PROGRAM: u32 = 7
 priv const RESORT_PROGRAM: u32 = 8
 priv const RESORT_SHADOW_PROGRAM: u32 = 9
+priv const PLUG_PROGRAM: u32 = 10
 
 priv const RESORT_SHADOW: str = r#"
 layout(location = 0) in vec3 at;
@@ -52,6 +53,7 @@ layout(std140) uniform Frame {
   vec4 drain;
   vec4 screen;
   vec4 waves[4];
+  vec4 wakes[16];
 };
 uniform vec4 params[8];
 uniform sampler2D tex0;
@@ -77,8 +79,9 @@ vec3 sky(vec3 dir) {
   vec3 c = mix(sky_low.rgb, sky_high.rgb, pow(up, 0.36));
   float toward = max(dot(dir, sun.xyz), 0.0);
   c += sun_color.rgb * (0.10 * pow(toward, 12.0) + 6.0 * smoothstep(0.9993, 0.9997, toward));
-  float star = step(0.9985, hash(floor(dir * 190.0)));
-  return c + star * sun.w * smoothstep(0.05, 0.4, dir.y) * 0.8;
+  vec3 cell = dir*91.0;
+  float star = step(0.985, hash(floor(cell))) * (1.0-smoothstep(0.04,0.26,length(fract(cell)-0.5)));
+  return c + star * sun.w * smoothstep(0.01, 0.24, dir.y) * 2.75;
 }
 
 float sunlight(vec3 at, vec3 n) {
@@ -94,6 +97,7 @@ float sunlight(vec3 at, vec3 n) {
 
 // material: gloss, light let through, metal, own light.
 vec3 shade(vec3 albedo, vec4 material, vec3 n, vec3 at) {
+  if (sky_high.w > 0.5 && at.y < water.x - 0.015) discard;
   vec3 v = normalize(eye.xyz - at);
   vec3 h = normalize(v + sun.xyz);
   float through = material.y;
@@ -108,7 +112,11 @@ vec3 shade(vec3 albedo, vec4 material, vec3 n, vec3 at) {
   c += albedo * through * sun_color.rgb * 0.12 * pow(max(dot(-v, sun.xyz), 0.0), 2.0);
   c += mix(vec3(fresnel), albedo, material.z) * mirror;
   c += mix(vec3(1.0), albedo, material.z) * sun_color.rgb * spot * shadow * 0.25;
-  return c + albedo * material.w * 1.5;
+  c += albedo * material.w * 1.5;
+  float aquatic = smoothstep(0.2,1.2,water.x-at.y);
+  c += albedo * sun.w * vec3(0.0,0.42,0.58) * (aquatic + 0.35*max(-n.y,0.0));
+  c += sun.w * albedo * vec3(0.25,0.17,0.12) * (1.0-smoothstep(0.4,1.3,abs(at.y-water.x)));
+  return c;
 }
 "#
 
@@ -143,7 +151,7 @@ void main() {
     vec2 p = d.xz/(0.08+d.y)*1.25+vec2(eye.w*0.012,0.0);
     float cl = noise2(p)*0.62 + noise2(2.35*p)*0.23 + noise2(5.35*p)*0.15;
     vec3 cloud = sky_low.rgb * 0.75 + sun_color.rgb * (0.08+smoothstep(0.53,0.76,cl)*0.55);
-    c = mix(c,cloud,smoothstep(0.55,0.69,cl)*smoothstep(0.0,0.15,d.y));
+    c = mix(c,cloud,smoothstep(0.55,0.69,cl)*smoothstep(0.0,0.15,d.y)*(1.0-0.88*sun.w));
   }
   vec2 coast = normalize(d.xz);
   for (int k=0;k<2;k++) {
@@ -165,6 +173,13 @@ in vec2 uv;
 out vec4 color_out;
 void main() {
   vec3 c = texture(tex1, uv).rgb;
+  if (eye.y < water.x) {
+    vec4 p = inverse_view_proj * vec4(uv*2.0-1.0, texture(tex2,uv).r*2.0-1.0,1.0);
+    float dist = length(p.xyz / p.w - eye.xyz);
+    vec3 clear = exp(-dist * vec3(0.46,0.106,0.074));
+    vec3 deep = vec3(0.01,0.39,0.51) * (sky_low.rgb + sun_color.rgb * 0.12);
+    c = mix(c,c*clear+deep*(1.0-clear),smoothstep(0.0,0.15,water.x-eye.y));
+  }
   c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
   c *= 1.0 - 0.22 * pow(length(uv - 0.5) * 1.35, 3.0);
   color_out = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
@@ -187,6 +202,7 @@ pub fn programs() -> Vec<Program> {
     all.push(program(DUCK_SHADOW_PROGRAM, [DUCK_PLACE, DUCK_SHADOW_VERTEX], [SHADOW_FRAGMENT]))
     all.push(program(POOL_PROGRAM, [POOL_VERTEX], [LIGHT, POOL_FRAGMENT]))
     all.push(program(RESORT_PROGRAM, [POOL_VERTEX], [LIGHT, RESORT_FRAGMENT]))
+    all.push(program(PLUG_PROGRAM, [PLUG_VERTEX], [LIGHT, RESORT_FRAGMENT]))
     all.push(program(RESORT_SHADOW_PROGRAM, [RESORT_SHADOW], [SHADOW_FRAGMENT]))
     all.push(program(WATER_PROGRAM, [WATER_SURFACE, WATER_VERTEX], [LIGHT, WATER_SURFACE, WATER_FRAGMENT]))
     all.push(program(DROP_PROGRAM, [DROP_VERTEX], [LIGHT, DROP_FRAGMENT]))
