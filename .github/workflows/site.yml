@@ -40,6 +40,16 @@ jobs:
         working-directory: site
         env:
           JEKYLL_ENV: production
+      - name: Check what was built
+        working-directory: site/_site
+        run: |
+          ls
+          test -s index.html
+          test -s feed.xml
+          for address in $(node -p "Object.values(require('../_data/games.json')).join(' ')"); do
+            echo "$address has $(find ".$address" -type f | wc -l) files"
+            test -n "$(ls -A ".$address")"
+          done
       - name: Upload to Netlify
         if: github.event_name != 'pull_request'
         env:
