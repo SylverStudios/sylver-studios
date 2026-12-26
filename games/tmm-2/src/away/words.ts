@@ -3,7 +3,15 @@ import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { lastPost } from "../mechanics/posting/model.ts";
 import { appOf, day } from "../mechanics/posting/words.ts";
-import { money, rate, shortMoney, split, tightMoney, tightRate } from "../economy/format.ts";
+import {
+  money,
+  rate,
+  roughMoney,
+  shortMoney,
+  split,
+  tightMoney,
+  tightRate,
+} from "../economy/format.ts";
 import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, UPGRADE, WON_2024 } from "./balance.ts";
 import { buffOf, frameOf, give, isGood, POSTED, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
@@ -113,19 +121,12 @@ export const adds = ({ how, gain }: Offer): string =>
   `${how === "upgrade" ? `X${UPGRADE.times}: ` : ""}+${tightRate(gain)}`;
 
 /** The same where there is hardly any room. */
-export const addsBriefly = ({ gain }: Offer): string => `+${roughly(gain)}`;
-
-const roughly = (amount: number): string =>
-  amount >= 999.5 && amount < 1_000_000
-    ? `$${Number((amount / 1000).toPrecision(amount < 100_000 ? 2 : 3))}K`
-    : amount >= 10 && amount < 999.5
-      ? `$${Math.round(amount)}`
-      : tightMoney(amount, 2);
+export const addsBriefly = ({ gain }: Offer): string => `+${roughMoney(gain)}`;
 
 /** A price where there is hardly any room. */
 export const priceBriefly = (price: number): string =>
   price >= 10_000 && price < 1_000_000
-    ? roughly(price)
+    ? roughMoney(price)
     : price < 1e15
       ? tightMoney(price)
       : tightMoney(roundUp(price), 2);
@@ -141,13 +142,13 @@ export function offersBriefly(state: GameState, thing: Thing): string {
   const famous = `+${percent(thing.fame)}`;
   switch (thing.kind) {
     case "building":
-      return `+${roughly(wouldPay(state, thing))}`;
+      return `+${roughMoney(wouldPay(state, thing))}`;
     case "moment":
       return famous;
     case "product":
-      return `${famous}, ${roughly(wouldPay(state, thing))}/S`;
+      return `${famous}, ${roughMoney(wouldPay(state, thing))}/S`;
     case "stunt":
-      return `${famous}, ${roughly(thing.lump)}`;
+      return `${famous}, ${roughMoney(thing.lump)}`;
     default:
       return offers(state, thing);
   }

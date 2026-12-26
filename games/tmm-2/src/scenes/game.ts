@@ -13,6 +13,7 @@ import type { Tip } from "../content/tips.ts";
 import { DENOMINATIONS } from "../economy/balance.ts";
 import { calledBy, chanceFor, leavingOf, person } from "../economy/cabinet.ts";
 import {
+  askToWait,
   canAfford,
   denomination,
   nextDenomination,
@@ -66,6 +67,8 @@ const RENT_MS = 1600;
 const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
+/** And this long after that somebody new is in the chair. */
+const SEATED_MS = 350;
 /** The last seconds of a chance to fire somebody are counted out loud. */
 const COUNTDOWN = 10;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
@@ -105,8 +108,6 @@ export abstract class GameScene extends Phaser.Scene {
   private rentMs = 0;
   private started = false;
   private frenzied = false;
-  /** He has said the line, and the cannon is about to go off. */
-  private firing = false;
   /** The player knows that the last save failed. */
   private warned = false;
   /** Another tab has the game now. */
@@ -131,7 +132,6 @@ export abstract class GameScene extends Phaser.Scene {
 
   create(): void {
     this.started = false;
-    this.firing = false;
     this.floor = new Floor();
     drawInterface(this);
     composeArt(this, this.eras);
@@ -170,8 +170,9 @@ export abstract class GameScene extends Phaser.Scene {
       },
     );
     this.lineup = new Lineup(this, this.audio, this.tips, this.session.state, {
-      hire: (id) => this.hire(id),
-      fire: (id) => this.fire(id),
+      hire: (id, instead) => (instead === undefined ? this.hire(id) : this.replace(id, instead)),
+      ask: () => void this.session.act(askToWait),
+      fire: (id) => void this.fire(id),
       calm: () => this.settings.now.reducedMotion,
       hung: (at, fired) => this.hang(at, fired),
     });
@@ -611,6 +612,9 @@ export abstract class GameScene extends Phaser.Scene {
       if (this.views.firstKey(key, event.repeat)) {
         return;
       }
+      if (key === "escape" && this.lineup.callOff()) {
+        return;
+      }
       if ((key === " " || key === "enter") && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
@@ -810,18 +814,38 @@ export abstract class GameScene extends Phaser.Scene {
     return true;
   }
 
+  /** Fires somebody, and gives their chair to somebody new once they are out of it. */
+  private replace(id: string, instead: string): boolean {
+    if (!this.fire(instead, () => this.session.hire(id, instead))) {
+      return false;
+    }
+    this.lineup.show(this.session.state);
+    this.lineup.delay(id, LAUNCH_DELAY_MS + SEATED_MS);
+    const { bark, hired } = person(id);
+    this.time.delayedCall(LAUNCH_DELAY_MS + SEATED_MS, () => {
+      const { x, y } = this.lineup.head(id);
+      this.audio.play("hire", 0.6);
+      this.juice.ring(x, y, 60);
+    });
+    this.time.delayedCall(LAUNCH_DELAY_MS + 1900, () => {
+      this.banner.show(hired[0]);
+      if (!person(instead).farewell) {
+        this.audio.speak(bark);
+      }
+    });
+    return true;
+  }
+
   /** The best moment in the game: the line, a beat, then everything goes off at once. It is paid at once, so it cannot come too late. */
-  private fire(id: string): void {
-    if (this.firing) {
-      return;
-    }
-    const waited = 1 - secondsLeft(this.session.state, id) / chanceFor(person(id));
-    const paid = severance(this.session.state, id);
+  private fire(id: string, act = (): boolean => this.session.fire(id)): boolean {
+    const { state } = this.session;
+    const waited =
+      standing(state, id) === "chance" ? 1 - secondsLeft(state, id) / chanceFor(person(id)) : 0;
+    const paid = severance(state, id);
     const at = this.lineup.head(id);
-    if (!this.session.fire(id)) {
-      return;
+    if (!act()) {
+      return false;
     }
-    this.firing = true;
     this.lineup.condemn(id);
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
@@ -830,11 +854,11 @@ export abstract class GameScene extends Phaser.Scene {
     this.juice.shake(0.4);
     this.juice.flash(0xff_3a_2a, 0.35, 260);
     this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, paid, waited));
+    return true;
   }
 
   private launch(id: string, at: Point, paid: number, waited: number): void {
     const { mintTier } = this.session.state;
-    this.firing = false;
     this.audio.play("fired", 0.9);
     this.lineup.eject(id);
     this.juice.hitPause(170);

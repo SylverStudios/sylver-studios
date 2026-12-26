@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-26",
+    "lines": [
+      "Your cronies now have three chairs. When all three are taken, you can only hire somebody by firing somebody.",
+      "You can fire people whenever you like. Too early pays little, and it pays best just before they would have walked out.",
+      "The plate under each of them says what firing them pays now and what they do for you, and it fills with red as their moment comes.",
+      "People ask for much less money, because you hire far more of them.",
+      "Whoever finds no chair lets the next one try, and comes back later."
+    ]
+  },
+  {
     "version": "0.16.0",
     "date": "2026-12-26",
     "lines": [

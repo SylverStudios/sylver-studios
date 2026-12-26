@@ -1,15 +1,19 @@
-import { PEOPLE } from "../economy/cabinet.ts";
+import { canGo, chanceFor, PAYOFF, PEOPLE, person, stayOf } from "../economy/cabinet.ts";
 import {
   advance,
+  applicants,
   canAfford,
   click,
   createGame,
   fire,
   has,
   hire,
+  needsChair,
   nextDenomination,
   personPrice,
   rates,
+  secondsLeft,
+  staff,
   standing,
   upgradeMint,
 } from "../economy/economy.ts";
@@ -110,6 +114,8 @@ export interface Habits {
   firesAfter: number;
   shopsEvery: number;
   reads: { every: number; seconds: number };
+  /** Whether he makes room for somebody new. If not, nobody is ever fired, and they all walk out. */
+  fires: boolean;
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
   buys: Buys;
@@ -119,7 +125,8 @@ export interface Habits {
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
   clicksPerSecond: 4,
-  firesAfter: 2.5,
+  firesAfter: 20,
+  fires: true,
   shopsEvery: 3,
   reads: { every: 5, seconds: 1.2 },
   decides: 6,
@@ -135,6 +142,8 @@ export interface Run {
   dull: number;
 }
 
+/** He does not wait for the very last second of a short chance. */
+const RIPE = 0.7;
 /** He likes to see somebody new. Once he has the money, he hires them as if they paid for themselves in this many seconds. */
 const CURIOUS = 60;
 /** Putting more in has to earn its price back in this share of the time it would take to save up for the rest. */
@@ -237,6 +246,32 @@ function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
   return now;
 }
 
+/** Fires somebody early for whoever is at the door, if that is worth more to him than waiting for the right moment. */
+function replaces(state: GameState, { clicksPerSecond }: Habits): GameState {
+  const { offered } = applicants(state);
+  if (!offered || !needsChair(state, offered.id)) {
+    return state;
+  }
+  const income = (each: GameState): number => {
+    const { perClick, perSecond } = rates(each);
+    return perClick * clicksPerSecond + perSecond;
+  };
+  const was = income(state);
+  const best = staff(state)
+    .filter((def) => canGo(def, state.era) && standing(state, def.id) === "working")
+    .flatMap((def) => {
+      const after = hire(state, offered.id, def.id);
+      const left = secondsLeft(state, def.id);
+      // What he would have been paid at the right moment is gone.
+      const lost = rates(state).perSecond * stayOf(def, state.era) * PAYOFF.closes * RIPE;
+      return after
+        ? [{ after, gain: (income(after) - was) * left + after.cash - state.cash - lost }]
+        : [];
+    })
+    .toSorted((a, b) => b.gain - a.gain)[0];
+  return best && best.gain > 0 ? best.after : state;
+}
+
 /** Presses whatever is crossing the screen, the way a sensible player would. */
 function catches(state: GameState): GameState {
   const { now, hits } = visitors.of(state);
@@ -268,7 +303,7 @@ export function run(
   /** Sees every moment of it, and ends it there by returning true. */
   watch?: (state: GameState, seconds: number) => boolean,
 ): Run {
-  const { clicksPerSecond, firesAfter, shopsEvery, reads, decides } = habits;
+  const { clicksPerSecond, firesAfter, fires, shopsEvery, reads, decides } = habits;
   let state = works.put(visitors.put(createGame(), { seed }), { seed });
   let clicks = 0;
   let shopped = -Infinity;
@@ -292,7 +327,7 @@ export function run(
     for (const { id } of PEOPLE) {
       const waited = standing(state, id) === "chance" ? (sweating.get(id) ?? 0) + STEP : 0;
       sweating.set(id, waited);
-      if (waited > firesAfter) {
+      if (fires && waited > Math.min(firesAfter, chanceFor(person(id)) * RIPE)) {
         state = fire(state, id) ?? state;
       }
     }
@@ -316,6 +351,7 @@ export function run(
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
       state = shop(state, habits);
+      state = fires ? replaces(state, habits) : state;
     }
   }
   const { eraStarts, seconds } = state;

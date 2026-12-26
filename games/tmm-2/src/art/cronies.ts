@@ -41,6 +41,39 @@ function copy(
   }
 }
 
+/** Seen from the front, with room for a head and shoulders in it. */
+const CHAIR = { width: 44, height: 56 };
+
+/** A boardroom chair in red leather and gold. */
+export const chair = (scene: Phaser.Scene): string =>
+  once(scene, "crony-chair", CHAIR, (context) => {
+    const { width, height } = CHAIR;
+    const box = (color: string, x: number, y: number, wide: number, tall: number): void => {
+      context.fillStyle = color;
+      context.fillRect(x, y, wide, tall);
+    };
+    // The outline, the gold, and the leather, each with its corners off.
+    for (const [color, edge] of [
+      ["#26100a", 0],
+      ["#c98f24", 1],
+      ["#4a0c16", 4],
+      ["#8e1626", 5],
+    ] as const) {
+      box(color, edge + 3, edge, width - edge * 2 - 6, height);
+      box(color, edge + 1, edge + 1, width - edge * 2 - 2, height);
+      box(color, edge, edge + 3, width - edge * 2, height);
+    }
+    box("#ffd54a", 4, 1, width - 9, 1);
+    box("#ffd54a", 1, 4, 1, height);
+    box("#b42a38", 8, 6, width - 18, 2);
+    for (let y = 13; y < height; y += 11) {
+      for (let x = 11; x < width - 6; x += 11) {
+        box("#5c0e1a", x - 1, y - 1, 3, 3);
+        box("#ffd54a", x, y, 1, 1);
+      }
+    }
+  });
+
 /** Somebody who has yet to turn up. */
 export const silhouette = (scene: Phaser.Scene, id: string): string =>
   once(scene, `silhouette-${id}`, { width: PERSON, height: PERSON }, (context) => {
