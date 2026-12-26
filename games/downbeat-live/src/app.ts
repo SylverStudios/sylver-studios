@@ -402,7 +402,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const crash = openCrash(view);
     const bars = view.bars.map((bar) => sideOf(bar, seat));
     const open = bars.find(({ chosen, start }) => !chosen && start > view.beat - 0.25);
-    const short = crash ? crash.size > view.stacks.now : false;
+    const short = crash ? crash.size > view.stacks.now + view.claim : false;
     const held = heldBy(view, seat);
     const hold = seat === "tank" ? "Hold guard" : "Hold";
     const lesson = lessons[seat];
@@ -448,9 +448,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
       remember({ finished: { ...finished, [event.combo]: finished[event.combo] + 1 } });
       practised = knows(view.players);
     } else if (event.type === "block") {
-      // A block ends the first minute only once the first combo has been played too.
-      const by: Array<string> = event.by ?? [event.actor];
-      for (const each of view.players.filter((player) => by.includes(player))) {
+      // A block ends the first minute only once the first combo has been played too. A stack left
+      // standing counts: with two, her ward is spent first and may be all the crash takes.
+      const by = new Set<string>([...(event.by ?? [event.actor]), ...view.stacks.by]);
+      for (const each of view.players.filter((player) => by.has(player))) {
         if (lessons[each].first) {
           lessons[each].blocked ??= event.beat;
         }

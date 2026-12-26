@@ -624,6 +624,37 @@ test("picking the healer on the start screen teaches her Mend and Ward, once", a
   await evaluate("localStorage.clear()");
 });
 
+const holds = (name, from, to) => [
+  [from, "keyDown", name],
+  [to, "keyUp", name],
+];
+const taps = (name, ...beats) => beats.flatMap((beat) => holds(name, beat, beat + 0.2));
+
+test("two players finish the first minute when one crash takes only her ward", async () => {
+  await openDriven(DESKTOP);
+  await evaluate("localStorage.clear()");
+  await reset({ who: "both", lesson: true, manual: false });
+  // His cuts and his two bangs on D and F, her bells and her ward on K and J.
+  const moves = [
+    ...taps("d", 0, 1, 2, 5, 7, 7.5),
+    ...taps("s", 3),
+    ...taps("k", 0, 1.5, 2.5, 5.5, 6.5),
+    ...holds("f", 4, 5.5),
+    ...holds("f", 6, 7.75),
+    ...holds("j", 4, 7),
+  ];
+  for (const [beat, type, name] of moves.toSorted((a, b) => a[0] - b[0])) {
+    await driveTo(beat);
+    await key(type, name);
+  }
+  await driveTo(18.75);
+  await onScreen("ready");
+  const block = (await state()).events.findLast(({ type }) => type === "block");
+  assert.deepEqual(block?.by, ["healer"]);
+  assert.deepEqual((await state()).view.stacks.by, ["tank"]);
+  await evaluate("localStorage.clear()");
+});
+
 test("Escape pauses and clears a held Guard; resume picks up without a stuck key", async () => {
   await open(DESKTOP);
   await reset({ manual: false });
