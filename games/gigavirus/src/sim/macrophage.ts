@@ -45,7 +45,7 @@ export const MACROPHAGE = {
   overextendDrag: 260,
   /** The dodged shoulder stretches (art only) and breaks into the trail this long after a clean miss. */
   splitAt: 0.28,
-  /** Every live edible centre stays this many swimmer radii beyond her skin. */
+  /** Every live edible center stays this many swimmer radii beyond her skin. */
   trailClear: 3.25,
   /** Extra swimmer radii planned and held past that, so drift and the swimmer's growth never close it. */
   trailMargin: 0.15,
@@ -91,7 +91,7 @@ export const MACROPHAGE = {
   reachFar: 0.92,
   /** Swimmer radii the straightening arm keeps clear of her before it scoops. */
   reachClear: 0.35,
-  /** Bearings off the arm's last direction, from her centre, where its distal fold may shed a trail. */
+  /** Bearings off the arm's last direction, from her center, where its distal fold may shed a trail. */
   reachTrail: [0, 20, 40, 60, 80] as const,
   /** Seconds the spent arm takes to flow back into her, harmless. */
   reachWithdraw: 0.4,
@@ -99,7 +99,7 @@ export const MACROPHAGE = {
   reachTries: 3,
   /** Radians a second she turns to bring the loaded shoulder onto the root. */
   reachTurn: 5,
-  /** A cancelled Reach tell folds its stub back, dull and harmless, inside the retry gap. */
+  /** A canceled Reach tell folds its stub back, dull and harmless, inside the retry gap. */
   reachFold: 0.2,
   recoverTime: 0.7,
   missRecover: 0.42,
@@ -244,7 +244,7 @@ export interface Arm {
   tip: number;
 }
 
-/** Where an arm is at one moment: root and tip centres, and whether it can hurt. */
+/** Where an arm is at one moment: root and tip centers, and whether it can hurt. */
 export interface ArmPose {
   ax: number;
   ay: number;
@@ -256,10 +256,10 @@ export interface ArmPose {
   side: number;
   /** The arm's bearing from root to tip, defined even while it has no length. */
   aim: number;
-  /** 0..1 through the tell, the reach, the harmless withdrawal, or a cancelled tell folding back. */
+  /** 0..1 through the tell, the reach, the harmless withdrawal, or a canceled tell folding back. */
   k: number;
   phase: "tell" | "reach" | "withdraw" | "fold";
-  /** For a fold: how far through the tell it was cancelled. */
+  /** For a fold: how far through the tell it was canceled. */
   from?: number;
 }
 
@@ -326,7 +326,7 @@ export class MacrophageBoss implements ApexBoss {
   private stateTimer: number = MACROPHAGE.arriveTime;
   private lungeTimer: number = MACROPHAGE.lungeInterval * 0.85;
   private burstTimer: number = MACROPHAGE.burstInterval * 0.8;
-  /** The planned salvo: launch bearings, the bare sector's centre, and when it was released. */
+  /** The planned salvo: launch bearings, the bare sector's center, and when it was released. */
   private burst: Array<number> = [];
   private burstGapAt = 0;
   private burstSide = 1;
@@ -376,7 +376,7 @@ export class MacrophageBoss implements ApexBoss {
   /** True only while the arm's own contact is being judged, so body touches stay body touches. */
   private armStrike = false;
   private armAge = 0;
-  /** A cancelled tell's arm folding back on its shoulder, how long it has folded, and how far through the tell it was. */
+  /** A canceled tell's arm folding back on its shoulder, how long it has folded, and how far through the tell it was. */
   private fold: Arm | null = null;
   private foldAge = 0;
   private foldFrom = 0;
@@ -428,7 +428,7 @@ export class MacrophageBoss implements ApexBoss {
   reaches = 0;
   misses = 0;
   held = 0;
-  cancelled = 0;
+  canceled = 0;
   vetoed = 0;
   refused = 0;
   covered = 0;
@@ -520,7 +520,7 @@ export class MacrophageBoss implements ApexBoss {
       bank: this.noBank,
       lock: this.vetoed,
       cover: this.covered,
-      cancel: this.cancelled,
+      cancel: this.canceled,
       split: this.unsplit,
     };
   }
@@ -1477,7 +1477,7 @@ export class MacrophageBoss implements ApexBoss {
     return null;
   }
 
-  /** A cancelled Reach tell: its stub folds back, harmless, while she waits out the retry gap. */
+  /** A canceled Reach tell: its stub folds back, harmless, while she waits out the retry gap. */
   private foldBack(): void {
     this.fold = this.arm;
     this.foldAge = 0;
@@ -1607,7 +1607,7 @@ export class MacrophageBoss implements ApexBoss {
       return;
     }
     this.endTell();
-    this.cancelled++;
+    this.canceled++;
     c.telegraph = 0;
     c.telegraphKind = 0;
     host.emit(reason ? { type: "tellCancel", id: c.id, reason } : { type: "tellCancel", id: c.id });
@@ -1787,7 +1787,7 @@ export class MacrophageBoss implements ApexBoss {
 
   /**
    * The trail for a clean miss: parts on one straight line tangent to her clearance
-   * circle at a shoulder, spaced along it, every centre at least R + 3.25 swimmer radii
+   * circle at a shoulder, spaced along it, every center at least R + 3.25 swimmer radii
    * from anywhere on her remaining slide, inside the wall, never round behind her, and
    * clear of the thumbs and the boss bar. Each candidate is swum by the proof swimmer
    * (reaction, then straight at each part, no DASH, through everything else in the Vein);
@@ -2213,7 +2213,7 @@ export class MacrophageBoss implements ApexBoss {
     return d < this.dropSpeed(host) * MACROPHAGE.burstLife * MACROPHAGE.burstRange;
   }
 
-  /** Launch bearings round a bare sector centred at `gapAt`: the two lips first and last. */
+  /** Launch bearings round a bare sector centered at `gapAt`: the two lips first and last. */
   private burstBearings(gapAt: number): Array<number> {
     const n = MACROPHAGE.burstShots;
     const g = (MACROPHAGE.burstGap * Math.PI) / 180;

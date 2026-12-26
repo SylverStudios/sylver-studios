@@ -25,7 +25,7 @@ describe("the Warden's crossing cues", () => {
     expect(first.ripple).toBeLessThan(WARDEN.crossLock);
   });
 
-  it("close the pupil and run the ripple from the line's centre out to its ends", () => {
+  it("close the pupil and run the ripple from the line's center out to its ends", () => {
     const look = crossCueLook(false);
     expect(slitAt(0, look)).toBe(0);
     expect(slitAt(look.close, look)).toBe(1);

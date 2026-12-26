@@ -413,7 +413,7 @@ function microglia(): Sheet {
   const W = 64;
   const r = new Raster(W, W);
   const field = new Field(W, W);
-  const centre: Pt = [35.5, 32];
+  const center: Pt = [35.5, 32];
   field.add(
     smoothUnion(
       8,
@@ -465,7 +465,7 @@ function microglia(): Sheet {
     const L = limb(p.root, p.ctrl, p.tip, p.r0, p.r1, 6);
     field.limb(L, 4);
     for (const fork of p.forks ?? []) {
-      const [a, b, c] = branch(L, fork, centre);
+      const [a, b, c] = branch(L, fork, center);
       field.limb(limb(a, b, c, 1.8, 0.5, 3), 1.5, 1);
     }
   }
@@ -844,14 +844,14 @@ function warden(): Sheet {
     [51, 66, 227, 190],
     12,
   );
-  const centre: Pt = [cx, cy];
+  const center: Pt = [cx, cy];
   const tips: Array<[number, number, number]> = [];
   for (const p of procs) {
     const L = limb(p.root, p.ctrl, p.tip, p.r0, p.r1, 6);
     field.limb(L, 10, 1);
     tips.push([p.tip[0], p.tip[1], 12]);
     for (const fork of p.forks ?? []) {
-      const [a, b, c] = branch(L, fork, centre);
+      const [a, b, c] = branch(L, fork, center);
       field.limb(limb(a, b, c, p.r0 * (fork[2] > 18 ? 0.4 : 0.3), 1.2, 4), 4, 1);
       tips.push([c[0], c[1], fork[2] > 18 ? 9 : 7]);
     }

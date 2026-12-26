@@ -113,7 +113,7 @@ function stagePart(at, dashes) {
   return { type: "stagePart", at, run: RUN, stage: "dish", t: at / 1000, dashes, hits: 0, eats: 3 };
 }
 
-/** A GET that sends the path exactly as written, without fetch's normalising. */
+/** A GET that sends the path exactly as written, without fetch's normalizing. */
 function rawStatus(base, rawPath) {
   const { hostname, port } = new URL(base);
   return new Promise((resolve, reject) => {

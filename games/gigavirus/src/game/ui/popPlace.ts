@@ -17,7 +17,7 @@ export interface PopPlace extends PopShift {
   show: boolean;
 }
 
-/** A span's start held inside `room` from `min`, centred when it cannot fit. */
+/** A span's start held inside `room` from `min`, centered when it cannot fit. */
 function fit(lo: number, size: number, min: number, room: number): number {
   return size >= room ? min + (room - size) / 2 : Math.min(Math.max(lo, min), min + room - size);
 }

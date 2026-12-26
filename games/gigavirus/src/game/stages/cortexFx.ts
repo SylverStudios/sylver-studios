@@ -443,7 +443,7 @@ export class CortexFx implements StageFx {
     this.drawRipple(arc, mx, my, w);
   }
 
-  /** At her crossing's lock a bright ripple runs from her line's centre out to both its ends. */
+  /** At her crossing's lock a bright ripple runs from her line's center out to both its ends. */
   private drawRipple(arc: Arc, mx: number, my: number, w: number): void {
     const sim = this.api.sim;
     const cue = wardenOf(sim.boss)?.crossCue();

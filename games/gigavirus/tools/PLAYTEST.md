@@ -317,7 +317,7 @@ the contract:
     shot took from its shooter's tell before the shot existed). The parts are
     not additive: an earlier on-screen stretch can sit in the same credit.
 - `dash`, `critical`, `sample`. `sample` comes every 3 sim s: radius,
-  distance from centre as a fraction of the arena radius, larger creatures in
+  distance from center as a fraction of the arena radius, larger creatures in
   view, fps. `fps` comes from Phaser's smoothed delta; `rawFps` from the
   browser's frame timestamps, and `unfocused` is the share of frames drawn
   while the window lacked focus.
@@ -353,7 +353,7 @@ the contract:
   player's, and the boss's own at the feast (`who: "boss"`).
 - `bossSatellite`: the Colony's satellites: `what` is `plant` as a bud sets off
   (`x`, `y` is the spot it heads for), `root` where it took hold, `eat` when the
-  player ate it and `eatBud` when the player ate the bud on its way, with `dist` from the player's centre, its radius `r` and
+  player ate it and `eatBud` when the player ate the bud on its way, with `dist` from the player's center, its radius `r` and
   the player's radius `pr`
 - `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
   from the boss's skin when each part settled.
@@ -412,7 +412,7 @@ payloads.
 | `hit.atkId` for projectiles                                   | the attack id carried by each projectile and its hit                    |
 | `exposure.declined`                                           | attack-declined counts by first blocker, per eligible opportunity       |
 | `attack.target`, `attack.lock`                                | the meal or lane an attack aims at, and when its aim locks              |
-| `attack.reason`                                               | why a tell was cancelled                                                |
+| `attack.reason`                                               | why a tell was canceled                                                 |
 | `attack.routes`                                               | escape routes, only where a solver counts them                          |
 | `bossSet.planned`, `bossSet.crossed`                          | each part's planned and actual crossing times, and its landing skin gap |
 

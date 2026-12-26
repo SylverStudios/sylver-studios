@@ -12,7 +12,7 @@ export interface FitInput {
   ui: number;
   minUnit: number;
   pad: number;
-  recentre?: boolean;
+  recenter?: boolean;
   maxUnit?: number;
   anchor?: boolean;
 }
@@ -40,7 +40,7 @@ function inside(c: Box, a: Box): boolean {
 export function planFit(i: FitInput): FitPlan {
   const { content: c, view: v, ui } = i;
   const start = Math.max(1, Math.min(ui, i.maxUnit ?? ui));
-  if (c.w <= 0 || c.h <= 0 || (!i.recentre && start === ui && inside(c, i.avail))) {
+  if (c.w <= 0 || c.h <= 0 || (!i.recenter && start === ui && inside(c, i.avail))) {
     return IDENTITY;
   }
   const pad = Math.min(i.pad, i.avail.w / 8, i.avail.h / 8);

@@ -94,7 +94,7 @@ const COVER: CoverNumbers = { reach: 2, slack: 0.5, step: 0.05 };
 export interface VeinThreatMetrics {
   heldBack: number;
   starts: number;
-  cancelled: number;
+  canceled: number;
   /** Close pairs proven at commitment, and those refused. */
   paired: number;
   pairRefused: number;
@@ -128,7 +128,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   readonly metrics: VeinThreatMetrics = {
     heldBack: 0,
     starts: 0,
-    cancelled: 0,
+    canceled: 0,
     paired: 0,
     pairRefused: 0,
     solo: 0,
@@ -330,9 +330,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
    * As a tell enters its last .40 s: a lunge or volley freezes its aim there, a pursuit's
    * alert keeps tracking. When another body's attack lands
    * within the pair gap of this one, both must still be beatable by one swim response
-   * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
+   * from the newest cue; if not, the newest tell is retimed (canceled to come again).
    * A lone tell that needs its own proof (see soloProof), or that locks while any other
-   * attack is live, is re-proven too, and cancelled if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
+   * attack is live, is re-proven too, and canceled if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
    * reaction from now, with no credit for tell time already shown, and so does the retry of
    * a partner one of its locks retimed, until that partner releases.
    */
@@ -612,7 +612,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   private cancel(c: Creature, host: ThreatHost, reason?: "blocked"): void {
     if (cancelVeinTell(c, VEIN_THREAT.cancelRest)) {
-      this.metrics.cancelled++;
+      this.metrics.canceled++;
       host.emit(
         reason ? { type: "tellCancel", id: c.id, reason } : { type: "tellCancel", id: c.id },
       );
@@ -625,7 +625,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     c.telegraph = 0;
     c.telegraphKind = 0;
     c.alert = 0;
-    this.metrics.cancelled++;
+    this.metrics.canceled++;
     host.emit({ type: "tellCancel", id: c.id });
     this.unreserve(c.id);
   }

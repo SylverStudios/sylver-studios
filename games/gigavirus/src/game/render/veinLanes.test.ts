@@ -83,7 +83,7 @@ describe("current lanes", () => {
     expect(pickLaneSpot(viewAt(0, 600), 0, R, () => rng.next(), s)).toBe(true);
     const flow = { x: 0, y: 0 };
     const dt = 1 / 60;
-    let travelled = 0;
+    let traveled = 0;
     let expected = 0;
     let time = 0;
     for (let i = 0; i < 160; i++) {
@@ -95,12 +95,12 @@ describe("current lanes", () => {
       time += dt;
       rideLane(s, speed, dt, time, R);
       expect(s.theta).toBeGreaterThan(theta0);
-      travelled += Math.hypot(s.x - x0, s.y - y0);
+      traveled += Math.hypot(s.x - x0, s.y - y0);
       expected += speed * dt;
       const rho = CURRENT.lanes[s.lane] ?? 0;
       expect(Math.hypot(s.x, s.y)).toBeCloseTo(laneRadius(rho, s.theta, time, R) + s.offset, 6);
     }
-    expect(travelled / expected).toBeGreaterThan(0.95);
-    expect(travelled / expected).toBeLessThan(1.05);
+    expect(traveled / expected).toBeGreaterThan(0.95);
+    expect(traveled / expected).toBeLessThan(1.05);
   });
 });

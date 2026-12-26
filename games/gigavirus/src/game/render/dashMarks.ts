@@ -21,7 +21,7 @@ export class DashMarks {
   private readonly tether: Phaser.GameObjects.TileSprite | null;
   private drain: PlayHandle | null = null;
   plan: DashPlan | null = null;
-  /** The barb or stop drawn this frame (world centre and half-size), or null. */
+  /** The barb or stop drawn this frame (world center and half-size), or null. */
   mark: { x: number; y: number; r: number } | null = null;
 
   constructor(

@@ -49,7 +49,7 @@ export interface HudFit {
   mult: { feed: Box | null; boss: Box | null };
   /** The frenzy line has no room anywhere that keeps off the player; the ring around the player still shows it. */
   multHidden?: boolean;
-  /** Centre of the label under the bar: the bar's middle, slid along it to keep off the score and Capsid strip. */
+  /** Center of the label under the bar: the bar's middle, slid along it to keep off the score and Capsid strip. */
   meterX: { feed: number; boss: number };
 }
 
@@ -76,7 +76,7 @@ export function scoreBox(i: HudFitInput): Box {
   return { x: right - i.score.w, y: safe.top + 6 * u, w: i.score.w, h: i.score.h };
 }
 
-/** Where the player's body and heading cue can reach at rest zoom: centred, radius a tenth of the short side. */
+/** Where the player's body and heading cue can reach at rest zoom: centered, radius a tenth of the short side. */
 export function playerReach(i: HudFitInput): Box {
   const r = Math.min(i.w, i.h) / 10 + 9 * i.u;
   return { x: i.w / 2 - r, y: i.h / 2 - r, w: 2 * r, h: 2 * r };
@@ -116,7 +116,7 @@ function under(
   const { u, line } = i;
   const mid = compact ? i.w / 2 : x + w / 2;
   const span = (cy: number, h: number): Box => ({ x: x - u, y: cy, w: w + 2 * u, h });
-  const centred = (cy: number, tw: number, cx = mid, th = line): Box => ({
+  const centered = (cy: number, tw: number, cx = mid, th = line): Box => ({
     x: cx - tw / 2,
     y: cy,
     w: tw,
@@ -145,19 +145,19 @@ function under(
   const feed = [
     span(y - u, 7 * u),
     span(y + 8 * u, 5 * u),
-    centred(meterY, i.meterW, feedX, i.meterH),
+    centered(meterY, i.meterW, feedX, i.meterH),
   ];
   const cy = Math.max(y, i.safe.top + 4 * u + line);
   const labelY = cy + 9 * u;
   const timerY = labelY + i.meterH + 2 * u;
   const you = { x: x - i.youW / 2, y: cy - 3 * u - line, w: w / MIN_METER_SPAN + i.youW, h: line };
   const bossX = slide(labelY);
-  const boss = [you, span(cy - u, 8 * u), centred(labelY, i.meterW, bossX, i.meterH)];
+  const boss = [you, span(cy - u, 8 * u), centered(labelY, i.meterW, bossX, i.meterH)];
   const mult = { feed: null as Box | null, boss: null as Box | null };
   if (i.multW > 0) {
     if (compact) {
-      mult.feed = centred(Math.max(y + 26 * u, meterY + i.meterH), i.multW);
-      mult.boss = centred(timerY + 11 * u, i.multW);
+      mult.feed = centered(Math.max(y + 26 * u, meterY + i.meterH), i.multW);
+      mult.boss = centered(timerY + 11 * u, i.multW);
     } else {
       const m = multWide(Math.max(i.safe.top + 28 * u, Math.ceil(i.safe.top + 6 * u + i.score.h)));
       mult.feed = hits(m, feed[2]) ? multWide(meterY + i.meterH + 3 * u) : m;
@@ -269,7 +269,7 @@ export function clearOfPlayer(i: HudFit, input: HudFitInput): boolean {
 
 /**
  * Lays the top HUD out so the Capsid strip, level label, growth bar and score never overlap and nothing under them
- * reaches the player. Tries, in order: the wide row (bar centred, else narrowed between the two ends), the stacked
+ * reaches the player. Tries, in order: the wide row (bar centered, else narrowed between the two ends), the stacked
  * phone layout; each first with the full Capsid strip, then the same art one scale smaller, then one icon and a count.
  * Phones (uiW < 300) only stack. Only when none of those keeps off the player does the frenzy line give way.
  */

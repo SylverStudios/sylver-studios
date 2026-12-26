@@ -657,7 +657,7 @@ export class Sim {
 
   /**
    * The game's say on a staged class card about to show: false while the card has no place clear of every other
-   * threat on screen, or another warning has the centre, so the announcement waits.
+   * threat on screen, or another warning has the center, so the announcement waits.
    */
   setCardCheck(check: ((c: Creature) => boolean) | null): void {
     this.cardCheck = check;
@@ -942,7 +942,7 @@ export class Sim {
     return this.director.patrols(c);
   }
 
-  /** Runs a gate callback with a creature's velocity in world units, even mid-behaviour while it is size-scaled. */
+  /** Runs a gate callback with a creature's velocity in world units, even mid-behavior while it is size-scaled. */
   private inWorldUnits<T>(c: Creature, read: () => T): T {
     const k = c === this.scaledBody ? this.scaledK : 1;
     if (k === 1) {
@@ -3116,7 +3116,7 @@ export class Sim {
   /**
    * A body mid-attack that a flip or a companion must never touch: telling, alerted, locked, chasing or attacking,
    * a Cortex intercept through its dash after the telegraph clears, or either end of a live Cortex link. A red
-   * body in any behaviour mode counts; food in a mode is only fleeing or resting, so food counts on its tell alone.
+   * body in any behavior mode counts; food in a mode is only fleeing or resting, so food counts on its tell alone.
    */
   private committed(c: Creature): boolean {
     return (
@@ -4257,7 +4257,7 @@ export class Sim {
 
   /**
    * Bond's admission from (px, py) along (dx, dy): a bigger, calm, uncovered cell never bonded before, whose
-   * centre the DASH ray passes within its own radius, with a proved held-stick peel from where you would sit.
+   * center the DASH ray passes within its own radius, with a proved held-stick peel from where you would sit.
    */
   private bondAdmits(
     c: Creature,

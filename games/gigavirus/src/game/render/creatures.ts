@@ -37,7 +37,7 @@ interface BendRopes {
   body: Phaser.GameObjects.Rope;
 }
 
-/** An outline another renderer draws: its colour, and its separator's and ring's widths in world units. */
+/** An outline another renderer draws: its color, and its separator's and ring's widths in world units. */
 export interface CreatureRim {
   color: number;
   sep: number;
@@ -63,7 +63,7 @@ export interface CreatureVisual {
   dieR: number;
   dieTo: (() => { x: number; y: number }) | null;
   dissolve: boolean;
-  /** Drawn back into a boss: rimless, its own colour, then her tint as it shrinks into the shoulder it left. */
+  /** Drawn back into a boss: rimless, its own color, then her tint as it shrinks into the shoulder it left. */
   drawnBack: boolean;
   /** Seconds left of the one-off swell a part shows the frame it separates. */
   swell: number;
@@ -311,7 +311,7 @@ export class CreatureRenderer {
 
   /**
    * A detached part she takes back: it loses its edible rim at once and travels to the
-   * shoulder it was shed from, keeping its own colour and size until the last third, then
+   * shoulder it was shed from, keeping its own color and size until the last third, then
    * shrinks into her taking her tint. `to` follows the shoulder as she moves.
    */
   drawBack(id: number, to: () => { x: number; y: number } | null): void {

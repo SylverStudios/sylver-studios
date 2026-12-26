@@ -4,14 +4,14 @@ import { MUTATION_TUNING as MT } from "../../sim/mutationTuning.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { services } from "../services.ts";
 
-/** Organic tail fibre: ivory to rose, never the Warden's line colours, never red or aqua. */
-const FIBRE = 0xf4_d2_c8;
+/** Organic tail fiber: ivory to rose, never the Warden's line colors, never red or aqua. */
+const FIBER = 0xf4_d2_c8;
 /** The pup is your own magenta family, never white. */
 const PUP = 0xe0_3c_ff;
 const PUP_CORE = 0xff_b0_f4;
-/** A fork plays once: its fibres grow from the eaten cell to the targets while their roots retract. */
+/** A fork plays once: its fibers grow from the eaten cell to the targets while their roots retract. */
 const FORK_S = 4 / 24;
-/** Bezier pieces a travelling fibre is drawn in. */
+/** Bezier pieces a traveling fiber is drawn in. */
 const FORK_PIECES = 6;
 const FIRED_S = 0.3;
 /** The claim mark's on-screen size, in CSS pixels (12 at least; at 10 an edible rim hides its jaws). */
@@ -64,7 +64,7 @@ export function tailPupSound(e: SimEvent): void {
 }
 
 /**
- * Phage Tail and Phagocyte Pup on the field: the rear tail fibres (`body.mut.tail`), each fork
+ * Phage Tail and Phagocyte Pup on the field: the rear tail fibers (`body.mut.tail`), each fork
  * (`fx.tail.fork`), the pup and its tether (`body.pup`, `fx.pup.tether`) and the mark on the cell it
  * claimed (`fx.pup.claim`). Each piece draws its delivered art when its key is in the manifest, and a
  * code-drawn STAND-IN until then.
@@ -213,7 +213,7 @@ export class TailPupFx {
     const n = rank + 1;
     const splay = this.fired > 0 ? 0.55 : 0.32;
     const reach = p.r * (this.fired > 0 ? 0.75 : 0.5);
-    g.lineStyle(Math.max(1, p.r * 0.08), FIBRE, 0.9);
+    g.lineStyle(Math.max(1, p.r * 0.08), FIBER, 0.9);
     for (let i = 0; i < n; i++) {
       const a = facing + Math.PI + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 2 * splay);
       const bx = p.x + Math.cos(a) * p.r;
@@ -222,7 +222,7 @@ export class TailPupFx {
     }
   }
 
-  /** A travelling fibre: a bowed strand whose tip grows toward the target while its root retracts. */
+  /** A traveling fiber: a bowed strand whose tip grows toward the target while its root retracts. */
   private drawFork(f: Fork, r: number): void {
     const run = FORK_S - f.life;
     const tip = Math.min(1, run / (FORK_S * 0.6));
@@ -252,7 +252,7 @@ export class TailPupFx {
       return;
     }
     const g = this.g;
-    g.lineStyle(Math.max(1, r * 0.07), FIBRE, 1);
+    g.lineStyle(Math.max(1, r * 0.07), FIBER, 1);
     g.beginPath();
     const [sx, sy] = at(root);
     g.moveTo(sx, sy);

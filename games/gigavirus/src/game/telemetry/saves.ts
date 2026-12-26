@@ -302,7 +302,7 @@ export class SaveSync {
    *   and otherwise answers with the winner, which is taken instead.
    * Nothing is written when the check fails, when `busy` (a run started or the
    * start gate opened), or when the disk changed meanwhile. Unsent copies are
-   * posted to the history afterwards.
+   * posted to the history afterward.
    */
   restore(disk: SaveDisk, busy: () => boolean): Promise<SaveData | null> {
     const out = this.run(() => this.check(disk, busy), null);

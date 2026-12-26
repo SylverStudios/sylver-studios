@@ -231,7 +231,7 @@ describe("macrophage reach", () => {
     }
   });
 
-  it("folds a tell cancelled at release back on the same shoulder: dull, harmless, no drops, inside the retry gap", () => {
+  it("folds a tell canceled at release back on the same shoulder: dull, harmless, no drops, inside the retry gap", () => {
     const sim = bossSim();
     sim.godMode = false;
     const boss = sim.bossCreature()!;

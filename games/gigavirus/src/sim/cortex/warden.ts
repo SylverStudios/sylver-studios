@@ -68,7 +68,7 @@ export const WARDEN = {
   ringGapTurn: [1.1, 1.9] as const,
   /** A ring cast proves one full-throw heading at its first opening after this fresh reaction, held stick carried. */
   ringReact: 0.4,
-  /** And still clears aimed this far either side of the opening's centre: the thumb's error. */
+  /** And still clears aimed this far either side of the opening's center: the thumb's error. */
   ringAim: (7.5 * Math.PI) / 180,
   /** Its gaps may be widened this much before the cast defers. */
   ringWiden: 1.3,
@@ -307,7 +307,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   lane: RingLane | null = null;
   laneArcs: Array<number> = [];
   held = 0;
-  cancelled = 0;
+  canceled = 0;
   private readonly cue = new CueClock();
   private readonly heldAt = new Map<number, number>();
   private resumedAt = Number.NEGATIVE_INFINITY;
@@ -1335,7 +1335,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return;
     }
     this.endTell();
-    this.cancelled++;
+    this.canceled++;
     c.telegraph = 0;
     c.telegraphKind = 0;
     host.emit(reason ? { type: "tellCancel", id: c.id, reason } : { type: "tellCancel", id: c.id });
@@ -2152,7 +2152,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     return null;
   }
 
-  /** The heading from the swimmer at the centre of a ring's displayed opening. */
+  /** The heading from the swimmer at the center of a ring's displayed opening. */
   private openingAim(host: BossHost, ring: LaneRing): number {
     return Math.atan2(
       this.ringY + Math.sin(ring.gapAngle) * ring.radius - host.playerY,

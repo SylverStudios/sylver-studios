@@ -90,7 +90,7 @@ describe("DASH Bond", () => {
     expect(big.bonded).toBe(false);
   });
 
-  it("needs intent: a DASH whose centre ray passes outside the host's own radius does not attach", () => {
+  it("needs intent: a DASH whose center ray passes outside the host's own radius does not attach", () => {
     const sim = quietSim(["parasite"]);
     const big = still(sim, sim.debugSpawn("amoeba", 30, 22, 20));
     expect(hit(sim, big)).toBeGreaterThan(22);

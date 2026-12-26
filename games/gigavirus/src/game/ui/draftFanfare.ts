@@ -96,7 +96,7 @@ interface Live {
  * The tier fanfare for one draft: the Legendary slot's anticipation, each card's landing, the loops that run while
  * Rare, Epic and Legendary cards are up, and the burst a picked card repeats as it leaves. Particles come from two
  * pooled emitters: one over the cards, for bursts leaving a side edge and sparkle inside the frame band, and one under
- * them, for bursts leaving a top or bottom edge (so they never cross a neighbour's text) and sparkle beside the card.
+ * them, for bursts leaving a top or bottom edge (so they never cross a neighbor's text) and sparkle beside the card.
  */
 export class DraftFanfare {
   readonly calm: boolean;
@@ -288,7 +288,7 @@ export class DraftFanfare {
   }
 
   /**
-   * The pick ring: rings in the tier colour close inward through the swimmer at (`x`, `y`) while the draft still
+   * The pick ring: rings in the tier color close inward through the swimmer at (`x`, `y`) while the draft still
    * holds play, all done within `ms`, so none of it runs once input is back.
    */
   ringIn(x: number, y: number, rarity: Rarity, ms: number): void {
@@ -576,7 +576,7 @@ export class DraftFanfare {
     );
   }
 
-  /** A tinted particle with a hot near-white core on top of it, so it glints instead of reading as flat colour. */
+  /** A tinted particle with a hot near-white core on top of it, so it glints instead of reading as flat color. */
   private glinted(spec: ParticleSpec, to: Particles): void {
     to.spawn(spec);
     if (this.calm || !spec.additive) {

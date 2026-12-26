@@ -698,7 +698,7 @@ describe("the cortex arena", () => {
     const tells = new Map<number, { a: number; b: number; harmless: boolean }>();
     const fired = new Map<number, number>();
     const ended = new Map<number, number>();
-    const cancelled = new Map<number, number>();
+    const canceled = new Map<number, number>();
     const hits: Array<Extract<SimEvent, { type: "hit" }>> = [];
     const baits: Array<Extract<SimEvent, { type: "linkBait" }>> = [];
     let pinned = 0;
@@ -734,7 +734,7 @@ describe("the cortex arena", () => {
         } else if (e.type === "linkEnd") {
           bump(ended, e.arc);
         } else if (e.type === "linkCancel") {
-          bump(cancelled, e.arc);
+          bump(canceled, e.arc);
         } else if (e.type === "hit") {
           hits.push(e);
         } else if (e.type === "linkBait") {
@@ -746,11 +746,11 @@ describe("the cortex arena", () => {
       }
     }
     expect(cut).toBeGreaterThan(0);
-    expect(cancelled.get(cut)).toBe(1);
+    expect(canceled.get(cut)).toBe(1);
     expect(fired.has(cut)).toBe(false);
     for (const [id, t] of tells) {
       expect(t.harmless).toBe(false);
-      const done = (fired.get(id) ?? 0) + (cancelled.get(id) ?? 0);
+      const done = (fired.get(id) ?? 0) + (canceled.get(id) ?? 0);
       expect(done).toBeLessThanOrEqual(1);
       expect(ended.get(id) ?? 0).toBe(fired.get(id) ?? 0);
     }
@@ -1394,8 +1394,8 @@ function pounceOutcome(gap: number, coverStep: number) {
   let tell = -1;
   let tellAt = -1;
   let released = -1;
-  let cancelled = -1;
-  for (let i = 0; i < 60 * 12 && released < 0 && cancelled < 0; i++) {
+  let canceled = -1;
+  for (let i = 0; i < 60 * 12 && released < 0 && canceled < 0; i++) {
     boss.x = -300;
     boss.y = 0;
     sim.player.x = boss.x + boss.r + sim.player.r + gap;
@@ -1423,13 +1423,13 @@ function pounceOutcome(gap: number, coverStep: number) {
         tell = i;
         tellAt = sim.time;
       } else if (tell >= 0 && e.type === "tellCancel" && e.id === boss.id) {
-        cancelled = i - tell;
+        canceled = i - tell;
       } else if (tell >= 0 && e.type === "bossSurge" && e.id === boss.id) {
         released = i - tell;
       }
     }
   }
-  return { sim, tellAt, released, cancelled };
+  return { sim, tellAt, released, canceled };
 }
 
 /** A pounce set up from 200 units while a spoke of her own burns above the swimmer, who holds `stick` and drifts on `vy`. */
@@ -1655,7 +1655,7 @@ function heldTrace(seed: number, x: number, peel: boolean): HeldTrace {
 
 /**
  * Her first ring cast against a swimmer held still at (x, 0); then the swimmer carries its stick
- * (here none) .40 s and holds one full throw at the first displayed opening, `err` off its centre.
+ * (here none) .40 s and holds one full throw at the first displayed opening, `err` off its center.
  */
 interface RingRun {
   cast: boolean;
@@ -1749,7 +1749,7 @@ describe("the Warden's opening", () => {
     expect(lit.filter((t) => t <= 3).length).toBeGreaterThanOrEqual(8);
   });
 
-  it("fires each opening cast from where her whole disk reads, with no run of cancelled cues", () => {
+  it("fires each opening cast from where her whole disk reads, with no run of canceled cues", () => {
     let fires = 0;
     for (const x of [0, 500]) {
       for (let seed = 1; seed <= 6; seed++) {
@@ -2105,7 +2105,7 @@ describe("the Cortex warning clock", () => {
     expect(gapCrossingHits(true)).toEqual([]);
   });
 
-  it("restarts a ring's read when the player crosses its centre onto a side they had not seen", () => {
+  it("restarts a ring's read when the player crosses its center onto a side they had not seen", () => {
     const field = new ArcField();
     const seen = { left: false };
     const host = {
@@ -2261,20 +2261,20 @@ describe("the Cortex warning clock", () => {
       it(`holds a pounce from ${gap} units until her read covers the budget, and reads her front on the release step itself, with ${name}`, () => {
         pinAccelTime(accelTime);
         const clear = pounceOutcome(gap, -1);
-        expect(clear.cancelled).toBe(-1);
+        expect(clear.canceled).toBe(-1);
         expect(clear.released).toBeGreaterThan(Math.round((WARDEN.pounceTelegraph + 0.05) / dt));
         const k = clear.released;
         for (const step of [k, k - 1]) {
           const covered = pounceOutcome(gap, step);
           expect(covered.released).toBe(-1);
-          expect(covered.cancelled).toBe(
+          expect(covered.canceled).toBe(
             Math.max(step, Math.round((WARDEN.crossTrack + WARDEN.crossLock) / dt)),
           );
         }
         const early = pounceOutcome(gap, 10);
         expect(early.released).toBe(-1);
-        expect(early.cancelled).toBeGreaterThanOrEqual(Math.floor(WARDEN.pounceTelegraph / dt) - 1);
-        expect(early.cancelled).toBeLessThanOrEqual(k);
+        expect(early.canceled).toBeGreaterThanOrEqual(Math.floor(WARDEN.pounceTelegraph / dt) - 1);
+        expect(early.canceled).toBeLessThanOrEqual(k);
       });
     }
 

@@ -3,7 +3,7 @@ import type { Rarity } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { snap, uiScale } from "./widgets.ts";
 
-/** A draft card's panel: the generated \`ui.card.<tier>\` nine-slice, already in its tier's colour, Evolution included. */
+/** A draft card's panel: the generated \`ui.card.<tier>\` nine-slice, already in its tier's color, Evolution included. */
 export function tierPanel(
   scene: Phaser.Scene,
   rarity: Rarity,

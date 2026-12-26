@@ -2,7 +2,7 @@ import { clamp } from "../../sim/math.ts";
 import type { Creature } from "../../sim/types.ts";
 
 /**
- * Her eye on the boss.warden sheet: its centre ahead of her body's and its radius, as fractions
+ * Her eye on the boss.warden sheet: its center ahead of her body's and its radius, as fractions
  * of her radius. The code-drawn slit sits here until the asset thread's slit overlay lands.
  */
 export const WARDEN_EYE = { fwd: 0.683, r: 0.103 } as const;
@@ -15,7 +15,7 @@ export interface CrossCueLook {
   slit: number;
   /** Alpha of the glow ringing her eye; 0 for none. */
   halo: number;
-  /** Seconds the ripple takes from the line's centre to both its ends. */
+  /** Seconds the ripple takes from the line's center to both its ends. */
   ripple: number;
   /** The ripple's width, as a multiple of the line's, and its alpha. */
   width: number;
@@ -38,7 +38,7 @@ export function crossCueLook(first: boolean): CrossCueLook {
   return first ? FIRST : ORDINARY;
 }
 
-/** Her drawn eye: its centre, its radius, and the way she faces. */
+/** Her drawn eye: its center, its radius, and the way she faces. */
 export interface WardenEye {
   x: number;
   y: number;
@@ -59,7 +59,7 @@ export function wardenEye(c: Creature): WardenEye {
   };
 }
 
-/** How far the ripple's heads have run from the line's centre (0) to its ends (1), `age` s after lock; null before and after. */
+/** How far the ripple's heads have run from the line's center (0) to its ends (1), `age` s after lock; null before and after. */
 export function rippleAt(age: number, look: CrossCueLook): number | null {
   const u = age / look.ripple;
   if (u < 0 || u >= 1) {

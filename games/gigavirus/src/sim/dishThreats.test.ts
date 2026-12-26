@@ -1072,7 +1072,7 @@ describe("Dish dispatch", () => {
     }
   });
 
-  it("reports a sustained uncovered centre look at an amoeba without holding back her chase", () => {
+  it("reports a sustained uncovered center look at an amoeba without holding back her chase", () => {
     const sim = quietDish();
     const threats = sim.threats!;
     const amoeba = sim.debugSpawn("amoeba", 60, 0, sim.player.r * 3);

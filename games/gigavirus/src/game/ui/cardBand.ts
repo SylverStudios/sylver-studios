@@ -13,7 +13,7 @@ function hits(a: Box, b: Box): boolean {
 /**
  * The class card owns its band from the moment it shows until its fade-out ends. While it does, growth banners
  * queue in the order they came (one per family, latest value), score celebrations coalesce into the latest one,
- * toasts that would touch the card wait, and a centre callout that would touch it drops just under it. On close
+ * toasts that would touch the card wait, and a center callout that would touch it drops just under it. On close
  * everything held comes back for the HUD to play.
  */
 export class CardBand<G, S, X> {
@@ -32,7 +32,7 @@ export class CardBand<G, S, X> {
     this.gap = gap;
   }
 
-  /** A growth banner already on screen when the card opens leaves at once and plays first afterwards. */
+  /** A growth banner already on screen when the card opens leaves at once and plays first afterward. */
   yieldGrowth(key: string, item: G): void {
     if (!this.held.some((g) => g.key === key)) {
       this.held.unshift({ key, item });
@@ -72,8 +72,8 @@ export class CardBand<G, S, X> {
     return false;
   }
 
-  /** How far down a centre callout moves to clear the card (0 when it already does). */
-  centre(rect: Box): number {
+  /** How far down a center callout moves to clear the card (0 when it already does). */
+  center(rect: Box): number {
     const card = this.card;
     return card && hits(rect, card) ? card.y + card.h + this.gap - rect.y : 0;
   }

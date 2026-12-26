@@ -112,7 +112,7 @@ describe("the reward duck under a warning", () => {
     expect(duck.gainAt(10.5)).toBeCloseTo(HOLD, 9);
   });
 
-  it("does not let an ending or cancelled tell release a duck another tell still owns", () => {
+  it("does not let an ending or canceled tell release a duck another tell still owns", () => {
     const duck = new RewardDuck();
     tell(duck, 10, 0.65);
     const late = tell(duck, 10.5, 0.8);
@@ -146,7 +146,7 @@ describe("the reward duck under a warning", () => {
     expect(deep.gainAt(20.18)).toBe(1);
   });
 
-  it("drops a delayed warning cancelled before its ramp begins", () => {
+  it("drops a delayed warning canceled before its ramp begins", () => {
     const duck = new RewardDuck();
     const id = duck.warn(10.3, 11, 10);
     expect(duck.gainAt(10.29)).toBe(1);

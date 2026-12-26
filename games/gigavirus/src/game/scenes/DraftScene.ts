@@ -95,14 +95,14 @@ interface Card {
 
 /**
  * A card's name and body as laid out: the menu's crisp pass may change their scales after layout, so the stack is
- * placed again from the live heights whenever a scale changes (`seen`), keeping a centred stack centred.
+ * placed again from the live heights whenever a scale changes (`seen`), keeping a centered stack centered.
  */
 interface TextStack {
   name: Phaser.GameObjects.BitmapText;
   body: Array<Phaser.GameObjects.BitmapText>;
   nameGap: number;
   gap: number;
-  centred: boolean;
+  centered: boolean;
   /** The tier and level chips: their label never draws larger than the card name. */
   chips: Array<Phaser.GameObjects.Container>;
   /** The tier pips beside the tier chip (`chips[0]`), laid out for a chip `chipW` wide. */
@@ -176,7 +176,7 @@ function evenChips(stacks: ReadonlyArray<TextStack>): void {
 
 function placeStack(t: TextStack): void {
   fitChips(t);
-  let y = t.centred ? -(t.name.height + t.nameGap + stackHeight(t.body, t.gap)) / 2 : t.name.y;
+  let y = t.centered ? -(t.name.height + t.nameGap + stackHeight(t.body, t.gap)) / 2 : t.name.y;
   t.name.setY(Math.round(y));
   y += t.name.height + t.nameGap;
   for (const b of t.body) {
@@ -484,7 +484,7 @@ export class DraftScene extends Phaser.Scene {
     }
   }
 
-  /** A screen point (the swimmer, the screen centre) in the menu camera's world, scroll and zoom included. */
+  /** A screen point (the swimmer, the screen center) in the menu camera's world, scroll and zoom included. */
   private toMenu(x: number, y: number): Phaser.Math.Vector2 {
     const cam = this.cameras.getCamera("menu") ?? this.cameras.main;
     cam.preRender();
@@ -733,7 +733,7 @@ export class DraftScene extends Phaser.Scene {
     });
   }
 
-  /** How far a card may pop without reaching the card beside it, across whichever axes have neighbours. */
+  /** How far a card may pop without reaching the card beside it, across whichever axes have neighbors. */
   private popCap(def: MutationDef, g: Geometry): number {
     const pop = this.fanfareFor(def).pop;
     const across = g.grid || g.horizontal ? popLimit(pop, g.cw, g.gap) : pop;
@@ -1203,7 +1203,7 @@ export class DraftScene extends Phaser.Scene {
         body,
         nameGap,
         gap,
-        centred: !(g.horizontal && !grid),
+        centered: !(g.horizontal && !grid),
         chips,
         pips: pips.g,
         chipW,

@@ -1,6 +1,6 @@
 /** How far in from the card's edge the Legendary shimmer may reach, in ui pixels: inside every content inset. */
 export const SHIMMER_BAND = 4;
-/** The sparkle sprite's size in ui pixels: centred on the frame line, it reaches exactly SHIMMER_BAND inward. */
+/** The sparkle sprite's size in ui pixels: centered on the frame line, it reaches exactly SHIMMER_BAND inward. */
 export const SHIMMER_SIZE = SHIMMER_BAND * 2;
 /** How far below the top edge the rarity and level chips reach, in ui pixels; the sweep stays under it. */
 export const CHIP_DROP = 8;
@@ -11,7 +11,7 @@ export interface SparkAt {
 }
 
 /**
- * Where a sparkle sits on a `w`×`h` card (centre origin, ui pixels) at sweep progress `k` in 0..1:
+ * Where a sparkle sits on a `w`×`h` card (center origin, ui pixels) at sweep progress `k` in 0..1:
  * down the left frame line from under the chips, along the bottom, and up the right.
  */
 export function shimmerPoint(w: number, h: number, k: number): SparkAt {
@@ -31,7 +31,7 @@ export function shimmerPoint(w: number, h: number, k: number): SparkAt {
 
 /**
  * The frame flare's stroke: a SHIMMER_BAND-wide line whose outer edge is the card's own edge, down the left
- * frame line from under the chips, along the bottom and up the right. Points in ui pixels, centre origin.
+ * frame line from under the chips, along the bottom and up the right. Points in ui pixels, center origin.
  */
 export function flarePath(w: number, h: number): Array<SparkAt> {
   const inset = SHIMMER_BAND / 2;

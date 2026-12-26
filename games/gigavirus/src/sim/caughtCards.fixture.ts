@@ -20,7 +20,7 @@ export function takeAsCaught(sim: Sim, picks: Array<string>): void {
   sim.rollDraft();
   const id = picks.shift();
   if (id === undefined) {
-    throw new Error("the replay levelled more often than when it was caught");
+    throw new Error("the replay leveled more often than when it was caught");
   }
   sim.applyMutation(id);
   const n = (card: string) => sim.stacks.get(card) ?? 0;

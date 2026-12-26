@@ -17,7 +17,7 @@ export interface PopGroup {
 /**
  * Whether a meal's pop joins the one already showing: it lands within the window of that pop's last meal and close
  * enough that the two read as one event (a Singularity pull, a Chain burst, a multi-meal tick at the swimmer's
- * mouth); `reach` is how far apart their centres may be. A pop that would land on the one showing always joins it,
+ * mouth); `reach` is how far apart their centers may be. A pop that would land on the one showing always joins it,
  * so two numbers never print over each other. A meal elsewhere on screen, or later, keeps its own pop.
  */
 export function joins(
@@ -46,7 +46,7 @@ export function joins(
   return Math.hypot(dx, dy) <= reach;
 }
 
-/** The joined pop: one total, its centre weighted by score, a pounce if any meal was one. */
+/** The joined pop: one total, its center weighted by score, a pounce if any meal was one. */
 export function join(
   group: PopGroup,
   now: number,

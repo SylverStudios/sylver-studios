@@ -34,7 +34,7 @@ export const MUTATION_TUNING = {
     cooldown: 12,
     drain: 0.2,
     latchTime: 0.9,
-    /** Steering at least this far outward (cosine from the host's centre) peels you off. */
+    /** Steering at least this far outward (cosine from the host's center) peels you off. */
     peel: 0.5,
     /** The host stays quiet only until you separate, and never longer than this. */
     quietMax: 1,
@@ -42,7 +42,7 @@ export const MUTATION_TUNING = {
     maxChunks: 6,
   },
   lysis: {
-    /** Clear room past the landing, in your radii, plus what a neighbour covers in the response time. */
+    /** Clear room past the landing, in your radii, plus what a neighbor covers in the response time. */
     landingRoom: 0.5,
     response: 0.4,
     /** After the DASH ends the passed body stays quiet only until you separate, at most this long. */
@@ -85,7 +85,7 @@ export const MUTATION_TUNING = {
     speed: 1.25,
     /** Pup radius as a share of yours. */
     size: 0.35,
-    /** Home behind your rear rim, in your radii from your centre. */
+    /** Home behind your rear rim, in your radii from your center. */
     home: 1.7,
     /** A shrink this recent made the flip. */
     flipWindow: 0.3,
@@ -193,15 +193,15 @@ export const MUTATION_TUNING = {
     orbit: 2.4,
     /** A personal meal at least this share of your radius sends the swarm. */
     bigMeal: 0.6,
-    /** Patch centre, in your radii ahead along your heading; a pounce sends it farther. */
+    /** Patch center, in your radii ahead along your heading; a pounce sends it farther. */
     fan: 6,
     pounceFan: 9,
-    /** The patch's reach around its centre, in your radii, and the units' spread across your heading while they search. */
+    /** The patch's reach around its center, in your radii, and the units' spread across your heading while they search. */
     patch: 3.5,
     spread: 1.2,
     /** A cell you steer at within this many of your radii of your rim stays yours (Budding's cone, nearer reach). */
     aimed: 3,
-    /** The patch centre stays this share of the shorter screen side inside the view. */
+    /** The patch center stays this share of the shorter screen side inside the view. */
     inset: 0.12,
     /** Seconds out before turning back, catches before turning back early, and the share of a meal each catch pays. */
     hunt: 2.4,
@@ -211,7 +211,7 @@ export const MUTATION_TUNING = {
     outSpeed: 1.6,
     homeSpeed: 1.9,
     homeLimit: 4,
-    /** A unit is home within this many of your radii of your centre (plus its own radius). */
+    /** A unit is home within this many of your radii of your center (plus its own radius). */
     dock: 1.5,
     /** At home while you swim faster than this share of top speed, the trio gathers ahead of you: this many of your radii out, this far apart (radians). */
     gatherSpeed: 0.3,
@@ -238,9 +238,9 @@ export const MUTATION_TUNING = {
     now: 0.5,
     later: 1.5,
     settle: 0.5,
-    /** You cash a ripe host once your centre is within your radius plus this share of the host's. */
+    /** You cash a ripe host once your center is within your radius plus this share of the host's. */
     reach: 0.5,
-    /** The host's centre stays this far (world units, plus its radius) inside the dish wall, or nothing is planted. */
+    /** The host's center stays this far (world units, plus its radius) inside the dish wall, or nothing is planted. */
     edge: 8,
   },
   speedBoostRate: 8,
