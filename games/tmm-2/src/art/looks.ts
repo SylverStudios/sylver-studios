@@ -83,7 +83,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
     },
     inks: { title: 0x33_23_1a, price: 0xa8_12_1e, good: 0x1c_6b_2a },
     plate: { fill: 0x4a_40_34, trim: 0xa7_9c_88, text: 0xef_e6_cf, dim: 0xc8_bd_a4 },
-    tab: { fill: 0x6f_66_56, open: 0x3f_36_2c, text: 0xe4_da_c2 },
+    tab: { fill: 0x3f_36_2c, open: 0x6f_66_56, text: 0xe4_da_c2 },
     counter: {
       stuff: { kind: "wood", base: "#8a5630", dark: "#6b3f20", light: "#a56c40" },
       lip: PAINT,

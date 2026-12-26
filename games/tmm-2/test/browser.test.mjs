@@ -333,21 +333,23 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
   const save = {
     version: 2,
     savedAt: Date.now(),
-    state: { cash: 5, lifetimeEarned: 5, mechanics: begun },
+    state: { cash: 5000, lifetimeEarned: 5000, mechanics: begun },
   };
   const tall = {
     viewport: { width: 390, height: 760 },
     scale: 1,
-    label: [85, 414],
-    middle: [100, 455],
+    label: [85, 474],
+    middle: [100, 519],
+    publicity: [150, 415],
   };
   const short = {
     viewport: { width: 390, height: 664 },
     scale: 3,
-    label: [125, 424],
-    middle: [100, 451],
+    label: [125, 471],
+    middle: [100, 515],
+    publicity: [130, 425],
   };
-  for (const { viewport, scale, label, middle } of [tall, short]) {
+  for (const { viewport, scale, label, middle, publicity } of [tall, short]) {
     const { page, errors, context } = await openStill(viewport, save, { hasTouch: true, scale });
     await page.touchscreen.tap(195, 380);
     await play(page, 0.5);
@@ -367,6 +369,15 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
       (await savedState(page)).mechanics.works.done,
       ["shore-haven"],
       "and so does its middle",
+    );
+    await page.touchscreen.tap(...publicity);
+    await play(page, 0.5);
+    await page.touchscreen.tap(...label);
+    await play(page, 0.5);
+    assert.deepEqual(
+      (await savedState(page)).mechanics.works.done,
+      ["shore-haven", "convention-center"],
+      "the other tab sells what happens once",
     );
     assert.deepEqual(errors, []);
     await context.close();

@@ -1,4 +1,5 @@
 import { PALETTE } from "../art/art.ts";
+import { SHOP_KEYS } from "../content/keys.ts";
 import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
@@ -77,12 +78,6 @@ const SAVE = "tmm2.away";
 const CLICKS = 3;
 /** Milliseconds without spending anything, with money for more of what he has, before he is shown where it goes. */
 const DITHERS = 8000;
-/** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
-const KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
-  build: ["1", "2", "3"],
-  more: ["4", "5", "6", "", ""],
-  once: ["7", "8", "9"],
-};
 /** How far off a state a finger may land, and how far off a thing, which is smaller. */
 const FINGER = { state: 5, thing: 9 };
 
@@ -151,19 +146,20 @@ export class AwayScene extends GameScene {
 
   protected override makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      build: {
-        label: "BUILD",
-        lesson: () => {
-          const { state } = this.session;
-          return !HOVERS && !isHeld(state) && !reading.of(state).held;
+      lists: {
+        build: { label: "BUILD" },
+        more: {
+          label: "EXPAND",
+          tip: () => MORE_TIP,
+          count: (state) => moreOffers(state).length,
         },
+        once: { label: "PUBLICITY", tip: () => ONCE_TIP },
       },
-      more: {
-        label: "EXPAND",
-        tip: () => MORE_TIP,
-        count: (state) => moreOffers(state).length,
+      empty: "NONE FOR NOW",
+      lesson: () => {
+        const { state } = this.session;
+        return !HOVERS && !isHeld(state) && !reading.of(state).held;
       },
-      once: { label: "PUBLICITY", tip: () => ONCE_TIP },
     });
   }
 
@@ -272,15 +268,25 @@ export class AwayScene extends GameScene {
     }
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
-    const point = (button: ShopButton | undefined): Spot | null =>
-      button?.visible ? (upright ? after(button.area, this.trump.tie) : beside(button.area)) : null;
+    const point = (button: ShopButton | undefined): Spot | null => {
+      const way = this.shop.way(button);
+      if (!way || !upright) {
+        return way && beside(way.at);
+      }
+      if (way.to === "tab") {
+        return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
+      }
+      // Beside a low row are his hands, so the arrow is at the name of its list, and the row lights up.
+      return way.under
+        ? { ...after({ ...way.under, y: way.under.y - 3 }, this.trump.tie), frame: way.at }
+        : after(way.at, this.trump.tie);
+    };
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
     const { done, more, told } = works.of(state);
-    const { first } = this.shop;
-    const inSight = this.more.filter(({ visible }) => visible).length;
-    const row = lesson(state, moreOffers(state).slice(first, first + inSight));
+    const { first, rows } = this.shop;
+    const row = lesson(state, moreOffers(state).slice(first, first + rows));
     const expand = (afterMs: number) => {
       // It waits all over again whenever he has spent something.
       const spent = [told, state.mintTier, Object.keys(state.cabinet).length].join();
@@ -438,7 +444,7 @@ export class AwayScene extends GameScene {
 
   /** Puts a button in a list for each of the first things in it. */
   private sell(list: ListId): ReadonlyArray<ShopButton> {
-    return KEYS[list].map((key, i) => {
+    return SHOP_KEYS[list].map((key, i) => {
       const next = (): Offer | undefined =>
         list === "more"
           ? moreOffers(this.session.state)[this.shop.first + i]
