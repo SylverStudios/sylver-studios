@@ -53,7 +53,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 
 /* Header */
 .head{position:sticky;top:18px;margin:18px auto 0;width:min(1140px,92vw);height:72px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 13px 9px 21px;border-radius:42px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 4px 20px #24233e19,inset 0 -2px 0 #d2d3de8c;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800;margin-left:-9px;padding:4px 18px 4px 9px;border-radius:30px}
+/* The brand's wash keeps the same distance from the header's edge as the Blog link's does, on the
+   left and above and below. Its clickable box is larger than its wash: the difference is a clear
+   border, which the wash is not painted under. */
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800;margin-left:-9px;box-sizing:border-box;height:55px;padding:0 18px 0 8px;border:solid transparent;border-width:5px 0 5px 1px;background-clip:padding-box;border-radius:30px}
 /* The mark is its Studio chrome at rest and its Vaporwave chrome under the pointer, one drawn over
    the other. The name takes the same colors as a glint of light crosses its letters: the letters
    show a third of a wide gradient, ink at one end and the mark's violets at the other. */
@@ -251,7 +254,7 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 @media(max-width:1100px){.old{gap:6vw}.old .slot,.old .slot:nth-child(n+2){width:min(38vw,355px)}}
 @media(max-width:720px){
 .head{top:10px;height:60px;margin-top:10px;width:94vw;padding:6px 7px 6px 11px}
-.brand{gap:5px;font-size:17px;line-height:.92;letter-spacing:-.8px}
+.brand{gap:5px;font-size:17px;line-height:.92;letter-spacing:-.8px;height:auto;padding:2px 18px 2px 4px;border-width:2px 0 2px 5px}
 .name{max-width:64px}
 .mark{width:36px;height:36px}
 .head nav{gap:0}.head nav a{font-size:14px;line-height:18px;padding:11px 12px}
@@ -293,7 +296,7 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .console:not(.focus){margin:14px auto;padding:11px 8px}
 .console:not(.focus):not(.fixed) .monitor{aspect-ratio:auto;height:calc(100svh - 230px);min-height:400px;max-height:none}
 }
-@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px}.gamebar h1{font-size:20px}}
+@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px;padding:4px 18px 4px 4px;border-width:0 0 0 5px}.gamebar h1{font-size:20px}}
 @media(max-height:550px){
 .console:not(.focus) .monitor{max-height:none}
 .shelf:not(.old) .slot{width:min(35vw,340px)}
