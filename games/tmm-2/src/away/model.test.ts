@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import "./set.ts";
 import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
-import { person, stayOf } from "../economy/cabinet.ts";
+import { person, stayOf } from "../economy/cronies.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
@@ -228,9 +228,9 @@ describe("a dilemma", () => {
 
   it("keeps his cronies where they are until it is put away", () => {
     const served = { "fred-trump": { served: stayOf(person("fred-trump"), fresh.era) } };
-    const card = { ...asked("bonwit-teller"), cabinet: served, working: ["fred-trump"] };
+    const card = { ...asked("bonwit-teller"), cronies: served, working: ["fred-trump"] };
     const later = wait(card, 300);
-    expect([later.cabinet, later.gone]).toEqual([served, []]);
+    expect([later.cronies, later.gone]).toEqual([served, []]);
     expect(wait(must(putAway(must(answer(later, 1)))), 31).gone).toHaveLength(1);
   });
 

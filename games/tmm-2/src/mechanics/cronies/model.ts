@@ -1,8 +1,8 @@
 import { finite, minValue, number, object, optional, pipe } from "valibot";
-import { boost, staff } from "../../economy/economy.ts";
+import { boost, workingCronies } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
-import type { PersonDef } from "../../economy/cabinet.ts";
+import type { PersonDef } from "../../economy/cronies.ts";
 import { reached } from "../../economy/eras.ts";
 import heatMechanic, { cool, raise } from "../heat/model.ts";
 
@@ -10,17 +10,17 @@ import heatMechanic, { cool, raise } from "../heat/model.ts";
 export const DROPS_OFF = 5;
 
 /** The hiring and firing is in `economy.ts`. This is what his people do when they hear from other mechanics. */
-export const cabinet = defineSlot<{ idle: number }>(
-  "cabinet",
+export const cronies = defineSlot<{ idle: number }>(
+  "cronies",
   { idle: 0 },
   /** Seconds since the last click, counted only while somebody here cares. */
   object({ idle: optional(pipe(number(), finite(), minValue(0)), 0) }),
 );
 
 const sleepers = (state: GameState): Array<PersonDef> =>
-  staff(state).filter(({ job }) => job.kind === "sleep");
+  workingCronies(state).filter(({ job }) => job.kind === "sleep");
 
-export const isAsleep = (state: GameState): boolean => cabinet.of(state).idle >= DROPS_OFF - 1e-6;
+export const isAsleep = (state: GameState): boolean => cronies.of(state).idle >= DROPS_OFF - 1e-6;
 
 /** What their habits do to Heat, which hears of whoever leaves by itself. */
 function trouble(state: GameState, what: string, amount: number): GameState {
@@ -41,27 +41,27 @@ function trouble(state: GameState, what: string, amount: number): GameState {
   }
 }
 
-export default defineMechanic(cabinet, {
+export default defineMechanic(cronies, {
   unlock: "trust-fund-kid",
   modifiers: (state) =>
     isAsleep(state)
       ? sleepers(state).map((def) => ({ target: "all", multiplier: boost(state, def) }))
       : [],
   nextChange(state) {
-    const { idle } = cabinet.of(state);
+    const { idle } = cronies.of(state);
     return sleepers(state).length > 0 && !isAsleep(state) ? DROPS_OFF - idle : Infinity;
   },
   advance(state, seconds) {
-    const { idle } = cabinet.of(state);
+    const { idle } = cronies.of(state);
     return sleepers(state).length > 0 && !isAsleep(state)
-      ? cabinet.put(state, { idle: idle + seconds })
+      ? cronies.put(state, { idle: idle + seconds })
       : state;
   },
   react(state, event) {
     if (event.type === "click") {
-      return cabinet.of(state).idle > 0 ? cabinet.put(state, { idle: 0 }) : state;
+      return cronies.of(state).idle > 0 ? cronies.put(state, { idle: 0 }) : state;
     }
-    return event.type === "mechanic" && event.from === "cabinet"
+    return event.type === "mechanic" && event.from === "cronies"
       ? trouble(state, event.what, event.amount ?? 0)
       : state;
   },

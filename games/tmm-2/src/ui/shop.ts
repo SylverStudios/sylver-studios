@@ -266,7 +266,7 @@ export class Shop {
 
   /** A story goes on the table: beside the shop, or over it on a tall screen. It never covers what is for sale, or half of a crony. */
   private besides(
-    { centre }: ShopButton,
+    { center }: ShopButton,
     { width, height }: { width: number; height: number },
   ): Point {
     const { table, area, tall } = this;
@@ -275,7 +275,7 @@ export class Shop {
       ? { x: table.x, y: Math.max(table.y + 3, foot - height) }
       : {
           x: area.x - width - 6,
-          y: Math.min(foot - height, Math.max(table.y + 5, centre.y - height / 2)),
+          y: Math.min(foot - height, Math.max(table.y + 5, center.y - height / 2)),
         };
   }
 
@@ -410,7 +410,7 @@ export class Shop {
   /** Each tab is as wide as its name needs, and the two of them fill the shop. Returns where what is on them starts. */
   private arrangeTabs(): number {
     const { x, y, width, height } = this.area;
-    const { tab: colours } = look(this.look);
+    const { tab: colors } = look(this.look);
     const tall = Math.max(TAB.height, Math.min(this.finger, Math.round(height / 5)));
     const { build, more } = this.defs.lists;
     const [first, second] = this.tabs;
@@ -424,10 +424,10 @@ export class Shop {
       plate
         .setPosition(left, y)
         .setSize(wide - (id === "build" ? 1 : 0), tall)
-        .setFillStyle(current ? colours.open : colours.fill);
+        .setFillStyle(current ? colors.open : colors.fill);
       label
         .setPosition(Math.round(left + wide / 2), Math.round(y + tall / 2))
-        .setTint(current ? 0xff_ff_ff : colours.text);
+        .setTint(current ? 0xff_ff_ff : colors.text);
       pip.setPosition(left + wide - 5, y + 4);
       left += wide;
     }

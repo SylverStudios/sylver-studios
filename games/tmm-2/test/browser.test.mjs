@@ -243,11 +243,11 @@ const begun = { works: { seed: 7 } };
 const FIRE = [530, 640];
 /** Father has done this many of the 110.5 seconds before his time comes. */
 const fredAt = (served) => ({
-  version: 5,
+  version: 6,
   savedAt: Date.now(),
   state: {
     cash: 500,
-    cabinet: { "fred-trump": { served } },
+    cronies: { "fred-trump": { served } },
     working: ["fred-trump"],
     mechanics: begun,
   },
@@ -336,7 +336,7 @@ for (const [how, viewport, options] of [
           ...fredAt(0),
           state: {
             ...fredAt(0).state,
-            cabinet: Object.fromEntries(people.map((id) => [id, { served: 40 }])),
+            cronies: Object.fromEntries(people.map((id) => [id, { served: 40 }])),
             working: people,
           },
         },
@@ -541,7 +541,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
 
 test("a finger sends a post once it is written, and not before", { timeout: 90_000 }, async () => {
   const save = {
-    version: 5,
+    version: 6,
     savedAt: Date.now() + 60_000,
     state: { era: "apprentice", mechanics: { ...begun, posting: { typed: 138 } } },
   };
@@ -748,7 +748,7 @@ const momentsUp = (page) =>
   });
 
 /** Somebody who has been at work for so many seconds. */
-const atWork = (id, served) => ({ cabinet: { [id]: { served } }, working: [id] });
+const atWork = (id, served) => ({ cronies: { [id]: { served } }, working: [id] });
 
 /** Where the next state to pick a fight with stands on the map at 1280 by 720. */
 const CALIFORNIA = [452, 340];
@@ -828,7 +828,7 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   const seen = new Map();
   for (const { state, kinds, steps } of momentMakers(things)) {
     // Saved a little later than now, so that nothing happens before the screen is there to show it.
-    const save = { version: 5, savedAt: Date.now() + 60_000, state };
+    const save = { version: 6, savedAt: Date.now() + 60_000, state };
     const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save, steady());
     await page.keyboard.press("Enter");
     for (const step of steps) {
@@ -893,13 +893,13 @@ test(
     const { page, errors, context } = await open(
       { width: 1280, height: 720 },
       {
-        version: 5,
+        version: 6,
         savedAt: Date.now(),
         state: {
           era: "casinos",
           cash: 1e6,
           lifetimeEarned: 1e6,
-          cabinet: { "fred-trump": { served: 5 } },
+          cronies: { "fred-trump": { served: 5 } },
           working: ["fred-trump"],
           mechanics: {
             visitors: { seed: 7, wait: 900 },
@@ -1117,7 +1117,7 @@ for (const { viewport, gear, corner, save } of SCREENS) {
       const rich = await savedState(page);
       rich.cash = 1e6;
       rich.mechanics.works.done = bought.map(({ id }) => id);
-      const code = JSON.stringify({ version: 5, savedAt: Date.now(), state: rich });
+      const code = JSON.stringify({ version: 6, savedAt: Date.now(), state: rich });
       await page.mouse.click(...gear);
       await play(page, 0.5);
       await page.mouse.click(...save);
@@ -1178,7 +1178,7 @@ test(
     await page.keyboard.press("f");
     const held = await savedState(page);
     assert.equal(held.mintTier, asked.mintTier);
-    assert.deepEqual(held.cabinet, asked.cabinet);
+    assert.deepEqual(held.cronies, asked.cronies);
     assert.deepEqual(held.mechanics.works.done, asked.mechanics.works.done);
     await play(page, 20);
     assert.equal(await cardUp(page), "dilemma", "it does not go away by itself");

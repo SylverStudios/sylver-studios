@@ -1,4 +1,4 @@
-import { isAround, PEOPLE } from "../economy/cabinet.ts";
+import { isAround, PEOPLE } from "../economy/cronies.ts";
 import { reached } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import type { ListId } from "../ui/shop.ts";

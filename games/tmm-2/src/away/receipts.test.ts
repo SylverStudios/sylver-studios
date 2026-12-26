@@ -3,7 +3,7 @@ import "./set.ts";
 import { advance, click, createGame, hire, restart } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { deserialize, serialize } from "../economy/save.ts";
-import { PEOPLE } from "../economy/cabinet.ts";
+import { PEOPLE } from "../economy/cronies.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";

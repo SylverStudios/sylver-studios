@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
-import { calledBy } from "../economy/cabinet.ts";
+import { calledBy } from "../economy/cronies.ts";
 import { keyList, SHOP_KEYS } from "./keys.ts";
 
 describe("the list of keys", () => {

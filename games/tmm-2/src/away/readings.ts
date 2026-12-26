@@ -1,5 +1,5 @@
-import type { Quote } from "../economy/cabinet.ts";
-import { PEOPLE } from "../economy/cabinet.ts";
+import type { Quote } from "../economy/cronies.ts";
+import { PEOPLE } from "../economy/cronies.ts";
 import { dated, shortMoney } from "../economy/format.ts";
 import { PRONOUNS } from "../content/tips.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
@@ -138,7 +138,7 @@ function aboutPerson(
   }
 }
 
-/** Finds what a name stands for. Null for something that is not in the game any more. */
+/** Finds what a name stands for. Null for something that is not in the game anymore. */
 export function readingOf({ id, paid }: Item): Reading | null {
   const [kind = "", which = "", ...rest] = id.split("/");
   const [first = 0, second = 0] = rest.map(Number);

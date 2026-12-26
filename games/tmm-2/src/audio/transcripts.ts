@@ -3,7 +3,7 @@ import { array, object, safeParse, string } from "valibot";
 /** The sources of every recording that this game can play. */
 const FILES = [
   "sources",
-  "sources-cabinet",
+  "sources-cronies",
   "sources-cards",
   "sources-events",
   "sources-heat",

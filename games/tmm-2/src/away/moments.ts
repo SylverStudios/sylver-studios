@@ -1,5 +1,5 @@
 import type { VoiceMoment } from "../audio/voice.ts";
-import { leavingOf, person } from "../economy/cabinet.ts";
+import { leavingOf, person } from "../economy/cronies.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";

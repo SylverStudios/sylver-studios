@@ -570,7 +570,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
     const [first] = gone;
     if (first) {
-      audio.play("cabinet/sendoff", 0.9);
+      audio.play("cronies/sendoff", 0.9);
       const { speaks } = momentOf(stage.state, first) ?? {};
       if (speaks) {
         audio.speak(speaks);
@@ -669,7 +669,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         titleBounds !== null && isUnder(titleBounds, [...front, ...here]),
         story !== null && layout !== null && overlap(story, layout.map),
       );
-      // Behind a curtain or a page nothing runs out, and what happened there comes up afterwards.
+      // Behind a curtain or a page nothing runs out, and what happened there comes up afterward.
       if (floor.closed || stage.look !== state.era) {
         return;
       }

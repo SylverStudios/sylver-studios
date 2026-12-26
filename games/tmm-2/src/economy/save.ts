@@ -23,7 +23,7 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 import { ALL_THE_MONEY, DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
-import { isAround, PEOPLE } from "./cabinet.ts";
+import { isAround, PEOPLE } from "./cronies.ts";
 import { advance, mapProperties, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
@@ -32,7 +32,7 @@ import type { Json } from "./mechanic.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const versioned = looseObject({ version: number(), state: optional(looseObject({}), {}) });
 type OldSave = InferOutput<typeof versioned>;
@@ -40,46 +40,63 @@ type OldSave = InferOutput<typeof versioned>;
 /** What crosses the screen used to be called an event, in the save as well. */
 const OLD = { slice: "events", effect: "events-" };
 const VISITORS = "visitors";
+/** His cronies used to be called the cabinet, both the people and the mechanic of theirs. */
+const CABINET = "cabinet";
+const CRONIES = "cronies";
 const slices = record(string(), unknown());
 const effectList = array(looseObject({ id: string() }));
 
-function renameVisitors(state: OldSave["state"]): OldSave["state"] {
-  const { mechanics, effects } = state;
-  const patch: OldSave["state"] = {};
-  if (is(slices, mechanics) && OLD.slice in mechanics) {
-    const { [OLD.slice]: slice, ...others } = mechanics;
-    patch["mechanics"] = { ...others, [VISITORS]: slice };
+/** Puts one mechanic's slice under its new name. */
+function renameSlice(state: OldSave["state"], from: string, to: string): OldSave["state"] {
+  const { mechanics } = state;
+  if (!is(slices, mechanics) || !(from in mechanics)) {
+    return state;
   }
-  if (is(effectList, effects)) {
-    patch["effects"] = effects.map((effect) =>
+  const { [from]: slice, ...others } = mechanics;
+  return { ...state, mechanics: { ...others, [to]: slice } };
+}
+
+function renameVisitors(state: OldSave["state"]): OldSave["state"] {
+  const renamed = renameSlice(state, OLD.slice, VISITORS);
+  const { effects } = renamed;
+  if (!is(effectList, effects)) {
+    return renamed;
+  }
+  return {
+    ...renamed,
+    effects: effects.map((effect) =>
       effect.id.startsWith(OLD.effect)
         ? { ...effect, id: `${VISITORS}-${effect.id.slice(OLD.effect.length)}` }
         : effect,
-    );
-  }
-  return { ...state, ...patch };
+    ),
+  };
 }
 
-const oldCabinet = fallback(
+const oldCronies = fallback(
   record(string(), looseObject({ level: optional(number(), 0), away: optional(number(), 0) })),
   {},
 );
 
 /** There used to be seats, levels to buy, and a wait before somebody came back. Whoever had a seat still works for him, and whoever was away has left. */
 function clearSeats(state: OldSave["state"]): OldSave["state"] {
-  const all = parse(oldCabinet, state["cabinet"]);
+  const all = parse(oldCronies, state[CABINET]);
   const met = Object.entries(all).filter(([, { level }]) => level >= 1);
   const seats = is(array(nullable(string())), state["seats"])
     ? state["seats"].filter((id) => id !== null)
     : met.map(([id]) => id);
   return {
     ...state,
-    cabinet: Object.fromEntries(met),
+    [CABINET]: Object.fromEntries(met),
     working: seats.filter((id) => met.some(([each]) => each === id)),
     gone: met
       .filter(([id, { away }]) => away > 0 && !seats.includes(id))
       .map(([id]) => ({ id, how: "left" })),
   };
+}
+
+function renameCronies(state: OldSave["state"]): OldSave["state"] {
+  const { [CABINET]: cronies, ...others } = renameSlice(state, CABINET, CRONIES);
+  return { ...others, [CRONIES]: cronies };
 }
 
 /**
@@ -93,6 +110,7 @@ const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
   [2, ({ state }) => ({ ...state, era: FIRST_ERA, seconds: 0, eraStarts: [0] })],
   [3, ({ state }) => renameVisitors(state)],
   [4, ({ state }) => clearSeats(state)],
+  [5, ({ state }) => renameCronies(state)],
 ]);
 
 function migrate(save: OldSave): OldSave {
@@ -143,15 +161,15 @@ const propertySchema = object({
   ),
 });
 
-const memberSchema = object({
+const cronySchema = object({
   served: optional(amount, 0),
 });
 
 /** Drops anyone who no longer exists. */
-const cabinetSchema = pipe(
-  record(string(), memberSchema),
-  transform((cabinet) =>
-    Object.fromEntries(Object.entries(cabinet).filter(([id]) => PEOPLE.some((p) => p.id === id))),
+const croniesSchema = pipe(
+  record(string(), cronySchema),
+  transform((cronies) =>
+    Object.fromEntries(Object.entries(cronies).filter(([id]) => PEOPLE.some((p) => p.id === id))),
   ),
 );
 
@@ -160,11 +178,11 @@ const goneSchema = array(object({ id: string(), how: picklist(["fired", "left"])
 /** Whoever is of this era and was hired, once each. */
 const workingIn = (
   era: EraId,
-  cabinet: GameState["cabinet"],
+  cronies: GameState["cronies"],
   saved: ReadonlyArray<string>,
 ): Array<string> =>
   [...new Set(saved)].filter(
-    (id) => id in cabinet && PEOPLE.some((def) => def.id === id && isAround(def, era)),
+    (id) => id in cronies && PEOPLE.some((def) => def.id === id && isAround(def, era)),
   );
 
 const gildedSchema = pipe(
@@ -208,7 +226,7 @@ const saveSchema = object({
       lifetimeEarned: optional(amount, 0),
       clicks: optional(count, 0),
       mintTier: optional(count, 0),
-      cabinet: optional(fallback(cabinetSchema, {}), {}),
+      cronies: optional(fallback(croniesSchema, {}), {}),
       working: optional(fallback(array(string()), []), []),
       gone: optional(fallback(goneSchema, []), []),
       line: optional(
@@ -229,7 +247,7 @@ const saveSchema = object({
     transform((state) => ({
       ...state,
       mintTier: Math.min(state.mintTier, tiersBy(state.era)),
-      working: workingIn(state.era, state.cabinet, state.working),
+      working: workingIn(state.era, state.cronies, state.working),
       gone: state.gone.filter(
         ({ id }) => PEOPLE.some((def) => def.id === id) && !state.working.includes(id),
       ),

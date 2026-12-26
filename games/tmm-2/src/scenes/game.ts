@@ -11,7 +11,7 @@ import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import type { Tip } from "../content/tips.ts";
 import { DENOMINATIONS } from "../economy/balance.ts";
-import { calledBy, chanceFor, leavingOf, person } from "../economy/cabinet.ts";
+import { calledBy, chanceFor, leavingOf, person } from "../economy/cronies.ts";
 import {
   askToWait,
   canAfford,
@@ -559,7 +559,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
     this.cash.place(spots.cash);
     this.map.place(spots.map);
-    this.lineup.place(spots.cabinet, spots.cabinetFrom, {
+    this.lineup.place(spots.cronies, spots.croniesFrom, {
       x: spots.map.x + spots.map.width - 20,
       y: spots.map.y + 14,
     });

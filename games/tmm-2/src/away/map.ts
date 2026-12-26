@@ -469,7 +469,7 @@ export class EraMap implements TableMap {
       .fillRect(x - 1, y + 3, 3, 2);
   }
 
-  /** What a judge has blocked is grey, with a gavel on it. */
+  /** What a judge has blocked is gray, with a gavel on it. */
   private block(state: GameState): void {
     const blocked = new Set(
       running(state)

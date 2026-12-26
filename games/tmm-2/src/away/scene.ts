@@ -290,7 +290,7 @@ export class AwayScene extends GameScene {
     const row = lesson(state, moreOffers(state).slice(first, first + rows));
     const expand = (afterMs: number) => {
       // It waits all over again whenever he has spent something.
-      const spent = [told, state.mintTier, Object.keys(state.cabinet).length].join();
+      const spent = [told, state.mintTier, Object.keys(state.cronies).length].join();
       return row === null
         ? null
         : say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(this.more[row]));
@@ -304,7 +304,7 @@ export class AwayScene extends GameScene {
     if (done.length === 0) {
       return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
     }
-    if (Object.keys(state.cabinet).length === 0 && canAfford(state, 1)) {
+    if (Object.keys(state.cronies).length === 0 && canAfford(state, 1)) {
       const tag = this.lineup.offer("fred-trump");
       return say("fred", "HIRE FATHER", 2500, tag && above(tag));
     }

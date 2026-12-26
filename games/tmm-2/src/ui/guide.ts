@@ -145,13 +145,13 @@ export class Guide {
       return;
     }
     const [x, y] = [Math.round(to.x), Math.round(to.y)];
-    for (const [colour, wide] of [
+    for (const [color, wide] of [
       [PALETTE.ink, 5],
       [PALETTE.gold, 3],
     ] as const) {
       const half = (wide - 1) / 2;
       this.line
-        .fillStyle(colour)
+        .fillStyle(color)
         .fillRect(from - half, Math.min(0, y) - half, wide, Math.abs(y) + wide)
         .fillRect(from - half, y - half, x - from, wide);
     }
@@ -163,8 +163,8 @@ export class Guide {
     }
     const texture = this.scene.textures.createCanvas(ARROW, SIZE + 1, SIZE + 1)!;
     const { context } = texture;
-    const rows = (inset: number, colour: string): void => {
-      context.fillStyle = colour;
+    const rows = (inset: number, color: string): void => {
+      context.fillStyle = color;
       ROWS.forEach((from, y) => {
         const width = SIZE + 1 - (from + inset) * 2;
         if (width > 0) {

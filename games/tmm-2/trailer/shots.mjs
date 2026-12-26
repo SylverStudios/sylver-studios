@@ -39,40 +39,40 @@ const clicking = (from, to, each = 0.13) =>
     },
   ]);
 
-const STAFF = {
+const CRONIES = {
   "first-term": {
-    seats: ["the-children", "mike-pence", null, "rudy-giuliani"],
-    cabinet: {
-      "the-children": { level: 4 },
-      "mike-pence": { level: 2, served: 20 },
-      "rudy-giuliani": { level: 2, served: 20 },
+    working: ["the-children", "mike-pence", "rudy-giuliani"],
+    cronies: {
+      "the-children": { served: 0 },
+      "mike-pence": { served: 20 },
+      "rudy-giuliani": { served: 20 },
     },
   },
   exile: {
-    seats: ["the-children", "allen-weisselberg", "mike-lindell", "sidney-powell"],
-    cabinet: {
-      "the-children": { level: 6 },
-      "allen-weisselberg": { level: 6, served: 20 },
-      "mike-lindell": { level: 2, served: 10 },
-      "sidney-powell": { level: 2, served: 10 },
+    working: ["the-children", "allen-weisselberg", "mike-lindell", "sidney-powell"],
+    cronies: {
+      "the-children": { served: 0 },
+      "allen-weisselberg": { served: 20 },
+      "mike-lindell": { served: 10 },
+      "sidney-powell": { served: 10 },
     },
   },
   "second-term": {
-    seats: ["elon-musk", "pete-hegseth", "the-children", "kristi-noem"],
-    cabinet: {
-      "elon-musk": { level: 3, served: 20 },
-      "pete-hegseth": { level: 2, served: 20 },
-      "the-children": { level: 8 },
-      "kristi-noem": { level: 2, served: 20 },
+    working: ["elon-musk", "pete-hegseth", "the-children", "kristi-noem"],
+    cronies: {
+      "elon-musk": { served: 20 },
+      "pete-hegseth": { served: 20 },
+      "the-children": { served: 0 },
+      "kristi-noem": { served: 20 },
     },
   },
   "golden-age": {
-    seats: ["jd-vance", "pete-hegseth", "the-children", "mike-lindell"],
-    cabinet: {
-      "jd-vance": { level: 3 },
-      "pete-hegseth": { level: 3 },
-      "the-children": { level: 9 },
-      "mike-lindell": { level: 3 },
+    working: ["jd-vance", "pete-hegseth", "the-children", "mike-lindell"],
+    cronies: {
+      "jd-vance": { served: 0 },
+      "pete-hegseth": { served: 0 },
+      "the-children": { served: 0 },
+      "mike-lindell": { served: 0 },
     },
   },
 };
@@ -85,7 +85,7 @@ const won = {
   gilded: STATES,
   seconds: 2701,
   mintTier: 11,
-  ...STAFF["golden-age"],
+  ...CRONIES["golden-age"],
   mechanics: { ...READ, "golden-age": { named: DEALS, won: 2701, seen: false } },
 };
 /** Presses on until the ending has got to this page. */
@@ -114,8 +114,8 @@ export const SHOTS = {
   casino: {
     seconds: 5,
     save: reach("casinos", {
-      cabinet: { "roy-cohn": { level: 4 }, "ivana-trump": { level: 2 } },
-      seats: ["roy-cohn", "ivana-trump"],
+      cronies: { "roy-cohn": { served: 0 }, "ivana-trump": { served: 0 } },
+      working: ["roy-cohn", "ivana-trump"],
     }),
     voice: { "property/casino": "king-of-debt-b" },
     script: [[0.2, (scene) => scene.buyProperty("casino")], ...clicking(0, 0.9)],
@@ -124,12 +124,12 @@ export const SHOTS = {
     seconds: 5,
     save: reach("apprentice", {
       cash: 9e10,
-      cabinet: {
-        "michael-cohen": { level: 2 },
-        omarosa: { level: 2 },
-        "the-children": { level: 2 },
+      cronies: {
+        "michael-cohen": { served: 0 },
+        omarosa: { served: 0 },
+        "the-children": { served: 0 },
       },
-      seats: ["michael-cohen", "omarosa", "the-children"],
+      working: ["michael-cohen", "omarosa", "the-children"],
       mechanics: { ...READ, posting: { typed: 60, posts: 1 } },
     }),
     voice: { "property/chicago": "big-ego" },
@@ -137,13 +137,13 @@ export const SHOTS = {
   },
   wall: {
     seconds: 6,
-    save: reach("first-term", { cash: 9e12, ...STAFF["first-term"], mechanics: READ }),
+    save: reach("first-term", { cash: 9e12, ...CRONIES["first-term"], mechanics: READ }),
     voice: { "property/wall": "mexico-pay" },
     script: [[0.2, (scene) => scene.buyProperty("wall")], ...clicking(0, 0.9)],
   },
   "mar-a-lago": {
     seconds: 5,
-    save: reach("exile", { ...STAFF.exile, mechanics: READ }),
+    save: reach("exile", { ...CRONIES.exile, mechanics: READ }),
     voice: { "property/mar-a-lago": "as-president-declassified" },
     script: [[0.2, (scene) => scene.buyProperty("mar-a-lago")], ...clicking(0, 0.9)],
   },
@@ -152,8 +152,8 @@ export const SHOTS = {
     save: reach("trust-fund-kid", {
       cash: 3e5,
       mintTier: 3,
-      seats: ["fred-trump", "roy-cohn"],
-      cabinet: { "fred-trump": { level: 3 }, "roy-cohn": { level: 2 } },
+      working: ["fred-trump", "roy-cohn"],
+      cronies: { "fred-trump": { served: 0 }, "roy-cohn": { served: 0 } },
     }),
     voice: { "era-casinos": "building-like-this" },
     script: [
@@ -165,7 +165,7 @@ export const SHOTS = {
   },
   "to-golden-age": {
     seconds: 5,
-    save: reach("second-term", { cash: 9e22, ...STAFF["golden-age"], mechanics: READ }),
+    save: reach("second-term", { cash: 9e22, ...CRONIES["golden-age"], mechanics: READ }),
     voice: { "era-golden-age": "golden-age-rally" },
     script: [
       [0.3, (scene) => scene.closeEra()],
@@ -179,12 +179,12 @@ export const SHOTS = {
     save: reach("apprentice", {
       cash: 1.6e8,
       mintTier: 6,
-      cabinet: {
-        "michael-cohen": { level: 2 },
-        omarosa: { level: 2 },
-        "the-children": { level: 2 },
+      cronies: {
+        "michael-cohen": { served: 0 },
+        omarosa: { served: 0 },
+        "the-children": { served: 0 },
       },
-      seats: ["michael-cohen", "omarosa", "the-children"],
+      working: ["michael-cohen", "omarosa", "the-children"],
       properties: {
         golf: { owned: 4, upgrades: 0 },
         licensed: { owned: 2, upgrades: 0 },
@@ -204,7 +204,7 @@ export const SHOTS = {
         (scene, rig) => {
           const shelf = scene.shop.items.filter(({ button }) => button.visible && button.ready);
           const buy = shelf.find(({ item }) => item.smallIcon === "golf") ?? shelf[0];
-          rig.wanted = buy.button.centre;
+          rig.wanted = buy.button.center;
           rig.move(rig.wanted.x + 12, rig.wanted.y + 4, 420);
         },
       ],
@@ -220,7 +220,7 @@ export const SHOTS = {
   hire: {
     seconds: 5,
     seed: 22,
-    save: reach("first-term", { cash: 5e12, ...STAFF["first-term"], mechanics: READ }),
+    save: reach("first-term", { cash: 5e12, ...CRONIES["first-term"], mechanics: READ }),
     voice: { hire: "best-people" },
     script: [[0.3, (_, rig) => rig.key("s")], ...clicking(1.4, 4.5, 0.11)],
   },
@@ -228,11 +228,11 @@ export const SHOTS = {
     seconds: 9,
     save: reach("first-term", {
       cash: 5e12,
-      ...STAFF["first-term"],
-      seats: ["the-children", "mike-pence", "anthony-scaramucci", "rudy-giuliani"],
-      cabinet: {
-        ...STAFF["first-term"].cabinet,
-        "anthony-scaramucci": { level: 1, earned: 9e12, served: 10.2 },
+      ...CRONIES["first-term"],
+      working: ["the-children", "mike-pence", "anthony-scaramucci", "rudy-giuliani"],
+      cronies: {
+        ...CRONIES["first-term"].cronies,
+        "anthony-scaramucci": { served: 10.2 },
       },
       mechanics: READ,
     }),
@@ -242,17 +242,17 @@ export const SHOTS = {
   jail: {
     seconds: 7,
     save: reach("exile", {
-      ...STAFF.exile,
-      cabinet: { ...STAFF.exile.cabinet, "allen-weisselberg": { level: 6, served: 199.4 } },
+      ...CRONIES.exile,
+      cronies: { ...CRONIES.exile.cronies, "allen-weisselberg": { served: 199.4 } },
       mechanics: READ,
     }),
-    voice: { "cabinet/allen-out": "very-innocent-man" },
+    voice: { "cronies/allen-out": "very-innocent-man" },
   },
 
   post: {
     seconds: 6,
     save: reach("second-term", {
-      ...STAFF["second-term"],
+      ...CRONIES["second-term"],
       mechanics: {
         ...READ,
         posting: { typed: 138, posts: 9, seen: upTo("MAKE CRIME ILLEGAL AGAIN!") },
@@ -265,21 +265,21 @@ export const SHOTS = {
     seconds: 6,
     /** Six minutes past midnight, when it happened. */
     at: Date.parse("2026-12-23T00:06:00-05:00"),
-    save: reach("first-term", { ...STAFF["first-term"], mechanics: READ }),
+    save: reach("first-term", { ...CRONIES["first-term"], mechanics: READ }),
     voice: { "visitors/covfefe": "i-hear-covfefe" },
     before: (_, rig) => rig.slot("visitors", { now: "covfefe", left: 9, hits: 0, taken: 0 }),
     script: [[0.8, (_, rig) => rig.key("e")]],
   },
   penguins: {
     seconds: 6,
-    save: reach("second-term", { ...STAFF["second-term"], mechanics: READ }),
+    save: reach("second-term", { ...CRONIES["second-term"], mechanics: READ }),
     voice: { "visitors/penguins": "i-love-tariffs" },
     before: (_, rig) => rig.slot("visitors", { now: "penguins", left: 9, hits: 0, taken: 0 }),
     script: [0.5, 0.75, 1, 1.25, 1.5].map((when) => [when, (_, rig) => rig.key("e")]),
   },
   launch: {
     seconds: 6,
-    save: reach("exile", { cash: 5e18, ...STAFF.exile, mechanics: READ }),
+    save: reach("exile", { cash: 5e18, ...CRONIES.exile, mechanics: READ }),
     voice: { "grift/watches": "love-gold-diamonds" },
     before: (scene) => scene.shop.show("grifts"),
     script: [
@@ -287,7 +287,7 @@ export const SHOTS = {
         0.4,
         (scene, rig) =>
           rig.press(
-            scene.shop.items.find(({ item }) => item.icon === "grift/watches").button.centre,
+            scene.shop.items.find(({ item }) => item.icon === "grift/watches").button.center,
           ),
       ],
     ],
@@ -296,7 +296,7 @@ export const SHOTS = {
     seconds: 6,
     save: reach("exile", {
       cash: 5e18,
-      ...STAFF.exile,
+      ...CRONIES.exile,
       mechanics: {
         ...READ,
         grift: { collapses: 1, launches: { watches: 1 }, running: { watches: 23 } },
@@ -308,7 +308,7 @@ export const SHOTS = {
   court: {
     seconds: 9,
     save: reach("exile", {
-      ...STAFF.exile,
+      ...CRONIES.exile,
       mechanics: { ...READ, heat: { news: 900, landed: 1, heat: 97 } },
     }),
     voice: { "heat/hush-money": "rigged-trial", "heat/fake-news": "very-fake-news" },

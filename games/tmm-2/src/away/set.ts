@@ -3,8 +3,8 @@ import achievementsAssets from "../mechanics/achievements/assets.ts";
 import achievements from "../mechanics/achievements/model.ts";
 import { loadOnly } from "../mechanics/assets.ts";
 import bankruptcyAssets from "../mechanics/bankruptcy/assets.ts";
-import cabinetAssets from "../mechanics/cabinet/assets.ts";
-import cabinet from "../mechanics/cabinet/model.ts";
+import croniesAssets from "../mechanics/cronies/assets.ts";
+import cronies from "../mechanics/cronies/model.ts";
 import postingAssets from "../mechanics/posting/assets.ts";
 import posting from "../mechanics/posting/model.ts";
 import visitorsAssets from "../mechanics/visitors/assets.ts";
@@ -20,7 +20,7 @@ import { MOMENTS } from "./spoken.ts";
 
 /** What this game is played with. The rows and the line replace the shop, Heat and starting over. The book hears of everything last. */
 playWith(
-  cabinet,
+  cronies,
   visitors,
   posting,
   works,
@@ -34,7 +34,7 @@ playWith(
 keepOut("second-term", "penguins", "un-escalator", "fifty-five", "peace-prize");
 /** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels. */
 loadOnly(
-  cabinetAssets,
+  croniesAssets,
   visitorsAssets,
   postingAssets,
   achievementsAssets,

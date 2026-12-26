@@ -6,7 +6,7 @@ const LEAST = { width: 96, height: 106 };
 /** For a card that would not fit on the screen with the large picture. */
 const SMALLEST = { width: 52, height: 56 };
 const SKY = 0xa9_cf_e6;
-const GROUND = { colour: 0x8c_8a_84, tall: 12 };
+const GROUND = { color: 0x8c_8a_84, tall: 12 };
 const EDGE = 2;
 
 interface Size {
@@ -43,7 +43,7 @@ export class Portrait {
       .fillRect(0, 0, width, height)
       .fillStyle(SKY)
       .fillRect(EDGE, EDGE, width - EDGE * 2, height - EDGE * 2)
-      .fillStyle(GROUND.colour)
+      .fillStyle(GROUND.color)
       .fillRect(EDGE, height - EDGE - GROUND.tall, width - EDGE * 2, GROUND.tall);
     this.picture.setPosition(Math.round(width / 2), height - EDGE);
     this.root.setPosition(x, y);

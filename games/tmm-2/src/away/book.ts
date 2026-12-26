@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { leavingOf, person } from "../economy/cabinet.ts";
+import { leavingOf, person } from "../economy/cronies.ts";
 import { ERAS } from "../economy/eras.ts";
 import type { Rect } from "../layout.ts";
 import type { Stage } from "../stage/stage.ts";
@@ -185,7 +185,7 @@ export function receipts(stage: Stage): Book {
         paper.fillRect(x, y, 2, 1);
       }
     };
-    /** The pager prints in the colours of the velvet, so it gets a strip of that. */
+    /** The pager prints in the colors of the velvet, so it gets a strip of that. */
     const turn = (now: number, pages: number, to: (page: number) => void): void => {
       add(scene.add.rectangle(edge - 70, top + 1, 74, HEAD, PALETTE.velvet).setOrigin(0));
       pager(scene, card, { right: edge, y: top + 5 }, { page: now, pages }, to);

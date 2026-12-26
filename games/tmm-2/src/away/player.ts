@@ -1,4 +1,4 @@
-import { canGo, chanceFor, PAYOFF, PEOPLE, person, stayOf } from "../economy/cabinet.ts";
+import { canGo, chanceFor, PAYOFF, PEOPLE, person, stayOf } from "../economy/cronies.ts";
 import {
   advance,
   applicants,
@@ -13,9 +13,9 @@ import {
   personPrice,
   rates,
   secondsLeft,
-  staff,
   standing,
   upgradeMint,
+  workingCronies,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { press } from "../mechanics/visitors/model.ts";
@@ -257,7 +257,7 @@ function replaces(state: GameState, { clicksPerSecond }: Habits): GameState {
     return perClick * clicksPerSecond + perSecond;
   };
   const was = income(state);
-  const best = staff(state)
+  const best = workingCronies(state)
     .filter((def) => canGo(def, state.era) && standing(state, def.id) === "working")
     .flatMap((def) => {
       const after = hire(state, offered.id, def.id);

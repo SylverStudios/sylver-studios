@@ -1,4 +1,4 @@
-import type { PersonDef } from "../cabinet.ts";
+import type { PersonDef } from "../cronies.ts";
 
 /** Nobody here is fired. They are thanked, and given a job nobody has heard of. */
 export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
@@ -53,8 +53,8 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.axios.com/2025/06/05/elon-musk-trump-election-bill",
       ],
     },
-    bark: "cabinet/elon",
-    farewell: "cabinet/elon-out",
+    bark: "cronies/elon",
+    farewell: "cronies/elon-out",
     quote: {
       text: "This will be his last day, but not really, because he will, always, be with us, helping all the way. Elon is terrific!",
       date: "2025-05-29",
@@ -116,7 +116,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://time.com/7382975/kristi-noem-new-job-shield-of-americas/",
       ],
     },
-    bark: "cabinet/noem",
+    bark: "cronies/noem",
     quote: {
       text: "The current Secretary, Kristi Noem, who has served us well, and has had numerous and spectacular results (especially on the Border!), will be moving to be Special Envoy for The Shield of the Americas",
       date: "2026-03-05",
@@ -165,7 +165,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     ],
     fired: "SAME JOB. SCARIER STATIONERY.",
     bark: "hire",
-    farewell: "cabinet/thanks",
+    farewell: "cronies/thanks",
     quote: {
       text: 'I agree that Pete is a "Bad Ass," but actually, for the position of Secretary of War, that is exactly what I want.',
       date: "2026-12-03",
