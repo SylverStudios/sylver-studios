@@ -79,6 +79,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 .old{gap:2.4vw;padding-inline:3vw}
 .old .slot,.old .slot:nth-child(n+2){width:min(21.1vw,350px)}
 
+/* The pool draws each card where its link is, so it has to know where the page is scrolled to. While
+   an iPhone's address bar folds away or comes back, Safari tells a page that only ten times a
+   second, and the cards moved in steps. It tells every frame to a page with an animation that is
+   driven by the scroll and that the page itself has to work out. So here is one, of a property
+   that does nothing to a canvas placed by itself. */
+@supports(-webkit-touch-callout:none){
+.stage:not(.quiet) .pool{animation:follow linear both;animation-timeline:scroll(root)}
+@keyframes follow{to{order:1000}}
+}
+
 /* The plain card: what a slot shows without the liquid. Measured in the card's own 400 by 570 units. */
 .plain{--u:.25cqw;position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(20*var(--u)) calc(24*var(--u));border-radius:calc(22*var(--u));background:linear-gradient(128deg,#f6f7fb,#d3d7e2 38%,#fbfbfe 55%,#cbd0dc 78%,#eceef4);box-shadow:0 calc(14*var(--u)) calc(34*var(--u)) #24233e33,inset 0 0 0 calc(2*var(--u)) #fff,inset 0 0 0 calc(9*var(--u)) #ffffff73;color:#121122;overflow:hidden;pointer-events:none}
 .live .plain{opacity:0}
