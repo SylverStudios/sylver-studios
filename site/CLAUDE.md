@@ -53,6 +53,8 @@ _data/games.json      Which games are published, and where each build is served
 - **Nothing about one game is here either.** How a game looks belongs to the game: its `game.json` and the pictures that names, as the README at the root lists. No file under `src/` or `public/` may name a game by its slug or title. If a game needs something the site cannot yet read, add a key to `game.json`, to `build/catalog.ts` and to `../.github/check-games.mjs`.
 - **Nothing is invented.** Dates, descriptions and controls come from each game's `game.json`.
 - `bath.ts` and the shaders in `card.ts` and `table.ts` are the approved design's code. Change how they are wired, not how they look, unless the look is the task.
+- **An edge in a card's shader is drawn by coverage.** Use `over()` with the edge's own `grade()`, never a plain test such as `frame<1.5`. The renderer smooths the outlines of shapes, not what a shader decides, so a tested edge is stepped and a line thinner than a pixel breaks into dashes as the card tilts.
+- On a screen with more than 2 pixels to a CSS pixel (a phone), the cards are drawn at the screen's own pixels, up to 3. The liquid is drawn at no more than 1.8 and stretched under them, because its shader is the costly one, and on every other screen the cards are at 1.8 too. `pace` in `table.ts` puts the cards back to 1.8 on a device that cannot keep its frame rate.
 - Markdown is CommonMark without raw HTML. A new kind of block is an island: add its schema in `domain/article.ts` and its view in `components/Prose.ts`.
 
 ## Checks
@@ -64,6 +66,8 @@ npx wrangler dev     # the built site, as Cloudflare serves it
 ```
 
 There are no unit tests. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
+
+Check a change to `liquid/` at 3 pixels to a CSS pixel as well (Playwright's iPhone profile in WebKit), zoomed in on a card's corner and on the frame around its art while it bobs. Thin lines show their faults there and not at 1 or 2.
 
 ## Deployment
 
