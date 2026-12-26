@@ -4,9 +4,9 @@
   "account_id": "ee3d5a21ef15863bb0e23209d9b63823",
   "compatibility_date": "2026-12-25",
   "assets": {
-    "directory": "./_site",
+    "directory": "./dist",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
   },
-  "previews": {}
+  "previews": {},
 }

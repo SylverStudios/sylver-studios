@@ -28,26 +28,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "2.7"
-          bundler-cache: true
-          working-directory: site
       - run: npm install -g pnpm@12.11.2
       - run: pnpm install --frozen-lockfile
       - run: npm ci
         working-directory: site
       - run: npm run build
         working-directory: site
-        env:
-          JEKYLL_ENV: production
       - name: Check what was built
-        working-directory: site/_site
+        working-directory: site/dist
         run: |
           ls
-          test -s index.html
-          test -s feed.xml
-          test -s _redirects
+          echo "$(find . -type f | wc -l) files (Cloudflare takes 20,000)"
+          for file in index.html 404.html blog.html archive.html feed.xml sitemap.xml _redirects _headers; do
+            test -s "$file"
+          done
           for address in $(node -p "Object.values(require('../_data/games.json')).join(' ')"); do
             echo "$address has $(find ".$address" -type f | wc -l) files"
             test -n "$(ls -A ".$address")"

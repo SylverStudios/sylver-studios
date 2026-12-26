@@ -1,126 +1,69 @@
 # CLAUDE.md
 
-This file contains project-specific context for Claude Code sessions.
+Context for coding agents working on the website. `README.md` covers running it, writing an article and publishing a game. Read it first.
 
-## Project Overview
+## What this is
 
-Sylver Studios personal website - a Jekyll blog with game showcases. Deployed to Cloudflare at sylverstudios.dev.
+sylverstudios.dev: the games first, then their archive and the blog. An Effect UI application (`effect` pinned at an exact version, because the UI modules are experimental) in TypeScript, rendered to static files at build time and hydrated in the browser. Three.js draws the liquid silver and the cards. Cloudflare serves `dist/` as files only.
 
-## Tech Stack
+No other UI framework, no CSS framework, no template language.
 
-- **Static Site Generator:** Jekyll 3.9.x
-- **CSS Framework:** Tailwind CSS 3.4 with Typography plugin
-- **Ruby:** System Ruby 2.6+ (Gemfile is flexible, uses local vendor/bundle)
-- **Node:** For Tailwind build toolchain
-- **Deployment:** Cloudflare, as a Worker that serves only the built files (configured in `wrangler.jsonc` and `_redirects`)
+## Layout
 
-## Local Development
-
-```bash
-# Install dependencies
-npm install
-bundle config set --local path 'vendor/bundle'
-bundle install
-
-# Development (CSS watch + Jekyll serve)
-npm run dev
-
-# Or separately:
-npm run css:watch    # Tailwind in watch mode
-bundle exec jekyll serve --drafts --livereload
-
-# Production build
-npm run build        # Runs css:build + jekyll:build
+```
+index.html            The document every page is rendered into
+vite.config.ts        The build: the catalog, the articles, and Effect UI's prerendering
+src/
+  routes.ts           Every address the site answers
+  App.ts              The one component: the pool, the header, and the page for the route
+  entry.server.ts     What is rendered to files, plus /feed.xml and /sitemap.xml
+  main.ts             The browser's entry: hydrates App
+  head.ts             Titles and social tags
+  feed.ts             The Atom feed and the sitemap
+  styles.css          All the styles
+  domain/             Games, cards, articles: plain data and functions
+  components/         Header, the shelf of cards, icons, article text
+  pages/              A game's page, and the reading pages (blog, article, tags, about, 404)
+  liquid/             Three.js: bath.ts (the fluid), card.ts (a foil card), table.ts (the scene), Pool.ts (its mount)
+build/
+  games.ts            Builds the published games into public/ (npm run games)
+  catalog.ts          virtual:catalog, the published games
+  content.ts          virtual:posts, and the Markdown compiler with code colors
+  typography.ts       Curly quotes and dashes for article text
+  static.ts           Writes feed.xml and sitemap.xml after the pages
+content/posts/        The articles
+content/pages/        The About pages
+public/               Served as it is: fonts, pictures, _redirects, _headers
+_data/games.json      Which games are published, and where each build is served
 ```
 
-**Note:** If `bundle` command fails, you may need to use the full path to a user-installed bundler:
-```bash
-/Users/aaronvotre/.gem/ruby/2.6.0/bin/bundle exec jekyll serve
+## How it fits together
+
+- `App` holds the route, whether the pool is drawing, and which cards are turned over. Pages are views chosen by a `switch` on the route's tag.
+- The pool is one canvas that outlives page changes. `Pool.ts` is an Effect UI Mount: it starts `table.ts` and reports Started, Stopped and Flicked. Cards are ordinary links (`#card-<slug>`) that the liquid draws over, so they work without WebGL, with a keyboard and with a screen reader. Without WebGL 2 the Three.js chunk is never fetched and the plain cards stay.
+- The pool is live on the pages with cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
+- A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`fit` in `domain/cards.ts`).
+- An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
+
+## Rules
+
+- **Every old address keeps working.** Do not change a route, a post's date or file name, a heading's anchor rule (`components/Prose.ts`) or the feed's IDs (`feed.ts`) without checking what linked to it.
+- **Every address needs a file.** A new route must be added to `prerender` in `src/entry.server.ts`, or it will 404 on Cloudflare while working in `npm run dev`.
+- **The games are not here.** Edit them in `../games/<slug>/`. `public/assets/{circuitgame,supervirus,tmm,unity}` and `public/play` are copies that Git ignores.
+- **Nothing is invented.** Dates, descriptions and controls come from each game's `game.json`.
+- `bath.ts` and the shaders in `card.ts` and `table.ts` are the approved design's code. Change how they are wired, not how they look, unless the look is the task.
+- Markdown is CommonMark without raw HTML. A new kind of block is an island: add its schema in `domain/article.ts` and its view in `components/Prose.ts`.
+
+## Checks
+
+```sh
+npm run check        # types
+npm run build        # everything, as the Website workflow does
+npx wrangler dev     # the built site, as Cloudflare serves it
 ```
+
+There are no unit tests. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
 
 ## Deployment
 
-The "Website" workflow (`../.github/workflows/site.yml`) builds the site and uploads it with Wrangler. A pull request is only built. A merge to main that touches `site/` or `games/` goes live. A manual run on a branch uploads a preview and prints its address.
-
-New posts go in `_posts/` here. The older `SylverStudios.github.io` repository no longer feeds the site.
-
-To check addresses and redirects as Cloudflare serves them, run `TZ=UTC npm run build` and then `npx wrangler dev`. Jekyll takes the day in a post's address from the build machine's time zone, and the workflow builds in UTC.
-
-## Games
-
-The games live in `../games/<slug>/`, not here. `_data/games.json` lists the ones the site publishes and the address of each. `npm run games` builds them and copies them into `assets/` or `games/`, where Git ignores them, so edit the originals. It also writes `_data/catalog.json`, which gives templates each published game's `game.json` and address as `site.data.catalog`. The games page lists the 2019 games by their posts and newer ones from the catalog. It needs pnpm and one `pnpm install` at the root of the repository. `npm run build` runs it first; run it yourself before `npm run dev`.
-
-## Project Structure
-
-```
-_layouts/
-  default.html     # Base layout with Tailwind
-  home.html        # Homepage with post list + cover images
-  page.html        # Generic pages
-  post.html        # Blog posts with prose typography
-  tmm.html         # STANDALONE - Trump Money Maker (Bootstrap, no Tailwind!)
-  circuitgame.html # Game layout (extends default)
-  supervirus.html  # Game layout (extends default)
-  unity.html       # Unity WebGL games (extends default)
-
-_includes/
-  header.html      # Sticky nav with mobile hamburger menu
-  footer.html      # Footer with social links
-
-assets/css/
-  main.css         # Tailwind source with custom components
-  site.css         # Generated (don't edit directly)
-  style.scss       # Old Minima styles (kept for reference, not used)
-```
-
-## Important Patterns
-
-### Game Layouts
-The TMM (Trump Money Maker) game uses Bootstrap 3.3.6 from `../games/tmm/public/tmm.css`. Its layout is **standalone** and does NOT extend `default.html` to avoid Tailwind's CSS reset conflicting with Bootstrap's grid system.
-
-If adding new games with their own CSS frameworks, make their layouts standalone too.
-
-### Post Cover Images
-Posts can specify a cover image in frontmatter:
-```yaml
-image: /assets/my-image.png
-```
-These display as thumbnails on the homepage. Use square-ish images for best results (they're cropped with `object-cover`).
-
-### Drafts
-Draft posts live in `_drafts/`. The template files there have categories commented out so they don't appear in listings when running with `--drafts`.
-
-### Design Tokens
-Custom Tailwind colors defined in `tailwind.config.js`:
-- `accent-*` - Teal accent color (links, buttons, hover states)
-- `surface-*` - Warm neutral grays (backgrounds, text, borders)
-
-### Custom CSS Components
-Defined in `assets/css/main.css`:
-- `.tag-pill` - Tag badges
-- `.post-card` - Hoverable post list items
-- `.game-card` - Game gallery cards
-- `.note`, `.callout`, `.indent` - Content callout boxes
-
-## Gotchas
-
-1. **Ruby version:** The system Ruby on macOS may be old. Gems install to `vendor/bundle` to avoid permission issues.
-
-2. **Tailwind content paths:** Don't use `./**/*.html` - it matches node_modules. Be specific with paths in `tailwind.config.js`.
-
-3. **Game CSS conflicts:** Games with their own CSS frameworks (Bootstrap, etc.) need standalone layouts that don't load Tailwind.
-
-4. **Generated CSS:** `assets/css/site.css` is generated by Tailwind. Always edit `main.css` instead.
-
-## Useful Commands
-
-```bash
-# Check what posts have cover images
-grep -l "^image:" _posts/*.md
-
-# List all game posts
-grep -l "categories:.*games" _posts/*
-
-# Rebuild just CSS
-npm run css:build
-```
+The Website workflow (`../.github/workflows/site.yml`) builds the site and uploads it with Wrangler. A pull request is only built. A merge to main that touches `site/` or `games/` goes live. A manual run on a branch uploads a preview and prints its address.

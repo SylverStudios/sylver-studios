@@ -1,0 +1,185 @@
+import { Effect, Queue, Schema, Stream } from "effect";
+import { Command, Mount, Router, UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
+import { Icon } from "../components/Icon.ts";
+import { artOf, type Key } from "../domain/cards.ts";
+import { dated, find, title } from "../domain/games.ts";
+import { AppRoute } from "../routes.ts";
+
+const GameMessage = UiSchema.TaggedEnum({
+  ClickedFullScreen: {},
+  LeftFullScreen: {},
+  PressedEscape: {},
+});
+
+const Navigation = Router.navigable(AppRoute);
+
+/**
+ * What a game's page needs from the browser itself: real full screen, and the fit of a game made
+ * at one fixed size. The 2019 games do not reflow, so each runs at the size it was made for and is
+ * scaled to its frame. Reports when the visitor leaves full screen by the browser's own means.
+ */
+const Screen = Mount.makeStream(
+  "Screen",
+  {
+    args: {
+      full: Schema.Boolean,
+      fit: Schema.NullOr(Schema.Tuple([Schema.Number, Schema.Number])),
+    },
+  },
+  (page: HTMLElement, args, changes) =>
+    Stream.callback<"left">(
+      Effect.fnUntraced(function* (queue) {
+        const monitor = page.querySelector<HTMLElement>(".monitor");
+        const frame = page.querySelector("iframe");
+        if (monitor === null || frame === null) return;
+        const ctrl = new AbortController();
+        let { full } = args;
+        if (args.fit !== null) {
+          const [width, height] = args.fit;
+          const fit = () => {
+            const k = Math.min(monitor.clientWidth / width, monitor.clientHeight / height);
+            frame.style.transform = `translate(-50%,-50%) scale(${k})`;
+          };
+          const sizes = new ResizeObserver(fit);
+          sizes.observe(monitor);
+          ctrl.signal.addEventListener("abort", () => sizes.disconnect());
+          fit();
+        }
+        document.addEventListener(
+          "fullscreenchange",
+          () => {
+            if (document.fullscreenElement === null && full) Queue.offerUnsafe(queue, "left");
+          },
+          { signal: ctrl.signal },
+        );
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            ctrl.abort();
+            if (document.fullscreenElement === page) void document.exitFullscreen();
+          }),
+        );
+        yield* Stream.runForEach(changes, (next) =>
+          Effect.sync(() => {
+            if (next.full === full) return;
+            full = next.full;
+            // Where the browser cannot go full screen (an iPhone), the page fills the window instead.
+            if (full) void page.requestFullscreen?.().catch(() => {});
+            else if (document.fullscreenElement !== null) void document.exitFullscreen();
+            frame.focus();
+          }),
+        ).pipe(Effect.forkScoped);
+      }),
+    ),
+);
+
+const Keys = <M>(h: Html.H<M>, keys: ReadonlyArray<Key>, on: "desktop" | "mobile") =>
+  keys.map((line, i) =>
+    h.span
+      .key(`${on}-${i}`)
+      .class(on)
+      .children(
+        line.icon !== undefined && Icon(h, line.icon, 17),
+        line.text.map((part) => (typeof part === "string" ? h.span(part) : h.kbd(part.key))),
+      ),
+  );
+
+/**
+ * A game's page: the site around the game's own build, which runs in a frame at the address
+ * _data/games.json gives it.
+ */
+export const GamePage = Html.component({
+  name: "GamePage",
+  props: Schema.Struct({ slug: Schema.String }),
+  model: Schema.Struct({
+    full: Schema.Boolean,
+    /** The page has just opened, and grows out of the card that was clicked. */
+    opening: Schema.Boolean,
+  }),
+  message: GameMessage,
+}).make({
+  init: () => ({ full: false, opening: true }),
+  update: {
+    ClickedFullScreen: ($) => $.evolve({ full: (full) => !full, opening: false }),
+    LeftFullScreen: ($) => $.evolve({ full: false }),
+    // Escape leaves full screen first, and the game after that.
+    PressedEscape: ($) => {
+      if ($.model.full) return $.evolve({ full: false });
+      const back = find($.props.slug)?.era === "archive" ? Navigation.GameArchive : Navigation.Home;
+      return $.run(back.push().pipe(Command.asNoop));
+    },
+  },
+  subscriptions: () => [
+    HtmlSubscription.onDocument("keydown", ({ key }) =>
+      key === "Escape" ? GameMessage.PressedEscape() : undefined,
+    ),
+  ],
+  view: (h, model) => {
+    const game = find(h.props.slug);
+    if (game === undefined) return h.main();
+    const { fit, keys, touch } = artOf(game);
+    const old = game.era === "archive";
+    const date = dated(game);
+    return h.main
+      .class(
+        "console",
+        model.full ? "focus" : model.opening && "launch",
+        fit !== undefined && "fixed",
+      )
+      .onMount(
+        Screen({ full: model.full, fit: fit ?? null }).pipe(
+          Mount.map(() => GameMessage.LeftFullScreen()),
+        ),
+      )
+      .children(
+        h.div.class("gamebar").children(
+          h.a
+            .class("icon")
+            .attr("href", old ? AppRoute.GameArchive.href() : AppRoute.Home.href())
+            .attr("aria-label", old ? "Back to the archive" : "Back to games")
+            .children(Icon(h, "arrow-left", 20)),
+          h.h1(title(game)),
+          game.alpha && h.span.class("stamp").children("Alpha"),
+          date && h.time.class("date").attr("datetime", date.stamp).children(date.label),
+          h.div.class("tools").children(
+            h.button
+              .class("icon")
+              .attrs({
+                type: "button",
+                "aria-label": model.full ? "Leave full screen" : "Full screen",
+                "aria-pressed": `${model.full}`,
+              })
+              .on("click", GameMessage.ClickedFullScreen())
+              .children(Icon(h, model.full ? "shrink" : "expand", 19)),
+          ),
+        ),
+        h.div
+          .class("monitor")
+          .style(fit === undefined ? {} : { "--w": String(fit[0]), "--h": String(fit[1]) })
+          .children(
+            h.iframe.attrs({
+              src: game.address,
+              title: game.title,
+              allow: "autoplay; fullscreen; gamepad; unload",
+              ...(fit === undefined
+                ? {}
+                : { width: String(fit[0]), height: String(fit[1]), scrolling: "no" }),
+            }),
+          ),
+        h.div
+          .class("keys")
+          .children(
+            keys === undefined
+              ? game.controls.map((control) =>
+                  h.span
+                    .key(control)
+                    .children(
+                      Icon(h, control, 17),
+                      ` ${control.charAt(0).toUpperCase()}${control.slice(1)}${game.controls.length === 1 && control === "keyboard" ? " required" : ""}`,
+                    ),
+                )
+              : [...Keys(h, keys, "desktop"), ...Keys(h, touch ?? [], "mobile")],
+          ),
+      );
+  },
+});

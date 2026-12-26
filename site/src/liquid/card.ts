@@ -1,0 +1,366 @@
+import * as T from "three";
+import type { Face } from "./face.ts";
+const vertexShader = `
+varying vec2 v;
+varying vec3 eye;
+void main(){
+ v=uv;
+ vec4 p=modelViewMatrix*vec4(position,1.);
+ eye=normalize(-p.xyz)*mat3(modelViewMatrix);
+ gl_Position=projectionMatrix*p;
+}`;
+const fragmentShader = `
+varying vec2 v;
+varying vec3 eye;
+uniform sampler2D lettering,portrait,coins,paint,token;
+uniform float back,era,sky,stamped;
+uniform vec4 figure;
+uniform vec2 center;
+uniform vec2 dims,box;
+float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+float sd(vec2 p,vec2 d,float r){
+ vec2 q=abs(p)-d+r;return length(max(q,0.))+min(0.,max(q.x,q.y))-r;
+}
+vec4 sampleLayer(sampler2D tex,vec2 p){
+ if(any(greaterThan(abs(p-.5),vec2(.5))))return vec4(0.);
+ return textureLod(tex,p,0.);
+}
+vec3 spectrum(float l){
+ vec3 t=(l-vec3(625.,535.,455.))/vec3(72.,57.,62.);
+ return exp(-t*t);
+}
+void main(){
+ vec2 p=(v-.5)*vec2(400.,570.);
+ float corner=sd(p,vec2(200,285),22.);
+ if(corner>0.)discard;
+ vec2 view=normalize(eye).xy;
+ vec2 shift=view*vec2(74.,52.);
+ vec4 lake=texture2D(paint,.5+(center+(v-.5)*box*2.55)/dims);
+ vec2 light=normalize(vec2(-.64,.78));
+ vec2 tangent=normalize(vec2(.85,.53)+.23*sin(p.yx*.027)+.24*p/260.);
+ float path=abs(dot(tangent,view+light*.82)+.69+dot(p,vec2(.00135,.00085)));
+ vec3 rainbow=spectrum(path*1020.)+spectrum(path*510.)+.7*spectrum(path*340.)+.52*spectrum(path*255.);
+ vec3 foil=.68*rainbow+.3*rainbow.brg+.12;
+ float glint=dot(p,vec2(.83,.55))+dot(view,vec2(435.,235.));
+ float glare=exp(-pow(abs(glint+58.)/53.,2.))+.38*exp(-pow(abs(glint+133.)/13.,2.));
+ vec2 cell=p/3.;
+ float grain=hash(floor(cell));
+ float flakes=smoothstep(.91,.999,cos(grain*110.+view.x*15.+view.y*11.))*smoothstep(.56,.94,grain)*(1.-smoothstep(.06,.36,length(fract(cell)-.5)));
+ vec2 fleck=p/21.;
+ vec2 local=abs(fract(fleck)-.5);
+ float stars=smoothstep(.94,1.,sin(hash(floor(fleck))*60.+view.x*14.-view.y*9.))*exp(-local.x*local.y*430.-length(local)*3.);
+ float lines=.5+.5*sin(length(p-vec2(0.,65.))*.81+.86*sin(p.x*.21));
+ vec3 metal=vec3(.86,.88,.93)+.082*cos(glint*.026)+.42*(foil-.54)+.18*(lake.rgb-.42*lake.a)+.026*lines;
+ bool classic=era>.5;
+ vec2 art=p-vec2(0.,classic?144.:105.);
+ float frame=sd(art,vec2(181.,classic?121.:160.),12.);
+ float sweep=dot(p,vec2(.9,.34))+dot(view,vec2(598.,262.));
+ float beam=exp(-pow(abs(sweep)/78.,2.));
+ vec3 prism=.5+.5*cos(sweep*.042+lines*.18+vec3(.4,2.38,4.44));
+ vec3 col=metal;
+ if(back<.5){
+  col=mix(col,vec3(.57)+.48*prism,.18+.32*beam);
+  col+=.09*glare+.11*beam;
+ }
+ if(back>.5){
+  float d=length(p);
+  float motif=sin(atan(p.y,p.x)*36.+sin(d*.088)*2.);
+  col=vec3(.095,.095,.18)+.42*foil+.1*motif+.055*lines;
+  if(abs(d-112.)<2.||abs(d-118.)<1.||corner>-12.)col=metal;
+ }else if(frame<0. && classic){
+  col=texture2D(portrait,art/vec2(362.,242.)+.5).rgb+.045*glare;
+  col*=1.-.2*exp(frame*.15);
+ }else if(frame<0.){
+  vec2 z=art-shift*.54;
+  float angle=atan(z.y+56.,z.x);
+  float ray=pow(abs(cos(angle*17.)),6.);
+  col=mix(vec3(.17,.086,.42),vec3(.98,.53,.14),(1.-smoothstep(.0,.92,length(z/260.))));
+  if(sky>.5){
+   col=mix(vec3(.16,.08,.46),vec3(.01,.57,.78),.5+z.y/350.);
+   col+=vec3(.09,.48,.35)*exp(-length(z)/155.);
+  }
+  col+=.46*foil+.13*ray+.07*lines+.15*glare;
+  col+=.28*exp(-abs(length(z)-108.)*.48);
+  vec4 c=sampleLayer(coins,(art-shift*.24)/vec2(400.,352.)+.5);
+  col=mix(col,c.rgb,c.a);
+  vec4 hero=sampleLayer(portrait,(art+shift*figure.w+vec2(0.,figure.z))/figure.xy+.5);
+  col=mix(col,hero.rgb,hero.a);
+  col+=.068*glare+(.32*flakes+.92*stars)*(1.-hero.a);
+  vec2 fg=art+shift*.8;
+  vec4 leftCoin=sampleLayer(token,(fg-vec2(-144.,-101.))/vec2(59.,60.)+.5);
+  vec4 rightCoin=sampleLayer(token,(fg-vec2(156.,-35.))/vec2(45.,46.)+.5);
+  col*=1.-.27*exp(-pow(length(fg-vec2(-142.,-107.))/35.,4.));
+  col=mix(col,leftCoin.rgb+.13*glare,leftCoin.a);
+  col=mix(col,rightCoin.rgb+.13*glare,rightCoin.a);
+  col*=1.-.28*exp(frame*.16);
+ }else if(frame<3.)col=frame<1.5?vec3(.14,.12,.24):vec3(1.);
+ if(corner>-8.)col=.63*foil+.47+.16*lines;
+ if(abs(corner+9.)<.7)col=vec3(.4,.42,.54);
+ if(abs(corner+2.)<1.)col=vec3(.99);
+ if(frame>=0.||back>.5)col+=.16*glare+.56*flakes+.76*stars;
+ if(back<.5){
+  if(corner>-9.)col=.23+.58*prism+.32*foil+.25*beam+.45*flakes;
+  vec2 stamp=mat2(.994,-.11,.11,.994)*(p-vec2(-126.,-230.));
+  if(stamped>.5 && sd(stamp,vec2(44.,16.),5.)<0.){
+   vec3 rainbowStamp=.5+.5*cos(stamp.x*.096+view.x*11.+stamp.y*.09+vec3(.4,2.38,4.44));
+   col=.42+.57*rainbowStamp+.18*lines+.6*stars;
+  }
+ }
+ if(classic&&frame>0.&&back<.5){
+   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,.29)*vec3(1.02,1.,.96);
+  }
+ vec4 type=texture2D(lettering,v);
+ if(!classic && back<.5 && p.y< -64. && p.y> -109.){
+  type.rgb+=beam*(.09+.32*prism)+.23*foil*glare+.47*stars+.35*flakes;
+ }
+ col=mix(col,type.rgb,type.a);
+ gl_FragColor=vec4(col,1.);
+}`;
+const INK = "#121122";
+const TITLE = '"Barlow Condensed",Impact,sans-serif';
+const TEXT = '"DM Sans",Arial,sans-serif';
+
+/** Lucide's keyboard, mouse and pointer icons, on its 24 unit grid. */
+const ICONS: Record<string, ReadonlyArray<string>> = {
+  keyboard: [
+    "M10 8h.01",
+    "M12 12h.01",
+    "M14 8h.01",
+    "M16 12h.01",
+    "M18 8h.01",
+    "M6 8h.01",
+    "M7 16h10",
+    "M8 12h.01",
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  ],
+  mouse: ["M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7z", "M12 6v4"],
+  touch: [
+    "M22 14a8 8 0 0 1-8 8",
+    "M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2",
+    "M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1",
+    "M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10",
+    "M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15",
+  ],
+};
+
+function surface(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w * 3;
+  c.height = h * 3;
+  const g = c.getContext("2d")!;
+  g.scale(3, 3);
+  return g;
+}
+
+/** Breaks a blurb into lines no wider than max, in the font given. A line break in the blurb is kept. */
+function wrap(g: CanvasRenderingContext2D, blurb: string, font: string, max: number) {
+  g.font = font;
+  return blurb.split("\n").flatMap((sentence) => {
+    const lines: Array<string> = [];
+    for (const word of sentence.split(/\s+/).filter(Boolean)) {
+      const longer = lines.length ? lines.at(-1) + " " + word : word;
+      if (lines.length && g.measureText(longer).width <= max) lines[lines.length - 1] = longer;
+      else lines.push(word);
+    }
+    return lines;
+  });
+}
+
+/** Draws the input icons in a row from x (or ending at x when it runs to the left), centered on y. */
+function inputs(
+  g: CanvasRenderingContext2D,
+  controls: ReadonlyArray<string>,
+  x: number,
+  y: number,
+  size: number,
+  toLeft = false,
+) {
+  const gap = size * 0.42;
+  const width = controls.length * size + (controls.length - 1) * gap;
+  let left = toLeft ? x - width : x;
+  g.save();
+  g.strokeStyle = INK;
+  g.lineCap = g.lineJoin = "round";
+  for (const control of controls) {
+    g.save();
+    g.translate(left, y - size / 2);
+    g.scale(size / 24, size / 24);
+    g.lineWidth = 2;
+    for (const d of ICONS[control] ?? []) g.stroke(new Path2D(d));
+    g.restore();
+    left += size + gap;
+  }
+  g.restore();
+}
+
+function label(back: boolean, card: Face) {
+  const g = surface(400, 570);
+  function text(str: string, x: number, y: number, font: string, max = 370) {
+    g.font = font;
+    g.fillText(str, x, y, max);
+  }
+  const name = card.title.replace(/'/g, "’").toUpperCase();
+  g.fillStyle = INK;
+  if (back) {
+    g.textAlign = "center";
+    g.fillStyle = "#fcf9ff";
+    text(card.glyph, 200, 337, `800 162px ${TITLE}`);
+    text(name, 200, 453, `800 31px ${TITLE}`, 348);
+    if (card.hint) text(card.hint, 200, 488, `650 18px ${TEXT}`, 335);
+  } else if (card.classic && matchMedia("(max-width:720px)").matches) {
+    text(name, 24, 323, `800 50px ${TITLE}`, 352);
+    const font = `500 29px ${TEXT}`;
+    wrap(g, card.blurb, font, 330).forEach((line, i) => text(line, 25, 366 + 35 * i, font, 350));
+    g.fillStyle = "#27253877";
+    g.fillRect(25, 487, 350, 2);
+    g.fillStyle = INK;
+    text(card.date, 25, 528, `650 29px ${TEXT}`);
+    inputs(g, card.controls, 375, 518, 30, true);
+  } else {
+    const { classic } = card;
+    text(name, 24, classic ? 323 : 388, classic ? `800 49px ${TITLE}` : `800 46px ${TITLE}`, 352);
+    const font = classic ? `500 24px ${TEXT}` : `500 17px ${TEXT}`;
+    wrap(g, card.blurb, font, classic ? 350 : 342).forEach((line, i) =>
+      text(line, 26, classic ? 365 + i * 31 : 418 + i * 22, font, 348),
+    );
+    g.textAlign = "right";
+    if (card.date) text(card.date, 371, 522, classic ? `650 23px ${TEXT}` : `650 18px ${TEXT}`);
+    if (classic) {
+      inputs(g, card.controls, 26, 514, 24);
+    } else {
+      inputs(g, card.controls, card.stamped ? 137 : 26, 515, 21);
+      if (card.stamped) {
+        g.translate(74, 515);
+        g.rotate(-0.11);
+        g.strokeStyle = INK;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.roundRect(-44, -16, 88, 32, 5);
+        g.stroke();
+        g.textAlign = "center";
+        g.letterSpacing = "1.25px";
+        text("ALPHA", 0.6, 5.5, "bold 17px monospace");
+      }
+    }
+  }
+  return new T.CanvasTexture(g.canvas);
+}
+
+/** Where the small pieces are scattered behind the figure: x, y, radius and turn. */
+const SCATTER: ReadonlyArray<readonly [number, number, number, number]> = [
+  [42, 66, 31, -0.28],
+  [104, 33, 15, 0.34],
+  [338, 104, 26, -0.49],
+  [298, 49, 13, 0],
+  [39, 206, 19, 0.44],
+  [374, 266, 44, -0.38],
+  [99, 119, 16, 0.53],
+];
+
+/**
+ * One card: a thin slab with a foil face on each side. Its facts come from the Face that
+ * the page writes from the game's game.json and the site's own notes about it.
+ */
+function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face) {
+  const center = new T.Vector2(),
+    box = new T.Vector2();
+  const group = new T.Group(),
+    shape = new T.Shape();
+  shape.moveTo(-178, -285);
+  shape.lineTo(178, -285);
+  shape.absarc(178, -263, 22, -Math.PI / 2, 0, false);
+  shape.lineTo(200, 263);
+  shape.absarc(178, 263, 22, 0, Math.PI / 2, false);
+  shape.lineTo(-178, 285);
+  shape.absarc(-178, 263, 22, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-200, -263);
+  shape.absarc(-178, -263, 22, Math.PI, Math.PI * 1.5, false);
+  const body = new T.ExtrudeGeometry(shape, {
+    depth: 4,
+    bevelSegments: 4,
+    bevelSize: 1.5,
+    bevelThickness: 1.5,
+  });
+  body.translate(0, 0, -2);
+  const edge = new T.MeshPhongMaterial({ color: 11713233, shininess: 90, specular: 16777215 });
+  group.add(new T.Mesh(body, edge));
+  const loader = new T.TextureLoader();
+  const blank = new T.DataTexture(new Uint8Array(4), 1, 1);
+  blank.needsUpdate = true;
+  const picture = (address: string | undefined) =>
+    address ? loader.load(address, refresh) : blank;
+  const portrait = picture(card.classic ? card.shot : card.figure);
+  const token = picture(card.token);
+  const g = surface(400, 352),
+    coins = new T.CanvasTexture(g.canvas);
+  const img = new Image();
+  img.onload = () => {
+    for (const [x, y, r, a] of SCATTER) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.shadowColor = "#4d1638";
+      g.shadowBlur = 12;
+      g.drawImage(img, -r, -r, r * 2, r * 2);
+      g.restore();
+    }
+    coins.needsUpdate = true;
+    refresh();
+  };
+  if (card.scatter) img.src = card.scatter;
+  const labels = [label(false, card), label(true, card)];
+  const faces = labels.map((tex, i) => {
+    const material = new T.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms: {
+        ...u,
+        center: { value: center },
+        box: { value: box },
+        era: { value: card.classic ? 1 : 0 },
+        sky: { value: card.sky === "deep" ? 1 : 0 },
+        stamped: { value: card.stamped ? 1 : 0 },
+        figure: { value: new T.Vector4(...card.frame) },
+        lettering: { value: tex },
+        portrait: { value: portrait },
+        coins: { value: coins },
+        token: { value: token },
+        back: { value: i },
+      },
+    });
+    const plane = new T.Mesh(new T.PlaneGeometry(400, 570), material);
+    plane.position.z = i ? -3.6 : 3.6;
+    plane.rotation.y = i * Math.PI;
+    group.add(plane);
+    return plane;
+  });
+  let alive = true;
+  Promise.all([
+    document.fonts.load('800 46px "Barlow Condensed"'),
+    document.fonts.load('500 17px "DM Sans"'),
+    document.fonts.load('800 21px "DM Sans"'),
+  ]).then(() => {
+    if (!alive) return;
+    labels.forEach((tex, i) => {
+      tex.image = label(!!i, card).image;
+      tex.needsUpdate = true;
+    });
+    refresh();
+  });
+  return {
+    group,
+    faces,
+    center,
+    box,
+    dispose() {
+      alive = false;
+      img.onload = null;
+      for (const mesh of faces) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      for (const t of [...labels, portrait, coins, token, blank, edge, body]) t.dispose();
+    },
+  };
+}
+export { object3d };
