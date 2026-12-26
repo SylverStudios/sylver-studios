@@ -1,0 +1,58 @@
+namespace show
+
+/// What kind of moment a beat is.
+@derive(Copy, Eq)
+pub enum What { Arrival, Blow, Blast, Leak, Defeat, Squeak, Plug, FinalTwo, Win, Incident, Seizure }
+
+/// Something in the match worth being ready for. The show reads these from a copy of the match that
+/// runs a few seconds ahead, so it knows each one before it happens.
+@derive(Copy)
+pub struct Beat {
+    /// The step of the world at which it happens.
+    pub tick: u64
+    pub what: What
+    /// Who it happens to, and who does it.
+    pub duck: Option<u32> = Option.None
+    pub by: Option<u32> = Option.None
+    pub at: math.Vec3 = POOL_CENTER
+    /// How much it matters, 0 to 10.
+    pub weight: f32
+    /// It ends the match: the hit to show slowly.
+    pub last: bool = false
+}
+
+/// How far ahead the show can see, in steps of the world.
+pub const LEAD: u64 = 4 * sim.STEPS_PER_SECOND
+
+/// The beat in an event, if it is one. `world` is the world the event happened in.
+pub fn beat_of(e: sim.Event, world: sim.World) -> Option<Beat> {
+    let tick = world.tick
+    match e {
+        .Dropped { duck } => {
+            // Most ducks simply arrive. A few change the weather.
+            let big = if world.find(duck) is .Some(i) { world.ducks[i].kind is .Tiny | .Goosifer | .TrojanDuck } else { false }
+            .Some(Beat { tick, what: .Arrival, duck: .Some(duck), weight: if big { 7.0 } else { 3.0 } })
+        }
+        .Hit { duck, by, at, power, .. } => .Some(Beat { tick, what: .Blow, duck: .Some(duck), by, at, weight: 3.0f32 + 4.0f32 * power })
+        .Punctured { duck, by, at } => .Some(Beat { tick, what: .Leak, duck: .Some(duck), by, at, weight: 6.0 })
+        .SeamSplit { duck, by, at } => .Some(Beat { tick, what: .Leak, duck: .Some(duck), by, at, weight: 6.8 })
+        .Defeated { duck, by, at, .. } => .Some(Beat { tick, what: .Defeat, duck: .Some(duck), by, at, weight: 9.0, last: world.alive() <= 1 })
+        .Went { burst, by, at, power } => {
+            let heavy = burst is .Midnight | .Column | .Cannonball
+            .Some(Beat { tick, what: .Blast, duck: by, at, weight: (if heavy { 4.5f32 } else { 3.0f32 }) + 2.5f32 * power })
+        }
+        .Taken { duck, by } => .Some(Beat { tick, what: .Seizure, duck: .Some(duck), by: .Some(by), weight: 6.0 })
+        .Released { duck, by } => .Some(Beat { tick, what: .Seizure, duck: .Some(duck), by: .Some(by), weight: 6.5 })
+        .Squeaked { duck, by } => .Some(Beat { tick, what: .Squeak, duck: .Some(duck), by: .Some(by), weight: 9.5 })
+        .PlugPulled => .Some(Beat { tick, what: .Plug, at: sim.DRAIN, weight: 9.5 })
+        .FinalTwo { a, b } => .Some(Beat { tick, what: .FinalTwo, duck: .Some(a), by: .Some(b), weight: 8.0 })
+        .Won { duck } => .Some(Beat { tick, what: .Win, duck: .Some(duck), weight: 10.0 })
+        .IncidentBegan { at, .. } => .Some(Beat { tick, what: .Incident, at, weight: 7.0 })
+        _ => .None
+    }
+}
+
+/// Seconds from the present step to a beat. Negative once it has happened.
+pub fn Beat.seconds(b: Beat, now: u64) -> f32 {
+    if b.tick >= now { (b.tick - now).to_f32() * sim.DT } else { -((now - b.tick).to_f32() * sim.DT) }
+}

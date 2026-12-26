@@ -4,8 +4,63 @@ namespace show
 @derive(Copy, Eq)
 pub enum Press { Down, Move, Up }
 
-priv const NEAREST: f32 = 2.0
-priv const FURTHEST: f32 = 32.0
+/// The ways of looking at the pool.
+@derive(Copy, Eq)
+pub enum Angle {
+    /// The whole pool from above the terrace, or all round one duck.
+    Wide
+    /// Behind one duck, going where it goes.
+    Chase
+    /// Over one duck's head: what it sees.
+    Eye
+    /// Under the water, looking up.
+    Under
+    /// From the drain, looking up.
+    Drain
+    /// Two ducks side on, for a fight.
+    Duel
+    /// Stands still and turns to follow one duck, wherever it flies.
+    Track
+    /// Close and low around one duck.
+    Hero
+}
+
+/// The views a visitor can choose, in the order the button goes through them.
+pub const VIEWS: [Angle; 5] = [.Wide, .Chase, .Eye, .Under, .Drain]
+
+pub fn Angle.title(a: Angle) -> str {
+    match a {
+        .Wide => "Poolside"
+        .Chase => "Chase"
+        .Eye => "Duck's eye"
+        .Under => "Underwater"
+        .Drain => "From the drain"
+        .Duel => "Ringside"
+        .Track => "Long lens"
+        .Hero => "Close-up"
+    }
+}
+
+/// One way of looking, at one thing, for a while.
+@derive(Copy)
+pub struct Shot {
+    pub angle: Angle = Angle.Wide
+    /// The duck it is about.
+    pub subject: Option<u32> = Option.None
+    /// The other duck in the picture.
+    pub other: Option<u32> = Option.None
+    /// Where the camera sits around what it looks at. What these mean depends on the angle.
+    pub yaw: f32 = 0.5
+    pub pitch: f32 = 0.5
+    pub distance: f32 = 14.5
+    /// Narrows or widens the picture: 1 is the angle's own lens.
+    pub lens: f32 = 1.0
+    /// Radians a second it turns by itself.
+    pub drift: f32 = 0.0
+    /// Seconds it has been on, and seconds it is meant to last.
+    pub age: f32 = 0.0
+    pub length: f32 = 24.0
+}
 
 /// How a camera starts. The page address can set each of these.
 @derive(Copy)
@@ -15,56 +70,467 @@ pub struct Start {
     pub distance: f32 = 19.0
     /// The duck to keep in the middle.
     pub follow: Option<u32> = Option.None
-    /// See `render.Light.at`.
-    pub hour: f32 = 0.0
+    /// Whether the address asked for any of these, which puts the camera in the visitor's hands.
+    pub chosen: bool = false
 }
 
-priv const POOL_CENTER: math.Vec3 = math.Vec3 { x: 0.6, y: 0.0, z: 0.2 }
+@derive(Copy)
+priv struct Aim {
+    eye: math.Vec3
+    target: math.Vec3
+    fov: f32
+    /// How quickly the camera catches up, per second.
+    grip: f32
+}
 
-/// An orbit around the pool, or around one duck. It turns slowly by itself until someone takes hold of it.
+/// The furthest back a camera on the terrace is worth pulling.
+priv const FURTHEST: f32 = 30.0
+pub const POOL_CENTER: math.Vec3 = math.Vec3 { x: 0.6, y: 0.0, z: 0.2 }
+priv const NEAREST: f32 = 1.8
+/// The terrace is this far above full water.
+priv const DECK: f32 = 0.28
+/// How close the camera comes to water, tiles, walls and ducks.
+priv const SKIN: f32 = 0.3
+/// The furthest a low camera goes over the terrace, where the furniture starts.
+priv const APRON: f32 = 2.0
+/// Further out than the apron, the camera stays above the parasols and the bar.
+priv const ROOFS: f32 = 4.6
+/// The ring of palms and lanterns round the terrace, and the height that clears them.
+priv const RING: f32 = 12.8
+priv const CROWNS: f32 = 10.0
+/// A press that moves less than this share of the picture's height, and lasts less than this, is a tap.
+priv const TAP_REACH: f32 = 0.015
+priv const TAP_SECONDS: f32 = 0.4
+/// Seconds without a touch before a free camera starts to turn by itself again.
+priv const REST: f32 = 6.0
+
+/// Looks at the pool. The director moves it until a visitor takes hold, and again when they hand it back.
 pub struct Camera {
-    pub at: Start = Start {}
+    /// Whether the director has it.
+    pub auto: bool = true
+    pub shot: Shot = Shot {}
+    pub eye: math.Vec3 = math.Vec3 { x: 8.0, y: 7.5, z: 15.0 }
     pub target: math.Vec3 = POOL_CENTER
+    pub fov: f32 = 0.7
+    /// The light it shows: see `render.Light.at`. It follows the world's hour slowly.
+    pub hour: f32 = 0.0
+    /// Width over height of the picture, and its height in pixels.
+    pub aspect: f32 = 1.6
+    pub height: f32 = 720.0
+    /// The visitor asked for less motion.
+    pub gentle: bool = false
     /// Seconds since someone last moved it.
-    priv idle: f32 = 100.0
+    pub idle: f32 = 100.0
+    /// The duck a tap landed on, until the show takes it.
+    pub tapped: Option<u32> = Option.None
+    /// How many times the picture has jumped to a new shot rather than gliding there.
+    pub cuts: u64 = 0
+    /// The next step jumps to the new shot instead of gliding.
+    priv cut: bool = true
+    /// The way the chased duck is going, smoothed.
+    priv heading: f32 = 0.0
+    /// Shaking from something heavy, dying away.
+    priv shake: f32 = 0.0
+    priv clock: f32 = 0.0
     /// Fingers or buttons held down: id, and the last position.
     priv held: Vec<(u32, f32, f32)> = []
+    /// Where and when the only press began, for telling a tap from a drag.
+    priv press_x: f32 = 0.0
+    priv press_y: f32 = 0.0
+    priv press_age: f32 = 0.0
+    priv dragged: bool = false
+}
+
+priv fn orbit(target: math.Vec3, yaw: f32, pitch: f32, distance: f32) -> math.Vec3 {
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    let (sp, cp) = std.f32.sin_cos(pitch)
+    target.add(math.Vec3.new(sy * cp, sp, cy * cp).scale(distance))
+}
+
+priv fn flat(v: math.Vec3) -> math.Vec3 { math.Vec3.new(v.x, 0.0, v.z) }
+
+/// The angle from `a` to `b` the short way round.
+priv fn turn_to(a: f32, b: f32) -> f32 { std.f32.rem_euclid(b - a + std.f32.PI, std.f32.TAU) - std.f32.PI }
+
+priv fn duck_at(world: sim.World, id: Option<u32>, blend: f32) -> Option<sim.Duck> {
+    let .Some(wanted) = id else { return .None }
+    for d in world.ducks {
+        if d.id == wanted {
+            let shown = d
+            shown.body.pose = d.pose(blend)
+            return .Some(shown)
+        }
+    }
+    .None
+}
+
+pub fn Camera.begin(mut c: Camera, start: Start) {
+    if !start.chosen { return }
+    c.auto = false
+    c.shot = Shot { subject: start.follow, yaw: start.yaw, pitch: start.pitch, distance: start.distance }
+    c.cut = true
+}
+
+/// Puts a shot on. A cut jumps; otherwise the camera glides there.
+pub fn Camera.put(mut c: Camera, shot: Shot, cut: bool) {
+    c.shot = shot
+    c.shot.age = 0.0
+    if cut { c.cuts += 1 }
+    c.cut = c.cut || cut
+}
+
+/// Shakes the picture: 1 is as hard as it goes.
+pub fn Camera.jolt(mut c: Camera, amount: f32) {
+    if !c.gentle { c.shake = std.f32.max(c.shake, std.f32.min(amount, 1.0)) }
+}
+
+/// Whether the eye is under the water.
+pub fn Camera.sunk(c: Camera, world: sim.World) -> bool {
+    sim.shore(c.eye.x, c.eye.z).distance > 0.0 && c.eye.y < world.pool.surface(c.eye.x, c.eye.z, world.time())
+}
+
+/// Where the shot wants the camera, before anything is in its way.
+priv fn Camera.aim(c: Camera, world: sim.World, blend: f32) -> Aim {
+    let s = c.shot
+    let tall = c.aspect < 1.0
+    let level = world.pool.level
+    let subject = duck_at(world, s.subject, blend)
+    let other = duck_at(world, s.other, blend)
+    let middle = math.Vec3.new(POOL_CENTER.x, level * 0.6, POOL_CENTER.z)
+    match s.angle {
+        .Chase => if subject is .Some(d) {
+            let at = d.body.pose.at
+            let ahead = math.Vec3.new(std.f32.sin(c.heading), 0.0, std.f32.cos(c.heading))
+            let from = at.add(math.Vec3.new(0.0, 0.3f32 * d.size, 0.0))
+            return Aim {
+                eye: orbit(from, c.heading + std.f32.PI + s.yaw, s.pitch, s.distance * d.size)
+                target: at.add(ahead.scale(1.2f32 * d.size)).add(math.Vec3.new(0.0, 0.25, 0.0))
+                fov: 0.85f32 * s.lens
+                grip: 5.0
+            }
+        }
+        .Eye => if subject is .Some(d) {
+            let at = d.body.pose.at
+            let facing = flat(d.body.pose.rot.mul_vec3(math.Vec3.Z)).normalize_or_zero()
+            let toward = if other is .Some(o) { flat(o.body.pose.at.sub(at)).normalize_or_zero() } else { facing }
+            let way = facing.lerp(toward, 0.6).normalize_or_zero()
+            let (sy, cy) = std.f32.sin_cos(s.yaw)
+            let turned = math.Vec3.new(way.x * cy + way.z * sy, 0.0, way.z * cy - way.x * sy)
+            let r = d.body.radius
+            let eye = at.add(math.Vec3.new(0.0, 1.75f32 * r, 0.0)).sub(turned.scale(1.5f32 * r))
+            return Aim {
+                eye
+                target: eye.add(turned.scale(4.0)).add(math.Vec3.new(0.0, -1.1f32 + s.pitch * 3.0, 0.0))
+                fov: 1.0f32 * s.lens
+                grip: 7.0
+            }
+        }
+        .Under => {
+            let about = if subject is .Some(d) { d.body.pose.at } else { middle }
+            let (sy, cy) = std.f32.sin_cos(s.yaw)
+            let eye = math.Vec3.new(about.x + sy * s.distance, level - 1.5, about.z + cy * s.distance)
+            return Aim {
+                eye
+                target: math.Vec3.new(about.x, level + 0.4f32 + s.pitch * 3.0, about.z)
+                fov: 1.15f32 * s.lens
+                grip: 2.5
+            }
+        }
+        .Drain => {
+            // Clear of the brass eyelet the chain hangs from.
+            let eye = sim.DRAIN.add(math.Vec3.new(0.0, 0.64, 0.0))
+            let about = if subject is .Some(d) { d.body.pose.at } else { middle }
+            let lean = flat(about.sub(eye)).scale(0.22)
+            let (sy, cy) = std.f32.sin_cos(s.yaw)
+            let up = std.f32.clamp(1.1f32 + s.pitch, 0.5, 1.45)
+            let (sp, cp) = std.f32.sin_cos(up)
+            return Aim {
+                eye
+                target: eye.add(math.Vec3.new(sy * cp, sp, cy * cp).scale(4.0)).add(lean)
+                fov: 1.2f32 * s.lens
+                grip: 2.0
+            }
+        }
+        .Duel => if subject is .Some(a) {
+            let here = a.body.pose.at
+            let there = if other is .Some(b) { b.body.pose.at } else { here.add(a.body.pose.rot.mul_vec3(math.Vec3.Z).scale(2.0)) }
+            let between = flat(there.sub(here))
+            let apart = between.length()
+            let along = between.normalize_or_zero()
+            let (sy, cy) = std.f32.sin_cos(s.yaw)
+            // Side on to the line between them; `yaw` chooses the side and leans a little.
+            let side = math.Vec3.new(-along.z * cy + along.x * sy, 0.0, along.x * cy + along.z * sy)
+            let wide: f32 = if tall { 1.5 } else { 1.0 }
+            let back = (std.f32.max(apart * 0.8, 1.2) + 2.4f32 * a.size) * wide * s.distance
+            let mid = here.lerp(there, 0.5)
+            return Aim {
+                eye: mid.add(side.scale(back)).add(math.Vec3.new(0.0, 0.5f32 + back * (0.12f32 + s.pitch), 0.0))
+                target: mid.add(math.Vec3.new(0.0, 0.15, 0.0))
+                fov: 0.75f32 * s.lens
+                grip: 3.5
+            }
+        }
+        .Track => if subject is .Some(d) {
+            let eye = orbit(middle, s.yaw, s.pitch, s.distance)
+            let far = eye.distance(d.body.pose.at)
+            return Aim {
+                eye
+                target: d.body.pose.at
+                fov: std.f32.clamp(2.0f32 * std.f32.atan(3.4f32 * d.size / far), 0.16, 0.7) * s.lens
+                grip: 6.0
+            }
+        }
+        .Hero => if subject is .Some(d) {
+            let at = d.body.pose.at.add(math.Vec3.new(0.0, 0.15f32 * d.size, 0.0))
+            return Aim { eye: orbit(at, s.yaw, s.pitch, s.distance * d.size), target: at, fov: 0.7f32 * s.lens, grip: 3.0 }
+        }
+        .Wide => {}
+    }
+    // The whole pool, or all round one duck. The pool is seen through a wide lens from inside the
+    // ring of palms, and a tall screen needs a wider one still.
+    if subject is .Some(d) {
+        let about = d.body.pose.at.add(math.Vec3.new(0.0, 0.2, 0.0))
+        return Aim { eye: orbit(about, s.yaw, s.pitch, s.distance), target: about, fov: 0.7f32 * s.lens, grip: 5.0 }
+    }
+    Aim {
+        eye: orbit(middle, s.yaw, s.pitch, s.distance)
+        target: middle
+        fov: (if tall { 1.08f32 } else { 0.9f32 }) * s.lens
+        grip: 2.2
+    }
+}
+
+/// Moves a point the shot wants out of the water's skin, the tiles, the walls and every duck.
+priv fn Camera.clear(c: Camera, world: sim.World, wish: math.Vec3, blend: f32) -> math.Vec3 {
+    let eye = wish
+    let below = c.shot.angle is .Under | .Drain
+    for _pass in 0..3u64 {
+        for d in world.ducks {
+            let at = d.pose(blend).at
+            let room = d.body.radius * 1.25f32 + SKIN
+            let away = eye.sub(at)
+            let far = away.length()
+            if far < room {
+                let out = if far > 0.001 { away.scale(1.0f32 / far) } else { math.Vec3.Y }
+                eye = at.add(out.scale(room))
+            }
+        }
+        let edge = sim.shore(eye.x, eye.z)
+        let inward = math.Vec3.new(edge.inward.x, 0.0, edge.inward.y)
+        let water = world.pool.surface(eye.x, eye.z, world.time())
+        let tiles = sim.floor_height(eye.x, eye.z)
+        // Under water needs water: at least a camera's height of it.
+        let deep = water - tiles > 3.0f32 * SKIN
+        if below && deep {
+            if edge.distance < SKIN * 1.5 { eye = eye.add(inward.scale(SKIN * 1.5 - edge.distance)) }
+            eye.y = std.f32.clamp(eye.y, sim.floor_height(eye.x, eye.z) + SKIN, std.f32.max(water - SKIN, tiles + SKIN))
+        } else if edge.distance > 0.0 {
+            // Over the pool. Below the terrace it is a room with walls, whether or not there is water.
+            let lowest = std.f32.max(water, tiles) + SKIN
+            eye.y = std.f32.max(eye.y, lowest)
+            if eye.y < DECK + SKIN && edge.distance < SKIN * 1.5 { eye = eye.add(inward.scale(SKIN * 1.5 - edge.distance)) }
+        } else {
+            eye.y = std.f32.max(eye.y, DECK + SKIN + 0.1)
+            // The terrace is furnished. A low shot comes back to the apron of bare tiles round the
+            // pool; a high one rises above the roofs.
+            if edge.distance < -APRON && eye.y < ROOFS {
+                if eye.y < 2.2 { eye = eye.add(inward.scale(-APRON - edge.distance)) } else { eye.y = ROOFS }
+            }
+        }
+        let out = std.f32.hypot(eye.x, eye.z)
+        if out > RING && eye.y < CROWNS {
+            eye.x *= RING / out
+            eye.z *= RING / out
+        }
+    }
+    eye
+}
+
+/// Whether the eye is clear of everything, for tests.
+pub fn Camera.in_the_clear(c: Camera, world: sim.World) -> bool {
+    for d in world.ducks {
+        if c.eye.distance(d.body.pose.at) < d.body.radius * 1.2 { return false }
+    }
+    let edge = sim.shore(c.eye.x, c.eye.z)
+    if edge.distance > 0.0 { return c.eye.y > sim.floor_height(c.eye.x, c.eye.z) }
+    if std.f32.hypot(c.eye.x, c.eye.z) > RING + 0.1 && c.eye.y < CROWNS - 0.1 { return false }
+    if edge.distance < -APRON - 0.1 && c.eye.y < ROOFS - 0.1 { return false }
+    c.eye.y > DECK
 }
 
 /// `blend` is how far time has moved through the world's latest step, 0 to 1.
 pub fn Camera.step(mut c: Camera, world: sim.World, blend: f32, dt: f32) {
-    c.target = POOL_CENTER
-    if c.at.follow is .Some(id) {
-        for d in world.ducks {
-            if d.id == id { c.target = d.pose(blend).at.add(math.Vec3.new(0.0, 0.2, 0.0)) }
+    c.idle += dt
+    c.clock += dt
+    c.press_age += dt
+    c.shot.age += dt
+    let slow: f32 = if c.gentle { 0.35 } else { 1.0 }
+    if c.auto {
+        c.shot.yaw += c.shot.drift * slow * dt
+    } else if c.shot.angle is .Wide | .Hero && c.held.is_empty() {
+        c.shot.yaw += 0.035f32 * slow * std.f32.smoothstep(REST, REST + 5.0, c.idle) * dt
+    }
+    // A duck that has gone leaves the camera with the pool.
+    if c.shot.subject is .Some(_) && duck_at(world, c.shot.subject, blend) is .None { c.shot.subject = .None }
+    if duck_at(world, c.shot.subject, blend) is .Some(d) {
+        let going = flat(d.body.vel)
+        let facing = d.body.pose.rot.mul_vec3(math.Vec3.Z)
+        let way = if going.length() > 0.6 { going } else { facing }
+        let wanted = std.f32.atan2(way.x, way.z)
+        if c.cut { c.heading = wanted }
+        c.heading += turn_to(c.heading, wanted) * std.f32.min(1.6f32 * dt, 1.0)
+    }
+    c.hour += hour_gap(c.hour, world.hour) * std.f32.min(dt / 6.0, 1.0)
+    if c.hour >= 3.0 { c.hour -= 3.0 }
+
+    let aim = c.aim(world, blend)
+    let ease = if c.cut { 1.0 } else { 1.0f32 - std.f32.exp(-aim.grip * dt) }
+    c.eye = c.eye.lerp(aim.eye, ease)
+    c.target = c.target.lerp(aim.target, if c.cut { 1.0 } else { 1.0f32 - std.f32.exp(-aim.grip * 1.6f32 * dt) })
+    c.fov += (aim.fov - c.fov) * ease
+    c.eye = c.clear(world, c.eye, blend)
+    c.shake = std.f32.max(c.shake - 2.5f32 * dt, 0.0)
+    c.cut = false
+}
+
+/// How far the light still has to move to reach the world's hour. It only ever goes forwards.
+priv fn hour_gap(shown: f32, wanted: f32) -> f32 {
+    let gap = std.f32.rem_euclid(wanted - shown, 3.0)
+    // A hair behind is a rounding error, not a whole day to wait.
+    if gap > 2.9 { 0.0 } else { gap }
+}
+
+/// Shows the world's light at once, at the start.
+pub fn Camera.set_hour(mut c: Camera, hour: f32) { c.hour = std.f32.rem_euclid(hour, 3.0) }
+
+/// Takes the camera out of the director's hands, keeping the picture where it is.
+pub fn Camera.take(mut c: Camera) {
+    c.idle = 0.0
+    if !c.auto { return }
+    c.auto = false
+    c.shot.drift = 0.0
+    if c.shot.angle is .Duel | .Track {
+        // These two only make sense to a director. Carry on from the same place, all round the subject.
+        let away = c.eye.sub(c.target)
+        let far = std.f32.max(away.length(), NEAREST)
+        c.shot = Shot {
+            angle: .Wide
+            subject: c.shot.subject
+            yaw: std.f32.atan2(away.x, away.z)
+            pitch: std.f32.clamp(std.f32.asin(away.y / far), 0.06, 1.5)
+            distance: std.f32.min(far, 12.0)
         }
     }
-    c.idle += dt
-    c.at.yaw += 0.04f32 * std.f32.smoothstep(4.0, 9.0, c.idle) * dt
+}
+
+/// Gives the camera back to the director.
+pub fn Camera.release(mut c: Camera) {
+    c.auto = true
+    c.shot.length = 0.0
+}
+
+priv fn Camera.zoom_by(mut c: Camera, factor: f32) {
+    match c.shot.angle {
+        .Eye | .Drain | .Track => c.shot.lens = std.f32.clamp(c.shot.lens * factor, 0.45, 1.25)
+        .Under => c.shot.distance = std.f32.clamp(c.shot.distance * factor, 1.0, 7.0)
+        .Chase | .Hero => c.shot.distance = std.f32.clamp(c.shot.distance * factor, 2.2, 9.0)
+        .Duel => c.shot.distance = std.f32.clamp(c.shot.distance * factor, 0.6, 2.5)
+        .Wide => c.shot.distance = std.f32.clamp(c.shot.distance * factor, NEAREST, FURTHEST)
+    }
 }
 
 pub fn Camera.zoom(mut c: Camera, factor: f32) {
-    c.idle = 0.0
-    c.at.distance = std.f32.clamp(c.at.distance * factor, NEAREST, FURTHEST)
+    c.take()
+    c.zoom_by(factor)
 }
 
 pub fn Camera.turn(mut c: Camera, yaw: f32, pitch: f32) {
-    c.idle = 0.0
-    c.at.yaw += yaw
-    c.at.pitch = std.f32.clamp(c.at.pitch + pitch, 0.06, 1.5)
+    c.take()
+    c.shot.yaw += yaw
+    match c.shot.angle {
+        .Wide | .Hero => c.shot.pitch = std.f32.clamp(c.shot.pitch + pitch, 0.06, 1.5)
+        .Chase => c.shot.pitch = std.f32.clamp(c.shot.pitch + pitch, 0.08, 1.2)
+        _ => c.shot.pitch = std.f32.clamp(c.shot.pitch + pitch * 0.5, -0.35, 0.35)
+    }
 }
 
-/// Dragging turns the camera, and two fingers zoom. Positions are in page pixels.
-pub fn Camera.point(mut c: Camera, press: Press, id: u32, x: f32, y: f32) {
+/// The shot a visitor gets when they choose a view.
+pub fn Shot.of(angle: Angle, subject: Option<u32>) -> Shot {
+    match angle {
+        .Wide => Shot { angle, subject, distance: if subject is .Some(_) { 6.0 } else { 14.5 } }
+        .Chase => Shot { angle, subject, yaw: 0.0, pitch: 0.3, distance: 3.4 }
+        .Eye => Shot { angle, subject, yaw: 0.0, pitch: 0.0 }
+        .Under => Shot { angle, subject, yaw: 0.6, pitch: 0.0, distance: 3.5 }
+        .Drain => Shot { angle, subject, yaw: 0.0, pitch: 0.0 }
+        .Duel => Shot { angle, subject, yaw: 0.0, pitch: 0.0, distance: 1.0 }
+        .Track => Shot { angle, subject, yaw: 0.5, pitch: 0.45, distance: 14.0 }
+        .Hero => Shot { angle, subject, yaw: 0.5, pitch: 0.16, distance: 3.2 }
+    }
+}
+
+/// Changes the view and puts the camera in the visitor's hands.
+pub fn Camera.view_as(mut c: Camera, angle: Angle, subject: Option<u32>) {
+    c.auto = false
+    c.idle = 0.0
+    c.put(Shot.of(angle, subject), true)
+}
+
+/// Keeps one duck in the picture, in whatever view is on.
+pub fn Camera.follow(mut c: Camera, duck: Option<u32>) {
+    c.take()
+    if c.shot.subject == duck { return }
+    c.shot.subject = duck
+    if c.shot.angle is .Wide { c.shot.distance = if duck is .Some(_) { std.f32.min(c.shot.distance, 7.0) } else { 14.5 } }
+}
+
+/// The duck under a point of the picture, if there is one. `x` and `y` are in pixels.
+priv fn Camera.pick(c: Camera, world: sim.World, x: f32, y: f32) -> Option<u32> {
+    let forward = c.target.sub(c.eye).normalize_or_zero()
+    let right = forward.cross(math.Vec3.Y).normalize_or_zero()
+    let up = right.cross(forward)
+    let reach = std.f32.tan(c.fov * 0.5)
+    let across = (x / (c.height * c.aspect) * 2.0f32 - 1.0) * reach * c.aspect
+    let upward = (1.0f32 - y / c.height * 2.0) * reach
+    let ray = forward.add(right.scale(across)).add(up.scale(upward)).normalize_or_zero()
+    let best: Option<u32> = .None
+    let nearest: f32 = 1000.0
+    for d in world.ducks {
+        let to = d.body.pose.at.sub(c.eye)
+        let along = to.dot(ray)
+        if along < 0.0 || along > nearest { continue }
+        // A finger is wider than a mouse, so far-off ducks get room to be hit.
+        let room = d.body.radius * 1.3f32 + along * 0.012
+        if to.sub(ray.scale(along)).length() < room {
+            nearest = along
+            best = .Some(d.id)
+        }
+    }
+    best
+}
+
+/// Dragging turns the camera, two fingers zoom, and a tap on a duck chooses it. Positions are in pixels
+/// of the picture.
+pub fn Camera.point(mut c: Camera, world: sim.World, press: Press, id: u32, x: f32, y: f32) {
     let found: Option<u64> = .None
     for i in 0..c.held.len() { if c.held[i].0 == id { found = .Some(i) } }
     match press {
-        .Down => if found is .None { c.held.push((id, x, y)) }
-        .Up => c.held.retain { h => h.0 != id }
+        .Down => if found is .None {
+            c.held.push((id, x, y))
+            c.press_x = x
+            c.press_y = y
+            c.press_age = 0.0
+            c.dragged = c.held.len() > 1
+        }
+        .Up => {
+            if found is .Some(_) && !c.dragged && c.press_age < TAP_SECONDS { c.tapped = c.pick(world, x, y) }
+            c.held.retain { h => h.0 != id }
+        }
         .Move => {
             let .Some(i) = found else { return }
             let old = c.held[i]
-            if c.held.len() == 1 { c.turn((old.1 - x) * 0.005, (y - old.2) * 0.005) }
+            let unit = 1.0f32 / c.height
+            if std.f32.hypot(x - c.press_x, y - c.press_y) * unit > TAP_REACH { c.dragged = true }
+            if c.held.len() == 1 && c.dragged { c.turn((old.1 - x) * unit * 3.4, (y - old.2) * unit * 3.4) }
             if c.held.len() == 2 {
                 let other = c.held[1 - i]
                 let before = std.f32.hypot(old.1 - other.1, old.2 - other.2)
@@ -77,8 +543,7 @@ pub fn Camera.point(mut c: Camera, press: Press, id: u32, x: f32, y: f32) {
 }
 
 pub fn Camera.view(c: Camera) -> render.View {
-    let (sy, cy) = std.f32.sin_cos(c.at.yaw)
-    let (sp, cp) = std.f32.sin_cos(c.at.pitch)
-    let away = math.Vec3.new(sy * cp, sp, cy * cp).scale(c.at.distance)
-    render.View { eye: c.target.add(away), target: c.target, hour: c.at.hour }
+    let wobble = c.shake * c.shake * 0.05
+    let off = math.Vec3.new(std.f32.sin(c.clock * 51.0), std.f32.sin(c.clock * 67.0 + 1.0), std.f32.sin(c.clock * 43.0 + 2.0)).scale(wobble)
+    render.View { eye: c.eye, target: c.target.add(off), fov: c.fov, hour: c.hour }
 }

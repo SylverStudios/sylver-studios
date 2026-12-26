@@ -1,34 +1,202 @@
 namespace show
 
+priv fn playing(seed: u64, steps: u64) -> (Show, sim.World) {
+    let s = Show.new(seed, Saved {}, false)
+    let w = sim.World.new(seed)
+    let ahead = sim.World.new(seed)
+    s.open(w, true)
+    s.start()
+    for _i in 0..LEAD {
+        ahead.step()
+        s.foresee(ahead)
+    }
+    for _i in 0..steps {
+        ahead.step()
+        s.foresee(ahead)
+        w.step()
+        s.react(w)
+        s.step(w, 1.0, sim.DT)
+    }
+    (move s, move w)
+}
+
+test "the words are in the order of the ducks" {
+    for k in sim.KINDS {
+        assert WORDS[k.index()].slug == k.slug()
+        assert WORDS[k.index()].name == k.title()
+    }
+}
+
 test "a drag turns the camera and letting go stops it" {
+    let w = sim.World.new(1)
     let c = Camera {}
-    let yaw = c.at.yaw
-    c.point(.Down, 1, 100.0, 100.0)
-    c.point(.Move, 1, 160.0, 100.0)
-    assert c.at.yaw < yaw
-    c.point(.Up, 1, 160.0, 100.0)
-    let after = c.at.yaw
-    c.point(.Move, 1, 300.0, 100.0)
-    assert c.at.yaw == after
+    c.point(w, .Down, 1, 100.0, 100.0)
+    c.point(w, .Move, 1, 160.0, 100.0)
+    assert !c.auto
+    let yaw = c.shot.yaw
+    c.point(w, .Move, 1, 260.0, 100.0)
+    assert c.shot.yaw < yaw
+    c.point(w, .Up, 1, 260.0, 100.0)
+    let after = c.shot.yaw
+    c.point(w, .Move, 1, 400.0, 100.0)
+    assert c.shot.yaw == after
 }
 
 test "two fingers moving apart zoom in" {
+    let w = sim.World.new(1)
     let c = Camera {}
-    let far = c.at.distance
-    c.point(.Down, 1, 100.0, 100.0)
-    c.point(.Down, 2, 200.0, 100.0)
-    c.point(.Move, 2, 300.0, 100.0)
-    assert c.at.distance < far
+    let far = c.shot.distance
+    c.point(w, .Down, 1, 100.0, 100.0)
+    c.point(w, .Down, 2, 200.0, 100.0)
+    c.point(w, .Move, 2, 300.0, 100.0)
+    assert c.shot.distance < far
 }
 
 test "a splash makes a sound" {
-    let s = Show {}
-    let w = sim.World.new(1)
+    let (s, _w) = playing(1, 300)
     let heard = false
-    for _i in 0..300u64 {
-        w.step()
-        s.react(w)
-    }
     for cue in s.cues { if cue is .Play { .. } { heard = true } }
     assert heard
+}
+
+test "the director's camera stays out of walls, tiles and ducks for a whole match" {
+    let (s, w) = playing(7, 0)
+    let ahead = sim.World.new(7)
+    for _i in 0..LEAD { ahead.step() }
+    let cuts: u64 = 0
+    let angle = s.camera.shot.angle
+    for i in 0..9000u64 {
+        if i == 3600 {
+            w.pull_plug()
+            ahead.pull_plug()
+        }
+        ahead.step()
+        s.foresee(ahead)
+        w.step()
+        s.react(w)
+        s.step(w, 1.0, sim.DT)
+        s.cues.clear()
+        assert s.camera.in_the_clear(w)
+        assert s.camera.eye.is_finite() && s.camera.target.is_finite()
+        if s.camera.shot.age == sim.DT { cuts += 1 }
+        angle = s.camera.shot.angle
+    }
+    // Two and a half minutes: enough shots to be a show, few enough to be restful.
+    assert cuts >= 6
+    assert cuts <= 45
+    let _ = angle
+}
+
+test "every view a visitor can choose stays in the clear, however they turn it" {
+    let (s, w) = playing(3, 1500)
+    let rng = std.rand.seeded(4)
+    for angle in VIEWS {
+        s.camera.view_as(angle, .Some(2))
+        for _i in 0..400u64 {
+            s.camera.turn(rng.range_f32(-0.3, 0.3), rng.range_f32(-0.3, 0.3))
+            s.camera.zoom(rng.range_f32(0.8, 1.25))
+            w.step()
+            s.step(w, 1.0, sim.DT)
+            assert s.camera.in_the_clear(w)
+        }
+    }
+    assert !s.camera.auto
+    s.action("auto", "")
+    assert s.camera.auto
+}
+
+test "the camera is in place before most ducks go flat, and never cuts in a hurry" {
+    let (s, w) = playing(11, 0)
+    let ahead = sim.World.new(11)
+    for _i in 0..LEAD { ahead.step() }
+    let seen: u64 = 0
+    let flat: u64 = 0
+    let steps: u64 = 0
+    while !(w.phase is .Winner) && steps < 40_000 {
+        steps += 1
+        ahead.step()
+        s.foresee(ahead)
+        let before = s.camera.shot
+        w.step()
+        s.react(w)
+        s.step(w, 1.0, sim.DT)
+        s.cues.clear()
+        for e in w.events {
+            if e is .Defeated { duck, .. } {
+                flat += 1
+                if before.shows(.Some(duck)) && before.age >= 0.75 { seen += 1 }
+            }
+        }
+    }
+    assert flat > 3
+    // Not all of them: two ducks sometimes go at once, at opposite ends of the pool.
+    assert seen * 3 >= flat * 2
+    // Restful: fewer than twelve cuts a minute, even in a brawl.
+    assert s.camera.cuts * 5 * sim.STEPS_PER_SECOND < steps
+}
+
+test "the winner is shown close up, after the last hit has been watched" {
+    let (s, w) = playing(11, 0)
+    let ahead = sim.World.new(11)
+    for _i in 0..LEAD { ahead.step() }
+    let steps: u64 = 0
+    let last: u64 = 0
+    let winner: Option<u32> = .None
+    while !(w.phase is .Refill) && steps < 40_000 {
+        steps += 1
+        ahead.step()
+        s.foresee(ahead)
+        let before = s.camera.shot
+        w.step()
+        s.react(w)
+        s.step(w, 1.0, sim.DT)
+        s.cues.clear()
+        for e in w.events {
+            if e is .Defeated { duck, .. } && w.alive() <= 1 {
+                last = steps
+                assert before.shows(.Some(duck))
+            }
+            if e is .Won { duck } { winner = .Some(duck) }
+        }
+        if last > 0 && steps == last + 3 * sim.STEPS_PER_SECOND {
+            assert s.camera.shot.angle == Angle.Hero
+            assert s.camera.shot.subject == winner
+        }
+    }
+    assert last > 0
+}
+
+test "backing a duck costs Crumbs once the squeak comes, and says so" {
+    let (s, _w) = playing(5, 600)
+    s.cues.clear()
+    s.action("stake", "25")
+    s.action("back", "3")
+    let (later, _w2) = playing(5, 0)
+    let _ = later
+    assert s.crumbs == 100
+    s.close_bets()
+    assert s.crumbs == 75
+    s.action("back", "4")
+    assert s.backed == Option.Some(3)
+}
+
+test "the catalog remembers ducks between visits" {
+    let (s, _w) = playing(5, 900)
+    let kept = s.book.memory()
+    assert s.book.collected() > 3
+    let later = Book.new()
+    later.remember(kept)
+    assert later.memory() == kept
+    assert later.collected() == s.book.collected()
+}
+
+test "the last hit is shown slowly, starting before it lands" {
+    let s = Show.new(1, Saved {}, false)
+    s.script.push(Beat { tick: 100, what: .Defeat, weight: 9.0, last: true })
+    for _i in 0..30u64 { s.set_pace(60, sim.DT) }
+    assert s.pace == 1.0
+    for _i in 0..30u64 { s.set_pace(80, sim.DT) }
+    assert s.pace < 0.3
+    for _i in 0..60u64 { s.set_pace(200, sim.DT) }
+    assert s.pace > 0.95
 }

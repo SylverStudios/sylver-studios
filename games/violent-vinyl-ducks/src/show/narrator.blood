@@ -1,0 +1,178 @@
+namespace show
+
+/// A moment the narrator could speak about.
+pub struct Wish {
+    /// The lines that suit it, such as "hit" or "duck.gerald.defeat".
+    pub group: str
+    /// The lines to fall back on when those have been heard lately, or "" to stay silent.
+    pub spare: str = ""
+    /// How much it matters, 0 to 10. Bigger moments win.
+    pub weight: f32
+    /// Seconds it stays worth saying.
+    pub keep: f32
+}
+
+/// Something heavier than a wish that is about to happen.
+@derive(Copy)
+pub struct Coming {
+    pub seconds: f32
+    pub weight: f32
+}
+
+/// A moment at least this heavy may speak almost at once; a lighter one waits its turn.
+pub const BIG: f32 = 8.0
+priv const MIDDLING: f32 = 5.0
+/// A line that belongs to one duck is not said again until this many other lines have been.
+priv const LATELY: u32 = 45
+/// The spare lines matter less than the ones they stand in for.
+priv const SPARE_COST: f32 = 2.5
+
+/// Chooses what the narrator says and when. She never talks over herself, she leaves long silences,
+/// and she does not repeat a line until its whole group has been heard.
+pub struct Narrator {
+    /// Seconds of the current line still to come.
+    priv left: f32 = 0.0
+    /// Seconds since she last finished speaking.
+    priv silence: f32 = 60.0
+    priv wishes: Vec<Wish> = []
+    /// The weight of the line she said last.
+    priv last: f32 = 0.0
+    /// For each of `LINES`, how many lines had been said when it was last heard. 0 is never.
+    priv heard: Vec<u32>
+    priv said: u32 = 0
+    priv rng: std.rand.Rng
+}
+
+pub fn Narrator.new(seed: u64) -> Narrator {
+    Narrator { heard: Vec.filled(LINES.len(), 0), rng: std.rand.seeded(seed) }
+}
+
+pub fn Narrator.speaking(n: Narrator) -> bool { n.left > 0.0 }
+
+/// Seconds since the end of her last line, or 0 while she speaks.
+pub fn Narrator.quiet_for(n: Narrator) -> f32 { if n.left > 0.0 { 0.0 } else { n.silence } }
+
+/// Asks for a line. It is said if nothing heavier wants the same silence.
+pub fn Narrator.wish(mut n: Narrator, w: Wish) {
+    for old in mut n.wishes {
+        if old.group == w.group {
+            old.weight = std.f32.max(old.weight, w.weight)
+            old.keep = std.f32.max(old.keep, w.keep)
+            return
+        }
+    }
+    n.wishes.push(Wish { group: w.group.clone(), spare: w.spare.clone(), weight: w.weight, keep: w.keep })
+}
+
+/// Forgets everything waiting, when a match ends or the page is hidden.
+pub fn Narrator.hush(mut n: Narrator) { n.wishes.clear() }
+
+/// How long she stays silent before a moment of this weight.
+priv fn Narrator.pause(n: Narrator, weight: f32) -> f32 {
+    if weight >= BIG { return 0.9 }
+    // A big line is left to sink in.
+    let breath: f32 = if n.last >= BIG { 3.5 } else { 0.0 }
+    if weight >= MIDDLING { 4.5f32 + breath } else { 14.0f32 + breath }
+}
+
+/// The line of a group that was heard longest ago, never-heard lines first, and when that was.
+priv fn Narrator.pick(mut n: Narrator, group: str) -> Option<u64> {
+    let best: Option<u64> = .None
+    let oldest: u32 = std.u32.MAX
+    let ties: u64 = 0
+    // "=narrator.quiet.10" asks for that very line.
+    let exact = group.starts_with("=")
+    for i in 0..LINES.len() {
+        if exact {
+            let wanted: view str = group[1..]
+            if LINES[i].name != wanted { continue }
+        } else if LINES[i].group != group { continue }
+        let when = n.heard[i]
+        if when < oldest {
+            oldest = when
+            best = .Some(i)
+            ties = 1
+        } else if when == oldest {
+            // Each of several equally fresh lines is as likely as the others.
+            ties += 1
+            if n.rng.below(ties) == 0 { best = .Some(i) }
+        }
+    }
+    best
+}
+
+/// Whether a line of `LINES` was said not long ago.
+pub fn Narrator.heard_lately(n: Narrator, line: u64) -> bool {
+    n.heard[line] != 0 && n.said - n.heard[line] < LATELY
+}
+
+priv fn Narrator.forget(mut n: Narrator, at: u64) { let _ = try n.wishes.swap_remove(at) }
+
+/// Lets time pass. Returns the line in `LINES` that starts now, if one does.
+pub fn Narrator.step(mut n: Narrator, dt: f32, coming: Option<Coming>) -> Option<u64> {
+    for w in mut n.wishes { w.keep -= dt }
+    n.wishes.retain { w => w.keep > 0.0 }
+    if n.left > 0.0 {
+        n.left -= dt
+        if n.left <= 0.0 { n.silence = 0.0 }
+        return .None
+    }
+    n.silence += dt
+
+    let chosen: Option<u64> = .None
+    let heaviest: f32 = -1.0
+    for i in 0..n.wishes.len() {
+        if n.wishes[i].weight > heaviest {
+            heaviest = n.wishes[i].weight
+            chosen = .Some(i)
+        }
+    }
+    let .Some(at) = chosen else { return .None }
+    if n.silence < n.pause(heaviest) { return .None }
+
+    let weight = heaviest
+    let line = n.pick(n.wishes[at].group)
+    // Only a line that belongs to one duck can be worn out: a group simply moves on to its next line.
+    let usable = if line is .Some(i) { !(LINES[i].group.starts_with("duck.") && n.heard_lately(i)) } else { false }
+    if !usable {
+        let spare = n.wishes[at].spare.clone()
+        let keep = n.wishes[at].keep
+        n.forget(at)
+        if !spare.is_empty() { n.wish(Wish { group: move spare, weight: weight - SPARE_COST, keep }) }
+        return .None
+    }
+    let .Some(i) = line else { return .None }
+    // A small remark must not still be going when something bigger happens.
+    if coming is .Some(c) {
+        if c.weight > weight && LINES[i].seconds + 1.0 > c.seconds {
+            if weight < MIDDLING { n.forget(at) }
+            return .None
+        }
+    }
+    n.forget(at)
+    n.said += 1
+    n.heard[i] = n.said
+    n.left = LINES[i].seconds
+    n.last = weight
+    .Some(i)
+}
+
+/// What to keep between visits, so an evening does not repeat itself.
+pub fn Narrator.memory(n: Narrator) -> str {
+    let text = ""
+    for i in 0..n.heard.len() {
+        if i > 0 { text.push(".") }
+        text.push("${n.heard[i]}")
+    }
+    text
+}
+
+pub fn Narrator.remember(mut n: Narrator, text: str) {
+    let parts = text.split(".")
+    if parts.len() != n.heard.len() { return }
+    for i in 0..parts.len() {
+        let when = (std.num.parse_u64(parts[i]) ?? 0).to_u32()
+        n.heard[i] = when
+        n.said = std.num.max(n.said, when)
+    }
+}

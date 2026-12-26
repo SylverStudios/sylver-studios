@@ -8,9 +8,15 @@ pub enum Cue {
     Text { id: str, text: str }
     Attribute { id: str, name: str, value: str }
     Class { id: str, name: str, on: bool }
+    Focus { id: str }
     Address { query: str }
+    Share { query: str, title: str }
+    Fullscreen
     Play { name: str, volume: f32, rate: f32, pan: f32 }
-    Hold { name: str, volume: f32, rate: f32 }
+    Hold { name: str, volume: f32, rate: f32, fade: f32 }
+    Ready { name: str }
     Say { name: str, caption: str }
+    Level { volume: f32 }
+    Muffle { amount: f32 }
     Save { key: str, text: str }
 }

@@ -1,0 +1,252 @@
+namespace show
+
+/// A close shot is left alone for this long unless something big is about to happen, and a look at
+/// the whole pool for longer.
+priv const SETTLE: f32 = 5.0
+priv const SETTLE_WIDE: f32 = 8.0
+/// However big the next thing is, a shot gets this long first, and a big thing that has just
+/// happened is watched for this long before the camera leaves for another.
+priv const BLINK: f32 = 1.5
+priv const AFTERMATH: f32 = 0.9
+/// The winner is not shown until the last hit has been watched for this long.
+priv const LAST_LOOK: f32 = 1.2
+/// A fight that goes on and on is not watched from one place for longer than this.
+priv const LONG_ENOUGH: f32 = 12.0
+/// The camera arrives this long before a beat, and stays this long after.
+priv const EARLY: f32 = 2.4
+priv const LINGER: f32 = 2.6
+/// Beats lighter than this are not worth a cut.
+priv const WORTH_A_CUT: f32 = 5.0
+
+/// Chooses the shots while nobody else holds the camera. It knows what is about to happen, so it is
+/// in place before a hit, and otherwise it prefers long calm looks at the whole pool.
+pub struct Director {
+    priv rng: std.rand.Rng
+    /// The step until which the present shot is kept, because something is happening in it.
+    priv hold: u64 = 0
+    /// The beat the present shot is for, and how much it weighs.
+    priv covering: u64 = 0
+    priv promised: f32 = 0.0
+    /// The duck the last close shot was about, so the same one is not shown twice running.
+    priv featured: Option<u32> = Option.None
+    /// The step of the last jump to a new shot.
+    priv cut_at: u64 = 0
+    priv latest: Angle = Angle.Wide
+    /// Wide shots since the last close one.
+    priv wides: u32 = 0
+}
+
+pub fn Director.new(seed: u64) -> Director { Director { rng: std.rand.seeded(seed ^ 0x5eed) } }
+
+priv fn ticks(seconds: f32) -> u64 { (seconds * sim.STEPS_PER_SECOND.to_f32()).to_u64() }
+
+priv fn Director.between(mut d: Director, lo: f32, hi: f32) -> f32 { d.rng.range_f32(lo, hi) }
+
+priv fn Director.either(mut d: Director) -> f32 { if d.rng.below(2) == 0 { -1.0 } else { 1.0 } }
+
+/// A slow look at the whole pool.
+priv fn Director.wide(mut d: Director, tall: bool, busy: bool) -> Shot {
+    // On a tall screen the pool fits best seen along its length.
+    let yaw = if tall { std.f32.HALF_PI * d.either() + d.between(-0.35, 0.35) } else { d.between(0.0, std.f32.TAU) }
+    Shot {
+        angle: .Wide
+        yaw
+        pitch: d.between(0.46, 0.7)
+        distance: d.between(13.5, 15.5)
+        drift: d.between(0.014, 0.034) * d.either()
+        length: if busy { d.between(10.0, 18.0) } else { d.between(20.0, 38.0) }
+    }
+}
+
+/// Which side of two ducks to stand on: the one nearer the middle of the pool, where nothing is in the way.
+priv fn side_for(world: sim.World, a: u32, b: Option<u32>) -> f32 {
+    let .Some(i) = world.find(a) else { return 0.0 }
+    let here = world.ducks[i].body.pose.at
+    let there = if b is .Some(id) && world.find(id) is .Some(j) { world.ducks[j].body.pose.at } else { here.add(math.Vec3.Z) }
+    let along = flat(there.sub(here)).normalize_or_zero()
+    let side = math.Vec3.new(-along.z, 0.0, along.x)
+    let mid = here.lerp(there, 0.5)
+    let inward = flat(POOL_CENTER.sub(mid))
+    if side.dot(inward) >= 0.0 { 0.0 } else { std.f32.PI }
+}
+
+/// The shot that shows a beat best.
+priv fn Director.shot_for(mut d: Director, b: Beat, world: sim.World, c: Camera) -> Shot {
+    let roll = d.rng.below(100)
+    let deep = world.pool.level > -0.8 && world.phase is .Calm | .Squeak | .Brawl
+    match b.what {
+        .Win => Shot { angle: .Hero, subject: b.duck, yaw: d.between(0.0, std.f32.TAU), pitch: 0.2, distance: 3.6, drift: 0.09, length: 40.0 }
+        .Plug => Shot { drift: 0.05, length: EARLY + 5.0, ..Shot.of(.Drain, .None) }
+        .Incident => {
+            // From across the pool, so the whole of it is in the picture.
+            let away = flat(POOL_CENTER.sub(b.at))
+            Shot { angle: .Wide, yaw: std.f32.atan2(away.x, away.z) + d.between(-0.4, 0.4), pitch: 0.46, distance: 14.0, drift: 0.01, length: 12.0 }
+        }
+        .Arrival => if deep && roll < 40 && !c.gentle {
+            Shot { yaw: d.between(0.0, std.f32.TAU), length: 7.0, ..Shot.of(.Under, b.duck) }
+        } else {
+            Shot { yaw: d.between(0.0, std.f32.TAU), pitch: 0.22, length: 7.0, ..Shot.of(.Track, b.duck) }
+        }
+        .Squeak | .FinalTwo => {
+            let .Some(a) = b.duck else { return d.wide(c.aspect < 1.0, true) }
+            Shot { other: b.by, yaw: side_for(world, a, b.by) + d.between(-0.25, 0.25), distance: 1.15, length: 9.0, ..Shot.of(.Duel, b.duck) }
+        }
+        _ => {
+            // A blow has someone who gives it and someone who takes it. With no giver, watch the taker.
+            let striker = if b.by is .Some(_) { b.by } else { b.duck }
+            let struck = if b.by is .Some(_) { b.duck } else { Option<u32>.None }
+            let .Some(a) = striker else { return d.wide(c.aspect < 1.0, true) }
+            if struck is .None {
+                return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.12 * d.either(), length: 8.0, ..Shot.of(.Hero, striker) }
+            }
+            if roll < 16 && !c.gentle { return Shot { other: struck, length: 7.0, ..Shot.of(.Eye, striker) } }
+            if roll < 32 && !c.gentle { return Shot { other: struck, yaw: d.between(-0.5, 0.5), length: 8.0, ..Shot.of(.Chase, striker) } }
+            if roll < 42 && deep { return Shot { yaw: d.between(0.0, std.f32.TAU), distance: 2.6, length: 7.0, ..Shot.of(.Under, struck) } }
+            Shot { other: struck, yaw: side_for(world, a, struck) + d.between(-0.3, 0.3), pitch: d.between(-0.04, 0.1), length: 8.0, ..Shot.of(.Duel, striker) }
+        }
+    }
+}
+
+/// A shot for when nothing in particular is happening. `star` is a duck worth looking at, if any.
+priv fn Director.calm(mut d: Director, world: sim.World, c: Camera, star: Option<u32>) -> Shot {
+    let tall = c.aspect < 1.0
+    let deep = world.pool.level > -0.5 && world.phase is .Calm | .Brawl
+    let roll = d.rng.below(100)
+    // Mostly the whole pool, and never two close looks in a row.
+    let quiet = world.phase is .Calm | .Squeak | .Refill
+    let close: u64 = if d.wides == 0 || star is .None { 0 } else if quiet { 22 } else { 50 }
+    if roll >= close {
+        d.wides += 1
+        return d.wide(tall, !quiet)
+    }
+    d.wides = 0
+    let pick = d.rng.below(100)
+    if pick < 26 && !c.gentle && d.latest != Angle.Chase {
+        return Shot { yaw: d.between(-0.6, 0.6), pitch: d.between(0.2, 0.42), length: d.between(9.0, 14.0), ..Shot.of(.Chase, star) }
+    }
+    if pick < 48 && d.latest != Angle.Hero {
+        return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.1 * d.either(), length: d.between(7.0, 11.0), ..Shot.of(.Hero, star) }
+    }
+    if pick < 66 && deep && d.latest != Angle.Under {
+        return Shot { yaw: d.between(0.0, std.f32.TAU), drift: 0.05 * d.either(), distance: d.between(2.5, 5.0), length: d.between(8.0, 12.0), ..Shot.of(.Under, .None) }
+    }
+    if pick < 80 && !c.gentle && d.latest != Angle.Eye {
+        return Shot { length: d.between(7.0, 10.0), ..Shot.of(.Eye, star) }
+    }
+    if pick < 92 && deep && world.pool.plug is .In && d.latest != Angle.Drain {
+        return Shot { drift: 0.04 * d.either(), length: d.between(7.0, 10.0), ..Shot.of(.Drain, star) }
+    }
+    d.wide(tall, !quiet)
+}
+
+pub fn Shot.shows(s: Shot, duck: Option<u32>) -> bool { duck is .Some(_) && (s.subject == duck || s.other == duck) }
+
+/// Who a beat is mostly about: whoever does it, or else whoever it happens to.
+priv fn lead(b: Beat) -> Option<u32> { if b.by is .Some(_) { b.by } else { b.duck } }
+
+/// Decides whether to change the shot. `script` is what is about to happen; `star` is the duck
+/// most worth a look when nothing is.
+pub fn Director.step(mut d: Director, mut c: Camera, world: sim.World, script: Vec<Beat>, star: Option<u32>) {
+    if !c.auto { return }
+    let now = world.tick
+    // The last hit of the match is watched to the end before anyone looks at the winner.
+    let finishing = false
+    for b in script { if b.last && b.seconds(now) > -LAST_LOOK { finishing = true } }
+    // The heaviest thing coming that there is still time to get to. A blow that is one of several
+    // from the same duck counts for more, and the duck just shown counts for less.
+    let next: Option<Beat> = .None
+    let best: f32 = 0.0
+    for b in script {
+        let away = b.seconds(now)
+        if b.weight < WORTH_A_CUT || b.tick == d.covering { continue }
+        if b.what is .Win {
+            if finishing || away > EARLY + 1.2 { continue }
+        } else if away < 0.5 || away > EARLY + 1.2 {
+            continue
+        }
+        let company: f32 = 0.0
+        for o in script {
+            if o.tick != b.tick && lead(o) == lead(b) && o.tick + sim.STEPS_PER_SECOND >= b.tick && o.tick <= b.tick + 3 * sim.STEPS_PER_SECOND { company += o.weight }
+        }
+        let stale: f32 = if b.weight < BIG && lead(b) == d.featured { 2.5 } else { 0.0 }
+        // Anything big comes before everything that is not, soonest first.
+        let score = if b.weight >= BIG { 100.0f32 - away } else { b.weight - away * 0.4 + std.f32.min(company * 0.15, 2.5) - stale }
+        if score > best {
+            best = score
+            next = .Some(b)
+        }
+    }
+    if next is .Some(b) {
+        let seen = match b.what {
+            .Plug => c.shot.angle is .Drain
+            .Incident => false
+            .Win => c.shot.shows(b.duck) && c.shot.angle is .Hero
+            .Arrival => c.shot.shows(b.duck) && !(c.shot.angle is .Wide | .Track)
+            _ => c.shot.shows(b.duck) && (b.by is .None || c.shot.shows(b.by))
+        }
+        let big = b.weight >= BIG
+        // A shot put on for something big stays until that has happened and been looked at.
+        let owed = d.promised >= BIG && now < d.covering + ticks(AFTERMATH)
+        let ready = if big {
+            !owed && now > d.cut_at + ticks(BLINK)
+        } else {
+            now >= d.hold && c.shot.age > (if c.shot.angle is .Wide { SETTLE_WIDE } else { SETTLE })
+        }
+        if seen && (big || c.shot.age < LONG_ENOUGH) {
+            // Already looking at it: stay until it is over.
+            if b.weight >= d.promised || now > d.covering {
+                d.covering = b.tick
+                d.promised = b.weight
+            }
+            d.hold = std.num.max(d.hold, b.tick + ticks(LINGER))
+            c.shot.length = std.f32.max(c.shot.length, c.shot.age + std.f32.max(b.seconds(now), 0.0) + LINGER)
+        } else if !seen && ready && b.seconds(now) <= EARLY {
+            let shot = d.shot_for(b, world, c)
+            d.latest = shot.angle
+            d.covering = b.tick
+            d.promised = b.weight
+            d.hold = std.num.max(b.tick, now) + ticks(LINGER)
+            d.cut_at = now
+            if !(shot.angle is .Wide) {
+                d.wides = 0
+                d.featured = lead(b)
+            }
+            c.put(shot, true)
+            return
+        }
+    }
+    // With something big seconds away, the shot that is on waits for the cut to it.
+    let soon = false
+    for b in script {
+        let away = b.seconds(now)
+        if b.weight >= BIG && away > 0.0 && away <= EARLY + 1.6 { soon = true }
+    }
+    if c.shot.age >= c.shot.length && now >= d.hold && !soon {
+        let shot = d.calm(world, c, star)
+        // From one look at the whole pool to another, the camera drifts across instead of jumping.
+        let glide = shot.angle is .Wide && c.shot.angle is .Wide && !c.gentle
+        d.latest = shot.angle
+        d.promised = 0.0
+        if !(shot.angle is .Wide) { d.featured = shot.subject }
+        if !glide { d.cut_at = now }
+        c.put(shot, !glide)
+    }
+}
+
+/// Follows a duck that has just lost all its air, as it rockets about the sky.
+pub fn Director.chase_balloon(mut d: Director, mut c: Camera, world: sim.World, duck: u32, last: bool) {
+    if !c.auto || last { return }
+    if c.shot.angle is .Hero && !c.shot.shows(.Some(duck)) { return }
+    let away = c.eye.sub(POOL_CENTER)
+    let far = std.f32.max(away.length(), 9.0)
+    d.hold = world.tick + ticks(3.5)
+    d.latest = .Track
+    c.put(Shot {
+        angle: .Track
+        subject: .Some(duck)
+        yaw: std.f32.atan2(away.x, away.z)
+        pitch: std.f32.clamp(std.f32.asin(std.f32.clamp(away.y / far, 0.0, 1.0)), 0.4, 0.7)
+        distance: std.f32.clamp(far, 11.0, 14.5)
+        length: 4.5
+    }, false)
+}

@@ -1,0 +1,88 @@
+namespace show
+
+priv fn group_size(group: str) -> u64 {
+    let n: u64 = 0
+    for l in LINES { if l.group == group { n += 1 } }
+    n
+}
+
+test "the narrator never talks over herself and leaves most of the time silent" {
+    let n = Narrator.new(5)
+    let rng = std.rand.seeded(9)
+    let dt: f32 = 0.05
+    let until: f32 = 0.0
+    let now: f32 = 0.0
+    let spoken: f32 = 0.0
+    let lines: u64 = 0
+    // An hour in which something happens every second or two.
+    for _i in 0..72000u64 {
+        now += dt
+        if rng.below(30) == 0 { n.wish(Wish { group: "hit", weight: 2.0, keep: 1.5 }) }
+        if rng.below(400) == 0 { n.wish(Wish { group: "puncture", weight: 5.0, keep: 3.0 }) }
+        if rng.below(900) == 0 { n.wish(Wish { group: "defeat", weight: 8.5, keep: 6.0 }) }
+        if n.step(dt, .None) is .Some(i) {
+            assert now >= until
+            until = now + LINES[i].seconds
+            spoken += LINES[i].seconds
+            lines += 1
+        }
+    }
+    assert lines > 100
+    assert spoken < now * 0.3
+}
+
+test "no line is heard twice before the rest of its group" {
+    let n = Narrator.new(11)
+    let size = group_size("quiet")
+    let seen: Vec<u64> = []
+    for _i in 0..size * 2 {
+        n.wish(Wish { group: "quiet", weight: 9.0, keep: 100.0 })
+        let said: Option<u64> = .None
+        while said is .None { said = n.step(0.1, .None) }
+        let .Some(i) = said else { return }
+        seen.push(i)
+    }
+    for a in 0..size {
+        for b in a + 1..size { assert seen[a] != seen[b] }
+        // The second time round, the order of the first is kept: the oldest line comes first.
+        assert seen[a] == seen[a + size]
+    }
+}
+
+test "a big moment wins over a small one, and a small one makes way for what is coming" {
+    let n = Narrator.new(3)
+    n.wish(Wish { group: "hit", weight: 2.0, keep: 30.0 })
+    n.wish(Wish { group: "winner", weight: 10.0, keep: 30.0 })
+    let said: Option<u64> = .None
+    while said is .None { said = n.step(0.1, .None) }
+    if said is .Some(i) { assert LINES[i].group == "winner" }
+
+    let m = Narrator.new(3)
+    m.wish(Wish { group: "hit", weight: 2.0, keep: 30.0 })
+    for _i in 0..200u64 { assert m.step(0.1, .Some(Coming { seconds: 2.0, weight: 9.0 })) is .None }
+}
+
+test "a duck's own line gives way to a spare one when it was heard lately" {
+    let n = Narrator.new(4)
+    let first: Option<u64> = .None
+    n.wish(Wish { group: "duck.gerald.arrive", spare: "arrival", weight: 9.0, keep: 100.0 })
+    while first is .None { first = n.step(0.1, .None) }
+    if first is .Some(i) { assert LINES[i].group == "duck.gerald.arrive" }
+    let second: Option<u64> = .None
+    n.wish(Wish { group: "duck.gerald.arrive", spare: "arrival", weight: 9.0, keep: 100.0 })
+    for _i in 0..400u64 { if second is .None { second = n.step(0.1, .None) } }
+    if second is .Some(i) { assert LINES[i].group == "arrival" }
+    assert second is .Some(_)
+}
+
+test "the narrator remembers what she has said between visits" {
+    let n = Narrator.new(4)
+    n.wish(Wish { group: "plug", weight: 9.0, keep: 100.0 })
+    let said: Option<u64> = .None
+    while said is .None { said = n.step(0.1, .None) }
+    let later = Narrator.new(4)
+    later.remember(n.memory())
+    assert later.memory() == n.memory()
+    let .Some(i) = said else { return }
+    assert later.heard_lately(i)
+}

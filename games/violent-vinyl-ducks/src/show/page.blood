@@ -1,0 +1,262 @@
+namespace show
+
+// The page, as the game builds it. Every element has an id, `host/style.css` gives it its looks, and a
+// click on one with a `data-action` comes back to `Show.action`.
+
+priv const BRAND: str = "A Halcyon Leisure Product"
+
+priv fn attr(mut s: Show, id: str, name: str, value: str) {
+    s.cues.push(.Attribute { id: id.clone(), name: name.clone(), value: value.clone() })
+}
+
+priv fn text(mut s: Show, id: str, words: str) { s.cues.push(.Text { id: id.clone(), text: words.clone() }) }
+
+priv fn class(mut s: Show, id: str, name: str, on: bool) { s.cues.push(.Class { id: id.clone(), name: name.clone(), on }) }
+
+/// Makes an element with a class and some words. Either may be "".
+priv fn make(mut s: Show, parent: str, tag: str, id: str, kind: str, words: str) {
+    s.cues.push(.Make { parent: parent.clone(), tag: tag.clone(), id: id.clone() })
+    if !kind.is_empty() { attr(mut s, id, "class", kind) }
+    if !words.is_empty() { text(mut s, id, words) }
+}
+
+/// Makes a button that sends `action` and `value` when pressed. `label` is what a screen reader says.
+priv fn button(mut s: Show, parent: str, id: str, kind: str, words: str, action: str, value: str, label: str) {
+    make(mut s, parent, "button", id, kind, words)
+    attr(mut s, id, "data-action", action)
+    if !value.is_empty() { attr(mut s, id, "data-value", value) }
+    if !label.is_empty() {
+        attr(mut s, id, "aria-label", label)
+        attr(mut s, id, "title", label)
+    }
+}
+
+/// An element that is only decoration.
+priv fn trim(mut s: Show, parent: str, id: str, kind: str) {
+    make(mut s, parent, "span", id, kind, "")
+    attr(mut s, id, "aria-hidden", "true")
+}
+
+priv fn build_title(mut s: Show) {
+    make(mut s, "stage", "section", "title", "title", "")
+    attr(mut s, "title", "aria-label", "Violent Vinyl Ducks")
+    make(mut s, "title", "div", "title-card", "pack", "")
+    make(mut s, "title-card", "div", "title-front", "front", "")
+    trim(mut s, "title-front", "title-hole", "hole")
+    make(mut s, "title-front", "p", "title-brand", "brand", BRAND)
+    make(mut s, "title-front", "h1", "title-name", "logo", "")
+    make(mut s, "title-name", "span", "title-name-1", "logo-small", "Violent")
+    make(mut s, "title-name", "span", "title-name-2", "logo-big", "Vinyl")
+    make(mut s, "title-name", "span", "title-name-3", "logo-big", "Ducks")
+    make(mut s, "title-front", "p", "title-burst", "burst", "They float! They squeak! They hold grudges!")
+    make(mut s, "title-front", "p", "title-line", "pitch", "A relaxing pool, a soothing voice, and twenty-four ducks who cannot let it go. You do nothing. It goes badly.")
+    make(mut s, "title-card", "div", "title-back", "back", "")
+    button(mut s, "title-back", "begin", "go", "Inflate and begin", "begin", "", "")
+    make(mut s, "title-back", "p", "title-sound", "small", "This turns the sound on. There is a narrator. She is very calm.")
+    button(mut s, "title-back", "title-book", "second", "Browse the catalog", "catalog", "", "")
+    make(mut s, "title-back", "p", "title-warning", "warning", "This is not a lifesaving device. This is not a game you can win. Adult supervision will not help.")
+    make(mut s, "title-back", "p", "title-fine", "fine", "Contents: 24 ducks, 1 pool, 1 plug. Ducks cannot be steered, reasoned with or returned. Crumbs not included. Crumbs buy nothing. Made of vinyl, like everyone here.")
+}
+
+priv fn build_tools(mut s: Show) {
+    make(mut s, "hud", "nav", "tools", "tools", "")
+    attr(mut s, "tools", "aria-label", "Controls")
+    button(mut s, "tools", "tool-auto", "tool auto", "Director", "auto", "", "Hand the camera back to the director (Enter)")
+    button(mut s, "tools", "tool-view", "tool icon view", "", "view", "", "Change the view (V)")
+    button(mut s, "tools", "tool-sound", "tool icon sound", "", "sound", "", "Sound (M)")
+    button(mut s, "tools", "tool-words", "tool icon words", "", "words", "", "Captions (C)")
+    button(mut s, "tools", "tool-book", "tool icon book", "", "catalog", "", "The catalog (K)")
+    button(mut s, "tools", "tool-share", "tool icon share", "", "share", "", "Copy an address that replays this match (S)")
+    button(mut s, "tools", "tool-full", "tool icon full", "", "full", "", "Full screen (F)")
+}
+
+priv fn build_bet(mut s: Show) {
+    make(mut s, "hud", "section", "bet", "bet", "")
+    attr(mut s, "bet", "aria-label", "Back a duck")
+    button(mut s, "bet", "bet-tab", "bet-tab", "Back a duck", "bet", "", "")
+    attr(mut s, "bet-tab", "aria-expanded", "false")
+    make(mut s, "bet", "div", "bet-body", "bet-body", "")
+    make(mut s, "bet-body", "p", "bet-purse", "purse", "")
+    make(mut s, "bet-body", "p", "bet-rules", "fine", "Crumbs buy nothing. Crumbs cannot be exchanged, withdrawn or eaten. Winning more of them changes nothing, and we would like that understood.")
+    make(mut s, "bet-body", "div", "bet-stakes", "stakes", "")
+    attr(mut s, "bet-stakes", "role", "group")
+    attr(mut s, "bet-stakes", "aria-label", "Stake")
+    for stake in STAKES { button(mut s, "bet-stakes", "stake-${stake}", "stake", "${stake}", "stake", "${stake}", "Stake ${stake} Crumbs") }
+    make(mut s, "bet-body", "div", "bet-ducks", "backers", "")
+    attr(mut s, "bet-ducks", "role", "group")
+    attr(mut s, "bet-ducks", "aria-label", "Ducks to back")
+    make(mut s, "bet-body", "p", "bet-slip", "slip", "")
+}
+
+priv fn build_book(mut s: Show) {
+    make(mut s, "stage", "section", "catalog", "catalog", "")
+    attr(mut s, "catalog", "aria-label", "The catalog")
+    trim(mut s, "catalog", "blister", "blister")
+    trim(mut s, "blister", "blister-shine", "shine")
+    make(mut s, "catalog", "p", "book-hint", "hint", "Drag to turn it round")
+    make(mut s, "catalog", "article", "page", "page", "")
+    make(mut s, "page", "header", "book-head", "book-head", "")
+    make(mut s, "book-head", "p", "book-title", "brand", "The Halcyon Catalog of Inflatable Companions")
+    make(mut s, "book-head", "p", "book-folio", "folio", "")
+    button(mut s, "book-head", "book-close", "close", "Back to the pool", "close", "", "Close the catalog (Escape)")
+    make(mut s, "page", "h2", "book-name", "name", "")
+    make(mut s, "page", "p", "book-number", "number", "")
+    make(mut s, "page", "p", "book-blurb", "blurb", "")
+    make(mut s, "page", "ul", "book-claims", "claims", "")
+    for i in 0..3u64 { make(mut s, "book-claims", "li", "book-claim-${i}", "claim", "") }
+    make(mut s, "page", "p", "book-warning", "warning", "")
+    button(mut s, "page", "book-demo", "second demo", "Demonstrate", "demo", "", "")
+    make(mut s, "page", "div", "book-facts", "facts", "")
+    make(mut s, "book-facts", "p", "book-record", "fact", "")
+    make(mut s, "book-facts", "p", "book-nemesis", "fact", "")
+    make(mut s, "page", "nav", "book-turn", "turn", "")
+    attr(mut s, "book-turn", "aria-label", "Pages")
+    button(mut s, "book-turn", "book-prev", "leaf", "Previous", "page", "prev", "Previous page (comma)")
+    make(mut s, "book-turn", "div", "book-tabs", "tabs", "")
+    for i in 0..sim.KINDS.len() { button(mut s, "book-tabs", "book-tab-${i}", "tab", "${i + 1}", "page", "${i}", "") }
+    button(mut s, "book-turn", "book-next", "leaf", "Next", "page", "next", "Next page (full stop)")
+    make(mut s, "page", "p", "book-order", "fine", "To order: you cannot. Send no money. Crumbs are not accepted, here or anywhere. Ducks arrive when they arrive. Allow six to eight weeks for forgiveness.")
+}
+
+/// Builds everything on the page once, at the start.
+priv fn build_page(mut s: Show) {
+    make(mut s, "stage", "div", "hud", "hud", "")
+    make(mut s, "hud", "p", "brand", "brand mark", "Violent Vinyl Ducks")
+    build_tools(mut s)
+    make(mut s, "hud", "section", "roster", "roster", "")
+    attr(mut s, "roster", "aria-label", "Ducks in the pool")
+    button(mut s, "roster", "afloat", "afloat", "Nobody yet", "roster", "", "")
+    attr(mut s, "afloat", "aria-expanded", "true")
+    make(mut s, "roster", "div", "tokens", "tokens", "")
+    make(mut s, "hud", "aside", "card", "card pack", "")
+    attr(mut s, "card", "aria-live", "polite")
+    trim(mut s, "card", "card-hole", "hole")
+    make(mut s, "card", "p", "card-brand", "brand", "")
+    make(mut s, "card", "h2", "card-name", "name", "")
+    make(mut s, "card", "p", "card-tag", "tag", "")
+    make(mut s, "card", "p", "card-warning", "warning", "")
+    build_bet(mut s)
+    make(mut s, "hud", "aside", "verdict", "verdict pack", "")
+    attr(mut s, "verdict", "aria-live", "polite")
+    make(mut s, "verdict", "p", "verdict-burst", "burst", "Last duck inflated")
+    make(mut s, "verdict", "h2", "verdict-name", "name", "")
+    make(mut s, "verdict", "p", "verdict-line", "tag", "")
+    make(mut s, "verdict", "p", "verdict-crumbs", "slip", "")
+    make(mut s, "hud", "p", "note", "note", "")
+    attr(mut s, "note", "role", "status")
+    make(mut s, "hud", "p", "caption", "caption", "")
+    attr(mut s, "caption", "aria-live", "polite")
+    build_title(mut s)
+    build_book(mut s)
+}
+
+/// Shows a short message at the top for a few seconds.
+priv fn note(mut s: Show, words: str) {
+    text(mut s, "note", words)
+    class(mut s, "note", "on", true)
+    s.note_left = 3.2f32 + words.len().to_f32() * 0.035
+}
+
+priv fn times(n: u32) -> str { if n == 1 { "once" } else if n == 2 { "twice" } else { "${n} times" } }
+
+/// Fills the catalog's page for one duck.
+priv fn show_leaf(mut s: Show) {
+    let kind = sim.KINDS[s.leaf]
+    let w = WORDS[s.leaf]
+    let known = s.book.seen(kind)
+    let r = s.book.records[s.leaf]
+    class(mut s, "catalog", "sealed", !known)
+    text(mut s, "book-folio", "Page ${s.leaf + 1} of ${sim.KINDS.len()}. ${s.book.collected()} sighted.")
+    text(mut s, "book-number", if known { "${w.number}. ${w.price}. Crumbs not accepted." } else { "${w.number}. Price withheld." })
+    if known {
+        text(mut s, "book-name", w.name)
+        text(mut s, "book-blurb", w.blurb)
+        for i in 0..3u64 { text(mut s, "book-claim-${i}", w.claims[i]) }
+        text(mut s, "book-warning", w.warning)
+        let record = "Sighted ${times(r.sightings)}. Last duck inflated ${times(r.wins)}. Flattened ${times(r.losses)}."
+        text(mut s, "book-record", if r.wins == 0 && r.losses == 0 { "Sighted ${times(r.sightings)}. No result yet, which is the best result available." } else { record })
+        if s.book.nemesis(kind) is .Some(pair) {
+            text(mut s, "book-nemesis", "Nemesis: ${pair.0.title()}, who has flattened it ${times(pair.1)}.")
+        } else {
+            text(mut s, "book-nemesis", "Nemesis: none on file. Give it time.")
+        }
+    } else {
+        text(mut s, "book-name", "Not yet sighted")
+        text(mut s, "book-blurb", "This page stays sealed until the duck turns up in your pool. We cannot say when. We can say it is inflated, it is on its way, and it has heard about you.")
+        text(mut s, "book-claim-0", "Mystery!")
+        text(mut s, "book-claim-1", "Suspense!")
+        text(mut s, "book-claim-2", "An outline!")
+        text(mut s, "book-warning", "Outline shown actual shape. Contents may be worse than imagined.")
+        text(mut s, "book-record", "Sighted never.")
+        text(mut s, "book-nemesis", "Nemesis: probably.")
+    }
+    for i in 0..sim.KINDS.len() {
+        let id = "book-tab-${i}"
+        class(mut s, id, "on", i == s.leaf)
+        if i == s.leaf { attr(mut s, id, "aria-current", "page") } else { attr(mut s, id, "aria-current", "false") }
+    }
+}
+
+/// Marks every tab of the catalog as seen or not, and names them for screen readers.
+priv fn show_tabs(mut s: Show) {
+    for i in 0..sim.KINDS.len() {
+        let id = "book-tab-${i}"
+        let known = s.book.seen(sim.KINDS[i])
+        class(mut s, id, "seen", known)
+        attr(mut s, id, "aria-label", if known { "Page ${i + 1}: ${WORDS[i].name}" } else { "Page ${i + 1}: not yet sighted" })
+    }
+}
+
+/// The name card of a duck that has just arrived.
+priv fn show_card(mut s: Show, kind: sim.Kind) {
+    let w = WORDS[kind.index()]
+    text(mut s, "card-brand", "${BRAND} ${w.number}")
+    text(mut s, "card-name", w.name)
+    text(mut s, "card-tag", w.tag)
+    text(mut s, "card-warning", w.warning)
+    class(mut s, "card", "on", true)
+}
+
+priv fn show_purse(mut s: Show) {
+    text(mut s, "bet-purse", "You hold ${s.crumbs} Crumbs.")
+    for stake in STAKES {
+        let id = "stake-${stake}"
+        class(mut s, id, "on", stake == s.stake)
+        attr(mut s, id, "aria-pressed", if stake == s.stake { "true" } else { "false" })
+    }
+}
+
+/// What the betting slip says about the duck that is backed.
+priv fn show_slip(mut s: Show) {
+    let open = s.betting
+    if s.backed is .Some(id) {
+        let name = s.name_of(id)
+        text(mut s, "bet-slip", if open { "${s.stake} Crumbs on ${name}. You may still change your mind. ${name} cannot." } else { "${s.stake} Crumbs on ${name}. No refunds. Nothing to refund." })
+        text(mut s, "bet-tab", "${name}: ${s.stake} Crumbs")
+    } else {
+        text(mut s, "bet-slip", if open { "Pick a duck before somebody squeaks." } else { "Betting has closed. You backed nobody, and nobody thanks you." })
+        text(mut s, "bet-tab", if open { "Back a duck" } else { "Betting closed" })
+    }
+    class(mut s, "bet", "shut", !open)
+    for e in s.roster {
+        let id = "back-${e.id}"
+        if e.backable {
+            class(mut s, id, "on", s.backed == Option.Some(e.id))
+            attr(mut s, id, "aria-pressed", if s.backed == Option.Some(e.id) { "true" } else { "false" })
+        }
+    }
+}
+
+priv fn show_settings(mut s: Show) {
+    class(mut s, "stage", "muted", !s.sound)
+    class(mut s, "stage", "wordless", !s.words)
+    attr(mut s, "tool-sound", "aria-pressed", if s.sound { "true" } else { "false" })
+    attr(mut s, "tool-words", "aria-pressed", if s.words { "true" } else { "false" })
+    s.cues.push(.Level { volume: if s.sound { 1.0 } else { 0.0 } })
+}
+
+priv fn show_scene(mut s: Show) {
+    class(mut s, "stage", "at-title", s.scene is .Title)
+    class(mut s, "stage", "at-pool", s.scene is .Pool)
+    class(mut s, "stage", "at-catalog", s.scene is .Catalog)
+}

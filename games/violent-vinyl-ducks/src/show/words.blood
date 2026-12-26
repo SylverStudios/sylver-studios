@@ -1,0 +1,262 @@
+namespace show
+
+/// What the packaging says about one duck: its name card, its safety warning and its catalog page.
+pub struct Words {
+    /// The duck's name as the sound files spell it, as in `narrator.duck.gerald.arrive`.
+    pub slug: str
+    pub name: str
+    /// Its number in the catalog.
+    pub number: str
+    pub price: str
+    /// The line under its name on the name card.
+    pub tag: str
+    /// Printed after "WARNING:".
+    pub warning: str
+    pub blurb: str
+    /// Three things the box shouts.
+    pub claims: [str; 3]
+}
+
+/// Every duck in the range, in the order of the catalog.
+pub const WORDS: [Words; 24] = [
+    Words {
+        slug: "gerald"
+        name: "Gerald"
+        number: "No. 1"
+        price: "$$0.99"
+        tag: "The original. Accept no explanation."
+        warning: "Contains no small parts, no large parts and no intentions."
+        blurb: "Our best-selling duck since we began counting. Gerald floats, faces a direction, and is present. Things happen near him. Owners report a sense of calm that is not supported by events."
+        claims: ["Floats!", "Is yellow!", "No batteries, no ideas!"]
+    }
+    Words {
+        slug: "sir_loin_of_beak"
+        name: "Sir Loin of Beak"
+        number: "No. 1066"
+        price: "$$2.49"
+        tag: "Chivalry, in a straight line."
+        warning: "Does not steer. Do not stand in front of, or eventually in front of, this product."
+        blurb: "A gallant knight with a real pointed lance and a firm commitment to forward. Give Sir Loin plenty of room and he will use all of it. Reverse gear sold separately. We do not sell it."
+        claims: ["Genuine lance!", "One direction!", "Honour included!"]
+    }
+    Words {
+        slug: "southpaw"
+        name: "Southpaw"
+        number: "No. 12 oz"
+        price: "$$1.98"
+        tag: "Hits back. Mostly himself."
+        warning: "Spring-loaded. For every action there is an equal and opposite Southpaw."
+        blurb: "The big red glove goes out; the small yellow duck goes the other way. Hours of fun for anyone not standing at either end. Approved by Newton, posthumously and without being asked."
+        claims: ["Spring action!", "Real recoil!", "Left-handed!"]
+    }
+    Words {
+        slug: "buzzbill"
+        name: "Buzzbill"
+        number: "No. 7 1/4 in."
+        price: "$$3.98"
+        tag: "Now with 40% more teeth."
+        warning: "Beak is a saw. This is not a misprint. Keep away from anything you have inflated and love."
+        blurb: "We replaced the beak with a circular saw, and the focus groups stopped coming. Buzzbill hums a cheerful note as he approaches. Not recommended as a first duck, or as a last."
+        claims: ["Really spins!", "Hums!", "Why?"]
+    }
+    Words {
+        slug: "mother_superior"
+        name: "Mother Superior"
+        number: "No. 7 x 70"
+        price: "$$2.98"
+        tag: "Bless this pool. Or else."
+        warning: "Ducklings are not toys. Ducklings are a consequence."
+        blurb: "A serene sister in full habit with a full complement of ducklings, who follow her instructions and then follow you. Teaches obedience, patience and target acquisition. Mercy sold separately."
+        claims: ["Devoted ducklings!", "They find you!", "Pre-blessed!"]
+    }
+    Words {
+        slug: "quackatoa"
+        name: "Quackatoa"
+        number: "No. 1883"
+        price: "$$3.49"
+        tag: "Dormant until annoyed."
+        warning: "Contents are hot, airborne and somebody else's problem. Do not use indoors, outdoors or near ducks."
+        blurb: "An educational volcano for the curious pool. Quackatoa rumbles to let you know, then lets everyone know. Teaches geology at a distance of your choosing. Choose further."
+        claims: ["Rumbles first!", "Lava-style bombs!", "Educational!"]
+    }
+    Words {
+        slug: "depth_charles"
+        name: "Depth Charles"
+        number: "No. 20,000"
+        price: "$$2.98"
+        tag: "Going down, and taking the neighbourhood."
+        warning: "Depth charges are not flotation aids. Nor, shortly, is the water."
+        blurb: "A decorated admiral who rolls small barrels off the back and waits. The barrels do the rest, which is a column of water with everyone in it. Salutes are not included but are strongly advised."
+        claims: ["Rolls real barrels!", "Water goes up!", "Decorated!"]
+    }
+    Words {
+        slug: "count_down"
+        name: "Count Down"
+        number: "No. 0:00"
+        price: "$$2.98"
+        tag: "He vants to tell you the time."
+        warning: "This duck explodes at 0:00. The clock is on the front. You have been told, in numerals."
+        blurb: "An aristocrat of the night with a handsome chest clock that runs in one direction only. At 0:00 he delivers on the name. A thoughtful gift for someone who is always late."
+        claims: ["Easy-read clock!", "One use only!", "Dramatic cape!"]
+    }
+    Words {
+        slug: "mallard_reaction"
+        name: "Mallard Reaction"
+        number: "No. 310 F"
+        price: "$$3.49"
+        tag: "Golden brown is a threat."
+        warning: "Open flame. Vinyl softens at pool temperature plus chef. Do not season."
+        blurb: "A classically trained chef with a small blue flame and large ideas about texture. Opponents are lightly caramelised and no longer hold their shape. Serve at once. Serves them right."
+        claims: ["Real torch!", "Crisps the top!", "Michelin-adjacent!"]
+    }
+    Words {
+        slug: "bill_due"
+        name: "Bill Due"
+        number: "No. 1040"
+        price: "$$4.00 + $$11.50 handling"
+        tag: "Please allow 6 to 8 weeks for violence."
+        warning: "By floating near this product you agree to the terms. The terms are attached. The terms are long."
+        blurb: "A quiet duck with a briefcase who serves forms that must be read where you float. Nothing happens to you while you read. A great deal happens to you while you read. Keep this page for your records."
+        claims: ["In triplicate!", "Fully itemised!", "Legally a duck!"]
+    }
+    Words {
+        slug: "swan_lake"
+        name: "Swan Lake"
+        number: "No. 32"
+        price: "$$3.98"
+        tag: "Grace under pressure. Pressure escaping."
+        warning: "Tutu is sharp. Applause is safe from row three and beyond."
+        blurb: "A prima ballerina in a tutu of polished blades, performing nightly and without notice. She turns; the tutu turns; nearby ducks become considerably lower. Flowers may be thrown from a distance."
+        claims: ["32 pirouettes!", "Stainless tutu!", "Encores!"]
+    }
+    Words {
+        slug: "long_bill_silver"
+        name: "Long Bill Silver"
+        number: "No. 15"
+        price: "$$4.49"
+        tag: "Port and starboard. No refunds."
+        warning: "Fires from both sides. There is no safe side. We checked both."
+        blurb: "A full-rigged galleon of a duck with working cannon along each flank. He sails beautifully between two enemies, which is exactly where he likes to be. Treasure not included, and never found."
+        claims: ["Twice the broadside!", "Real sails!", "Arrr-rated!"]
+    }
+    Words {
+        slug: "quackuum"
+        name: "Quackuum"
+        number: "No. 0 (it ate the tag)"
+        price: "$$5.98"
+        tag: "Picks up where others float."
+        warning: "Suction hazard. Do not place small ducks, loose ducks or other ducks near the intake."
+        blurb: "The powerful upright that clears a pool of everything smaller than itself, then returns it at speed. Bagless, tireless and not listening. Empty regularly, preferably towards someone else."
+        claims: ["Deep-clean suction!", "Duck-to-air action!", "Bagless!"]
+    }
+    Words {
+        slug: "sunny_side"
+        name: "Sunny Side"
+        number: "No. 93,000,000"
+        price: "$$2.49"
+        tag: "Brightens your day. Specifically yours."
+        warning: "Do not look into lens with remaining duck. Daylight use only. Does nothing at night and resents the question."
+        blurb: "A cheerful duck with a very large magnifying glass and all the patience the sun allows. Opponents go warm, then soft, then quiet. After dark, Sunny Side is strictly decorative and would rather not discuss it."
+        claims: ["Solar powered!", "Focuses!", "Sulks at night!"]
+    }
+    Words {
+        slug: "pinprick"
+        name: "Pinprick"
+        number: "No. 200"
+        price: "$$1.49"
+        tag: "Free hugs. Terms apply."
+        warning: "Affectionate. Sharp. These are the same warning."
+        blurb: "The friendliest duck in our range, covered in two hundred dressmaker's pins it cannot help. Pinprick wants only to be held, once, briefly, by anyone. Results are small, precise and permanent. Please be kind. Please be elsewhere."
+        claims: ["200 real pins!", "Loves you!", "One hug per customer!"]
+    }
+    Words {
+        slug: "cold_duck"
+        name: "Cold Duck"
+        number: "No. -40"
+        price: "$$2.98"
+        tag: "Chills. Serves six."
+        warning: "Surface may become solid, slippery and personal. Vinyl turns brittle below freezing. So do friendships."
+        blurb: "Cold Duck leaves a tidy path of ice wherever it drifts, and around whoever was drifting there. Ducks stick, slide and break free in several pieces of mind. Keeps drinks cold and grudges colder."
+        claims: ["Makes real ice!", "Non-stick! (It isn't.)", "Refreshing!"]
+    }
+    Words {
+        slug: "poltergoose"
+        name: "Poltergoose"
+        number: "No. (returned)"
+        price: "Already paid for"
+        tag: "Previously owned."
+        warning: "Not visible to all users. May operate other ducks without notice. Not covered by warranty, or by anything."
+        blurb: "This item ships only after another duck has left us. Please do not ask how we know. Poltergoose slips inside a living duck and takes it for a turn round the pool. Returns accepted. Returns guaranteed, in fact."
+        claims: ["Glows faintly!", "Fits inside most ducks!", "Already gone!"]
+    }
+    Words {
+        slug: "polar_bill"
+        name: "Polar Bill"
+        number: "No. N-S"
+        price: "$$2.98"
+        tag: "Attractive. Regrettably."
+        warning: "Strong magnet. Keep away from saws, lances, pins, cannon, clocks and yourself."
+        blurb: "A handsome red horseshoe with a duck attached, and a pull that no metal object in the pool can resist. They all come to him. They arrive point first. Bill considers this popularity."
+        claims: ["Genuine north and south!", "Attracts everything!", "Including that!"]
+    }
+    Words {
+        slug: "trojan_duck"
+        name: "The Trojan Duck"
+        number: "No. 1184 B.C."
+        price: "FREE"
+        tag: "A gift. Do bring it in."
+        warning: "Contents may differ from picture. Contents may be six ducks. Do not look this gift in the hatch."
+        blurb: "Handsome hand-finished timber on four sturdy wheels, left at your pool with our compliments. Wheel it into the middle and admire it. Listen closely and you may hear it admiring you back, six times."
+        claims: ["Wood-look finish!", "Rolls!", "6 surprises inside!"]
+    }
+    Words {
+        slug: "quackapult"
+        name: "Quackapult"
+        number: "No. 300 yd"
+        price: "$$4.98"
+        tag: "Lifts everyone up. Lets everyone down."
+        warning: "Throws the nearest object. You may be the nearest object. Check before befriending."
+        blurb: "A sturdy siege engine with a generous arm and no favourites. Whatever drifts closest goes furthest: enemy, ally, beach ball, bystander. Teaches children about parabolas and adults about loyalty."
+        claims: ["Range: the whole pool!", "Loads itself!", "No favourites!"]
+    }
+    Words {
+        slug: "dr_feelgoose"
+        name: "Dr. Feelgoose"
+        number: "No. 50 min"
+        price: "$$85 an hour"
+        tag: "And how does that make you squeak?"
+        warning: "Sessions last fifty minutes, or until the doctor floats off. Feelings may resume without warning."
+        blurb: "A qualified listener with a notepad and a calming radius. Ducks nearby put down their blades and find the words. Then the hour is up, the doctor drifts on, and everyone remembers exactly what was said."
+        claims: ["Calming radius!", "Takes notes!", "Leaves!"]
+    }
+    Words {
+        slug: "bath_bomb"
+        name: "Bath Bomb"
+        number: "No. 5"
+        price: "$$1.29"
+        tag: "A treat for the whole pool. Briefly."
+        warning: "Will stain water, ducks and reputations. Product is consumed during use, and knows it."
+        blurb: "Lavender, sea salt and a faint note of doom. Bath Bomb fizzes on contact, turns the pool a colour of its own choosing, and is gone before anyone can thank it. One use only. It is using it now."
+        claims: ["Fizzes!", "Changes the water!", "100% gone in minutes!"]
+    }
+    Words {
+        slug: "tiny"
+        name: "Tiny"
+        number: "No. XXXXL"
+        price: "$$0.99 plus freight"
+        tag: "Named before inflation."
+        warning: "Inflates to considerably larger than pictured, and than the picture. Pool level may rise. Tiny will not notice. Tiny has never noticed."
+        blurb: "Our largest duck, named at the factory before anyone had finished pumping. Tiny displaces water, light and other ducks, and has enjoyed every minute of it. To Tiny, your battle is a pleasant bumping sensation."
+        claims: ["Enormous!", "Serene!", "Pump not included!"]
+    }
+    Words {
+        slug: "goosifer"
+        name: "Goosifer"
+        number: "No. 666"
+        price: "Price on request. Do not request."
+        tag: "Limited edition. Unlimited otherwise."
+        warning: "The sky is not part of this product and we accept no liability for it. Do not make eye contact. Do not make a deal."
+        blurb: "Seldom in stock, never ordered, always delivered. When Goosifer arrives the sky turns the wrong colour and every duck in the pool is, for once, on the same side. It is not his side. Collectors only. Collect carefully."
+        claims: ["Very rare!", "Comes with weather!", "Unites the pool!"]
+    }
+]

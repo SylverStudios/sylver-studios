@@ -1,58 +1,782 @@
 namespace show
 
+/// What the visitor is looking at.
+@derive(Copy, Eq)
+pub enum Scene {
+    /// The box the game comes in, over an empty pool.
+    Title
+    /// A match.
+    Pool
+    /// The catalog, with one duck to turn round.
+    Catalog
+}
+
+/// What this browser kept from earlier visits. Each is "" on a first visit.
+pub struct Saved {
+    pub settings: str = ""
+    pub crumbs: str = ""
+    pub heard: str = ""
+    pub catalog: str = ""
+}
+
+/// A duck in the list of who is still afloat.
+@derive(Copy)
+priv struct Entry {
+    id: u32
+    kind: sim.Kind
+    flat: bool = false
+    /// It arrived while bets were open, so it has a button on the betting slip.
+    backable: bool = false
+    soft: bool = false
+}
+
+/// The stakes on offer, in Crumbs.
+priv const STAKES: [i64; 3] = [10, 25, 50]
+priv const FIRST_CRUMBS: i64 = 100
+
+/// Everything between the match and the visitor: camera, narrator, sound, and the page. It reads the
+/// match and never changes it.
 pub struct Show {
     pub camera: Camera = Camera {}
     /// Waiting for the page. The game package empties it every frame.
     pub cues: Vec<Cue> = []
+    pub scene: Scene = Scene.Title
+    /// How fast the match should run: 1, or less while the last hit lands.
+    pub pace: f32 = 1.0
+    /// The visitor has asked for the match to start. The game takes it from here.
+    pub begin: bool = false
+    /// The address options that replay the match being shown. The game keeps it up to date.
+    pub ticket: str = ""
+    priv director: Director
+    priv narrator: Narrator
+    priv mix: Mix = Mix {}
+    priv book: Book
+    /// What is about to happen, soonest first.
+    priv script: Vec<Beat> = []
+    priv moments: Vec<sim.Moment> = []
+    /// Lines the narrator should be asked for after a pause, with the seconds still to wait.
+    priv later: Vec<(f32, Wish)> = []
+    priv roster: Vec<Entry> = []
+    /// Name cards waiting their turn, and how long the one on show has left.
+    priv cards: Vec<sim.Kind> = []
+    priv card_left: f32 = 0.0
+    priv note_left: f32 = 0.0
+    priv caption_left: f32 = 0.0
+    /// Seconds since anything worth a remark happened.
+    priv lull: f32 = 0.0
+    /// Seconds since the visitor did anything.
+    priv still: f32 = 0.0
+    priv dozing: bool = false
+    priv sound: bool = true
+    priv words: bool = true
+    priv crumbs: i64 = FIRST_CRUMBS
+    priv stake: i64 = 10
+    priv backed: Option<u32> = Option.None
+    priv betting: bool = false
+    priv slip_open: bool = false
+    priv last_call: i64 = -1
+    priv list_open: bool = true
+    priv watched: Option<u32> = Option.None
+    priv was_auto: bool = true
+    /// The catalog: which page, how the duck on it is turned, and where the visitor came from.
+    priv leaf: u64 = 0
+    priv spin: f32 = 0.72
+    priv tilt: f32 = 0.24
+    priv posed: f32 = 0.0
+    priv demo: bool = false
+    priv grip: Option<(u32, f32, f32)> = Option.None
+    priv spin_rest: f32 = 10.0
+    priv back_to: Scene = Scene.Title
+    priv width: f32 = 1280.0
+    priv height: f32 = 720.0
+    priv taught: bool = false
 }
 
-/// Sets up the page.
-pub fn Show.open(mut s: Show, world: sim.World) {
-    s.cues.push(.Make { parent: "stage", tag: "p", id: "caption" })
-    s.cues.push(.Hold { name: "ambience.pool.day", volume: 1.0, rate: 1.0 })
-    s.cues.push(.Address { query: "seed=${world.seed}" })
+pub fn Show.new(seed: u64, saved: Saved, gentle: bool) -> Show {
+    let s = Show { director: Director.new(seed), narrator: Narrator.new(seed), book: Book.new() }
+    s.camera.gentle = gentle
+    s.narrator.remember(saved.heard)
+    s.book.remember(saved.catalog)
+    if !saved.crumbs.is_empty() { s.crumbs = std.num.parse_i64(saved.crumbs) ?? FIRST_CRUMBS }
+    if saved.settings.contains("sound=0") { s.sound = false }
+    if saved.settings.contains("words=0") { s.words = false }
+    s
 }
 
-/// Speaks a line of the narrator's and shows it.
-priv fn Show.say(mut s: Show, name: str) {
-    s.cues.push(.Say { name: name.clone(), caption: "caption" })
+pub fn Show.resize(mut s: Show, width: u32, height: u32) {
+    s.width = width.to_f32()
+    s.height = std.f32.max(height.to_f32(), 1.0)
+    s.camera.aspect = s.width / s.height
+    s.camera.height = s.height
 }
 
-priv fn Show.sound(mut s: Show, name: str, volume: f32) {
-    s.cues.push(.Play { name: name.clone(), volume: std.f32.min(volume, 1.0), rate: 1.0, pan: 0.0 })
+/// Sets up the page. `playing` skips the title, for addresses that ask for a moment of a match.
+pub fn Show.open(mut s: Show, world: sim.World, playing: bool) {
+    build_page(mut s)
+    class(mut s, "stage", "gentle", s.camera.gentle)
+    show_settings(mut s)
+    show_purse(mut s)
+    show_slip(mut s)
+    show_tabs(mut s)
+    s.camera.set_hour(world.hour)
+    if s.height > s.width {
+        // A phone held upright has no room for the list until it is asked for.
+        s.list_open = false
+        class(mut s, "roster", "shut", true)
+        attr(mut s, "afloat", "aria-expanded", "false")
+    }
+    if playing {
+        s.scene = .Pool
+    } else {
+        s.cues.push(.Focus { id: "begin" })
+        // The empty pool, from where the box art would have painted it.
+        s.camera.put(Shot { yaw: 0.9, pitch: 0.5, distance: 14.0, drift: 0.02, length: 100000.0 }, true)
+    }
+    show_scene(mut s)
+}
+
+/// The match is starting, from the title screen.
+pub fn Show.start(mut s: Show) {
+    s.begin = false
+    s.scene = .Pool
+    s.still = 0.0
+    show_scene(mut s)
+    if s.camera.auto { s.camera.put(Shot { yaw: 0.5, pitch: 0.52, distance: 14.5, drift: 0.022, length: 14.0 }, true) }
+    s.cues.push(.Focus { id: "pool" })
+}
+
+pub fn Show.name_of(s: Show, id: u32) -> str {
+    for e in s.roster { if e.id == id { return e.kind.title() } }
+    "Somebody"
+}
+
+priv fn Show.kind_of(s: Show, id: u32) -> Option<sim.Kind> {
+    for e in s.roster { if e.id == id { return .Some(e.kind) } }
+    .None
+}
+
+priv fn Show.save_settings(mut s: Show) {
+    let sound: u32 = if s.sound { 1 } else { 0 }
+    let words: u32 = if s.words { 1 } else { 0 }
+    s.cues.push(.Save { key: "settings", text: "sound=${sound},words=${words}" })
+}
+
+priv fn Show.save_crumbs(mut s: Show) { s.cues.push(.Save { key: "crumbs", text: "${s.crumbs}" }) }
+
+priv fn Show.say(mut s: Show, group: str, spare: str, weight: f32, keep: f32) {
+    s.narrator.wish(Wish { group: group.clone(), spare: spare.clone(), weight, keep })
+}
+
+priv fn Show.say_later(mut s: Show, wait: f32, group: str, weight: f32, keep: f32) {
+    s.later.push((wait, Wish { group: group.clone(), weight, keep }))
+}
+
+priv fn afloat_words(alive: u64, total: u64) -> str {
+    if total == 0 { return "Nobody yet" }
+    if alive == 0 { return "Nobody afloat" }
+    if alive == 1 && total > 1 { return "1 afloat. Technically." }
+    "${alive} afloat"
+}
+
+priv fn Show.count(mut s: Show) {
+    let alive: u64 = 0
+    for e in s.roster { if !e.flat { alive += 1 } }
+    text(mut s, "afloat", afloat_words(alive, s.roster.len()))
+}
+
+/// Clears the page of the last match.
+priv fn Show.new_match(mut s: Show, world: sim.World, number: u32) {
+    for e in s.roster {
+        s.cues.push(.Remove { id: "duck-${e.id}" })
+        if e.backable { s.cues.push(.Remove { id: "back-${e.id}" }) }
+    }
+    s.roster.clear()
+    s.cards.clear()
+    s.script.retain { b => b.tick >= world.tick }
+    s.backed = .None
+    s.betting = true
+    s.last_call = -1
+    s.watched = .None
+    if s.crumbs < STAKES[0] {
+        s.crumbs = FIRST_CRUMBS
+        note(mut s, "You were out of Crumbs. Here are ${FIRST_CRUMBS} more. They were never scarce.")
+        s.save_crumbs()
+    } else if number > 1 {
+        let light = if world.hour > 1.5 && world.hour < 2.5 { "Night" } else if world.hour > 0.5 && world.hour < 1.5 { "Sunset" } else { "Morning" }
+        note(mut s, "Match ${number}. ${light}. Nobody has learned anything.")
+    }
+    class(mut s, "verdict", "on", false)
+    class(mut s, "bet", "last", false)
+    s.count()
+    show_purse(mut s)
+    show_slip(mut s)
+    s.cues.push(.Address { query: s.ticket.clone() })
+    s.say("opening", "", 7.0, 8.0)
+}
+
+priv fn Show.arrive(mut s: Show, world: sim.World, id: u32) {
+    let .Some(i) = world.find(id) else { return }
+    let kind = world.ducks[i].kind
+    let e = Entry { id, kind, backable: s.betting }
+    s.roster.push(e)
+    button(mut s, "tokens", "duck-${id}", "token", kind.title(), "follow", "${id}", "Follow ${kind.title()}")
+    if e.backable {
+        button(mut s, "bet-ducks", "back-${id}", "backer", kind.title(), "back", "${id}", "Back ${kind.title()}")
+        attr(mut s, "back-${id}", "aria-pressed", "false")
+    }
+    s.cards.push(kind)
+    s.count()
+    if !s.book.seen(kind) { note(mut s, "New in your catalog: ${kind.title()}.") }
+    s.say("duck.${kind.slug()}.arrive", "arrival", 6.0, 3.0)
+}
+
+pub fn Show.close_bets(mut s: Show) {
+    if !s.betting { return }
+    s.betting = false
+    s.slip_open = false
+    class(mut s, "bet", "open", false)
+    class(mut s, "bet", "last", false)
+    attr(mut s, "bet-tab", "aria-expanded", "false")
+    if s.backed is .Some(_) {
+        s.crumbs -= s.stake
+        s.save_crumbs()
+    }
+    show_purse(mut s)
+    show_slip(mut s)
+}
+
+priv fn Show.fall(mut s: Show, world: sim.World, id: u32, by: Option<u32>, cause: sim.Cause, last: bool) {
+    for e in mut s.roster { if e.id == id { e.flat = true } }
+    class(mut s, "duck-${id}", "flat", true)
+    s.count()
+    if s.kind_of(id) is .Some(kind) { s.say("duck.${kind.slug()}.defeat", "defeat", 8.5, 5.0) }
+    if s.backed == Option.Some(id) {
+        note(mut s, "${s.name_of(id)} is flat. Your ${s.stake} Crumbs have gone wherever Crumbs go.")
+        // "I find it helps not to have a favourite."
+        s.say_later(5.5, "=narrator.quiet.10", 8.2, 6.0)
+    } else if by is .Some(winner) && winner != id {
+        note(mut s, "${s.name_of(id)} has been flattened by ${s.name_of(winner)}. Cause: ${cause_words(cause)}.")
+    } else {
+        note(mut s, "${s.name_of(id)} is flat. Cause: ${cause_words(cause)}.")
+    }
+    s.director.chase_balloon(mut s.camera, world, id, last)
+    s.camera.jolt(0.5)
+}
+
+priv fn Show.crown(mut s: Show, world: sim.World, id: u32) {
+    let name = s.name_of(id)
+    let flattened = if world.find(id) is .Some(i) { world.ducks[i].defeats } else { 0 }
+    text(mut s, "verdict-name", name)
+    text(mut s, "verdict-line", if flattened == 0 { "Flattened nobody. Outlasted everybody. Feels nothing." } else { "Flattened ${flattened}. Feels nothing." })
+    if s.backed == Option.Some(id) {
+        // The more ducks there were to choose from, the more a right guess pays. It still buys nothing.
+        let field: i64 = 0
+        for e in s.roster { if e.backable { field += 1 } }
+        let prize = s.stake * std.num.max(field, 2)
+        s.crumbs += prize
+        text(mut s, "verdict-crumbs", "You backed the winner. ${prize} Crumbs are yours, and they buy nothing.")
+    } else if s.backed is .Some(other) {
+        text(mut s, "verdict-crumbs", "You backed ${s.name_of(other)}. We have said nothing, and will go on saying it.")
+    } else {
+        text(mut s, "verdict-crumbs", "You backed nobody, lost nothing and won the same amount.")
+    }
+    s.save_crumbs()
+    show_purse(mut s)
+    class(mut s, "verdict", "on", true)
+    s.say_later(2.2, "winner", 10.0, 9.0)
+}
+
+priv fn cause_words(c: sim.Cause) -> str {
+    match c {
+        .Lance => "lance"
+        .Punch => "glove"
+        .Saw => "saw"
+        .Duckling => "ducklings"
+        .Lava => "lava"
+        .DepthCharge => "depth charge"
+        .Midnight => "midnight"
+        .Torch => "caramelisation"
+        .Paperwork => "paper cut"
+        .Blades => "tutu"
+        .Cannonball => "broadside"
+        .Swallowed => "being swallowed"
+        .Flung => "being flung"
+        .Sunbeam => "sunshine"
+        .Pin => "a hug"
+        .Cold => "cold"
+        .Shattered => "brittleness"
+        .Haunted => "a haunting"
+        .Magnet => "attraction"
+        .Stowaway => "small swords"
+        .Feelings => "talking about it"
+        .Fizz => "fizz"
+        .Tiny => "Tiny, who did not notice"
+        .Hellfire => "hellfire"
+        .Bump => "a bump"
+        .CatPaw => "cat"
+        .BeachBall => "beach ball"
+        .WaveMachine => "the wave machine"
+        .Flamingo => "flamingo"
+        .PoolRobot => "the cleaning robot"
+        .Guest => "a guest"
+        .Drain => "the drain"
+        .Leak => "a slow leak"
+        .Gerald => "unclear. Gerald was nearby"
+    }
+}
+
+priv fn incident_group(i: sim.Incident) -> str {
+    match i {
+        .CatPaw => "event.cat_paw"
+        .BeachBall => "event.beach_ball"
+        .WaveMachine => "event.wave_machine"
+        .Flamingo => "event.flamingo"
+        .PoolRobot => "event.pool_robot"
+        .Guest => "event.cannonball"
+    }
+}
+
+/// Reads what is going to happen from the copy of the match that runs ahead. Call it after every
+/// step of that copy.
+pub fn Show.foresee(mut s: Show, ahead: sim.World) {
+    for e in ahead.events {
+        if beat_of(e, ahead) is .Some(b) { s.script.push(b) }
+    }
 }
 
 /// Reacts to what just happened. Call it after every step of the world.
 pub fn Show.react(mut s: Show, world: sim.World) {
+    s.mix.react(world, mut s.cues)
+    if s.book.react(world) {
+        s.cues.push(.Save { key: "catalog", text: s.book.memory() })
+        show_tabs(mut s)
+    }
     for e in world.events {
         match e {
-            .Dropped { duck } => if duck == 0 { s.say("narrator.opening") }
-            .Splashed { speed, .. } => s.sound("splash.medium", speed / 8.0)
-            .Bumped { speed, .. } => s.sound("vinyl.bump_taut", speed)
-            .HitWall { speed, .. } => s.sound("vinyl.bump_taut", speed * 0.5)
-            .PlugPulled => {
-                s.sound("pool.plug", 1.0)
-                s.say("narrator.plug")
+            .MatchBegan { number } => s.new_match(world, number)
+            .Dropped { duck } => s.arrive(world, duck)
+            .Squeaked { .. } => {
+                s.close_bets()
+                s.lull = 0.0
+                // After the squeak, in the silence, before the music comes back angry.
+                s.say_later(2.7, "squeak", 9.0, 5.0)
             }
-            .PoolFull => s.say("narrator.refill")
+            .PhaseBegan { phase } => {
+                if !(phase is .Calm) { s.close_bets() }
+                if phase is .Refill { s.say_later(2.0, "refill", 7.0, 8.0) }
+            }
+            .Hit { power, at, .. } => {
+                s.lull = 0.0
+                s.say("hit", "", 2.0f32 + 2.0f32 * power, 1.2)
+                s.camera.jolt(power * 3.0 / (1.0f32 + s.camera.eye.distance(at)))
+            }
+            .Punctured { .. } => s.say("puncture", "", 5.0, 2.5)
+            .SeamSplit { .. } => s.say("puncture", "", 5.5, 2.5)
+            .Patched { .. } => s.say("patch", "", 4.5, 2.5)
+            .Defeated { duck, by, cause, .. } => {
+                s.lull = 0.0
+                s.fall(world, duck, by, cause, world.alive() <= 1)
+            }
+            .Went { at, power, .. } => s.camera.jolt(power * 4.0 / (1.0f32 + s.camera.eye.distance(at)))
+            .Grudged { old, .. } => s.say("grudge", "", if old { 5.2 } else { 3.5 }, 3.0)
+            .Allied { .. } => s.say("alliance", "", 5.0, 3.0)
+            .IncidentBegan { incident, .. } => {
+                s.lull = 0.0
+                s.say(incident_group(incident), "", 7.0, 4.0)
+            }
+            .PlugPulled => {
+                s.lull = 0.0
+                s.say("plug", "", 9.5, 6.0)
+                note(mut s, "The plug is out.")
+            }
+            .FinalTwo { .. } => s.say("final_two", "", 9.0, 5.0)
+            .Won { duck } => s.crown(world, duck)
+            .LightMoved { hour } => {
+                let h = std.f32.rem_euclid(hour, 3.0)
+                let group = if h > 0.5 && h < 1.5 { "light.sunset" } else if h >= 1.5 && h < 2.5 { "light.night" } else { "light.morning" }
+                s.say_later(3.0, group, 6.5, 8.0)
+            }
             _ => {}
+        }
+    }
+    let now = world.tick
+    s.script.retain { b => b.tick + 4 * sim.STEPS_PER_SECOND >= now }
+}
+
+/// The duck most worth a look right now: the one the visitor backed, now and then, or else
+/// whoever the match itself finds interesting.
+priv fn Show.star(mut s: Show, world: sim.World) -> Option<u32> {
+    world.moments(mut s.moments)
+    if s.backed is .Some(id) && world.find(id) is .Some(i) && world.ducks[i].alive() && (world.tick / 600) % 3 == 0 { return s.backed }
+    for m in s.moments {
+        if world.find(m.duck) is .Some(i) && world.ducks[i].alive() && world.ducks[i].wet { return .Some(m.duck) }
+    }
+    .None
+}
+
+/// The heaviest thing about to happen that the narrator should leave room for.
+priv fn Show.coming(s: Show, now: u64) -> Option<Coming> {
+    let found: Option<Coming> = .None
+    for b in s.script {
+        let away = b.seconds(now)
+        if away <= 0.0 || b.weight < BIG { continue }
+        if found is .Some(c) && c.weight >= b.weight { continue }
+        found = .Some(Coming { seconds: away, weight: b.weight })
+    }
+    found
+}
+
+/// The end of the match is shown slowly: from just before the last hit until a little after.
+pub fn Show.set_pace(mut s: Show, now: u64, dt: f32) {
+    let slow = false
+    for b in s.script {
+        let away = b.seconds(now)
+        if b.last && away > -0.85 && away < 0.4 { slow = true }
+    }
+    let wanted: f32 = if slow { 0.2 } else { 1.0 }
+    s.pace += (wanted - s.pace) * std.f32.min(dt * 9.0, 1.0)
+}
+
+priv fn Show.pool_frame(mut s: Show, world: sim.World, dt: f32) {
+    let now = world.tick
+    s.set_pace(now, dt)
+    s.lull += dt
+
+    // Betting closes when somebody squeaks, and the show knows when that will be.
+    if s.betting {
+        let left: i64 = -1
+        for b in s.script { if b.what is .Squeak && b.tick > now { left = b.seconds(now).to_i64() + 1 } }
+        if left != s.last_call {
+            s.last_call = left
+            class(mut s, "bet", "last", left > 0)
+            if left > 0 && s.backed is .None { text(mut s, "bet-tab", "Bets close in ${left}") }
+        }
+    }
+
+    // One name card at a time. When ducks arrive in a hurry, each gets a shorter turn.
+    s.card_left -= dt
+    if s.card_left <= 0.0 {
+        if s.cards.is_empty() {
+            if s.card_left > -1.0 && s.card_left + dt > 0.0 { class(mut s, "card", "on", false) }
+        } else {
+            s.cards.reverse()
+            let kind = (try s.cards.pop()).ok()
+            s.cards.reverse()
+            if kind is .Some(k) { show_card(mut s, k) }
+            s.card_left = if s.cards.len() >= 2 { 1.7 } else { 3.6 }
+        }
+    }
+
+    // A long quiet stretch earns a remark, unless something is on its way.
+    if s.lull > 18.0 && s.narrator.quiet_for() > 32.0 && s.coming(now) is .None && world.phase is .Calm | .Brawl | .Plug {
+        s.say("quiet", "", 1.5, 2.0)
+        s.lull = 0.0
+    }
+
+    let star = s.star(world)
+    s.director.step(mut s.camera, world, s.script, star)
+    if s.camera.tapped is .Some(id) {
+        s.camera.tapped = .None
+        s.camera.follow(.Some(id))
+        note(mut s, "Following ${s.name_of(id)}.")
+    }
+
+    // Soft ducks sag in the list too. Once a second is often enough to look.
+    if now % sim.STEPS_PER_SECOND == 0 {
+        for i in 0..s.roster.len() {
+            let e = s.roster[i]
+            if world.find(e.id) is .Some(j) {
+                let soft = world.ducks[j].air < 0.5 && !e.flat
+                if soft != e.soft {
+                    s.roster[i].soft = soft
+                    class(mut s, "duck-${e.id}", "soft", soft)
+                }
+            }
+        }
+    }
+    let subject = if s.camera.shot.angle is .Wide && s.camera.auto { Option<u32>.None } else { s.camera.shot.subject }
+    if subject != s.watched {
+        if s.watched is .Some(old) && s.kind_of(old) is .Some(_) { class(mut s, "duck-${old}", "watched", false) }
+        if subject is .Some(new) && s.kind_of(new) is .Some(_) { class(mut s, "duck-${new}", "watched", true) }
+        s.watched = subject
+    }
+    if s.camera.auto != s.was_auto {
+        s.was_auto = s.camera.auto
+        class(mut s, "stage", "hand", !s.camera.auto)
+    }
+}
+
+/// Every picture: lets time pass for everything that is not the match. `dt` is real seconds.
+pub fn Show.step(mut s: Show, world: sim.World, blend: f32, dt: f32) {
+    s.still += dt
+    let dozing = s.still > 6.0 && s.scene is .Pool
+    if dozing != s.dozing {
+        s.dozing = dozing
+        class(mut s, "stage", "dozing", dozing)
+    }
+    if s.note_left > 0.0 {
+        s.note_left -= dt
+        if s.note_left <= 0.0 { class(mut s, "note", "on", false) }
+    }
+
+    // The narrator keeps real time: her recordings do not slow down with the ducks.
+    let playing = s.scene is .Pool
+    for i in 0..s.later.len() { s.later[i].0 -= dt }
+    let due: Vec<Wish> = []
+    for l in s.later { if l.0 <= 0.0 { due.push(Wish { group: l.1.group.clone(), spare: l.1.spare.clone(), weight: l.1.weight, keep: l.1.keep }) } }
+    s.later.retain { l => l.0 > 0.0 }
+    for w in due { s.narrator.wish(w) }
+    if playing {
+        if s.narrator.step(dt, s.coming(world.tick)) is .Some(i) {
+            s.cues.push(.Say { name: LINES[i].name.clone(), caption: "caption" })
+            class(mut s, "caption", "on", true)
+            s.caption_left = LINES[i].seconds + 1.4
+        }
+    }
+    if s.caption_left > 0.0 {
+        s.caption_left -= dt
+        if s.caption_left <= 0.0 { class(mut s, "caption", "on", false) }
+    }
+
+    match s.scene {
+        .Pool => s.pool_frame(world, dt)
+        .Title => {}
+        .Catalog => {
+            s.posed += dt
+            s.spin_rest += dt
+            if s.grip is .None && s.spin_rest > 2.5 { s.spin += (if s.camera.gentle { 0.06f32 } else { 0.22f32 }) * dt }
+        }
+    }
+    if !(s.scene is .Catalog) { s.camera.step(world, blend, dt) }
+    s.mix.step(world, s.camera, playing, s.narrator.speaking(), s.pace, dt, mut s.cues)
+}
+
+/// How the duck in the catalog should be drawn: in the clear window of its packaging.
+pub fn Show.lineup(s: Show) -> render.Lineup {
+    let tall = s.height > s.width
+    // `host/style.css` puts the window in the same place: keep the two in step.
+    let side = if tall { std.f32.min(0.84f32 * s.width, 0.36f32 * s.height) } else { std.f32.min(0.42f32 * s.width, 0.68f32 * s.height) }
+    let x = if tall { 0.5f32 * s.width } else { 0.27f32 * s.width }
+    let y = if tall { 0.25f32 * s.height } else { 0.52f32 * s.height }
+    render.Lineup {
+        index: s.leaf.to_i32()
+        yaw: s.spin
+        pitch: s.tilt
+        seconds: s.posed
+        attack: s.demo
+        silhouette: !s.book.seen(sim.KINDS[s.leaf])
+        center: math.Vec2.new(x / s.width * 2.0f32 - 1.0, 1.0f32 - y / s.height * 2.0)
+        zoom: 0.8f32 * side / (0.7f32 * s.height)
+        backdrop: math.Vec3.new(0.08, 0.5, 0.55)
+    }
+}
+
+priv fn Show.open_book(mut s: Show) {
+    if s.scene is .Catalog { return }
+    s.back_to = s.scene
+    s.scene = .Catalog
+    s.demo = false
+    show_scene(mut s)
+    show_tabs(mut s)
+    show_leaf(mut s)
+    s.cues.push(.Focus { id: "book-close" })
+}
+
+/// Opens the catalog at a page, counted from 0.
+pub fn Show.browse(mut s: Show, leaf: u64) {
+    s.open_book()
+    s.turn_to(leaf)
+}
+
+priv fn Show.close_book(mut s: Show) {
+    if !(s.scene is .Catalog) { return }
+    s.scene = s.back_to
+    show_scene(mut s)
+    s.cues.push(.Focus { id: if s.scene is .Title { "title-book" } else { "tool-book" } })
+}
+
+priv fn Show.turn_to(mut s: Show, leaf: u64) {
+    s.leaf = leaf % sim.KINDS.len()
+    s.demo = false
+    s.posed = 0.0
+    s.spin = 0.72
+    s.tilt = 0.24
+    show_leaf(mut s)
+}
+
+/// The next or the previous duck still afloat, for following with the keyboard.
+priv fn Show.neighbour(s: Show, step: i64) -> Option<u32> {
+    let alive: Vec<u32> = []
+    for e in s.roster { if !e.flat { alive.push(e.id) } }
+    if alive.is_empty() { return .None }
+    let at: i64 = if step > 0 { -1 } else { 0 }
+    for i in 0..alive.len() { if s.camera.shot.subject == Option.Some(alive[i]) { at = i.to_i64() } }
+    let n = alive.len().to_i64()
+    .Some(alive[(((at + step) % n + n) % n).to_u64()])
+}
+
+priv fn Show.next_view(mut s: Show) {
+    let at: u64 = 0
+    for i in 0..VIEWS.len() { if VIEWS[i] == s.camera.shot.angle { at = i + 1 } }
+    let angle = VIEWS[at % VIEWS.len()]
+    let subject = if s.camera.shot.subject is .Some(_) { s.camera.shot.subject } else if angle is .Chase | .Eye { s.neighbour(1) } else { Option<u32>.None }
+    s.camera.view_as(angle, subject)
+    note(mut s, "${angle.title()}. Press Enter to give the camera back.")
+}
+
+priv fn Show.teach(mut s: Show) {
+    if s.taught || s.note_left > 0.0 { return }
+    s.taught = true
+    note(mut s, "Drag to look. Pinch or scroll to zoom. Tap a duck to follow it. The Director button takes over again.")
+}
+
+/// A click on an element with a `data-action` attribute.
+pub fn Show.action(mut s: Show, name: str, value: str) {
+    s.still = 0.0
+    if name == "begin" {
+        if s.scene is .Title { s.begin = true }
+    } else if name == "catalog" {
+        if s.scene is .Catalog { s.close_book() } else { s.open_book() }
+    } else if name == "close" {
+        s.close_book()
+    } else if name == "page" {
+        if value == "next" { s.turn_to(s.leaf + 1) } else if value == "prev" { s.turn_to(s.leaf + sim.KINDS.len() - 1) } else { s.turn_to(std.num.parse_u64(value) ?? 0) }
+    } else if name == "demo" {
+        s.demo = !s.demo
+        s.posed = 0.0
+    } else if name == "sound" {
+        s.sound = !s.sound
+        show_settings(mut s)
+        s.save_settings()
+        note(mut s, if s.sound { "Sound on." } else { "Sound off. The ducks carry on regardless." })
+    } else if name == "words" {
+        s.words = !s.words
+        show_settings(mut s)
+        s.save_settings()
+        note(mut s, if s.words { "Captions on." } else { "Captions off." })
+    } else if name == "view" {
+        s.next_view()
+    } else if name == "auto" {
+        s.camera.release()
+        note(mut s, "The director has the camera.")
+        s.cues.push(.Focus { id: "pool" })
+    } else if name == "full" {
+        s.cues.push(.Fullscreen)
+    } else if name == "share" {
+        s.cues.push(.Share { query: s.ticket.clone(), title: "Violent Vinyl Ducks: watch this match" })
+        note(mut s, "Address copied. Same address, same match, same regrets.")
+    } else if name == "follow" {
+        let id = (std.num.parse_u64(value) ?? 0).to_u32()
+        if s.camera.shot.subject == Option.Some(id) && !s.camera.auto {
+            s.camera.follow(.None)
+            note(mut s, "Following nobody.")
+        } else {
+            s.camera.follow(.Some(id))
+            note(mut s, "Following ${s.name_of(id)}.")
+        }
+    } else if name == "roster" {
+        s.list_open = !s.list_open
+        class(mut s, "roster", "shut", !s.list_open)
+        attr(mut s, "afloat", "aria-expanded", if s.list_open { "true" } else { "false" })
+    } else if name == "bet" {
+        s.slip_open = !s.slip_open
+        class(mut s, "bet", "open", s.slip_open)
+        attr(mut s, "bet-tab", "aria-expanded", if s.slip_open { "true" } else { "false" })
+    } else if name == "stake" {
+        if s.betting {
+            s.stake = std.num.min(std.num.parse_i64(value) ?? 10, s.crumbs)
+            show_purse(mut s)
+            show_slip(mut s)
+        }
+    } else if name == "back" {
+        if s.betting {
+            let id = (std.num.parse_u64(value) ?? 0).to_u32()
+            s.backed = if s.backed == Option.Some(id) { Option<u32>.None } else { Option.Some(id) }
+            s.stake = std.num.min(s.stake, s.crumbs)
+            for e in s.roster { class(mut s, "duck-${e.id}", "mine", s.backed == Option.Some(e.id)) }
+            show_slip(mut s)
         }
     }
 }
 
-pub fn Show.step(mut s: Show, world: sim.World, blend: f32, dt: f32) { s.camera.step(world, blend, dt) }
-
 /// A key, named as in the browser's `KeyboardEvent.code`. Returns whether it did anything.
 pub fn Show.key(mut s: Show, code: str) -> bool {
-    if code == "ArrowLeft" { s.camera.turn(-0.1, 0.0) }
-    else if code == "ArrowRight" { s.camera.turn(0.1, 0.0) }
-    else if code == "ArrowUp" { s.camera.turn(0.0, 0.08) }
-    else if code == "ArrowDown" { s.camera.turn(0.0, -0.08) }
-    else if code == "Equal" { s.camera.zoom(0.9) }
-    else if code == "Minus" { s.camera.zoom(1.1) }
-    else { return false }
+    s.still = 0.0
+    match s.scene {
+        .Title => {
+            if code == "Enter" || code == "Space" { s.action("begin", "") } else if code == "KeyK" { s.open_book() } else { return false }
+        }
+        .Catalog => {
+            if code == "Escape" || code == "KeyK" { s.close_book() }
+            else if code == "Period" || code == "PageDown" { s.turn_to(s.leaf + 1) }
+            else if code == "Comma" || code == "PageUp" { s.turn_to(s.leaf + sim.KINDS.len() - 1) }
+            else if code == "ArrowLeft" { s.spin -= 0.2 }
+            else if code == "ArrowRight" { s.spin += 0.2 }
+            else if code == "ArrowUp" { s.tilt = std.f32.min(s.tilt + 0.1, 1.2) }
+            else if code == "ArrowDown" { s.tilt = std.f32.max(s.tilt - 0.1, -0.5) }
+            else if code == "KeyM" { s.action("sound", "") }
+            else if code == "KeyF" { s.action("full", "") }
+            else { return false }
+            s.spin_rest = 0.0
+        }
+        .Pool => {
+            if code == "ArrowLeft" { s.camera.turn(-0.1, 0.0) }
+            else if code == "ArrowRight" { s.camera.turn(0.1, 0.0) }
+            else if code == "ArrowUp" { s.camera.turn(0.0, 0.08) }
+            else if code == "ArrowDown" { s.camera.turn(0.0, -0.08) }
+            else if code == "Equal" || code == "NumpadAdd" { s.camera.zoom(0.9) }
+            else if code == "Minus" || code == "NumpadSubtract" { s.camera.zoom(1.1) }
+            else if code == "KeyV" { s.next_view() }
+            else if code == "Enter" || code == "KeyD" || code == "Escape" {
+                if s.slip_open && code == "Escape" { s.action("bet", "") } else if !s.camera.auto { s.action("auto", "") } else { return false }
+            }
+            else if code == "BracketRight" || code == "Period" {
+                if s.neighbour(1) is .Some(id) { s.action("follow", "${id}") }
+            }
+            else if code == "BracketLeft" || code == "Comma" {
+                if s.neighbour(-1) is .Some(id) { s.action("follow", "${id}") }
+            }
+            else if code == "KeyM" { s.action("sound", "") }
+            else if code == "KeyC" { s.action("words", "") }
+            else if code == "KeyK" { s.open_book() }
+            else if code == "KeyF" { s.action("full", "") }
+            else if code == "KeyS" { s.action("share", "") }
+            else if code == "KeyB" { s.action("bet", "") }
+            else { return false }
+        }
+    }
     true
 }
 
-/// A click on an element with a `data-action` attribute.
-pub fn Show.action(mut _s: Show, _name: str, _value: str) {}
+/// A finger or the mouse on the picture. Positions are in its pixels.
+pub fn Show.point(mut s: Show, world: sim.World, press: Press, id: u32, x: f32, y: f32) {
+    s.still = 0.0
+    match s.scene {
+        .Title => {}
+        .Pool => {
+            let was = s.camera.auto
+            s.camera.point(world, press, id, x, y)
+            if was && !s.camera.auto { s.teach() }
+        }
+        .Catalog => match press {
+            .Down => if s.grip is .None { s.grip = .Some((id, x, y)) }
+            .Up => if s.grip is .Some(g) && g.0 == id { s.grip = .None }
+            .Move => if s.grip is .Some(g) && g.0 == id {
+                s.spin += (x - g.1) / s.height * 4.0
+                s.tilt = std.f32.clamp(s.tilt + (y - g.2) / s.height * 3.0, -0.5, 1.2)
+                s.grip = .Some((id, x, y))
+                s.spin_rest = 0.0
+            }
+        }
+    }
+}
+
+/// The mouse wheel. Positive pulls back.
+pub fn Show.wheel(mut s: Show, amount: f32) {
+    s.still = 0.0
+    if s.scene is .Pool {
+        let was = s.camera.auto
+        s.camera.zoom(std.f32.exp(amount * 0.001))
+        if was { s.teach() }
+    }
+}

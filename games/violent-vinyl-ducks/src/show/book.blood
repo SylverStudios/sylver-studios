@@ -1,0 +1,108 @@
+namespace show
+
+/// What this visitor knows about one duck.
+pub struct Record {
+    /// Matches it has turned up in.
+    pub sightings: u32 = 0
+    pub wins: u32 = 0
+    /// Times it has been flattened.
+    pub losses: u32 = 0
+    /// How many of those were the doing of each kind, by `Kind.index`.
+    pub foes: Vec<u32>
+}
+
+/// The visitor's copy of the catalog: one record for each duck, kept in the browser.
+pub struct Book { pub records: Vec<Record> }
+
+pub fn Book.new() -> Book {
+    let records: Vec<Record> = []
+    for _k in sim.KINDS { records.push(Record { foes: Vec.filled(sim.KINDS.len(), 0) }) }
+    Book { records: move records }
+}
+
+pub fn Book.seen(b: Book, kind: sim.Kind) -> bool { b.records[kind.index()].sightings > 0 }
+
+/// The kind that has flattened this one most often, and how often.
+pub fn Book.nemesis(b: Book, kind: sim.Kind) -> Option<(sim.Kind, u32)> {
+    let best: Option<(sim.Kind, u32)> = .None
+    let most: u32 = 0
+    for k in sim.KINDS {
+        let times = b.records[kind.index()].foes[k.index()]
+        if times > most {
+            most = times
+            best = .Some((k, times))
+        }
+    }
+    best
+}
+
+/// How many ducks have been seen at all.
+pub fn Book.collected(b: Book) -> u64 {
+    let n: u64 = 0
+    for r in b.records { if r.sightings > 0 { n += 1 } }
+    n
+}
+
+/// Notes what just happened in the pool. Returns whether anything changed.
+pub fn Book.react(mut b: Book, world: sim.World) -> bool {
+    let changed = false
+    for e in world.events {
+        match e {
+            .Dropped { duck } => if world.find(duck) is .Some(i) {
+                b.records[world.ducks[i].kind.index()].sightings += 1
+                changed = true
+            }
+            .Defeated { duck, by, .. } => if world.find(duck) is .Some(i) {
+                let kind = world.ducks[i].kind.index()
+                b.records[kind].losses += 1
+                if by is .Some(id) && world.find(id) is .Some(j) { b.records[kind].foes[world.ducks[j].kind.index()] += 1 }
+                changed = true
+            }
+            .Won { duck } => if world.find(duck) is .Some(i) {
+                b.records[world.ducks[i].kind.index()].wins += 1
+                changed = true
+            }
+            _ => {}
+        }
+    }
+    changed
+}
+
+/// One line for each duck: its name, three counts, then who flattened it how often.
+pub fn Book.memory(b: Book) -> str {
+    let text = ""
+    for k in sim.KINDS {
+        let r = b.records[k.index()]
+        if r.sightings == 0 { continue }
+        text.push("${k.slug()}=${r.sightings},${r.wins},${r.losses}")
+        for foe in sim.KINDS {
+            let times = r.foes[foe.index()]
+            if times > 0 { text.push(",${foe.slug()}:${times}") }
+        }
+        text.push(";")
+    }
+    text
+}
+
+priv fn number(text: str) -> u32 { (std.num.parse_u64(text) ?? 0).to_u32() }
+
+pub fn Book.remember(mut b: Book, text: str) {
+    for row in text.split(";") {
+        let at = row.find("=") ?? continue
+        let slug: view str = row[..at]
+        let rest: view str = row[at + 1..]
+        let .Some(kind) = sim.Kind.from_slug(slug.to_owned()) else { continue }
+        let fields = rest.to_owned().split(",")
+        if fields.len() < 3 { continue }
+        let i = kind.index()
+        b.records[i].sightings = number(fields[0])
+        b.records[i].wins = number(fields[1])
+        b.records[i].losses = number(fields[2])
+        for f in 3..fields.len() {
+            let colon = fields[f].find(":") ?? continue
+            let who: view str = fields[f][..colon]
+            let times: view str = fields[f][colon + 1..]
+            if sim.Kind.from_slug(who.to_owned()) is .Some(foe) { b.records[i].foes[foe.index()] = number(times.to_owned()) }
+        }
+    }
+}

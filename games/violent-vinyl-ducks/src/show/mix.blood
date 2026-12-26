@@ -1,0 +1,277 @@
+namespace show
+
+/// A sound that goes on for as long as something does: how loud it should be, and how loud the page
+/// was last told to make it.
+priv struct Loop {
+    name: str
+    wanted: f32 = 0.0
+    told: f32 = 0.0
+    rate: f32 = 1.0
+    fade: f32 = 0.6
+}
+
+/// Which of a few sounds that mean the same thing at different sizes.
+priv fn splash_for(speed: f32, size: f32) -> str {
+    let force = speed * size
+    if force > 11.0 { "splash.huge" } else if force > 6.5 { "splash.large" } else if force > 3.0 { "splash.medium" } else { "splash.small" }
+}
+
+priv fn incident_sound(i: sim.Incident) -> str {
+    match i {
+        .CatPaw => "event.cat_paw"
+        .BeachBall => "event.beach_ball"
+        .WaveMachine => "event.wave_machine"
+        .Flamingo => "event.flamingo"
+        .PoolRobot => "event.pool_robot"
+        .Guest => "event.cannonball"
+    }
+}
+
+priv fn quack_for(mood: sim.Mood) -> str {
+    match mood {
+        .Calm => "quack.calm"
+        .Offended => "quack.offended"
+        .Alarmed => "quack.alarmed"
+        .Triumphant => "quack.triumphant"
+    }
+}
+
+/// Turns what happens in the pool into what is heard: effects placed by where the camera is, the
+/// loops that go with leaks and whirlpools, and the music for each part of a match.
+pub struct Mix {
+    /// Where the listening is done from, and which way is right.
+    priv ear: math.Vec3 = POOL_CENTER
+    priv eye: math.Vec3 = POOL_CENTER
+    priv right: math.Vec3 = math.Vec3.X
+    priv loops: Vec<Loop> = []
+    /// The music that is on, or "".
+    priv music: str = ""
+    /// Seconds of silence still to come before the brawl's music.
+    priv hush: f32 = 0.0
+    /// How slow the match is running: effects drop in pitch with it.
+    priv pace: f32 = 1.0
+    priv sunk: f32 = 0.0
+    /// The page has been told nothing yet.
+    priv fresh: bool = true
+    /// What has sounded in the last second, so that a brawl is not a wall of noise.
+    priv heard: Vec<Heard> = []
+}
+
+priv struct Heard {
+    name: str
+    age: f32
+    volume: f32
+}
+
+/// The same sound is not started again within this long unless the new one is clearly louder.
+priv const ECHO: f32 = 0.28
+/// More effects than this in a second, and only the loud ones are let through.
+priv const CROWD: u64 = 7
+
+priv const MUSIC: [str; 5] = ["music.day.opening", "music.day.brawl", "music.day.sudden_death", "music.night.opening", "music.night.brawl"]
+
+/// How loud something sounds from the ear, 0 to 1, and how far to one side.
+priv fn Mix.place(m: Mix, at: math.Vec3) -> (f32, f32) {
+    let far = m.ear.distance(at)
+    let loud = std.f32.min(1.3f32 * 6.0 / (6.0f32 + far), 1.0)
+    let from = at.sub(m.eye)
+    let pan = std.f32.clamp(from.dot(m.right) / (from.length() + 1.0) * 1.1, -0.85, 0.85)
+    (loud, pan)
+}
+
+/// An effect at a place in the pool.
+priv fn Mix.at(mut m: Mix, mut cues: Vec<Cue>, name: str, at: math.Vec3, volume: f32) {
+    let (loud, pan) = m.place(at)
+    let heard = std.f32.min(volume, 1.0) * loud
+    if heard < 0.03 { return }
+    for h in m.heard {
+        if h.age < ECHO && h.name == name && heard < h.volume * 1.5 { return }
+    }
+    if m.heard.len() >= CROWD && heard < 0.45 { return }
+    m.heard.push(Heard { name: name.clone(), age: 0.0, volume: heard })
+    cues.push(.Play { name: name.clone(), volume: heard, rate: 0.55f32 + 0.45f32 * m.pace, pan })
+}
+
+/// An effect that belongs to no place: it is simply heard.
+priv fn Mix.everywhere(m: Mix, mut cues: Vec<Cue>, name: str, volume: f32) {
+    cues.push(.Play { name: name.clone(), volume, rate: 1.0, pan: 0.0 })
+}
+
+priv fn Mix.wish(mut m: Mix, name: str, volume: f32, rate: f32, fade: f32) {
+    for l in mut m.loops {
+        if l.name == name {
+            l.wanted = volume
+            l.rate = rate
+            l.fade = fade
+            return
+        }
+    }
+    m.loops.push(Loop { name: name.clone(), wanted: volume, rate, fade })
+}
+
+priv fn place_of(world: sim.World, id: u32) -> math.Vec3 {
+    if world.find(id) is .Some(i) { world.ducks[i].body.pose.at } else { POOL_CENTER }
+}
+
+/// The sounds of what just happened. Call it after every step of the world.
+pub fn Mix.react(mut m: Mix, world: sim.World, mut cues: Vec<Cue>) {
+    for e in world.events {
+        match e {
+            .Splashed { duck, at, speed } => {
+                let size = if world.find(duck) is .Some(i) { world.ducks[i].size } else { 1.0 }
+                m.at(mut cues, splash_for(speed, size), at, 0.35f32 + speed / 9.0)
+            }
+            .Bumped { a, at, speed, .. } => {
+                let soft = if world.find(a) is .Some(i) { world.ducks[i].air < 0.55 } else { false }
+                m.at(mut cues, if soft { "vinyl.bump_saggy" } else { "vinyl.bump_taut" }, at, speed * 0.8)
+                // Slow contact is the dreadful part.
+                if speed < 0.5 && (world.tick + a.to_u64()) % 3 == 0 { m.at(mut cues, if speed < 0.3 { "vinyl.rub" } else { "vinyl.squeak" }, at, 0.5) }
+            }
+            .HitWall { at, speed, .. } => m.at(mut cues, "vinyl.bump_taut", at, speed * 0.45)
+            .Readied { duck, .. } => if world.find(duck) is .Some(i) {
+                let d = world.ducks[i]
+                if d.kind is .Quackatoa { m.at(mut cues, "duck.quackatoa.rumble", d.body.pose.at, 1.0) }
+                if d.kind is .Quackuum { m.at(mut cues, "duck.quackuum.inhale", d.body.pose.at, 1.0) }
+            }
+            .Struck { duck, .. } => if world.find(duck) is .Some(i) {
+                let d = world.ducks[i]
+                m.at(mut cues, "duck.${d.kind.slug()}.attack", d.body.pose.at, 1.0)
+            }
+            .Hit { at, power, cause, .. } => {
+                m.at(mut cues, "vinyl.bump_taut", at, 0.4f32 + power)
+                if cause is .Shattered { m.at(mut cues, "duck.cold_duck.shatter", at, 1.0) }
+            }
+            .Missed { at, .. } => m.at(mut cues, "vinyl.squeak", at, 0.5)
+            .Punctured { at, .. } => m.at(mut cues, "duck.puncture", at, 1.0)
+            .SeamSplit { at, .. } => m.at(mut cues, "vinyl.seam_split", at, 1.0)
+            .Patched { at, .. } => m.at(mut cues, "vinyl.patch", at, 1.0)
+            .DentPopped { at, .. } => m.at(mut cues, "vinyl.dent_pop", at, 0.9)
+            .FrozeSolid { duck, .. } => m.at(mut cues, "duck.cold_duck.attack", place_of(world, duck), 0.7)
+            .Thawed { duck } => m.at(mut cues, "duck.cold_duck.shatter", place_of(world, duck), 1.0)
+            .Defeated { at, cause, .. } => {
+                if cause is .Midnight | .Lava | .DepthCharge | .Cannonball | .Hellfire { m.at(mut cues, "duck.pop", at, 1.0) }
+                // Heard from wherever the camera is: it is the sound of the whole game.
+                m.at(mut cues, "duck.deflate", at.lerp(m.ear, 0.6), 1.0)
+            }
+            .Landed { at, .. } => {
+                m.at(mut cues, "duck.landing", at, 1.0)
+                if sim.shore(at.x, at.z).distance > 0.0 && world.pool.level > at.y - 0.4 { m.at(mut cues, "splash.small", at, 0.7) }
+            }
+            .Settled { duck } => m.at(mut cues, "duck.bubbles", place_of(world, duck), 0.9)
+            .Went { burst, at, power, .. } => match burst {
+                .Steam => m.at(mut cues, "splash.medium", at, 0.5f32 + power * 0.5)
+                .Column => m.at(mut cues, "splash.huge", at, 0.6f32 + power * 0.4)
+                .Midnight => m.at(mut cues, "duck.count_down.attack", at, 1.0)
+                .Shards => m.at(mut cues, "duck.cold_duck.shatter", at, 0.6f32 + power * 0.4)
+                .Foam => m.at(mut cues, "duck.bath_bomb.attack", at, 0.7)
+                .Cannonball => m.at(mut cues, "splash.huge", at, 1.0)
+                .Confetti => m.at(mut cues, "duck.pop", at, 0.8)
+                .Ring => m.at(mut cues, "vinyl.dent_pop", at, 0.5f32 + power * 0.5)
+                .Smoke => {}
+            }
+            .Taken { by, .. } => m.at(mut cues, "duck.bubbles", place_of(world, by), 0.6)
+            .Quacked { duck, mood } => m.at(mut cues, quack_for(mood), place_of(world, duck), 0.9)
+            .IncidentBegan { incident, at } => m.at(mut cues, incident_sound(incident), at.lerp(m.ear, 0.5), 1.0)
+            .Squeaked { .. } => {
+                // The music stops dead, the squeak has the pool to itself, and then nothing at all.
+                m.everywhere(mut cues, "brawl.squeak", 1.0)
+                m.hush = 3.6
+            }
+            .PlugPulled => m.everywhere(mut cues, "pool.plug", 1.0)
+            .Drained => m.everywhere(mut cues, "pool.last_gurgle", 0.9)
+            .Won { .. } => m.everywhere(mut cues, "music.winner", 1.0)
+            .PhaseBegan { phase } => if phase is .Refill { m.everywhere(mut cues, "pool.refill", 0.8) }
+            .Dropped { duck } => if world.find(duck) is .Some(i) {
+                // So that its first attack is on time.
+                cues.push(.Ready { name: "duck.${world.ducks[i].kind.slug()}.attack" })
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The music a moment of the match should have, or "" for none.
+priv fn Mix.score(m: Mix, world: sim.World, night: bool, playing: bool) -> str {
+    if !playing { return if night { "music.night.opening" } else { "music.day.opening" } }
+    if m.hush > 0.0 { return "" }
+    match world.phase {
+        .Calm => if night { "music.night.opening" } else { "music.day.opening" }
+        .Squeak => ""
+        .Brawl => if night { "music.night.brawl" } else { "music.day.brawl" }
+        .Plug => "music.day.sudden_death"
+        .Winner => ""
+        // The tune comes back with the water.
+        .Refill => if world.phase_time() > 6.0 { if night { "music.night.opening" } else { "music.day.opening" } } else { "" }
+    }
+}
+
+/// Keeps the loops and the music right. `playing` is false on the title screen and in the catalog;
+/// `speaking` is whether the narrator is in the middle of a line.
+pub fn Mix.step(mut m: Mix, world: sim.World, c: Camera, playing: bool, speaking: bool, pace: f32, dt: f32, mut cues: Vec<Cue>) {
+    for h in mut m.heard { h.age += dt }
+    m.heard.retain { h => h.age < 1.0 }
+    let forward = c.target.sub(c.eye).normalize_or_zero()
+    m.eye = c.eye
+    m.ear = c.eye.lerp(c.target, 0.6)
+    m.right = forward.cross(math.Vec3.Y).normalize_or_zero()
+    m.pace = pace
+    m.hush = std.f32.max(m.hush - dt * pace, 0.0)
+    let night = c.hour > 1.5 && c.hour < 2.6
+    let sunk: f32 = if c.sunk(world) { 1.0 } else { 0.0 }
+    if sunk != m.sunk || m.fresh {
+        m.sunk = sunk
+        cues.push(.Muffle { amount: sunk })
+    }
+    if m.fresh {
+        for name in ["brawl.squeak", "splash.medium", "splash.large", "vinyl.bump_taut", "duck.deflate", "duck.puncture", "music.day.opening"] {
+            cues.push(.Ready { name: name.clone() })
+        }
+    }
+    m.fresh = false
+
+    // Music. Slow motion winds it down like a toy running out of spring.
+    let score = m.score(world, night, playing)
+    let slowed = pace < 0.6
+    let quiet: f32 = if speaking { 0.55 } else { 1.0 }
+    let level: f32 = if playing { quiet } else { 0.5 }
+    if world.phase is .Calm && playing && world.phase_time() > 4.0 {
+        cues.push(.Ready { name: if night { "music.night.brawl" } else { "music.day.brawl" } })
+    }
+    for name in MUSIC {
+        if name == score && !slowed {
+            // The brawl comes in all at once; everything else eases in.
+            let sudden = name.ends_with(".brawl") && world.phase is .Brawl && world.phase_time() < 1.0
+            m.wish(name, level, 1.0, if sudden { 0.05 } else if m.music.is_empty() { 1.2 } else { 2.4 })
+        } else {
+            let fade: f32 = if m.hush > 0.0 { 0.1 } else if slowed { 1.6 } else { 2.4 }
+            m.wish(name, 0.0, if slowed { 0.5 } else { 1.0 }, fade)
+        }
+    }
+    m.music = score.clone()
+
+    let ambience: f32 = if playing { 1.0 } else { 0.8 }
+    m.wish("ambience.pool.day", if night { 0.0 } else { ambience * (1.0f32 - sunk) }, 1.0, 1.5)
+    m.wish("ambience.pool.night", if night { ambience * (1.0f32 - sunk) } else { 0.0 }, 1.0, 1.5)
+    m.wish("ambience.underwater", sunk, 1.0, 0.3)
+    m.wish("pool.whirlpool", world.pool.whirl * m.place(sim.DRAIN.add(math.Vec3.new(0.0, 3.0, 0.0))).0, 1.0, 0.8)
+    m.wish("pool.draining", if world.pool.plug is .Out { 0.8 } else { 0.0 }, 1.0, 1.0)
+    let hiss: f32 = 0.0
+    let tick: f32 = 0.0
+    for d in world.ducks {
+        if !d.alive() { continue }
+        let near = m.place(d.body.pose.at).0
+        hiss = std.f32.max(hiss, d.leaking() * near)
+        if d.kind is .CountDown { tick = near * (0.35f32 + 0.65f32 * d.weapon.amount) }
+    }
+    m.wish("duck.leak", if playing { hiss } else { 0.0 }, 0.8f32 + 0.2f32 * pace, 0.3)
+    m.wish("duck.count_down.tick", if playing { tick } else { 0.0 }, 0.6f32 + 0.4f32 * pace, 0.3)
+
+    for l in mut m.loops {
+        let off = l.wanted <= 0.01
+        let change = (l.wanted - l.told).abs()
+        if (off && l.told > 0.0) || (!off && (change > 0.04 || l.told <= 0.0)) {
+            l.told = if off { 0.0 } else { l.wanted }
+            cues.push(.Hold { name: l.name.clone(), volume: l.told, rate: l.rate, fade: l.fade })
+        }
+    }
+}
