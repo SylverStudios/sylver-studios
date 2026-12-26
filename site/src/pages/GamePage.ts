@@ -123,7 +123,7 @@ export const GamePage = Html.component({
     PressedEscape: ($) => {
       if ($.model.full) return $.evolve({ full: false });
       const back = find($.props.slug)?.era === "archive" ? Navigation.GameArchive : Navigation.Home;
-      return $.run(back.push().pipe(Command.asNoop));
+      return $.run(back.push(undefined, { scroll: false }).pipe(Command.asNoop));
     },
   },
   subscriptions: () => [
@@ -153,6 +153,8 @@ export const GamePage = Html.component({
           h.a
             .class("icon")
             .attr("href", old ? AppRoute.GameArchive.href() : AppRoute.Home.href())
+            // The way back puts the cards where they were (travel.ts), not at the top.
+            .attr("data-scroll", "false")
             .attr("aria-label", old ? "Back to the archive" : "Back to games")
             .children(Icon(h, "arrow-left", 20)),
           h.h1(title(game)),
