@@ -1,0 +1,63 @@
+name: Website
+
+# Builds sylverstudios.dev and uploads it to Cloudflare, which serves it as site/wrangler.jsonc says.
+# From main it goes live. Run by hand on any other branch, it goes to a preview address, printed in
+# the log. Pull requests are only built.
+on:
+  push:
+    branches: [main]
+    paths: [site/**, games/**, pnpm-lock.yaml, .github/workflows/site.yml]
+  pull_request:
+    branches: [main]
+    paths: [site/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.ref }}
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@12.11.2
+      - run: pnpm install --frozen-lockfile
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - name: Check what was built
+        working-directory: site/dist
+        run: |
+          ls
+          echo "$(find . -type f | wc -l) files (Cloudflare takes 20,000)"
+          for file in index.html 404.html blog.html archive.html feed.xml sitemap.xml _redirects _headers; do
+            test -s "$file"
+          done
+          for address in $(node -p "Object.values(require('../_data/games.json')).join(' ')"); do
+            echo "$address has $(find ".$address" -type f | wc -l) files"
+            test -n "$(ls -A ".$address")"
+          done
+      - name: Upload to Cloudflare
+        if: github.event_name != 'pull_request'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set, so nothing was uploaded."
+            exit 0
+          fi
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            npx --yes wrangler@4.177.0 deploy
+          else
+            npx --yes wrangler@4.177.0 preview --name "$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-')"
+          fi

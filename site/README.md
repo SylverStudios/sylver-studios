@@ -1,104 +1,95 @@
-# The new and improved website!
+# sylverstudios.dev
 
-[sylverstudios.dev](https://sylverstudios.dev)
+[sylverstudios.dev](https://sylverstudios.dev): the games first, with their archive and the blog.
 
-The goal is to make this a safe and easy place to post anything we want. Games, apps, ideas, whatever. If you're unsure, make a draft and push a branch, it won't go live and everyone else can give feedback.
+The site is an [Effect UI](https://effect.website) application written in TypeScript. Every page is rendered to an HTML file when the site is built, and the browser then takes the same components over, so moving between pages does not reload. The pool of liquid silver and the foil cards are drawn with Three.js. There is no server: Cloudflare serves the built files.
 
+## Run it
 
-## Prerelease Checklist
+```sh
+pnpm install         # once, at the root of the repository: the games are built with pnpm
+cd site
+npm install
+npm run games        # builds the published games and copies them into public/
+npm run dev          # http://localhost:5173, pages are rendered as you ask for them
+npm run build        # games, types, then every page into dist/
+```
 
-- [ ] Optimize Images - https://squoosh.app/
-- [ ] The post has a clear objective - [Write Posts Developers will read](https://refactoringenglish.com/chapters/write-blog-posts-developers-read/)
-- [ ] Social media meta looks good - [test here](https://tweethunter.io/tweetpik/twitter-card-validator)
-- [ ] Distribute to [ElixirStatus](https://elixirstatus.com/)
-- [ ] Distribute to Elixir Radar via <a href="mailto:hugo@elixir-radar.com">Hugo's Email</a></p>
-- [ ] Post in Elixir Slack
-- [ ] Cross post on substack
+To see the built site exactly as Cloudflare serves it, with its redirects and its 404 page, run `npm run build` and then `npx wrangler dev`.
+
+## Write an article
+
+Add `content/posts/YEAR-MONTH-DAY-title.md`:
+
+```md
+---
+title: What Event Sourcing Changed in My Head
+date: 2026-05-12T00:00:00Z
+section: blog
+tags: elixir, phoenix, event-sourcing
+author: Aaron
+twitter: shamshirz
+image: /assets/images/elixir-conf-small.jpg
+---
+
+The first paragraph is also the summary in the blog's list and in the feed.
+```
+
+- `date` is an instant in UTC, ending in `Z`. The article's address comes from it and from the file's name: `/blog/2026/05/12/title`. Changing either moves the article, so leave published ones alone.
+- `section` is `blog` or `news`. `tags`, `author`, `twitter` and `image` are optional. `image` is the thumbnail in the list.
+- The text is CommonMark with tables. Raw HTML and footnotes are not allowed, and the build stops on anything it does not know. What used to be an HTML snippet is one of these:
+
+| Write                                             | For                                    |
+| ------------------------------------------------- | -------------------------------------- |
+| `::YouTube{id="HN7kaWljVik" start="49"}`          | A video                                |
+| `::Embed{src="https://…" height="400"}`           | A live example in a frame              |
+| `::Button{href="/games/tmm-2" label="Play"}`      | A button                               |
+| `::Stamp{text="Published 2019"}`                  | A small stamp                          |
+| `:::Figure` … `:::`                               | A picture with its caption             |
+| `:::Note` … `:::`, `:::Callout` … `:::`           | A boxed aside                          |
+| `:::ImageWithQuote` … `:::`                       | A picture beside a quote               |
+| `:Thumb[]{src="/assets/x.webp" alt="…" href="…"}` | A small picture at the start of a line |
+| `:Portrait[]{src="/assets/x.webp" alt="…"}`       | A round portrait                       |
+| `:Sup[1]`                                         | Raised text, such as a note's number   |
+
+Straight quotes, `--`, `---` and `...` are set as curly quotes, dashes and an ellipsis. Code listings are colored when the site is built. Pictures go in `public/assets/`.
+
+There are no drafts: open a pull request, and run the Website workflow on the branch for a preview address.
+
+### Before publishing
+
+- [ ] Optimize images: https://squoosh.app/
+- [ ] The post has a clear objective: [Write Posts Developers will read](https://refactoringenglish.com/chapters/write-blog-posts-developers-read/)
+- [ ] The social media card looks right
+- [ ] Distribute to [ElixirStatus](https://elixirstatus.com/), Elixir Radar and the Elixir Slack
+- [ ] Cross-post on Substack
+
+## Publish a game
+
+The games live in `../games/<slug>/`, and each describes itself in its `game.json` (see the README at the root). The site publishes only the games listed in `_data/games.json`, each at the address given there:
+
+```json
+{ "tmm-2": "/play/tmm-2/" }
+```
+
+- A modern game's build is served from `/play/<slug>/` and its page is `/games/<slug>`. The home page shows the modern games newest first, with the newest on the biggest card. Games released on the same day keep the order they have in `_data/games.json`.
+- The four 2019 games keep the addresses they have always had: their files under `/assets/`, and their pages at the dated address of their original post, such as `/games/2019/03/16/tmm`. They are on `/games/archive`.
+- Everything the site shows of a game comes from its `game.json`: title, description, date, the Alpha stamp and the input icons, the art on its card and the symbol on its back, and the controls listed under its frame. The pictures on its card are files in the game's own folder that `game.json` names. The README at the root lists the keys. A game with no `published` date shows none, and a game that does not describe its card still gets a plain one.
+- The site keeps nothing of its own about any one game. Publishing a game is one line in `_data/games.json`, with no change under `src/`.
+- A game whose build has a `share.png` gets it as the picture in link previews of its page. The site also serves it at `/games/<slug>/share.png`, the address the games name in their own pages. The pictures on a game's card are served beside it, such as `/games/tmm-2/card/figure.webp`.
+
+## Addresses
+
+Every address the site answers is a route in `src/routes.ts`, and `src/entry.server.ts` lists the ones to render into files. Cloudflare serves files and nothing else, so an address without a file is a 404.
+
+Old addresses keep working. The dated addresses of articles and 2019 games answer with and without `.html` (`public/_redirects`). `/feed.xml` keeps its entry IDs. `/archive` is the articles by tag, with the same anchors. The headings inside an article keep the anchors they had.
 
 ## Deployment
 
-- [Sylverstudios.dev](https://sylverstudios.dev) Netlify deploys this from Master
-  - PRs are deployed via Netlify to temporary addresses as well
-- Github will build/deploy master to [SylverStudios.github.io](https://SylverStudios.github.io)
-  - Netlify functions won't work here?
-- [Sylverstud.io](https://sylverstud.io)
-  - Do we still own this domain? We should redirect it
+The Website workflow (`../.github/workflows/site.yml`) builds the site with its games and uploads it:
 
-## How can I contribute?
+- A pull request that touches `site/` is built, and nothing is uploaded.
+- A merge to main that touches `site/` or `games/` goes live.
+- Run the workflow by hand on a branch to get a preview address, printed in its log.
 
-Open a PR, add a new `post` file (Post format: `YEAR-MONTH-DAY-title.MARKUP`). If the file is under drafts, it won't need the date. Run it locally to make sure everything is working. Pretty straight forward. If you're using vscode or cursor, the dev container should handle most things, but you'll need to build the CSS first since `assets/css/site.css` is generated and not committed to the repo:
-
-```bash
-# 1. Build the Tailwind CSS (run this locally or in the dev container)
-npm run css:build
-
-# 2. Then serve Jekyll in the dev container
-vscode ➜ /workspaces/SylverStudios.github.io (master) $ bundle exec jekyll serve --drafts --future
-```
-
-For active CSS development, run `npm run css:watch` in one terminal and jekyll serve in another.
-
-<details><summary>Development Environment setup - Mac</summary>
-<p>
-
-Are you me? Have you not properly setup ruby on your old mcBook? Some of these steps will relate to that issue, ignore if not applicable.
-
-### Ruby Setup
-
-We need `ruby` installed, at the correct version, to run `jekyll`.
-In order to easily chose our ruby version, we will first install the tool [`rbenv`](https://github.com/rbenv/rbenv#installation).
-(Important Note! You must complete all of the rbenv installation steps, including updating your bash_profile).
-
-After install `rbenv`, we will use it to set up the version of ruby required by jekyll, namely ruby 2.6.0:
-
-```bash
-rbenv install 2.6.0
-# Should see output regarding Downloading and Installing ruby 2.6.0
-rbenv local 2.6.0
-# Sets the ruby version to 2.6.0
-ruby --version
-# Should see output verifying that the ruby version is indeed 2.6.0
-```
-
-### Jekyll Setup
-
-Next we will set up Jekyll's dependencies in this project specifically.
-
-```bash
-cd to/the/project # top-level
-# install jekyll & bundler
-gem install jekyll bundler
-# install dependencies tracked by bundler
-bundle install
-```
-
-Voila! At this point the environment should support everything we need to develop.
-You can verify this by running the main development command:
-
-```bash
-# Run in dev mode, displays drafts
-bundle exec jekyll serve --drafts --future
-```
-
-</p>
-</details>
-
-## Whats weird?
-
-### `_includes` Folder
-
-Overwrite the template styles.
-Example: The `head.html` is copied from `Minima` our current theme, the only difference is that it adds a link for the favicon.
-
-### Analytics
-
-Auto included when we build for production: `JEKYLL_ENV=production jekyll build`
-
-- ✅ Github Pages are adding
-- ✅ Netlify Pages include
-
-
-## Notes to self
-* Seems like posts take roughly 10 days to actually make it live
-  * This is not writing, but between editing after reviews and distractions from "real life", that's what I can expect.
-  
+The site is a Cloudflare Worker named `sylverstudios`, in the "Sylver Studios" account, that serves only the files in `dist/`. `wrangler.jsonc` says how addresses are answered, `public/_redirects` keeps the `.html` form of dated addresses, and `public/_headers` lets the 2019 games run in their frame. The workflow signs in with the `CLOUDFLARE_API_TOKEN` secret. The `www` and http redirects are settings on the domain in Cloudflare, not files here.

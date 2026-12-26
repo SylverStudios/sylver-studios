@@ -1,4 +1,4 @@
-import type { Key, KitId, Mode, Player } from "./contract.ts";
+import type { BarType, Key, KitId, Mode, Partner } from "./contract.ts";
 import type { IconName } from "./art.ts";
 
 export const INK = 0x12_0d_1f;
@@ -16,20 +16,22 @@ export const EMBER = 0xff_85_61;
 export const LEAF = 0x6f_c2_4c;
 export const WHITE = 0xff_ff_ff;
 
-export const MODE_COLOR: Record<Mode, number> = {
-  attack: EMBER,
-  guard: TEAL,
-  fill: LIGHT,
-  solo: LIGHT,
-};
+export const MODE_COLOR: Record<Mode, number> = { attack: EMBER, guard: TEAL, solo: LIGHT };
 export const FLOW_COLOR = [BONE, LIGHT, GOLD, EMBER];
 
-export const HAND_COLOR: Record<Key, number> = { q: GOLD, w: SKY };
-/** Whose light it is. */
-export const LIGHT_COLOR: Record<Player, number> = { tank: GOLD, archer: LEAF, healer: TEAL };
-
-/** The picture for each hand, per weapon. */
-export const PICTURES: Record<KitId, Record<Key, IconName>> = {
-  shield: { q: "sword", w: "shield" },
-  mace: { q: "maceLow", w: "maceHigh" },
+export const HAND_COLOR: Record<Key, number> = { guard: SKY, light: GOLD, heavy: EMBER };
+export const PARTNER_COLOR: Record<Partner, number> = { archer: LEAF, healer: TEAL };
+export const TYPE_COLOR: Record<BarType, number> = {
+  offence: EMBER,
+  support: LEAF,
+  heal: MINT,
+  solo: LIGHT,
 };
+
+/** The picture for each input, per weapon. */
+export const PICTURES: Record<KitId, Record<Key, IconName>> = {
+  shield: { guard: "shield", light: "sword", heavy: "axe" },
+  mace: { guard: "crossed", light: "maceLow", heavy: "maceHigh" },
+};
+/** The desktop keys, shown on the pads. */
+export const KEY_NAME: Record<Key, string> = { guard: "F", light: "J", heavy: "K" };

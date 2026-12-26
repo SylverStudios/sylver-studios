@@ -2,5 +2,7 @@
   "circuit-simulator": "/assets/circuitgame/",
   "ferryman": "/assets/unity/ferryman/",
   "supervirus": "/assets/supervirus/",
-  "tmm": "/assets/tmm/"
+  "tmm": "/assets/tmm/",
+  "tmm-2": "/play/tmm-2/",
+  "gigavirus": "/play/gigavirus/"
 }

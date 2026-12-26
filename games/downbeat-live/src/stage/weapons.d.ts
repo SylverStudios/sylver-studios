@@ -1,4 +1,5 @@
-import type { Key, KitId } from "../contract.ts";
+import type { KitId } from "../contract.ts";
 
 export const WEAPON_COLORS: Record<string, number>;
-export const WEAPONS: Record<KitId, Record<Key, Array<string>>>;
+/** q = sword or low mace, w = shield or high mace. */
+export const WEAPONS: Record<KitId, Record<"q" | "w", Array<string>>>;

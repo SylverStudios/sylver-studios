@@ -1,21 +1,17 @@
-_site
-.sass-cache
-.jekyll-metadata
+node_modules
 .DS_Store
-**/node_modules
-vendor/bundle
-.bundle
-yarn.lock
 
-# Generated CSS (built by Tailwind during deploy)
-assets/css/site.css
+# What the build writes (npm run build)
+dist
+dist-server
 
-# Games (copied from ../games by npm run games)
-assets/circuitgame/
-assets/supervirus/
-assets/tmm/
-assets/unity/
+# Games, copied from ../games by npm run games to the addresses in _data/games.json
+public/assets/circuitgame/
+public/assets/supervirus/
+public/assets/tmm/
+public/assets/unity/
+public/play/
+public/games/
 
-# Dev artifacts
-request.json
-screenshots/
+# Wrangler (npx wrangler dev)
+.wrangler

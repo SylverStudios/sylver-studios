@@ -1,70 +1,9 @@
-// Charts as data for the revised rules (plans/downbeat-live-design.md). One character per sixteenth.
-// Groove phrases are four bars. Bar 4 leaves its last beat empty for everyone: room to hear the boss
-// and choose a lead hand before the 1.
-const TANK = {
-  // left pad (q)
-  S: ["q", "sword", 1], s: ["q", "sword", 0.75], u: ["q", "sword", 0.4],
-  D: ["q", "don", 1], d: ["q", "don", 0.75], v: ["q", "don", 0.4],
-  a: ["q", "tomHigh", 0.8], b: ["q", "tomMid", 0.85], c: ["q", "tomFloor", 0.9],
-  // right pad (w)
-  G: ["w", "guard", 1], H: ["w", "shield", 1], h: ["w", "shield", 0.35],
-  B: ["w", "block", 1], R: ["w", "ko", 0.95], r: ["w", "ko", 0.6], K: ["w", "ka", 1], k: ["w", "ka", 0.75], j: ["w", "ko", 0.4],
-  1: ["w", "tomHigh", 0.9], 2: ["w", "tomMid", 0.95], 3: ["w", "tomFloor", 1],
-  // both pads together
-  X: [["q", "sword", 1], ["w", "shield", 1]],
-  Y: [["q", "don", 1], ["w", "ko", 0.95]],
-};
-const ARCHER = { A: ["w", "pluck", 0.9], a: ["q", "pluck", 0.65], e: ["q", "pluck", 0.4], E: ["w", "pluck", 0.4] };
-const HEALER = { L: ["w", "chime", 0.9], l: ["q", "chime", 0.65], i: ["q", "chime", 0.4] };
+// Partner parts, the song's forms and the backing, as data. One character per sixteenth.
+// The tank's combos are in data/combos.ts.
+const ARCHER = { A: ["light", "pluck", 0.9], a: ["light", "pluck", 0.65], e: ["light", "pluck", 0.4], E: ["light", "pluck", 0.4] };
+const HEALER = { L: ["light", "chime", 0.9], l: ["light", "chime", 0.65], i: ["light", "chime", 0.4] };
 
 const loop = (bar, last) => [bar, bar, bar, last];
-
-export const GRIDS = {
-  shield: {
-    attack: {
-      1: loop("S...H...s.......", "S...H...s......."),
-      2: loop("S...H...s...H...", "S...H...s......."),
-      3: loop("S..uH..hs..uH...", "S..uH..hs......."),
-    },
-    guard: {
-      1: loop("G.......s.......", "G.......s......."),
-      2: loop("G.......s...H...", "G.......s......."),
-      3: loop("G..u...hs..uH...", "G..u...hs......."),
-    },
-    fill: {
-      1: ["X...1...2...3..."],
-      2: ["X...1.1.2b2b3..."],
-      3: ["X.1a1a1.2b2b3c3."],
-    },
-    solo: {
-      1: ["X.s.H...S.s.H...", "S.s.1...2...3..."],
-      2: ["X.s.H...S.s.H.s.", "S.s.1.1.2b2b3..."],
-      3: ["X.s.H.shS.s.H.s.", "S.s.1a1a2b2b3c3."],
-    },
-  },
-  mace: {
-    attack: {
-      1: loop("D...R.......d...", "D...R..........."),
-      2: loop("D...R.d.....d.k.", "D...R.d........."),
-      3: loop("D..vR.dj...jd.k.", "D..vR.dj........"),
-    },
-    guard: {
-      1: loop("B...........d...", "B..............."),
-      2: loop("B.....d.....d.k.", "B.....d........."),
-      3: loop("B..v..dj...jd.k.", "B..v..dj........"),
-    },
-    fill: {
-      1: ["Y...k...r...R..."],
-      2: ["Y...k.d.rdrdR..."],
-      3: ["Y...k.d.rdrdRdR."],
-    },
-    solo: {
-      1: ["Y...D...d.d.D...", "D...D...d.d.D..."],
-      2: ["Y...D...drdrD...", "D...D.d.drdrD..."],
-      3: ["Y.k.D.k.drdrD.k.", "DrdrDrdrdrdrD..."],
-    },
-  },
-};
 
 /** Partner parts, written into the steps every tank density and both grooves leave empty. */
 export const PART_GRIDS = {
@@ -112,6 +51,8 @@ const TUNE = {
   healer: [[1, 2, 1, 3], [2, 3, 2, 1], [1, 3, 1, 2], [0, 2, 1, 1]],
 };
 
+const mapValues = (object, fn) => Object.fromEntries(Object.entries(object).map(([k, x]) => [k, fn(x, k)]));
+
 function compile(tokens, bars, tune) {
   const notes = bars.flatMap((grid, bar) =>
     [...grid].flatMap((token, i) => {
@@ -125,11 +66,6 @@ function compile(tokens, bars, tune) {
   );
   return { bars: bars.length, notes };
 }
-
-const mapValues = (object, fn) => Object.fromEntries(Object.entries(object).map(([k, x]) => [k, fn(x, k)]));
-
-/** CHARTS[kit][attack | guard | fill | solo][density] => { bars, notes } */
-export const CHARTS = mapValues(GRIDS, (kit) => mapValues(kit, (mode) => mapValues(mode, (bars) => compile(TANK, bars))));
 
 const CLIMB = [[0, 1, 2, 3]];
 const partner = (grids, tune) => mapValues(grids, (kit) =>
@@ -156,18 +92,11 @@ export const FORMS = {
   12: [{ name: "open", layers: 2, ...build }, { name: "thin", layers: 0, ...thin }, { name: "return", layers: 3, ...build }],
 };
 export const HOME = Am;
-/** Everybody's last note, on the 1 after the final bar. */
+/** Each teammate's last note, on the 1 after the final bar. */
 export const LANDING = {
-  shield: { tank: CHARTS.shield.fill[1].notes.slice(0, 2) }, mace: { tank: CHARTS.mace.fill[1].notes.slice(0, 2) },
-  archer: [{ step: 0, key: "w", accent: 1, voice: "pluck", tone: 0 }],
-  healer: [{ step: 0, key: "w", accent: 1, voice: "chime", tone: 3 }],
+  archer: [{ step: 0, key: "light", accent: 1, voice: "pluck", tone: 0 }],
+  healer: [{ step: 0, key: "light", accent: 1, voice: "chime", tone: 3 }],
 };
-
-/** The notes of one bar of a phrase, steps 0..4. Grooves use the bar's place in its phrase, a solo the bars since it began. */
-export function barNotes(phrase, bar) {
-  const from = (((bar % phrase.bars) + phrase.bars) % phrase.bars) * 4;
-  return phrase.notes.filter((n) => n.step >= from && n.step < from + 4).map((n) => ({ ...n, step: n.step - from }));
-}
 
 // Backing grids: digits are loudness 1..9. It keeps time and harmony and never uses a player's instrument
 // or a hard attack on an eighth a partner owns, so a missed note by anyone stays empty.
@@ -188,7 +117,6 @@ export const BACKING = {
       { voice: "hat", grid: "...2...2...2...2", tier: 2, soft: true },
       shout,
     ],
-    fill: [{ voice: "hat", grid: "5...4...4...4..." }],
     solo: [{ voice: "hat", grid: "3...3...3...3..." }, { ...shout, bar: undefined, grid: "..............7." }],
   },
   mace: {
@@ -206,7 +134,6 @@ export const BACKING = {
       { voice: "kane", grid: "4...............", tier: 2 },
       shout,
     ],
-    fill: [{ voice: "shime", grid: "4...3...3...3..." }],
     solo: [{ voice: "shime", grid: "3...3...3...3..." }, { ...shout, bar: undefined, grid: "..............7." }],
   },
 };

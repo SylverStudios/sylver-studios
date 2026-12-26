@@ -1,0 +1,3 @@
+# The 2019 games still listen for the page unloading, which browsers now refuse inside a frame unless the page says it may.
+/*
+  Permissions-Policy: unload=(self)

@@ -2,8 +2,23 @@
   "title": "Trump Money Maker 2",
   "slug": "tmm-2",
   "description": "Build what he really built, and decide what he really decided. A clicker game in which every joke is a true fact.",
-  "published": null,
+  "published": "2026-12-26",
   "stage": "alpha",
   "era": "modern",
-  "controls": ["keyboard", "mouse", "touch"]
+  "controls": ["keyboard", "mouse", "touch"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Click or tap to earn",
+    "picture": "card/figure.webp",
+    "sky": "sunburst",
+    "token": "card/coin.webp",
+    "scatter": "card/coin.webp",
+    "placement": { "width": 336, "height": 327, "down": 7, "slide": 0.19 }
+  },
+  "keys": [
+    { "icon": "mouse-pointer-click", "text": "Click or [Space] to earn" },
+    { "text": "[M] Mint" },
+    { "text": "[← →] Choose" }
+  ],
+  "touch": [{ "text": "Tap to earn · Tap a building to buy" }]
 }
