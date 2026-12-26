@@ -34,7 +34,19 @@ const Screen = Mount.makeStream(
         const frame = page.querySelector("iframe");
         if (monitor === null || frame === null) return;
         const ctrl = new AbortController();
+        const { signal } = ctrl;
         let { full } = args;
+        // Phaser, which the modern games are made with, also listens for presses on the top window
+        // when it can reach it, and takes a press anywhere on the site for a press in the game. So
+        // while a game is open, the site's own presses stop at the document.
+        for (const type of ["mousedown", "mouseup", "touchstart", "touchend", "touchcancel"]) {
+          document.addEventListener(type, (event) => event.stopPropagation(), { signal });
+        }
+        // The keys go to the game after a click or a tap on the full screen button. After Enter or
+        // Space they stay on the button, so the key that pressed it never reaches the game.
+        let keyed = false;
+        page.addEventListener("keydown", () => (keyed = true), { capture: true, signal });
+        page.addEventListener("pointerdown", () => (keyed = false), { capture: true, signal });
         if (args.fit !== null) {
           const [width, height] = args.fit;
           const fit = () => {
@@ -43,7 +55,7 @@ const Screen = Mount.makeStream(
           };
           const sizes = new ResizeObserver(fit);
           sizes.observe(monitor);
-          ctrl.signal.addEventListener("abort", () => sizes.disconnect());
+          signal.addEventListener("abort", () => sizes.disconnect());
           fit();
         }
         document.addEventListener(
@@ -51,7 +63,7 @@ const Screen = Mount.makeStream(
           () => {
             if (document.fullscreenElement === null && full) Queue.offerUnsafe(queue, "left");
           },
-          { signal: ctrl.signal },
+          { signal },
         );
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
@@ -66,7 +78,7 @@ const Screen = Mount.makeStream(
             // Where the browser cannot go full screen (an iPhone), the page fills the window instead.
             if (full) void page.requestFullscreen?.().catch(() => {});
             else if (document.fullscreenElement !== null) void document.exitFullscreen();
-            frame.focus();
+            if (!keyed) frame.focus();
           }),
         ).pipe(Effect.forkScoped);
       }),
