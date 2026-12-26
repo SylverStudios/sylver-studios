@@ -351,11 +351,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   reduced.addEventListener("change", () => (dirty = true), { signal });
   /** The liquid under a card answers it: a ring outward for a card that lands, a dip for one going under. */
   function answer(c: Item, ring: boolean) {
+    if (ring) return water.splash(c.body.center);
     water.u.at.value.copy(c.body.center);
-    water.u.hit.value = ring ? 1 : 0.55;
-    if (!ring) return;
-    water.u.origin.value.copy(c.body.center);
-    water.u.age.value = 0;
+    water.u.hit.value = 0.55;
   }
   function frame(now: number) {
     id = requestAnimationFrame(frame);
