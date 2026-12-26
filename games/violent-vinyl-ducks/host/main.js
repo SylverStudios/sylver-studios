@@ -55,7 +55,7 @@ async function load(imports) {
 }
 
 /** Shows how long frames take, with `?stats`. */
-function meter() {
+function meter(gpu) {
   if (!options.has("stats")) {
     return () => {};
   }
@@ -72,7 +72,8 @@ function meter() {
     slowest = Math.max(slowest, gap);
     if (now - since >= 1000) {
       const rate = (frames * 1000) / (now - since);
-      const [width, height] = [canvas.width, canvas.height];
+      // The scene may be drawn smaller than the page under load; target 1 is the scene.
+      const { width, height } = gpu.targets.get(1) ?? canvas;
       box.textContent = `${rate.toFixed(1)} fps  slowest ${slowest.toFixed(1)} ms\nour share ${(work / frames).toFixed(2)} ms  ${width}x${height}`;
       [frames, work, slowest, since] = [0, 0, 0, now];
     }
@@ -161,7 +162,7 @@ async function start() {
     document.documentElement.dataset.state = "held";
     return { game, handle, frame, sound };
   }
-  const measure = meter();
+  const measure = meter(gpu);
   let last = performance.now();
   const tick = (now) => {
     if (stopped) {
