@@ -156,11 +156,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   }
   function splash() {
     if (reduced.matches) return;
-    water.u.at.value.copy(pointer);
-    water.u.hit.value = 1;
-    water.u.origin.value.copy(pointer);
-    water.u.age.value = 0;
-    water.u.hue.value = (water.u.hue.value + 1) % 4;
+    water.splash(pointer);
   }
   function cancel() {
     if (grab) grab.drag = false;
