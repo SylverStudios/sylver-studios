@@ -1,5 +1,6 @@
 import type { EraId } from "../economy/eras.ts";
 import { ERAS } from "../economy/eras.ts";
+import { MOMENTS } from "../away/spoken.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import { PROPERTY_LINES, VOICE_LINES } from "./lines.ts";
 
@@ -16,6 +17,8 @@ export interface Lines {
   eras?: Readonly<Partial<Record<EraId, ReadonlyArray<string>>>>;
   /** The era it can first happen in, so nothing is fetched for it before. From the start, unless given. */
   from?: EraId;
+  /** It is all over with that era too, so nothing is fetched for it afterwards. */
+  only?: boolean;
   /** How long he must have been silent before this is worth saying. */
   quietMs: number;
   /** How often he bothers. Always, unless given. */
@@ -24,6 +27,8 @@ export interface Lines {
   inOrder?: boolean;
   /** A remark, unless given. A bark is chatter, and he rests between bouts of it. */
   rank?: Rank;
+  /** Not worth hearing late, whatever its rank: it is dropped if the recording is not there. */
+  prompt?: boolean;
 }
 
 /** Moments the game itself knows, and any that a mechanic brings, as "<mechanic>/<moment>". */
@@ -32,6 +37,7 @@ export type VoiceMoment = keyof typeof VOICE_LINES | `${string}/${string}`;
 export const ALL_LINES: ReadonlyMap<string, Lines> = new Map<string, Lines>([
   ...Object.entries(VOICE_LINES),
   ...PROPERTY_LINES,
+  ...Object.entries(MOMENTS),
   ...MECHANIC_ASSETS.flatMap(({ voice }) => Object.entries(voice ?? {})),
 ]);
 
@@ -65,6 +71,7 @@ export interface Situation {
 export interface Utterance {
   clip: string;
   rank: Rank;
+  prompt?: boolean;
 }
 
 /** Decides whether he speaks, so that he punctuates the game instead of narrating it. */
@@ -88,7 +95,7 @@ export class Voice {
     if (!lines) {
       throw new Error(`Nothing to say for ${moment}`);
     }
-    const { quietMs, chance = 1, inOrder = false, rank = "remark" } = lines;
+    const { quietMs, chance = 1, inOrder = false, rank = "remark", prompt = false } = lines;
     if (talking && RANKS.indexOf(rank) <= RANKS.indexOf(talking)) {
       return null;
     }
@@ -99,7 +106,7 @@ export class Voice {
       return null;
     }
     const pool = poolOf(lines, era);
-    const waits = WAITS.has(rank) && !pool.some(ready);
+    const waits = WAITS.has(rank) && !prompt && !pool.some(ready);
     const clip = this.next(moment, pool, inOrder, waits ? () => true : ready);
     if (clip === null) {
       return null;
@@ -107,7 +114,7 @@ export class Voice {
     this.lines += 1;
     this.heard.set(clip, this.lines);
     this.recent.push(now);
-    return { clip, rank };
+    return { clip, rank, prompt };
   }
 
   finished(now: number): void {

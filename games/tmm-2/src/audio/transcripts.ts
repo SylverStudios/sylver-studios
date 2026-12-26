@@ -4,11 +4,12 @@ import { array, object, safeParse, string } from "valibot";
 const FILES = [
   "sources",
   "sources-cabinet",
-  "sources-events",
-  "sources-soundbites",
-  "sources-heat",
   "sources-cards",
+  "sources-events",
+  "sources-heat",
   "sources-posting",
+  "sources-soundbites",
+  "sources-spoken",
 ];
 const sources = object({ clips: array(object({ file: string(), transcript: string() })) });
 

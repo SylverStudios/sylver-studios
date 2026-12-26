@@ -1,6 +1,6 @@
 [
   {
-    "version": "0.15.0",
+    "version": "0.16.0",
     "date": "2026-12-26",
     "lines": [
       "His phone is back, from The Apprentice on. Every click types a letter of something he really posted.",
@@ -10,6 +10,15 @@
       "RECEIPTS keeps everything he has posted, with the date.",
       "The keyboard page lists the keys that this game really has.",
       "The Apprentice and Exile are timed again."
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "date": "2026-12-26",
+    "lines": [
+      "He says something real about nearly everything you buy, out loud, and you can read along.",
+      "He has something real to say about many of the ways a decision turns out.",
+      "When one of your cronies goes, he says what he really said about them, if there is a recording of it."
     ]
   },
   {
