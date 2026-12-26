@@ -20,6 +20,10 @@ export interface Spot {
   way: "up" | "down" | "right" | "left";
   /** Where the top of the words goes, for an arrow with no room beside it. A line joins the two. */
   words?: Point;
+  /** Something to light up. */
+  frame?: Rect;
+  /** There is no room for an arrow and words, so it only lights up. */
+  silent?: boolean;
 }
 
 const ARROW = "guide-arrow";
@@ -34,6 +38,7 @@ export class Guide {
   private readonly root: Phaser.GameObjects.Container;
   private readonly arrow: Phaser.GameObjects.Image;
   private readonly line: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Rectangle;
   private readonly plate: Phaser.GameObjects.Rectangle;
   private readonly words: Phaser.GameObjects.BitmapText;
   private readonly calm: () => boolean;
@@ -48,6 +53,12 @@ export class Guide {
     this.arrow = scene.add.image(0, 0, ARROW);
     this.line = scene.add.graphics();
     this.plate = scene.add.rectangle(0, 0, 10, 17, PALETTE.velvet).setStrokeStyle(2, PALETTE.gold);
+    this.frame = scene.add
+      .rectangle(0, 0, 10, 10)
+      .setOrigin(0)
+      .setStrokeStyle(3, PALETTE.gold)
+      .setDepth(DEPTH.words + 1)
+      .setVisible(false);
     this.words = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
     this.root = scene.add
       .container(0, 0, [this.line, this.arrow, this.plate, this.words])
@@ -69,7 +80,9 @@ export class Guide {
       this.waited = 0;
     }
     this.waited += deltaMs;
-    const shown = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    const due = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    this.light((due && spot.frame) || null, reading);
+    const shown = due && !spot.silent;
     if (shown && !this.root.visible) {
       this.root.setScale(this.calm() ? 1 : 0.2);
       this.scene.tweens.add({ targets: this.root, scale: 1, duration: 260, ease: "Back.easeOut" });
@@ -109,6 +122,17 @@ export class Guide {
       ),
     );
     this.root.setAlpha(behind ? 0 : 1);
+  }
+
+  /** Lights up the edge of something. */
+  private light(area: Rect | null, reading: ReadonlyArray<Rect>): void {
+    this.frame.setVisible(area !== null && !reading.some((each) => overlap(each, area)));
+    if (area) {
+      this.frame
+        .setPosition(area.x + 1, area.y + 1)
+        .setSize(area.width - 2, area.height - 2)
+        .setAlpha(this.calm() ? 1 : 0.6 + 0.4 * Math.sin(this.time * 0.006));
+    }
   }
 
   /** Bends a line from the end of the arrow to where the words are. */

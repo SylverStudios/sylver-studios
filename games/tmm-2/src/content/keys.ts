@@ -1,6 +1,6 @@
-import { PROPERTIES } from "../economy/balance.ts";
 import { isAround, PEOPLE } from "../economy/cabinet.ts";
 import type { EraId } from "../economy/eras.ts";
+import type { ListId } from "../ui/shop.ts";
 
 /** One key, or several that do the same sort of thing, and what they do. */
 export type KeyRow = readonly [keys: string, does: string];
@@ -10,21 +10,29 @@ export interface KeyList {
   people: ReadonlyArray<KeyRow>;
 }
 
-const builds = Object.values(PROPERTIES).map(({ hotkey }) => hotkey);
+/** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
+export const SHOP_KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
+  build: ["1", "2", "3"],
+  more: ["4", "5", "6", "", ""],
+  once: ["7", "8", "9"],
+};
+const run = (list: ListId): string => {
+  const keys = SHOP_KEYS[list].filter((key) => key !== "");
+  return `${keys[0]} TO ${keys.at(-1)}`;
+};
 
 /** What the keyboard does. Somebody new is only told about the people they could hire. */
 export function keyList(era: EraId): KeyList {
   return {
     does: [
       ["SPACE", "Click yourself"],
-      [`${builds[0]} TO ${builds.at(-1)}`, "Build. Hold for more"],
+      [run("build"), "Build, or answer a card"],
+      [run("more"), "Expand"],
+      [run("once"), "Publicity"],
       ["M", "Bigger money"],
       ["P", "Post something"],
       ["E", "Catch what flies by"],
       ["ARROWS", "Pick left or right"],
-      ["X", "Shout FAKE NEWS!"],
-      ["K", "Send the lawyers"],
-      ["Z", "Delay a trial"],
       ["ENTER", "Put a card away"],
       ["ESC", "Close a page"],
     ],
