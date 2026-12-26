@@ -79,10 +79,10 @@ pub fn Narrator.hush(mut n: Narrator) { n.wishes.clear() }
 
 /// How long she stays silent before a moment of this weight.
 priv fn Narrator.pause(n: Narrator, weight: f32) -> f32 {
-    if weight >= BIG { return 0.9 }
+    if weight >= BIG { return 2.0 }
     // A big line is left to sink in.
     let breath: f32 = if n.last >= BIG { 3.5 } else { 0.0 }
-    if weight >= MIDDLING { 7.0f32 + breath } else { 16.0f32 + breath }
+    if weight >= MIDDLING { 10.0f32 + breath } else { 20.0f32 + breath }
 }
 
 /// The line of a group that was heard longest ago, never-heard lines first, and when that was.

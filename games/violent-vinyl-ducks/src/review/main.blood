@@ -45,6 +45,9 @@ priv fn watch(seed: u64, steps: u64) -> str {
     let close: u64 = 0
     let early: u64 = 0
     let lines: u64 = 0
+    let over: u64 = 0
+    let spoken: f32 = 0.0
+    let busy_until: f32 = 0.0
     let sounds: u64 = 0
     let loudest: u64 = 0
     let done: u64 = 0
@@ -67,9 +70,17 @@ priv fn watch(seed: u64, steps: u64) -> str {
         let heard: u64 = 0
         for cue in s.cues {
             match cue {
-                .Say { name, caption } => {
+                .Say { name, .. } => {
                     lines += 1
-                    out.push("${t}      SAYS ${name}: ${caption}\n")
+                    let now = done.to_f32() * sim.DT
+                    if now < busy_until { over += 1 }
+                    for line in show.LINES {
+                        if line.name == name {
+                            busy_until = now + line.seconds
+                            spoken += line.seconds
+                        }
+                    }
+                    out.push("${t}      SAYS ${name}\n")
                 }
                 .Play { .. } => heard += 1
                 _ => {}
@@ -91,6 +102,7 @@ priv fn watch(seed: u64, steps: u64) -> str {
     let minutes = done.to_f32() * sim.DT / 60.0
     out.push("\n${tenths(minutes)} minutes, ${cuts} shots (${tenths(cuts.to_f32() / minutes)} a minute), ${wide * 100 / std.num.max(done, 1)}% of the time on the whole pool\n")
     out.push("${defeats} defeats: ${close} in a close shot, ${early} of them with the camera there a second early\n")
+    out.push("she spoke for ${tenths(spoken)} of ${tenths(minutes * 60.0)} seconds, and over herself ${over} times\n")
     out.push("${lines} lines from the narrator, ${sounds} sounds (${tenths(sounds.to_f32() / (minutes * 60.0))} a second, at most ${loudest} in one step)\n")
     out
 }
