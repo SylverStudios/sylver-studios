@@ -2,7 +2,7 @@
 
 A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). Click the trust fund, mint bigger money, hire (and fire) the Cabinet, build what he really built, live with what you decide about it, and buy your way from one era of his life to the next.
 
-The game is at the plain address, `index.html`, and covers six eras. `away.html` is the game's old address, and only sends you to the plain one.
+The game is at the plain address, `index.html`, and covers six eras.
 
 To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -22,14 +22,13 @@ Keys: Space clicks, `M` mints, `1` builds the next thing in the first row, and `
 
 - Link to the folder with its last slash (`/games/tmm-2/`), or the files are looked for one level up.
 - The names in `dist/assets` change with every build, so they can be cached for ever. Everything else keeps its name, so let browsers check those again.
-- For a picture when the link is shared, `og:image` in `index.html` needs the full address of `share.png`, which depends on where the game ends up.
+- `og:image` in `index.html` has the full address of `share.png`, for the picture when the link is shared. Change it if the game moves.
 - Read [CREDITS.md](CREDITS.md) first. The rights to the voice recordings are not cleared.
 
 The save is in the player's browser, under `tmm2.away.save`, and belongs to the address it was played at. Moving the game to another domain starts everybody over, unless they carry their save across from the settings.
 
 ## Looking inside
 
-- `?regions` draws every region of the screen.
 - `document.body.dataset.ready` is `"true"` once the game can be played, and `dataset.card` says which card or banner is up. The browser tests wait for both.
 - To start from any point, put a save in `localStorage["tmm2.away.save"]` before the page loads. Only `version` and the fields you care about are needed: `{"version":5,"state":{"era":"casinos","cash":1e6,"mechanics":{"works":{"seed":7}}}}`. Without `works` it is taken for a save of the older game and refused. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
 
@@ -47,7 +46,7 @@ The rules of the game are in `src/away`, on top of everything below. An earlier 
 - `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.
 - `src/economy/eras.ts` lists the seven eras and the purchase that ends each. `src/mechanics` holds everything that plugs into them.
 - `src/settings.ts` keeps volumes, shake and reduced motion, apart from the save.
-- `src/layout.ts` places every region of the screen. Add `?regions` to the address to see them.
+- `src/layout.ts` places every region of the screen.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
 - `src/ui/us-map.ts` is the map of the states, which turn gold one at a time. No era uses it yet.

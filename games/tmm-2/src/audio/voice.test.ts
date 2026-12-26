@@ -8,17 +8,20 @@ import type { Situation } from "./voice.ts";
 const KEPT = ["wish-her-well"];
 
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
+/** The sources of what he says in mechanics that are not in the game, which a player need not download. */
+const WAITING = ["golden-age", "grift", "posting"].map(
+  (id) => new URL(`../mechanics/${id}/voice-sources.json`, import.meta.url),
+);
 
 test("every line has a recording, and every recording has a source", () => {
   const files = readdirSync(FOLDER).filter((file) => file.endsWith(".mp3"));
-  const clips = readdirSync(FOLDER)
+  const shipped = readdirSync(FOLDER)
     .filter((file) => /^sources.*\.json$/.test(file))
-    .flatMap((file) => {
-      const list: { clips: Array<Record<string, string>> } = JSON.parse(
-        readFileSync(new URL(file, FOLDER), "utf8"),
-      );
-      return list.clips;
-    });
+    .map((file) => new URL(file, FOLDER));
+  const clips = [...shipped, ...WAITING].flatMap((file) => {
+    const list: { clips: Array<Record<string, string>> } = JSON.parse(readFileSync(file, "utf8"));
+    return list.clips;
+  });
   const wanted = new Set([...VOICE_CLIPS, ...KEPT].map((clip) => `${clip}.mp3`));
   expect(new Set(files)).toEqual(wanted);
   expect(new Set(clips.map(({ file }) => file))).toEqual(wanted);

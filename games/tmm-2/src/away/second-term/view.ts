@@ -30,7 +30,13 @@ interface Where {
   map: Rect;
   /** He stands beside the map, and not under it as on a phone. */
   beside: boolean;
+  shop: Rect;
 }
+
+/** How far under a gift the middle of its name plate is. */
+const PLATE = 10;
+/** Whoever is over the shop walks behind it. */
+const BEHIND = DEPTH.shop - 0.5;
 
 /** The middle of the map, or as near to it as something this wide may stand. */
 const middleOf = ({ map, beside }: Where, half: number): number =>
@@ -42,6 +48,10 @@ interface Bearer {
   /** The gift itself, which stays when the rest goes. */
   gift: Phaser.GameObjects.Image | null;
   size: { width: number; height: number };
+  /** How far it ever reaches over and under its middle, if that is not half its height. */
+  reach?: { up: number; down: number };
+  /** Far too big for the room, so it hangs over the shop as well. */
+  overhangs?: boolean;
   /** What it is, on a plate under it, until he has it. */
   label?: Phaser.GameObjects.Container;
   /** Where it is, given how far through its time it is. */
@@ -115,6 +125,7 @@ const view: MakeView = (stage) => {
       root,
       gift: null,
       size: { width, height },
+      overhangs: true,
       leaves: beside() ? "up" : "left",
       // Beside him it stops short of his face, and takes off again.
       at(progress, { width: room, map, beside: stops }) {
@@ -125,7 +136,7 @@ const view: MakeView = (stage) => {
         }
         const up = Math.max(0, (progress - 0.8) / 0.2) ** 2;
         const x = mix(from, Math.max(map.x, FACE) + width / 2, ease(progress / 0.4));
-        return { x: x - up * 40, y: mix(y, -height, up) };
+        return { x, y: mix(y, -height, up) };
       },
       still: ({ map, beside: stops }) => ({
         x: stops ? Math.max(map.x, FACE) + width / 2 : map.x + map.width / 2,
@@ -264,6 +275,7 @@ const view: MakeView = (stage) => {
       root: scene.add.container(0, 0, [him, cup]),
       gift: cup,
       size: { width: 140, height: 116 },
+      reach: { up: 58, down: 58 },
       leaves: "right",
       at(progress, room) {
         const to = middleOf(room, 78);
@@ -350,6 +362,7 @@ const view: MakeView = (stage) => {
       root: scene.add.container(0, 0, [woven, roll, him]),
       gift: woven,
       size: { width: width + 8, height: 150 },
+      reach: { up: 94, down: 42 + height / 2 },
       leaves: "right",
       at: (_, room) => ({
         x: middleOf(room, width / 2 + 4),
@@ -384,12 +397,14 @@ const view: MakeView = (stage) => {
   const checks = (): Bearer => {
     const paying = tributeOf("checks").checks ?? [];
     const width = where?.width ?? 0;
-    const room = beside() ? width - FACE - 6 : calm() ? width : Infinity;
+    const room = beside() ? (where?.shop.x ?? width) - FACE - 6 : calm() ? width : Infinity;
     const apart = Math.min(88, room / paying.length);
+    // Where they stand close together, every other check is held higher.
+    const high = apart < 84 ? 34 : 0;
     const full = apart * paying.length;
     const line = paying.map(({ who, sum }, i) => {
       const suit = image(0, 22, "suit");
-      const paper = scene.add.container(4, -48, [
+      const paper = scene.add.container(4, -48 - (i % 2) * high, [
         image(0, 0, "check"),
         scene.add.bitmapText(0, -11, "label-plain", who).setOrigin(0.5).setTint(PALETTE.ink),
         scene.add.bitmapText(0, 3, "label-plain", sum).setOrigin(0.5).setTint(PALETTE.forest),
@@ -405,6 +420,7 @@ const view: MakeView = (stage) => {
       root: scene.add.container(0, 0, line.map(({ man }) => man).toReversed()),
       gift: null,
       size: { width: full, height: 156 },
+      reach: { up: 74 + high, down: 78 },
       leaves: beside() ? "right" : "left",
       at(progress, { width: screen, map, beside: stops }) {
         const y = map.y + map.height * 0.5;
@@ -443,7 +459,7 @@ const view: MakeView = (stage) => {
         }
         one.paid = true;
         one.paper.setVisible(false);
-        return { x: last.x + one.man.x, y: last.y - 48 };
+        return { x: last.x + one.man.x, y: last.y + one.paper.y };
       },
       taken() {
         if (beside()) {
@@ -464,6 +480,14 @@ const view: MakeView = (stage) => {
     ["gold-bar", goldBar],
   ]);
 
+  /** As near to where it wants to be as it can go without covering his money, or the shop under the map. */
+  const clear = ({ size, reach }: Bearer, y: number): number => {
+    const { map, shop, beside: walled } = where!;
+    const { up, down } = reach ?? { up: size.height / 2 + 2, down: size.height / 2 };
+    const foot = Math.max(down, size.height / 2 + PLATE + 8);
+    return Math.max(walled ? up + 4 : map.y + up, walled ? y : Math.min(y, shop.y - foot));
+  };
+
   const leave = ({ root, away }: Bearer): void => {
     away?.();
     root.destroy();
@@ -482,11 +506,11 @@ const view: MakeView = (stage) => {
     const { name } = tributeOf(next);
     const { width, height } = made.size;
     const label = scene.add
-      .bitmapText(0, height / 2 + 10, "label", name.toUpperCase())
+      .bitmapText(0, height / 2 + PLATE, "label", name.toUpperCase())
       .setOrigin(0.5)
       .setTint(PALETTE.gold);
     const plate = scene.add
-      .rectangle(0, height / 2 + 10, label.width + 10, 13, PALETTE.velvet)
+      .rectangle(0, height / 2 + PLATE, label.width + 10, 13, PALETTE.velvet)
       .setStrokeStyle(1, PALETTE.goldDark);
     const zone = scene.add
       .zone(0, 0, Math.max(LEAST, width + REACH), Math.max(LEAST, height + REACH))
@@ -496,7 +520,7 @@ const view: MakeView = (stage) => {
         made.aim?.(pointer.x - made.root.x);
         press();
       });
-    made.label = scene.add.container(0, 0, [plate, label]);
+    made.label = scene.add.container(0, 0, [plate, label]).setSize(plate.width, plate.height);
     made.root.add([made.label, zone]).setDepth(DEPTH.crossing);
     bearer = made;
     audio.play("visitors/arrive", 0.5);
@@ -517,7 +541,7 @@ const view: MakeView = (stage) => {
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
     // What it says about it goes over his head, or over his shoes where there is no room for that.
-    const covers = id === "jet" || (id === "rug" && !beside());
+    const covers = id === "jet" || id === "rug";
     const over = covers ? 0 : (done.size.height / 2) * (beside() ? -1 : 1);
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
@@ -535,10 +559,11 @@ const view: MakeView = (stage) => {
     if (gift) {
       root.remove(gift);
       gift.setPosition(root.x + gift.x, root.y + gift.y).setDepth(DEPTH.shout - 1.4);
+      // On a phone the wall is behind the money counter, so it goes no higher than the map.
+      const wall = beside() ? { y: -gift.height, scale: 0.6 } : { y: where!.map.y + 12, scale: 0 };
       scene.tweens.add({
         targets: gift,
-        y: -gift.height,
-        scale: 0.6,
+        ...wall,
         delay: calm() ? 0 : 500,
         duration: 700,
         ease: "Back.easeIn",
@@ -548,11 +573,12 @@ const view: MakeView = (stage) => {
     scene.tweens.add({
       targets: root,
       ...(leaves === "up"
-        ? { x: root.x - 40, y: -done.size.height }
+        ? { y: -done.size.height }
         : { x: leaves === "left" ? -done.size.width : scene.scale.width + done.size.width }),
       delay: STAYS_MS,
       duration: GOES_MS,
       ease: "Quad.easeIn",
+      onStart: () => root.setDepth(done.overhangs ? root.depth : BEHIND),
       onComplete: () => leave(done),
     });
   };
@@ -566,12 +592,17 @@ const view: MakeView = (stage) => {
       spread: 2,
       target: stage.till,
     });
-    juice.words(x, y - 40, `+${tightMoney(money)}`, { tint: PALETTE.green, ms: 2200, rise: 24 });
+    const { map } = where!;
+    juice.words(x, Math.max(y - 40, map.y + 32), `+${tightMoney(money)}`, {
+      tint: PALETTE.green,
+      ms: 2200,
+      rise: 24,
+    });
   };
 
   return {
-    place({ map, ticker, trump }) {
-      where = { map, width: ticker.width, beside: trump.y < map.y + map.height };
+    place({ map, shop, ticker, trump }) {
+      where = { map, shop, width: ticker.width, beside: trump.y < map.y + map.height };
     },
 
     key(key, repeat) {
@@ -622,8 +653,18 @@ const view: MakeView = (stage) => {
             y: where.map.y + where.map.height * 0.46,
           })
         : bearer.at(progress, where);
-      last = { x: Math.round(x), y: Math.round(y) };
+      last = { x: Math.round(x), y: Math.round(clear(bearer, y)) };
       bearer.root.setPosition(last.x, last.y);
+      const { root, size, label, overhangs = false } = bearer;
+      const { shop, width, beside: walled } = where;
+      root.setDepth(
+        walled && !overhangs && last.x + size.width / 2 > shop.x ? BEHIND : DEPTH.crossing,
+      );
+      if (label) {
+        const half = label.width / 2 + 3;
+        const right = walled ? shop.x : width;
+        label.setX(Math.min(right - half, Math.max(half, last.x)) - last.x);
+      }
       bearer.move?.(progress, turn);
     },
   };
