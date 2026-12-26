@@ -808,6 +808,19 @@ const momentMakers = (things) => {
   ];
 };
 
+/** Without the shaking, which moves everything away from where it says it is: a firing shakes for half a second. */
+const steady = () => ({
+  storageState: {
+    cookies: [],
+    origins: [
+      {
+        origin: new URL(url).origin,
+        localStorage: [{ name: "tmm2.settings", value: JSON.stringify({ shake: false }) }],
+      },
+    ],
+  },
+});
+
 test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
     await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
@@ -816,7 +829,7 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   for (const { state, kinds, steps } of momentMakers(things)) {
     // Saved a little later than now, so that nothing happens before the screen is there to show it.
     const save = { version: 5, savedAt: Date.now() + 60_000, state };
-    const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save);
+    const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save, steady());
     await page.keyboard.press("Enter");
     for (const step of steps) {
       if (kinds.every((kind) => seen.has(kind))) {

@@ -415,13 +415,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     return more && inside(corner, pointer) ? "open" : "dismiss";
   };
 
-  /**
-   * Prints one, and finds a place for it. One that was already up keeps its zone: Phaser hears a new one
-   * only from the next frame on, and a press on MORE before that would be lost.
-   */
+  /** Prints one, and finds a place for it. `again` is for one that was already up. */
   const put = (
     one: Omit<Live, "root" | "frame" | "bar" | "more" | "zone" | "bounds" | "track">,
-    old?: Phaser.GameObjects.Zone,
+    again: boolean,
   ): Live => {
     const { moment, item, caption } = one;
     const area = areaOf(layout!);
@@ -460,10 +457,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     const frame = scene.add.graphics();
     const bar = scene.add.graphics();
     const air = airOf(bounds);
-    const zone = (old ?? scene.add.zone(0, 0, 1, 1).setInteractive({ useHandCursor: true }))
+    const zone = scene.add
+      .zone(-air, -air, width + air * 2, height + air * 2)
       .setOrigin(0)
-      .setPosition(-air, -air)
-      .setSize(width + air * 2, height + air * 2);
+      .setInteractive({ useHandCursor: true });
     const root = scene.add
       .container(bounds.x, bounds.y, [
         frame,
@@ -477,8 +474,6 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .setDepth(LAYER.moment);
     const made: Live = { ...one, root, frame, bar, more, zone, bounds, track };
     zone
-      .off("pointerdown")
-      .off("pointerup")
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         tips.take(pointer);
         if (pointer.wasTouch) {
@@ -494,7 +489,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       });
     outline(made);
     drawBar(made);
-    if (!old && !settings.reducedMotion) {
+    if (!again && !settings.reducedMotion) {
       // Out of the thing, or out of the edge of the map nearest to it.
       root
         .setPosition(
@@ -518,10 +513,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
 
   /** Prints one again, where there is room for it now. */
   const renew = (one: Live): void => {
-    one.root.remove(one.zone);
     destroy(one);
     live = live.filter((each) => each !== one);
-    join(put(one, one.zone));
+    join(put(one, true));
   };
 
   /** Where there is no room for both, the one that was there first makes way. */
@@ -555,7 +549,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       held: false,
       asked: null,
     };
-    join(put(fresh));
+    join(put(fresh, false));
     if (moment.at === "trophy") {
       audio.play("achievements/unlock", 0.6);
     }
