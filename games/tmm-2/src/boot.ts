@@ -21,8 +21,9 @@ export function boot(scene: typeof Phaser.Scene): void {
 
   const refit = (): void => {
     const { width, height, zoom } = measure();
-    game.scale.setZoom(zoom);
+    // In this order: resize leaves the canvas's old CSS size alone when the zoom is 1, and setZoom always writes it.
     game.scale.resize(width, height);
+    game.scale.setZoom(zoom);
   };
   window.addEventListener("resize", refit);
   window.addEventListener("orientationchange", refit);
