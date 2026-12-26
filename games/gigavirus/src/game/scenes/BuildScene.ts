@@ -69,12 +69,18 @@ export class BuildScene extends Phaser.Scene {
       }
     }
     this.input.keyboard?.on("keydown", () => this.close());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      this.input.keyboard?.removeAllListeners(),
-    );
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.rebuild, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
+      this.input.keyboard?.removeAllListeners();
+    });
     view.fit();
     L.setUnit(null);
   }
+
+  private readonly rebuild = (): void => {
+    this.scene.restart({ from: this.from });
+  };
 
   /** Lays the screen out at the current unit, its list at most `width` wide, and says whether the build fits above the hint. */
   private build(width: number): boolean {

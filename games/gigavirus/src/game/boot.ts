@@ -88,8 +88,9 @@ export function bootGame(): void {
     if (prevW === layout.w && prevH === layout.h && prevDpr === layout.dpr) {
       return;
     }
-    game.scale.setZoom(1 / layout.dpr);
+    // At zoom 1 Phaser's resize leaves the old CSS size on the canvas; setZoom writes it, so it goes last.
     game.scale.resize(layout.w, layout.h);
+    game.scale.setZoom(1 / layout.dpr);
   };
   const schedule = () => {
     if (pending) {
