@@ -6,6 +6,8 @@ import { icon } from "./icons.ts";
 const RIM = 10;
 const STEPS = 5;
 const MOST_LIKES = 60;
+/** Over the room and the table, and behind him and everything printed. */
+const LAYER = DEPTH.trumpInFront - 0.6;
 
 /** What a frenzy does to the screen: a burning rim, and likes pouring out of the phone. */
 export class Glow {
@@ -20,14 +22,12 @@ export class Glow {
   constructor(scene: Phaser.Scene, calm: () => boolean) {
     this.scene = scene;
     this.calm = calm;
-    this.rim = scene.add
-      .graphics()
-      .setDepth(DEPTH.words - 2)
-      .setAlpha(0);
+    this.rim = scene.add.graphics().setDepth(LAYER).setAlpha(0);
   }
 
-  paint(colour: number): void {
-    const { width, height } = this.scene.scale;
+  /** Down to the news. */
+  paint(colour: number, height: number): void {
+    const { width } = this.scene.scale;
     this.rim.clear();
     for (let i = 0; i < STEPS; i++) {
       const inset = (i * RIM) / STEPS;
@@ -58,7 +58,7 @@ export class Glow {
         return;
       }
       this.made += 1;
-      image = this.scene.add.image(0, 0, icon("heart")).setDepth(DEPTH.money);
+      image = this.scene.add.image(0, 0, icon("heart")).setDepth(LAYER);
     }
     const heart = Math.random() < 0.7;
     const sign = image;

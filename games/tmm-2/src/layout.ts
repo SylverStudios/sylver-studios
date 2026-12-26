@@ -12,8 +12,6 @@ export const overlap = (a: Rect, b: Rect): boolean =>
 export interface Layout {
   cash: Rect;
   trump: Rect;
-  /** Beside Trump's head: his phone and the posting meter. */
-  phone: Rect;
   /** The nameplate of the current era, above the map. */
   era: Rect;
   /** The Heat meter, above the map on the other side of the eagle. */
@@ -67,7 +65,6 @@ export function layout(width: number, height: number): Layout {
     return {
       cash: { x: 0, y: 4, width: left, height: CASH },
       trump: { x: 0, y: CASH, width: left, height: body - CASH - 6 },
-      phone: { x: 3, y: CASH + 8, width: 46, height: Math.min(112, body - CABINET - CASH - 40) },
       era: { x: left, y: 2, width: plate, height: EAGLE.height },
       heat: { x: left + middle - 4 - plate, y: 2, width: plate, height: EAGLE.height },
       map: {
@@ -103,7 +100,6 @@ export function layout(width: number, height: number): Layout {
     cabinetFrom: 4,
     shop: { x: 3, y: stage, width: left - 4, height: body - stage - 2 },
     trump,
-    phone: { x: width - 34, y: stage + 4, width: 32, height: Math.min(76, trump.height - 40) },
     heat: { x: left + 2, y: body - PLATE - 2, width: trump.width - 6, height: PLATE },
     ticker,
   };

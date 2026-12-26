@@ -2,9 +2,15 @@ import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
+import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
+import { layout } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 import { GameScene } from "../scenes/game.ts";
 import achievements from "../mechanics/achievements/view.ts";
+import posting from "../mechanics/posting/view.ts";
+import { isReady, posting as his } from "../mechanics/posting/model.ts";
+import { phoneSpot } from "../mechanics/posting/spot.ts";
 import statistics from "../mechanics/statistics/view.ts";
 import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
@@ -147,6 +153,7 @@ export class AwayScene extends GameScene {
       achievements,
       statistics,
       visitors,
+      posting,
       [works.id]: view,
       [reading.id]: () => this.moments.view,
     });
@@ -181,6 +188,7 @@ export class AwayScene extends GameScene {
       look: this.look,
       calm: this.settings.now.reducedMotion,
       hush: this.covered || this.juice.flashing,
+      phone: this.phoneAt(),
     });
     this.watchCount(before);
     if (state.era !== before.era) {
@@ -215,7 +223,14 @@ export class AwayScene extends GameScene {
 
   protected override hint(): { nudge: Nudge; spot: Spot | null } | null {
     const { state } = this.session;
-    if (state.era !== "trust-fund-kid" || works.of(state).open) {
+    if (works.of(state).open) {
+      return null;
+    }
+    if (isReady(state) && his.of(state).posts === 0) {
+      const phone = this.phoneAt();
+      return phone && say("phone", "POST IT", 500, below(phone));
+    }
+    if (state.era !== "trust-fund-kid") {
       return null;
     }
     const him: Spot = { ...this.trump.chest, way: "up" };
@@ -296,6 +311,14 @@ export class AwayScene extends GameScene {
       rise: 20,
       as: "state",
     });
+  }
+
+  /** Where his phone is, once he has one. */
+  private phoneAt(): Rect | null {
+    const { width, height } = this.scale;
+    return reached(this.look, "apprentice")
+      ? phoneSpot(layout(width, height).trump, this.trump)
+      : null;
   }
 
   private say(name: string, words: string, tint: number): void {

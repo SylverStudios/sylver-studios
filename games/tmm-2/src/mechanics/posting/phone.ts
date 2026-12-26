@@ -1,77 +1,122 @@
 import type Phaser from "phaser";
+import { number, object, parse, record, string } from "valibot";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
+import type { FontKey } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
+import type { Point } from "../../juice/juice.ts";
 import { Spring } from "../../juice/spring.ts";
 import type { Rect } from "../../layout.ts";
-import { boundsOf } from "../../ui/tips.ts";
 import type { Brand } from "./card.ts";
+import { lay, typedSoFar } from "./draft.ts";
+import type { Laid, Print } from "./draft.ts";
 import { icon } from "./icons.ts";
+import { drawSmallPrint, inCapitals, SMALL_PRINT } from "./small-print.ts";
 
-const BUTTON = 19;
-const LINE = 9;
-/** Below this a line of the screen has no room for "of 140". */
-const ROOMY = 34;
+/** In front of the press and of the table, and behind him. */
+const LAYER = DEPTH.trumpInFront - 0.5;
+/** Of the case, and from there to the words. */
+const EDGE = 4;
+/** The same where there is hardly any room. */
+const THIN = 3;
+/** What his hair covers of a narrow one, at the most, where the words are. */
+const HAIR = 2;
+const MARGIN = 2;
+const BUTTON = 15;
+const SMALL_BUTTON = 11;
+const NARROW = 40;
+/** A strip over the words for the moon, on the nights when it is out. */
+const STRIP = 8;
+const DARK = 0x14_1a_24;
+const FACES: ReadonlyArray<{ font: FontKey; lead: number }> = [
+  { font: "title-plain", lead: 16 },
+  { font: "body", lead: 11 },
+  { font: "label-plain", lead: 9 },
+];
+/** The lines of a short post stand this much further apart, to fill the screen. */
+const LOOSEST = 1.4;
+/** What Phaser reads from a font but leaves out of its types. */
+const LETTERS = record(string(), object({ xAdvance: number() }));
+type Type = Print & { font: string; size: number; tall: number };
 
 export interface Face {
   brand: Brand;
-  /** What he has typed so far. */
-  typed: string;
-  letters: number;
-  full: number;
-  /** Null until it can be sent. */
-  send: { label: string } | null;
-  /** While a frenzy lasts. `left` runs from 1 to 0. */
-  frenzy: { multiplier: number; left: number; seconds: number } | null;
+  /** The whole of what he is typing. */
+  text: string;
+  /** How much of it he has typed, from 0 to 1. */
+  progress: number;
+  /** Null until it can be sent. Then with this many exclamation marks. */
+  send: number | null;
+  /** Everybody is reading the last one. */
+  frenzy: boolean;
+  /** He has no account to post from. */
+  banned: boolean;
+  /** Something else has to be answered first. */
+  waits: boolean;
   night: boolean;
 }
 
-/** His phone: a draft that types itself as you click, and the button that sends it. */
+/** His phone. The draft types itself as you click, and when the screen is full of it, it can be sent. */
 export class Phone {
   readonly zone: Phaser.GameObjects.Zone;
   private readonly root: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Graphics;
   private readonly draft: Phaser.GameObjects.BitmapText;
-  private readonly count: Phaser.GameObjects.BitmapText;
-  private readonly big: Phaser.GameObjects.BitmapText;
   private readonly label: Phaser.GameObjects.BitmapText;
+  private readonly heart: Phaser.GameObjects.Image;
   private readonly moon: Phaser.GameObjects.Image;
-  private readonly advances = new Map<string, number>();
+  private readonly types: ReadonlyArray<Type>;
   private readonly hop = new Spring(1, 420, 13);
   private readonly tilt = new Spring(0, 380, 10);
   private readonly calm: () => boolean;
-  private size = { width: 46, height: 109 };
-  private middle = 0;
+  private area: Rect = { x: 0, y: 0, width: 46, height: 96 };
+  private laid: { key: string; draft: Laid<Type> } | null = null;
   private time = 0;
 
   constructor(scene: Phaser.Scene, calm: () => boolean) {
     this.calm = calm;
+    drawSmallPrint(scene);
+    this.draft = scene.add.bitmapText(0, 0, "label-plain", "").setTint(0xf4_f4_f4);
+    this.types = [
+      ...FACES.map(({ font, lead }) => ({
+        font,
+        lead,
+        size: FONT_SIZE[font],
+        ...this.measure(font),
+      })),
+      {
+        ...SMALL_PRINT,
+        size: SMALL_PRINT.advance,
+        tall: SMALL_PRINT.lead,
+        advance: () => SMALL_PRINT.advance,
+      },
+    ];
     this.body = scene.add.graphics();
-    this.draft = scene.add.bitmapText(0, 0, "label-plain", "").setLineSpacing(LINE - 11);
-    this.count = scene.add.bitmapText(0, 0, "label-plain", "");
-    this.big = scene.add.bitmapText(0, 0, "title", "").setOrigin(0.5).setTint(PALETTE.gold);
-    this.label = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
+    this.label = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5).setCenterAlign();
+    this.heart = scene.add.image(0, 0, icon("heart"));
     this.moon = scene.add.image(0, 0, icon("moon")).setTint(PALETTE.gold);
     this.root = scene.add
-      .container(0, 0, [this.body, this.draft, this.count, this.big, this.label, this.moon])
-      .setDepth(DEPTH.hud);
+      .container(0, 0, [this.body, this.draft, this.label, this.heart, this.moon])
+      .setDepth(LAYER);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
   }
 
-  /** The top of the screen, where the tooltip hangs. */
-  get countBounds(): Rect | null {
-    return boundsOf(this.count);
-  }
-
   get bounds(): Rect {
-    const { width, height } = this.size;
-    return { x: this.root.x - width / 2, y: this.root.y - height / 2, width, height };
+    return this.area;
   }
 
-  place({ x, y, width, height }: Rect): void {
-    this.size = { width, height };
-    this.middle = x + width / 2;
-    this.root.setPosition(this.middle, y + height / 2);
-    this.zone.setPosition(x, y).setSize(width, height);
+  get middle(): Point {
+    const { x, y, width, height } = this.area;
+    return { x: x + width / 2, y: y + height / 2 };
+  }
+
+  place(area: Rect): void {
+    this.area = area;
+    this.laid = null;
+  }
+
+  show(visible: boolean): void {
+    this.root.setVisible(visible);
+    this.zone.input!.enabled = visible;
   }
 
   tap(strength: number): void {
@@ -85,116 +130,144 @@ export class Phone {
 
   update(deltaMs: number, face: Face): void {
     this.time += deltaMs;
-    const progress = Math.min(1, face.letters / face.full);
-    const nervous = face.send || face.frenzy ? 1 : Math.max(0, progress - 0.7) / 0.3;
-    const shiver = this.calm() ? 0 : Math.round(Math.sin(this.time * 0.05) * 1.4 * nervous);
+    const { progress, send, frenzy, banned, waits, night } = face;
+    const nervous = frenzy || send !== null ? 1 : Math.max(0, progress - 0.7) / 0.3;
+    const still = this.calm() || banned || waits;
+    const shiver = still ? 0 : Math.round(Math.sin(this.time * 0.05) * 1.4 * nervous);
+    const { x, y } = this.middle;
     this.root
+      .setPosition(x + shiver, y)
       .setScale(this.hop.update(deltaMs))
       .setRotation(this.tilt.update(deltaMs) * 0.06)
-      .setX(this.middle + shiver);
-    this.drawBody(face, progress);
+      .setAlpha(waits ? 0.75 : 1);
+    this.drawBody(face);
     this.write(face);
+    const { width, height } = this.area;
+    const inset = this.narrow ? THIN + HAIR + 4 : EDGE + MARGIN + 3;
+    this.moon
+      .setVisible(night && !frenzy && !banned)
+      .setPosition(Math.round(width / 2) - inset, -Math.round(height / 2) + 10);
   }
 
-  private drawBody({ brand, send, frenzy, letters, full }: Face, progress: number): void {
-    const { width, height } = this.size;
+  private get narrow(): boolean {
+    return this.area.width < NARROW;
+  }
+
+  /** It takes a second line for the exclamation marks where there is no room beside the word. */
+  private buttonFor(send: number | null): number {
+    return this.narrow ? (send ? SMALL_BUTTON + SMALL_PRINT.lead : SMALL_BUTTON) : BUTTON;
+  }
+
+  private drawBody({ brand, send, frenzy, banned }: Face): void {
+    const { width, height } = this.area;
     const left = -width / 2;
     const top = -height / 2;
-    const tall = height - BUTTON - 3;
-    const lit = this.time % 440 < 220;
+    const lit = this.time % 440 < 220 || this.calm();
     const box = (colour: number, x: number, y: number, w: number, h: number): void => {
       this.body.fillStyle(colour).fillRect(left + x, top + y, w, h);
     };
     this.body.clear();
-    box(PALETTE.ink, 1, 0, width - 2, tall);
-    box(PALETTE.ink, 0, 1, width, tall - 2);
-    box(0xe8_b4_3a, 1, 1, width - 2, tall - 2);
+    box(PALETTE.ink, 1, 0, width - 2, height);
+    box(PALETTE.ink, 0, 1, width, height - 2);
+    box(0xe8_b4_3a, 1, 1, width - 2, height - 2);
     box(0xff_f3_b0, 1, 1, width - 2, 1);
-    box(0xff_f3_b0, 1, 1, 1, tall - 2);
-    box(0x8a_53_10, 1, tall - 2, width - 2, 1);
-    box(0x8a_53_10, width - 2, 2, 1, tall - 3);
-    box(PALETTE.ink, 3, 5, width - 6, tall - 9);
-    box(PALETTE.ink, width / 2 - 4, 3, 8, 1);
-    const hot = send !== null || frenzy !== null;
-    box(hot && lit ? brand.colour : 0x14_1a_24, 4, 6, width - 8, tall - 11);
-    if (!hot) {
-      box(brand.colour, 4, 6, width - 8, 1);
+    box(0xff_f3_b0, 1, 1, 1, height - 2);
+    box(0x8a_53_10, 1, height - 2, width - 2, 1);
+    box(0x8a_53_10, width - 2, 2, 1, height - 3);
+    if (!this.narrow) {
+      box(PALETTE.ink, 2, 4, width - 4, height - 8);
     }
-
-    const y = tall + 3;
-    box(PALETTE.ink, 0, y, width, BUTTON);
-    if (send) {
-      box(lit ? 0xff_e2_7a : PALETTE.gold, 1, y + 1, width - 2, BUTTON - 2);
-      box(lit ? 0xe8_1c_2a : PALETTE.crimson, 2, y + 2, width - 4, BUTTON - 4);
-      const over = Math.min(1, (letters - full) / full / 1.5);
-      box(PALETTE.gold, 2, y + BUTTON - 4, Math.round((width - 4) * over), 2);
+    box(PALETTE.ink, Math.round(width / 2) - 4, 2, 8, 1);
+    const side = this.narrow ? 2 : 3;
+    const [w, h] = [width - side * 2, height - 10];
+    if (banned) {
+      box(0x2a_2c_33, side, 5, w, h);
+      this.cross();
       return;
     }
-    box(0x8a_53_10, 1, y + 1, width - 2, BUTTON - 2);
-    box(0x2a_12_18, 2, y + 2, width - 4, BUTTON - 4);
-    const fill = frenzy ? frenzy.left : progress;
-    box(brand.colour, 2, y + 2, Math.round((width - 4) * fill), BUTTON - 4);
-  }
-
-  private write({ typed, letters, full, send, frenzy, night }: Face): void {
-    const { width, height } = this.size;
-    const left = -width / 2;
-    const top = -height / 2;
-    const tall = height - BUTTON - 3;
-    const inside = width - 11;
-    const rows = Math.floor((tall - 24) / LINE);
-    const caret = this.time % 700 < 350 && !send ? "_" : "";
-    const draft = this.lines(`${typed}${caret}`, inside).slice(-rows);
-    this.count
-      .setText(width - 8 > ROOMY && !night && !send ? `${letters}/${full}` : `${letters}`)
-      .setPosition(left + 5, top + 8)
-      .setTint(send ? 0xff_ff_ff : PALETTE.dim)
-      .setVisible(!frenzy);
-    this.draft
-      .setText(draft)
-      .setPosition(left + 5, top + 19)
-      .setVisible(!frenzy);
-    this.big.setVisible(frenzy !== null).setPosition(0, top + tall / 2);
+    const hot = send !== null || frenzy;
+    box(hot && lit ? brand.colour : DARK, side, 5, w, h);
+    box(brand.colour, side, 5, w, 1);
     if (frenzy) {
-      this.big.setFont("title", FONT_SIZE.title).setText(`X${frenzy.multiplier}`);
+      return;
     }
-    this.moon.setVisible(night && !frenzy).setPosition(-left - 8, top + 12);
-    const middle = top + tall + 3 + BUTTON / 2;
+    const button = this.buttonFor(send);
+    const y = height - 5 - button;
+    if (send === null) {
+      box(0x2b_34_44, side + 1, y + 1, w - 2, button - 2);
+    } else {
+      box(lit ? 0xff_e2_7a : PALETTE.gold, side, y, w, button);
+      box(lit ? 0xe8_1c_2a : PALETTE.crimson, side + 1, y + 1, w - 2, button - 2);
+    }
+  }
+
+  /** What Twitter thought of him in the end. */
+  private cross(): void {
+    const r = Math.min(this.area.width / 2 - 7, 12);
+    this.body
+      .lineStyle(3, PALETTE.red)
+      .strokeCircle(0, 0, r)
+      .lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
+  }
+
+  private write({ text, progress, send, frenzy, banned, brand, night }: Face): void {
+    const { width, height } = this.area;
+    const strip = night ? STRIP : 0;
+    const writes = !frenzy && !banned;
+    this.draft.setVisible(writes);
+    this.label.setVisible(writes);
+    this.heart.setVisible(frenzy);
+    if (frenzy) {
+      const beat = this.calm() ? 0 : Math.floor(this.time / 150) % 2;
+      this.heart
+        .setX(this.narrow ? -HAIR / 2 : 0)
+        .setScale(Math.floor((width - 6) / 7) - beat)
+        .setTint(this.time % 440 < 220 || this.calm() ? 0xff_ff_ff : 0xff_3a_5e);
+      return;
+    }
+    if (banned) {
+      return;
+    }
+    const inside = {
+      width: this.narrow ? width - THIN * 2 - HAIR + 1 : width - (EDGE + MARGIN) * 2 + 2,
+      height: height - 9 - this.buttonFor(send) - MARGIN - strip,
+    };
+    const key = `${brand.name} ${inside.height} ${text}`;
+    if (this.laid?.key !== key) {
+      const draft = lay(text, inside, this.types);
+      this.laid = { key, draft };
+      const { print, lines } = draft;
+      const lead = Math.min(print.lead * LOOSEST, inside.height / lines.length);
+      this.draft
+        .setFont(print.font, print.size)
+        .setLineSpacing(Math.max(print.lead, Math.floor(lead)) - print.tall);
+    }
+    const { draft } = this.laid;
+    const letters = Math.ceil(progress * text.length);
+    const typed = typedSoFar(draft, letters, inside.height).join("\n");
+    const caret = this.time % 700 < 350 && send === null ? "_" : "";
+    this.draft
+      .setText(`${draft.print.font === SMALL_PRINT.font ? inCapitals(typed) : typed}${caret}`)
+      .setPosition(-width / 2 + (this.narrow ? THIN : EDGE + MARGIN - 1), -height / 2 + 7 + strip);
+    const { narrow } = this;
+    const marks = "!".repeat(send ?? 0);
+    const post = narrow && marks !== "" ? `POST\n${marks}` : `POST${marks}`;
     this.label
-      .setText(
-        frenzy ? `${frenzy.seconds}S` : (send?.label ?? `${Math.floor((letters / full) * 100)}%`),
+      .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.advance : FONT_SIZE.label)
+      .setText(post)
+      .setPosition(
+        narrow ? Math.round(-HAIR / 2) : 0,
+        height / 2 - 5 - this.buttonFor(send) / 2 + Number(narrow),
       )
-      .setPosition(0, middle)
-      .setTint(send ? 0xff_ff_ff : PALETTE.gold);
+      .setTint(send === null ? 0x6b_76_88 : 0xff_ff_ff);
   }
 
-  /** How far a letter moves the next one along. Measured with the counter, before it is written. */
-  private advance(letter: string): number {
-    const known = this.advances.get(letter);
-    if (known !== undefined) {
-      return known;
-    }
-    const pair = this.count.setText(letter + letter).width;
-    const measured = pair - this.count.setText(letter).width;
-    this.advances.set(letter, measured);
-    return measured;
-  }
-
-  /** Breaks anywhere, as he does. */
-  private lines(text: string, width: number): Array<string> {
-    const lines: Array<string> = [""];
-    let used = 0;
-    for (const letter of text) {
-      const advance = this.advance(letter);
-      if (used + advance > width) {
-        lines.push("");
-        used = 0;
-      }
-      if (used > 0 || letter !== " ") {
-        lines[lines.length - 1] += letter;
-        used += advance;
-      }
-    }
-    return lines;
+  private measure(font: FontKey): Pick<Type, "tall" | "advance"> {
+    const { chars, lineHeight } = this.draft.setFont(font, FONT_SIZE[font]).fontData;
+    const wide = parse(LETTERS, chars);
+    return {
+      tall: lineHeight,
+      advance: (letter) => wide[letter.codePointAt(0)!]?.xAdvance ?? 0,
+    };
   }
 }

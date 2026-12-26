@@ -1,6 +1,8 @@
 import type Phaser from "phaser";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
+import { overlap } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 import { Around } from "../ui/around.ts";
 import type { Spot } from "../ui/around.ts";
 import type { Trump } from "../ui/trump.ts";
@@ -176,6 +178,42 @@ interface Now {
   calm: boolean;
   /** Something is over the game, or the whole screen is flashing already. */
   hush: boolean;
+  /** Where he has his phone, once he has one. */
+  phone: Rect | null;
+}
+
+/** How far a camera or a boom reaches from the middle of its foot. */
+const BODY = { side: 26, tall: 84 };
+/** How much of one goes behind his phone, and how much further down each one after it stands. */
+const BEHIND = 8;
+const LOWER = 16;
+
+/** Whoever would be behind his phone stands lower, so that all of them still see him and are seen. */
+export function clearOf(
+  phone: Rect | null,
+  spots: ReadonlyArray<Spot>,
+  { feet, open }: Pick<Trump, "feet" | "open">,
+): ReadonlyArray<Spot> {
+  let moved = 0;
+  return spots.map((spot) => {
+    const { x, up, depth, turns = false } = spot;
+    const top = feet.y - up - BODY.tall;
+    const area = {
+      x: feet.x + open * x - BODY.side,
+      y: top,
+      width: BODY.side * 2,
+      height: BODY.tall,
+    };
+    if (!phone || !turns || !overlap(area, phone)) {
+      return spot;
+    }
+    const lower = feet.y - (phone.y + phone.height - BEHIND) - BODY.tall - moved * LOWER;
+    if (lower >= up) {
+      return spot;
+    }
+    moved += 1;
+    return { ...spot, up: lower, depth: depth + (up - lower) / 1000 };
+  });
 }
 
 /** The press, closing in on him as his Fame grows. It shows Fame and says no figure. */
@@ -199,7 +237,7 @@ export class Press {
     this.star = scene.add.image(0, 0, STAR.key).setVisible(false);
   }
 
-  update(deltaMs: number, { fame, look, calm, hush }: Now): void {
+  update(deltaMs: number, { fame, look, calm, hush, phone }: Now): void {
     if (look !== this.look) {
       this.look = look;
       this.held = carried(look);
@@ -210,7 +248,8 @@ export class Press {
       this.wait = Math.min(this.wait, FLASHES.apart);
     }
     this.shown = shown;
-    const spots = PLACES.map((place) => (this.him.near ? place.near : place.wide));
+    const places = PLACES.map((place) => (this.him.near ? place.near : place.wide));
+    const spots = clearOf(phone, places, this.him);
     this.around.update(deltaMs, { shown, spots, him: this.him, calm });
     this.litMs = Math.max(0, this.litMs - deltaMs);
     const rate = flashRate(fame);

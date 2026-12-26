@@ -3,6 +3,7 @@ import { advance, createGame, estate, rates, restart } from "../../economy/econo
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { emit } from "../../economy/mechanics.ts";
+import { works } from "../../away/model.ts";
 import { frenzy, FULL as TWEET, post, posting } from "../posting/model.ts";
 import {
   ANSWER,
@@ -35,13 +36,16 @@ type Slice = Parameters<typeof heat.put>[1];
 /** Rich, well housed, and with nothing in the news for a while. */
 const during = (era: EraId, slice: Slice = {}): GameState =>
   heat.put(
-    {
-      ...createGame(),
-      era,
-      cash: 1e12,
-      lifetimeEarned: 1e12,
-      properties: estate({ tenement: 50, casino: 20 }),
-    },
+    works.put(
+      {
+        ...createGame(),
+        era,
+        cash: 1e12,
+        lifetimeEarned: 1e12,
+        properties: estate({ tenement: 50, casino: 20 }),
+      },
+      { done: ["truth-social"] },
+    ),
     { news: 1e6, ...slice },
   );
 

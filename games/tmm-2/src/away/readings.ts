@@ -4,6 +4,8 @@ import { dated, shortMoney } from "../economy/format.ts";
 import { PRONOUNS } from "../content/tips.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { cite } from "../mechanics/statistics/rows.ts";
+import { postCalled } from "../mechanics/posting/model.ts";
+import { appOf, counted, day, stamp } from "../mechanics/posting/words.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { byline, dateline } from "../mechanics/visitors/words.ts";
 import { dilemmaOf, subjectOf, withYears } from "./dilemmas.ts";
@@ -59,9 +61,10 @@ const KINDS = {
   decided: ["decision"],
   cronies: ["hired", "stiffed", "fired", "flipped", "left", "goodbye"],
   news: ["clipping"],
+  posted: ["post"],
 } as const;
 export type Chapter = keyof typeof KINDS;
-export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "news"];
+export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "posted", "news"];
 
 export const chapterOf = (id: string): Chapter | undefined =>
   CHAPTERS.find((each) => KINDS[each].some((kind) => id.startsWith(`${kind}/`)));
@@ -189,6 +192,18 @@ export function readingOf({ id, paid }: Item): Reading | null {
             ]
           : [happened],
       };
+    }
+    case "post": {
+      const found = postCalled(which);
+      return found
+        ? {
+            kicker: `${appOf(found)}, ${day(found)}`,
+            title: "Donald J. Trump",
+            picture: { texture: "posting/avatar", scale: 2 },
+            note: "@realDonaldTrump",
+            parts: [{ text: found.text, by: [stamp(found), counted(found)].join("\n").trim() }],
+          }
+        : null;
     }
     case "achievement": {
       const frame = ACHIEVEMENTS.findIndex((each) => each.id === which);

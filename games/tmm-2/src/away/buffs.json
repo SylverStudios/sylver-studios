@@ -82,5 +82,12 @@
     "does": "The banks let you off. Everything you own pays 50% more.",
     "target": "works",
     "multiplier": 1.5
+  },
+  {
+    "id": "frenzy",
+    "name": "EVERYBODY READS IT",
+    "does": "They cannot look away from what you posted. Everything pays more, and so does every click.",
+    "target": "all",
+    "multiplier": 2.5
   }
 ]

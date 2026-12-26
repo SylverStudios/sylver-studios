@@ -52,10 +52,14 @@ export interface Stage {
   readonly started: boolean;
   /** Where the last thing to cross the screen was when it went. */
   crossed: Point;
+  /** Where a post of his has landed on the map, until it leaves. Nothing is read from behind it. */
+  landed: Rect | null;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
   act: (change: (state: GameState) => GameState | null) => boolean;
+  /** Clicks him, wherever the press was. */
+  poke: (at: Point) => void;
   /** Throws the run away, except for what mechanics keep, and shows the new one. */
   restart: () => void;
 }

@@ -5,6 +5,7 @@ import type { EraId } from "../../economy/eras.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { install } from "../../economy/mechanics.ts";
+import { works } from "../../away/model.ts";
 import { object } from "valibot";
 import {
   FRENZY,
@@ -26,7 +27,7 @@ const NOON = 12;
 const LATE = 3;
 
 const during = (era: EraId, typed = 0): GameState =>
-  posting.put({ ...createGame(), era }, { typed });
+  works.put(posting.put({ ...createGame(), era }, { typed }), { done: ["truth-social"] });
 
 const clicks = (state: GameState, times: number): GameState =>
   Array.from({ length: times }).reduce<GameState>(click, state);

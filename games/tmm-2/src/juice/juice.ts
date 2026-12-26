@@ -61,6 +61,8 @@ export interface BurstOptions {
   spread?: number;
   /** How many fly in front of Trump. The rest go behind him all the way to the till. All of them, unless given. */
   inFront?: number;
+  /** Over the room and the table, and never over his face or hands. */
+  behindHim?: boolean;
 }
 
 /** Everything that makes a hit feel like a hit: money physics, words, shake, flash and hit-pause. */
@@ -130,7 +132,15 @@ export class Juice {
   }
 
   burst(x: number, y: number, options: BurstOptions): void {
-    const { frame, count, power = 1, target = null, spread = 1, inFront = count } = options;
+    const {
+      frame,
+      count,
+      power = 1,
+      target = null,
+      spread = 1,
+      inFront = count,
+      behindHim,
+    } = options;
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9 * spread;
       const speed = (130 + Math.random() * 190) * power;
@@ -140,6 +150,7 @@ export class Juice {
         homeAt: target ? 0.35 + Math.random() * 0.3 : Infinity,
         target,
         behind: i >= inFront,
+        ...(behindHim && { depth: DEPTH.trumpInFront - 0.7 }),
       });
     }
   }
@@ -274,14 +285,14 @@ export class Juice {
     x: number,
     y: number,
     frame: number,
-    motion: Pick<Chip, "vx" | "vy" | "homeAt" | "target"> & { behind?: boolean },
+    motion: Pick<Chip, "vx" | "vy" | "homeAt" | "target"> & { behind?: boolean; depth?: number },
   ): void {
     if (this.chips.length >= MAX_MONEY) {
       return;
     }
     const image = this.spare.pop() ?? this.scene.add.image(0, 0, "money");
     image
-      .setDepth(motion.behind ? DEPTH.rain : DEPTH.money)
+      .setDepth(motion.depth ?? (motion.behind ? DEPTH.rain : DEPTH.money))
       .setFrame(frame)
       .setPosition(x, y)
       .setScale(1)

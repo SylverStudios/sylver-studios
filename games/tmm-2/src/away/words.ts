@@ -1,9 +1,11 @@
 import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { lastPost } from "../mechanics/posting/model.ts";
+import { appOf, day } from "../mechanics/posting/words.ts";
 import { money, rate, shortMoney, split, tightMoney, tightRate } from "../economy/format.ts";
 import { COUNT, INFAMY, PLAYED, RETURN } from "./balance.ts";
-import { BUFFS, buffOf, give, isGood, without } from "./buffs.ts";
+import { buffOf, frameOf, give, isGood, POSTED, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
 import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf } from "./facts.ts";
@@ -112,6 +114,9 @@ interface Impact {
 
 function impactOf(buff: Buff, off: GameState, on: GameState): Impact {
   const [was, now] = [rates(off), rates(on)];
+  if (buff.id === "frenzy") {
+    return { amount: was.perSecond * (buff.multiplier - 1), per: "SECOND" };
+  }
   if (buff.target === "prices") {
     const next = forSale(on, "build")[0] ?? forSale(on, "once")[0];
     const amount = next ? priceOf(on, next) - priceOf(off, next) : 0;
@@ -201,7 +206,7 @@ export function changes(state: GameState): ReadonlyArray<Change> | null {
         what: "INFAMY, FOR GOOD",
       },
     owes !== undefined && {
-      icon: BUFFS.indexOf(buffOf("debt")),
+      icon: frameOf(buffOf("debt")),
       good: false,
       amount: -owes.amount,
       per: "SECOND",
@@ -210,7 +215,7 @@ export function changes(state: GameState): ReadonlyArray<Change> | null {
     },
     given &&
       impact && {
-        icon: BUFFS.indexOf(given),
+        icon: frameOf(given),
         good: isGood(given),
         amount: impact.percent ?? impact.amount,
         percent: impact.percent !== undefined,
@@ -316,13 +321,16 @@ export function buffTip(state: GameState, { key, buff, thing, left }: Running): 
   const impact = impactOf(buff, without(state, key), state);
   const sign = impact.amount < 0 ? "-" : "+";
   const next = forSale(state, "build")[0] ?? forSale(state, "once")[0];
-  const said = works.of(state).answers.findLast((each) => thing === "" || each.thing === thing);
+  const post = key === POSTED ? lastPost(state) : undefined;
+  const said = post
+    ? undefined
+    : works.of(state).answers.findLast((each) => thing === "" || each.thing === thing);
   const card = said && dilemmaOf(said.thing);
   return {
     title: buff.name,
     body: buff.does,
     running: {
-      icon: BUFFS.indexOf(buff),
+      icon: frameOf(buff),
       good: isGood(buff),
       amount:
         impact.per === "PRICE"
@@ -333,7 +341,9 @@ export function buffTip(state: GameState, { key, buff, thing, left }: Running): 
       left: `${Math.ceil(left)} SECONDS LEFT`,
       from: card
         ? `${aboutOf(subjectOf(said.thing))}\nYOU: ${withYears(card, card.answers[said.answer]!.says).toUpperCase()}`
-        : "",
+        : post
+          ? `${appOf(post)}, ${day(post)}\n${post.text.toUpperCase()}`
+          : "",
     },
   };
 }

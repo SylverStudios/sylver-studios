@@ -286,6 +286,7 @@ export abstract class GameScene extends Phaser.Scene {
       trump: this.trump,
       settings: this.settings.now,
       crossed: { x: 0, y: 0 },
+      landed: null,
       get state() {
         return session.state;
       },
@@ -296,6 +297,7 @@ export abstract class GameScene extends Phaser.Scene {
         return cash.point;
       },
       act: (change) => session.act(change),
+      poke: ({ x, y }) => this.withdraw(x, y),
       restart: () => {
         // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => session.restart());
