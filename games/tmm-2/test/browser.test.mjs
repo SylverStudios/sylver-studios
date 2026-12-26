@@ -7,6 +7,7 @@ import { extname, join } from "node:path";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { MOMENT_KINDS } from "../src/away/moment-kinds.ts";
 
 /** "2/3" runs the second of every three tests, so that three jobs can share them. */
 const [GROUP, GROUPS] = (process.env.TEST_GROUP || "1/1").split("/").map(Number);
@@ -588,6 +589,227 @@ test(
     await page.mouse.click(...MAR_A_LAGO);
     await play(page, 0.1);
     assert.equal(await story(page), ID, "the map tells it again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+/** Everything that is up: what it is, and where its MORE is on the page if it has one. */
+const momentsUp = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return (document.body.dataset.moments || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((each) => {
+        const [id, , more] = each.split("@");
+        return { id, kind: id.split("/")[0], more: more?.split(",").map((at) => at * zoom) };
+      });
+  });
+
+/** Somebody who has been at work for so many seconds. */
+const atWork = (id, served) => ({ cabinet: { [id]: { served } }, working: [id] });
+
+/** Where the next state to pick a fight with stands on the map at 1280 by 720. */
+const CALIFORNIA = [452, 340];
+
+/** Where each kind of moment comes from. Between them they bring up every one there is. */
+const momentMakers = (things) => {
+  const calm = { visitors: { seed: 7, wait: 900 } };
+  const rich = { cash: 1e6, lifetimeEarned: 1e6, clicks: 50 };
+  const before = (era) =>
+    things.filter((each) => each.era === era && each.kind !== "finale").map(({ id }) => id);
+  const lastEra = (own) => ({
+    ...rich,
+    era: "second-term",
+    cash: 1e20,
+    lifetimeEarned: 1e20,
+    mechanics: {
+      ...calm,
+      works: { seed: 7, done: before("second-term").slice(0, 25) },
+      "second-term": { fights: ["Maine"], ...own },
+    },
+  });
+  return [
+    {
+      state: { ...atWork("fred-trump", 130), cash: 1e6, mechanics: { ...begun, ...calm } },
+      kinds: ["honors", "first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
+      steps: ["Space", "1", "f", "r", "full"],
+    },
+    {
+      state: {
+        ...rich,
+        era: "casinos",
+        ...atWork("roy-cohn", 400),
+        mechanics: { ...begun, visitors: { seed: 7, wait: 1 } },
+      },
+      kinds: ["left", "clipping"],
+      steps: ["", ...Array(12).fill("e")],
+    },
+    {
+      state: {
+        ...rich,
+        ...atWork("andy-warhol", 5),
+        mechanics: { ...calm, works: { seed: 7, done: before("trust-fund-kid") } },
+      },
+      kinds: ["goodbye"],
+      steps: ["1", ...Array(8).fill(""), ...Array(6).fill("Space")],
+    },
+    {
+      state: {
+        ...rich,
+        era: "exile",
+        mechanics: { ...calm, works: { seed: 7, waiting: ["case-boxes"] } },
+      },
+      kinds: ["served"],
+      steps: [""],
+    },
+    {
+      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 64, arch: 6 } }),
+      kinds: ["tribute", "blocked", "ruled"],
+      steps: ["", ...Array(9).fill("e")],
+    },
+    {
+      state: lastEra({ wait: 900, judges: { "kennedy-center": 999, china: 999, arch: 999 } }),
+      kinds: ["fight"],
+      steps: [...Array(4).fill(""), CALIFORNIA],
+    },
+  ];
+};
+
+test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
+  const things = JSON.parse(
+    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+  );
+  const seen = new Map();
+  for (const { state, kinds, steps } of momentMakers(things)) {
+    // Saved a little later than now, so that nothing happens before the screen is there to show it.
+    const save = { version: 5, savedAt: Date.now() + 60_000, state };
+    const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save);
+    await page.keyboard.press("Enter");
+    for (const step of steps) {
+      if (kinds.every((kind) => seen.has(kind))) {
+        break;
+      }
+      if (step === "full") {
+        await page.evaluate(() => {
+          Storage.prototype.setItem = () => {
+            throw new DOMException("Full", "QuotaExceededError");
+          };
+          window.dispatchEvent(new Event("pagehide"));
+        });
+      } else if (Array.isArray(step)) {
+        await page.mouse.click(...step);
+        await page.mouse.move(150, 420);
+      } else if (step !== "") {
+        await page.keyboard.press(step);
+      }
+      for (let i = 0; i < 4; i++) {
+        await play(page, 0.6);
+        for (const { id, kind } of await momentsUp(page)) {
+          const now = (await momentsUp(page)).find((each) => each.id === id);
+          if (seen.has(kind) || !now) {
+            continue;
+          }
+          seen.set(kind, now.more !== undefined);
+          if (!now.more) {
+            continue;
+          }
+          await page.mouse.click(...now.more);
+          await play(page, 0.3);
+          const opened = await page.evaluate(() => document.body.dataset.open);
+          if (kind === "honors") {
+            assert.equal(await cardUp(page), "", "nothing else came up");
+            const { clicks } = await savedState(page);
+            await page.keyboard.press("Space");
+            assert.equal((await savedState(page)).clicks, clicks, "all of them are on a page");
+          } else {
+            assert.equal(opened, id, `MORE on ${id}`);
+          }
+          await page.keyboard.press("Escape");
+          await play(page, 0.3);
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
+  assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
+  assert.deepEqual(bare, ["served", "first-cent", "unsaved"], "these have nothing more to say");
+});
+
+test(
+  "coming back to the window plays nothing from while it was away",
+  { timeout: 90_000 },
+  async () => {
+    const things = JSON.parse(
+      await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    );
+    const { page, errors, context } = await open(
+      { width: 1280, height: 720 },
+      {
+        version: 5,
+        savedAt: Date.now(),
+        state: {
+          era: "casinos",
+          cash: 1e6,
+          lifetimeEarned: 1e6,
+          cabinet: { "fred-trump": { served: 5 } },
+          working: ["fred-trump"],
+          mechanics: {
+            visitors: { seed: 7, wait: 900 },
+            works: {
+              seed: 7,
+              done: things.filter(({ era }) => era === "trust-fund-kid").map(({ id }) => id),
+            },
+          },
+        },
+      },
+    );
+    await page.addInitScript(() => {
+      window.AudioContext = class extends AudioContext {
+        constructor(...args) {
+          super(...args);
+          window.context = this;
+          window.starts = [];
+        }
+        createBufferSource() {
+          const source = super.createBufferSource();
+          const start = source.start.bind(source);
+          source.start = (...args) => {
+            window.starts.push(this.state);
+            start(...args);
+          };
+          return source;
+        }
+      };
+    });
+    await page.reload();
+    await reopened(page);
+    const turns = (state) =>
+      page.waitForFunction((now) => window.context.state === now, state, { polling: 20 });
+    const tell = (event) => page.evaluate((name) => window.dispatchEvent(new Event(name)), event);
+    const starts = () => page.evaluate(() => window.starts.splice(0));
+    await page.keyboard.press("Enter");
+    await play(page, 10);
+    await starts();
+    await play(page, 10);
+    const usual = (await starts()).length;
+    assert.ok(usual > 2, `there is plenty to hear: ${usual}`);
+    await tell("blur");
+    await turns("suspended");
+    await starts();
+    const { cash } = await savedState(page);
+    await play(page, 30);
+    assert.deepEqual(await starts(), [], "nothing waits for him to come back");
+    assert.ok((await savedState(page)).cash > cash, "and the money came in");
+    await tell("focus");
+    await turns("running");
+    await play(page, 10);
+    const back = (await starts()).length;
+    assert.ok(back > 0 && back < usual * 2, `he hears what happens now: ${back}, usually ${usual}`);
     assert.deepEqual(errors, []);
     await context.close();
   },

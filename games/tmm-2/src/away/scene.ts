@@ -207,6 +207,7 @@ export class AwayScene extends GameScene {
     super.update(time, delta);
     const { state } = this.session;
     const { news, told } = works.of(state);
+    const over: Array<Thing> = [];
     for (const { n, thing, what } of news) {
       if (n > this.told) {
         if (what === "bought") {
@@ -214,9 +215,12 @@ export class AwayScene extends GameScene {
         } else if (what === "more" || what === "upgraded") {
           this.grew(thingOf(thing), what === "upgraded");
         } else {
-          this.paidOut(thingOf(thing));
+          over.push(thingOf(thing));
         }
       }
+    }
+    if (!this.reporting) {
+      this.paidOut(over);
     }
     this.told = told;
     this.press.update(delta, {
@@ -549,8 +553,13 @@ export class AwayScene extends GameScene {
     });
   }
 
-  /** A stunt is over, and here is what it brought. */
-  private paidOut({ era, at, name, lump }: Thing): void {
+  /** A stunt is over, and here is what it brought. Those that ended while nobody was looking are paid together. */
+  private paidOut(over: ReadonlyArray<Thing>): void {
+    const last = over.at(-1);
+    if (!last) {
+      return;
+    }
+    const { era, at, name } = last;
     const { till } = this.stage();
     const spot = era === this.look ? this.yard.locate(at) : till;
     this.audio.play("withdrawal", 0.6);
@@ -561,7 +570,9 @@ export class AwayScene extends GameScene {
       power: 1.1,
       target: till,
     });
-    this.announce(spot, `${name.toUpperCase()}: +${tightMoney(lump)}`, PALETTE.green);
+    const what = over.length > 1 ? "PUBLICITY" : name.toUpperCase();
+    const paid = over.reduce((sum, { lump }) => sum + lump, 0);
+    this.announce(spot, `${what}: +${tightMoney(paid)}`, PALETTE.green);
   }
 
   /** Words over a place on the map, kept on the screen. */

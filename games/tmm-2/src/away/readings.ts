@@ -104,8 +104,10 @@ function aboutPerson(
     by: dated(left.date).toUpperCase(),
   };
   switch (what) {
-    case "hired":
-      return about(`${name}, hired`, ...def.hired, welcome);
+    case "hired": {
+      const { parts, ...hired } = about(`${name}, hired`, ...def.hired, welcome);
+      return { ...hired, parts: [...parts, really ?? truth] };
+    }
     case "stiffed":
     case "fired": {
       const { parts, ...fired } = about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later);
@@ -216,6 +218,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
           }
         : null;
     }
+    case "blocked":
     case "ruled": {
       const judge = judgeOf(which);
       return judge
@@ -225,7 +228,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
             picture: pictureOf(thingOf(judge.thing).art),
             parts: [
               { text: judge.text, by: dateline(judge.happened) },
-              { head: "HOW IT ENDED", text: judge.ended },
+              ...(kind === "ruled" ? [{ head: "HOW IT ENDED", text: judge.ended }] : []),
             ],
           }
         : null;
