@@ -4,5 +4,12 @@
   "description": "Eat anything smaller than you and avoid anything larger.",
   "published": "2019-02-16",
   "era": "archive",
-  "controls": ["keyboard"]
+  "controls": ["keyboard"],
+  "card": {
+    "glyph": "✳",
+    "hint": "Arrow keys to steer",
+    "picture": "card/screenshot.webp"
+  },
+  "posted": "2019-02-16",
+  "size": [840, 808]
 }

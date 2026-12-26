@@ -5,5 +5,16 @@
   "published": "2026-12-26",
   "stage": "alpha",
   "era": "modern",
-  "controls": ["keyboard", "mouse", "touch"]
+  "controls": ["keyboard", "mouse", "touch"],
+  "card": {
+    "glyph": "✳",
+    "hint": "Steer to eat and grow. Dash to pounce.",
+    "picture": "card/figure.webp",
+    "sky": "deep",
+    "token": "card/powerup.webp",
+    "scatter": "card/enemy.webp",
+    "placement": { "width": 219, "height": 219, "down": 0, "slide": 0.18 }
+  },
+  "keys": [{ "text": "[WASD] or [← ↑ ↓ →] Steer" }, { "text": "[Space] or click to dash" }],
+  "touch": [{ "icon": "hand", "text": "Drag to steer · Tap DASH to pounce" }]
 }

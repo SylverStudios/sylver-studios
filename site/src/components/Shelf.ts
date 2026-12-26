@@ -1,5 +1,4 @@
 import type { Html } from "effect/ui/html";
-import { artOf } from "../domain/cards.ts";
 import type { Control, Game } from "../domain/game.ts";
 import { blurb, dated, page, shelf, title } from "../domain/games.ts";
 import { slot } from "../liquid/face.ts";
@@ -27,9 +26,8 @@ const Card = <M>(
     readonly onTurn: (by: number) => M;
   },
 ) => {
-  const { sky = "sunburst", figure, shot } = artOf(game);
+  const { sky = "sunburst", picture } = game.card;
   const date = dated(game);
-  const picture = game.era === "archive" ? shot : figure;
   const text = blurb(game);
   return h.a
     .key(game.slug)
