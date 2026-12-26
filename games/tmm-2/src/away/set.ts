@@ -32,7 +32,7 @@ playWith(
 );
 /** He buys the penguins, the escalator and the posts there, and somebody brings him the prize. */
 keepOut("second-term", "penguins", "un-escalator", "fifty-five", "peace-prize");
-/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels, and the press takes pictures. */
+/** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels. */
 loadOnly(
   cabinetAssets,
   visitorsAssets,
@@ -42,6 +42,6 @@ loadOnly(
   secondTermAssets,
   {
     voice: MOMENTS,
-    sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel", "away/shutter"],
+    sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel"],
   },
 );

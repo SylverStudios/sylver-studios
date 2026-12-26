@@ -30,7 +30,6 @@ import { DROP, EraMap } from "./map.ts";
 import {
   isHeld,
   canBuy,
-  fameOf,
   forSale,
   gripOn,
   holdDown,
@@ -47,7 +46,6 @@ import { inShop, preloadAway } from "./pictures.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
 import { openEras } from "./switch-eras.ts";
-import { Press } from "./press.ts";
 import { lesson, moreOffers, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
@@ -104,7 +102,6 @@ export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
   private moments!: Moments;
-  private press!: Press;
   /** The last piece of news that the screen has shown. */
   private told = 0;
   /** What he can build, cheapest first. */
@@ -124,7 +121,6 @@ export class AwayScene extends GameScene {
   override create(): void {
     super.create();
     this.juice.keepRightOf = () => this.phoneAt();
-    this.press = new Press(this, this.trump, (volume) => this.audio.play("away/shutter", volume));
     this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
   }
@@ -228,13 +224,6 @@ export class AwayScene extends GameScene {
       this.paidOut(over);
     }
     this.told = told;
-    this.press.update(delta, {
-      fame: fameOf(state),
-      look: this.look,
-      calm: this.settings.now.reducedMotion,
-      hush: this.covered || this.juice.flashing,
-      phone: this.phoneAt(),
-    });
     this.watchCount(before);
     for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
       this.juice.ring(x, y, 30, PALETTE.gold);

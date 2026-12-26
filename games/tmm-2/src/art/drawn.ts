@@ -186,21 +186,6 @@ const sweat: Draw = (ctx) => {
   box(ctx, "#ffffff", [1, 2, 1, 2]);
 };
 
-/** Press microphones, for someone who has decided to talk. */
-const mics: Draw = (ctx) => {
-  for (const [x, y, colour] of [
-    [3, 5, "#c4141f"],
-    [15, 1, "#2a5a9a"],
-    [27, 4, "#e8a724"],
-  ] as const) {
-    box(ctx, INK, [x, y, 9, 11], [x + 2, y + 11, 5, 24 - y]);
-    box(ctx, "#8d8d99", [x + 1, y + 1, 7, 5]);
-    box(ctx, "#d9d9e2", [x + 2, y + 1, 2, 4], [x + 5, y + 2, 1, 2]);
-    box(ctx, colour, [x + 1, y + 6, 7, 4]);
-    box(ctx, "#5a5a66", [x + 3, y + 11, 3, 24 - y]);
-  }
-};
-
 /** Gilt leaves in the corners of a card. */
 const LEAVES = [
   [0, 0, 9, 2],
@@ -412,7 +397,6 @@ const DRAWN = {
   timer: { width: 11, height: 11, frames: 1, draw: timer },
   sure: { width: 15, height: 14, frames: 1, draw: sure },
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
-  mics: { width: 39, height: 28, frames: 1, draw: mics },
   seal: { width: 42, height: 44, frames: 1, draw: seal },
 };
 
