@@ -81,22 +81,6 @@
       "sourceStart": 49.61,
       "sourceEnd": 53.5,
       "publicDomain": false
-    },
-    {
-      "file": "get-my-shoes.mp3",
-      "transcript": "Let me get my shoes.",
-      "duration": 1.85,
-      "use": ["thing/fight-shoes"],
-      "background": ["crowd-or-room-noise"],
-      "event": "Rally, Butler, Pennsylvania",
-      "recordedDate": "2024-07-13",
-      "dateIsApproximate": false,
-      "sourceTitle": "'Let me get my shoes,' Trump tells Secret Service agents after assassination attempt",
-      "sourceChannel": "Guardian News",
-      "sourceUrl": "https://www.youtube.com/watch?v=7rG6c8oZ4kE",
-      "sourceStart": 35.85,
-      "sourceEnd": 37.7,
-      "publicDomain": false
     }
   ]
 }

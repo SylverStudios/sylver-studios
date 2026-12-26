@@ -51,6 +51,8 @@ const assets: MechanicAssets = {
     "cabinet/nauta": says("exile", "get-you-a-coke"),
     "cabinet/nauta-out": says("exile", "boxes-hoax"),
     "cabinet/habba-out": says("exile", "dont-like-the-fees"),
+    "cabinet/litinsky": says("exile", "hired-litinsky"),
+    "cabinet/litinsky-out": says("exile", "fired-prior-to-the-end"),
     "cabinet/harp": says("exile", "natalie-incredible"),
     "cabinet/harp-out": says("exile", "where-would-natalie-be"),
     "cabinet/elon": says("second-term", "a-star-is-born", "nk-technology"),
