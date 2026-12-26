@@ -739,6 +739,23 @@ Exact prompts and parameters of the calls that produced shipped takes. All used 
 
 > a game upgrade icon: a DNA double helix with a pair of open scissors cutting through it, bold simple emblem with a strong silhouette, small palette of pink (#F070A8) tones, soft top-left rim light, thin dark self-outline, centered, filling about 85% of the canvas, on a plain white background, no shadow
 
+## The Colony's body and Swarm (SYL-169)
+
+Style `rd_core__scifi`, one reference image each, background removed; plan usage only.
+
+- `boss.colony.body` (412x412): the slime mat with dim cells sunk in it, seed 152151 take 1. `bodyRadius` 186 is one body radius; the wavy rim averages 1.05 of it.
+- `fx.colony.cells` (256x476, 5 frames): one generated colony (seed 152111 take 3) cut into its 40 cells and packed. Frames are the same cells regraded: at rest, edible, lit for the Streamer, the Burst and the Swarm. `src/game/render/colonyCells.ts` holds each cell's box and place, and the three clumps of them that make the ending's chunks; both files come from one script, so replace them together.
+- `fx.colony.swarm` (48x48, 4 frames at 10 fps): the hot front cell, seed 152191 take 3, with a rim light and a pulse added. `bodyRadius` is its round body without the thorns, which is what hits.
+- `fx.colony.swarm.cold` (48x48): the cell going home, an image edit of an earlier hot take.
+
+Prompts:
+
+- Mat: "A round flat mat of bacterial biofilm seen straight from above, filling the whole frame edge to edge: one circular mass of dark translucent olive-green slime with many dim small dark round bacterial cells sunk below the surface, thin wet mucus strands webbing between them, softly scalloped glossy outer rim of slime with small highlights on the upper left, deep dark interior, no bright colours, no face, no holes, no plant, single centered subject. On a plain white background."
+- Cells: "A huge perfectly circular bacterial colony seen straight from above, filling the whole frame edge to edge: about seventy plump glossy lime-green round bacterial cells of clearly different sizes, large ones in the middle and smaller ones at the rim, every cell a separate rounded bead with its own dark olive outline, dark slime filling the cracks between them, several cells caught dividing in two, crisp pale yellow highlight on the upper left of each cell, darker green shading at the lower right, no face, no plant, no leaves. On a plain white background."
+- Hot: "One big perfectly round glossy violet bacterial cell seen from above, bright saturated purple jelly body filling most of the frame, large soft pale lilac highlight on the upper left, darker purple crescent of shade at the lower right, a dense even ring of twelve short thick triangular pale lavender thorns all the way round its edge, thin dark indigo outline, plain unmarked body with no core, no dots, no eye, no face. Single centered game sprite. On a plain white background."
+
+Rejected: hot cells with a glowing round core (an eyeball), and with thorns on the leading side only (small octopuses at phone size).
+
 ## Rejected takes (not shipped)
 
 - Style test: `player_t3` default-style takes (flatter than scifi), `player_t3` scifi take 1 (broken spikes), `player_t1` take 1 (small, muddy), `player_t4` take 0 (white background remnants), `mob_coccus` take 1 (soft anti-aliased edge), the first amoeba and bacillus (too yellow, pill seam, leg-like pili), all four 32 px Retro Craft tiles (seams, too bright), the Retro Craft flagella/spores/capsid icons (virion pictures, soft).
