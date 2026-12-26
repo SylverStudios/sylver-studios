@@ -49,7 +49,7 @@ export const art: Readonly<Record<string, Art>> = {
   },
   gigavirus: {
     glyph: "✳",
-    hint: "Steer to grow. Dash past enemies.",
+    hint: "Steer to eat and grow. Dash to pounce.",
     figure: "/assets/cards/gigavirus/figure.webp",
     token: "/assets/cards/gigavirus/powerup.webp",
     scatter: "/assets/cards/gigavirus/enemy.webp",
@@ -59,7 +59,7 @@ export const art: Readonly<Record<string, Art>> = {
       { text: [key("WASD"), " or ", key("← ↑ ↓ →"), " Steer"] },
       { text: [key("Space"), " or click to dash"] },
     ],
-    touch: [{ icon: "hand", text: ["Drag to steer"] }],
+    touch: [{ icon: "hand", text: ["Drag to steer · Tap DASH to pounce"] }],
   },
   ferryman: {
     glyph: "Φ",

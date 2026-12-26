@@ -72,7 +72,7 @@ The games live in `../games/<slug>/`, and each describes itself in its `game.jso
 { "tmm-2": "/play/tmm-2/" }
 ```
 
-- A modern game's build is served from `/play/<slug>/` and its page is `/games/<slug>`. The home page shows the modern games newest first, with the newest on the biggest card.
+- A modern game's build is served from `/play/<slug>/` and its page is `/games/<slug>`. The home page shows the modern games newest first, with the newest on the biggest card. Games released on the same day keep the order they have in `_data/games.json`.
 - The four 2019 games keep the addresses they have always had: their files under `/assets/`, and their pages at the dated address of their original post, such as `/games/2019/03/16/tmm`. They are on `/games/archive`.
 - Title, description, date, the Alpha stamp and the input icons on a card all come from `game.json`. A game with no `published` date shows none.
 - A game whose build has a `share.png` gets it as the picture in link previews of its page. The site also serves it at `/games/<slug>/share.png`, the address the games name in their own pages.

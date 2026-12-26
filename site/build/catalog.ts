@@ -22,7 +22,10 @@ function share(site: string, slug: string, address: string): Game["share"] {
   return { src: shareAddress(slug), width: size.readUInt32BE(0), height: size.readUInt32BE(4) };
 }
 
-/** The published games, newest first. A game with no release date yet comes before the dated ones. */
+/**
+ * The published games, newest first. A game with no release date yet comes before the dated ones.
+ * Games released on the same day keep the order they have in _data/games.json.
+ */
 export function published(site: string): Array<Game> {
   const list = Object.entries(json(path.join(site, "_data/games.json")) as Record<string, string>);
   const games = list.map(([slug, address]): Game => {
