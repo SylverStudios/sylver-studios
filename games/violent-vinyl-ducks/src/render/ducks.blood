@@ -12,26 +12,63 @@ layout(location = 6) in vec4 world_z;
 layout(location = 7) in vec4 joint_turn;
 layout(location = 8) in vec4 joint_at;
 layout(location = 9) in vec4 expression;
-layout(location = 10) in vec4 vinyl; // air, heat, spare, a number unlike the other ducks'
+layout(location = 10) in vec4 vinyl;
+layout(location = 11) in vec4 motion;
+layout(location = 12) in vec4 wounds0;
+layout(location = 13) in vec4 wounds1;
+layout(location = 14) in vec4 wounds2;
+layout(location = 15) in vec4 wounds3;
+vec4 wounds[4];
 
 vec3 turned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 
-// Lost air lets the skin sink, spread and wrinkle. It works on the whole duck, so parts stay joined.
+vec3 original;
+vec3 woundDir(vec2 pair) {
+  vec2 xy = pair - 4.0*round(pair*0.25);
+  return vec3(xy,sign(pair.y)*sqrt(max(0.,1.-dot(xy,xy))));
+}
+
 void sag(inout vec3 p, inout vec3 n) {
+  original = p;
+  if (motion.w > 0.) {
+    vec3 d = normalize(p + 0.00001);
+    for (int i=0; i<4; ++i) {
+      if (wounds[i].x == 0.) break;
+      for (int j=0; j<2; ++j) {
+        vec2 pair = j==0 ? wounds[i].xy : wounds[i].zw;
+        if (abs(pair.x-12.)>1.1) continue;
+        vec3 dir = woundDir(pair);
+        vec3 diff = d - dir;
+        float k = max(0.,1.-5.0*dot(diff,diff));
+        float strength = abs(round(pair.y*.25))*.01;
+        p -= dir * k*k * strength*.185;
+        n = normalize(n - diff*k*strength*7.);
+      }
+    }
+  }
+  float heat = max(vinyl.y,0.);
+  p.y *= 1.0-vinyl.z;
+  p.xz *= 1.0+vinyl.z*.45;
+  p.y -= heat * (.09 + .20 * dot(p.xz,p.xz));
+  p.x += heat * .12 * max(0.,p.y);
+  if (vinyl.x >= .999) return;
   float loss = 1.0 - vinyl.x;
-  vec3 a = p * vec3(21.0, 27.0, 17.0) + vinyl.w;
-  vec3 b = p.zxy * vec3(27.0, 17.0, 21.0);
-  float fold = sin(a.x + b.y) * sin(a.y - b.z) * sin(a.z + b.x);
-  float ridge = cos(a.x + b.y) * cos(a.y - b.z);
-  p -= n * loss * (0.045 + 0.05 * fold);
-  p.y -= loss * (0.10 + 0.30 * max(p.y, 0.0));
-  p.xz *= 1.0 + 0.16 * loss;
-  n = normalize(n + loss * 0.55 * vec3(fold, ridge, -fold));
+  float deflated = 1.-smoothstep(.0,.26,vinyl.x);
+  float wave = p.y * 38. + p.x * 12. + sin(p.z*14.) + vinyl.w;
+  float fold = sin(wave)*sin(p.z*19.+p.x*6.);
+  float ridge = cos(wave);
+  p.xz *= 1.0 + loss * (.11 + .064 * fold);
+  float scale = mix(1.-.46 * loss,.06,deflated);
+  p.y = p.y * scale - .091 * loss*(1.-deflated) + loss*(.023-.016*deflated)*fold;
+  n = normalize(n + loss * vec3(fold*.38, ridge*.49, -fold*.41));
+  n.y /= scale;
 }
 
 void place(inout vec3 p, inout vec3 n) {
+  wounds = vec4[4](wounds0,wounds1,wounds2,wounds3);
   p = turned(joint_turn, p) * joint_at.w + joint_at.xyz;
   n = turned(joint_turn, n);
+  if (abs(color.a * 255.0 - 4.) < .25) p.z += motion.x * 1.12 * clamp((at.z-.298)/.352,0.,1.);
   sag(p, n);
   vec4 local = vec4(p, 1.0);
   p = vec3(dot(world_x, local), dot(world_y, local), dot(world_z, local));
@@ -46,6 +83,9 @@ out vec4 paint;
 out vec4 stuff;
 out vec3 local;
 flat out vec4 eyes;
+flat out vec4 status;
+flat out vec4 marks[4];
+out vec3 skin;
 void main() {
   at_world = at;
   n_world = normal;
@@ -53,6 +93,9 @@ void main() {
   local = at;
   paint = color;
   eyes = expression;
+  skin = original;
+  marks = wounds;
+  status = vec4(vinyl.y,motion.yzw);
   stuff = material;
   stuff.x *= mix(0.55, 1.0, vinyl.x);
   gl_Position = view_proj * vec4(at_world, 1.0);
@@ -66,6 +109,9 @@ in vec4 paint;
 in vec4 stuff;
 in vec3 local;
 flat in vec4 eyes;
+flat in vec4 status;
+flat in vec4 marks[4];
+in vec3 skin;
 
 float disc(vec2 uv, vec2 r, float aa) {
   return 1.0 - smoothstep(1.0 - aa, 1.0 + aa, length(uv / r));
@@ -92,6 +138,37 @@ vec3 tampo(vec3 c, float px) {
   ink += vec3(1.6,1.9,2.) * disc(spark-vec2(.014,-.022),vec2(.006,.007),min(.9,aa*8.));
   vec3 eyeInk = mix(vec3(1.,.95,.84),ink,disc(iris,vec2(.05,.066),aa));
   c = mix(c,mix(vec3(.009,.004,.014),eyeInk,disc(uv,vec2(.055,.073),aa)),rim);
+  float brow = abs(uv.y - .119 + .066*eyes.w - uv.x * eyes.w * .59);
+  c = mix(c,vec3(.018,.005,.01),smoothstep(.15,.65,eyes.w)*(1.-smoothstep(.009,.011+px,brow))*(1.-smoothstep(.049,.067,abs(uv.x))));
+  return c;
+}
+
+vec3 scar(vec3 c, vec3 d, vec2 pair) {
+  vec2 xy = pair - 4.*round(pair*.25);
+  float type = round(pair.x*.25);
+  vec3 dir = vec3(xy,sign(pair.y)*sqrt(max(0.,1.-dot(xy,xy))));
+  vec3 across = normalize(cross(dir, abs(dir.y)>.9 ? vec3(0,0,1) : vec3(0,1,0)));
+  float size = .4 + abs(round(pair.y*.25)) * .008;
+  vec2 uv = vec2(dot(d,across),dot(d,cross(dir,across)))/size;
+  float r = length(uv);
+  if (dot(dir,d)<.64 || r>.59) return c;
+  if (type == 1. || type == 6.) {
+    if (type == 6.) r = length(vec2(uv.x*.34,uv.y+.017*sin(uv.x*44.)));
+    float cut = r + .019*sin(atan(uv.y,uv.x)*7.);
+    c *= .37+.63*smoothstep(.094,.164,cut);
+    return mix(vec3(.008,.003,.012),c,smoothstep(.056,.073,cut));
+  }
+  if (type == 2.) {
+    uv = mat2(.88,.48,-.48,.88)*uv;
+    float edge = length(max(vec2(0),abs(uv)-vec2(.19,.105)));
+    vec3 tape = vec3(1.,.65,.31);
+    if (length(vec2(uv.x,uv.y-abs(uv.x)*.56+.018))<.069) tape = vec3(.91,.01,.12);
+    if (abs(uv.x)>.125 && length(fract(uv*16.)-.5)<.19) tape *= .41;
+    return mix(tape,c,smoothstep(.043,.054,edge));
+  }
+  float burn = r + .041*sin(uv.x*31.)*sin(uv.y*49.);
+  if (type == 4.) return mix(vec3(.051,.012,.014)+c*vec3(.37,.083,.01),c,smoothstep(.18,.54,burn));
+  if (type == 5.) return mix(vec3(.32,.78,1.),c,smoothstep(.21,.48,burn));
   return c;
 }
 
@@ -107,6 +184,22 @@ void main() {
     c += .09 * (1.-smoothstep(.0008,.0014 + px,abs(seam-.003))) * min(1.,.003/px);
   }
   vec3 n = normalize(n_world);
+  if (status.w > 0.) {
+    vec3 d = normalize(skin+0.00001);
+    for (int i=0;i<4;i++) {
+      if (marks[i].x == 0.) break;
+      c = scar(c,d,marks[i].xy);
+      if (marks[i].z != 0.) c = scar(c,d,marks[i].zw);
+    }
+  }
+  if (status.x < -.04) {
+    vec3 grain = abs(fract(mat3(18.,21.,5.,4.,-16.,11.,-3.,16.,28.)*skin)-.5);
+    float veins = smoothstep(.475,.496,max(max(grain.x,grain.y),grain.z));
+    c = mix(c,vec3(.32,.75,.96)+.43*veins,-status.x*.77);
+  }
+  c *= vec3(1.,1.-.33*max(0.,status.x),1.-.52*max(0.,status.x));
+  c = mix(c,vec3(.91,.027,.52),status.y*.55);
+  c += vec3(.04,.49,.3)*status.z;
   vec3 v = normalize(eye.xyz - at_world);
   vec3 r = reflect(-v,n);
   vec3 col = shade(c, stuff, n, at_world);
@@ -143,25 +236,53 @@ priv struct DuckPart {
 @derive(Copy)
 priv struct Batch { mesh: u32, first: u64, count: u32 }
 
+priv fn wound(w: sim.Wound) -> math.Vec2 {
+    let code: f32 = match w.mark {
+        .None => return math.Vec2.ZERO
+        .Puncture => 1.0
+        .Patch => 2.0
+        .Dent => 3.0
+        .Scorch => 4.0
+        .Frost => 5.0
+        .Split => 6.0
+    }
+    let magnitude = std.f32.round(w.size * 100.0) + 1.0
+    math.Vec2.new(w.toward.x + 4.0 * code, w.toward.y + magnitude * (if w.toward.z < 0.0 { -4.0 } else { 4.0 }))
+}
+
 priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: math.Quat, time: f32, silhouette: bool) {
     let m = rot.to_mat3()
     m.x_axis = m.x_axis.scale(d.size)
     m.y_axis = m.y_axis.scale(d.size)
     m.z_axis = m.z_axis.scale(d.size)
-    let turn = part.joint.rotation(d)
+    let a = models.act(part.joint, part.pivot, d, time)
+    let turn = a.turn
     let seed = d.id.to_f32() * 1.7
     let blink = std.f32.max(0.0, 1.0 - 14.0 * (std.f32.rem_euclid(time + seed, 4.3) - 3.9).abs())
     f.instance4(math.Vec4.new(m.x_axis.x, m.y_axis.x, m.z_axis.x, at.x))
     f.instance4(math.Vec4.new(m.x_axis.y, m.y_axis.y, m.z_axis.y, at.y))
     f.instance4(math.Vec4.new(m.x_axis.z, m.y_axis.z, m.z_axis.z, at.z))
     f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
-    let pivot = part.pivot
-    if part.joint is .Weapon && (d.kind is .Buzzbill | .ColdDuck | .Tiny | .Quackuum) {
-        pivot = math.Vec3.new(0.0, 0.23, 0.205).add(turn.mul_vec3(pivot))
+    f.instance4(a.at.extend(a.scale))
+    let gaze = d.body.pose.rot.conjugate().mul_vec3(d.gaze.sub(d.body.pose.at)).normalize_or_zero()
+    let track = if d.gaze == math.Vec3.ZERO { 0.0f32 } else { gaze.x }
+    let fear = std.f32.max(d.fear, d.jolt)
+    f.instance4(math.Vec4.new(track, fear, blink, if silhouette { -1.0 } else { d.anger }))
+    f.instance4(math.Vec4.new(a.air, d.heat, a.squash, seed))
+    let hits = [math.Vec2.ZERO; 8]
+    let count: u64 = 0
+    for w in d.wounds {
+        if w.mark is .None { continue }
+        hits[count] = wound(w)
+        count += 1
     }
-    f.instance4(pivot.extend(1.0))
-    f.instance4(math.Vec4.new(d.look, 0.0, blink, if silhouette { -1.0 } else { 0.0 }))
-    f.instance4(math.Vec4.new(d.air, d.heat, 0.0, seed))
+    let ghost: f32 = if d.haunted_by.is_some() { 1.0 } else { 0.0 }
+    f.instance4(math.Vec4.new(d.weapon.amount, d.dye, ghost, count.to_f32()))
+    for i in 0..4u64 {
+        let u = hits[i*2]
+        let v = hits[i*2+1]
+        f.instance4(math.Vec4.new(u.x,u.y,v.x,v.y))
+    }
 }
 
 /// Writes where every duck is, and lists the draws that show them.

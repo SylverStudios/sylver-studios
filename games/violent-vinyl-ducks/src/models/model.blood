@@ -13,21 +13,6 @@ pub struct Part {
 
 pub struct Model { pub parts: Vec<Part> = [] }
 
-/// How a joint is turned at this moment.
-pub fn Joint.rotation(j: Joint, duck: sim.Duck) -> math.Quat {
-    match j {
-        .Body => math.Quat.IDENTITY
-        .Head => ry(duck.look).mul(rx(-duck.nod))
-        .Weapon => match duck.kind {
-            .SirLoinOfBeak => rx(-0.93)
-            .Buzzbill | .ColdDuck | .Tiny | .Quackuum => ry(duck.look).mul(rx(-duck.nod))
-            .Quackapult => rx(-0.56)
-            .Goosifer => rz(-0.23)
-            _ => math.Quat.IDENTITY
-        }
-    }
-}
-
 /// Every kind of duck. The position in this list is the kind's number in the renderer.
 pub const KINDS: [sim.Kind; 24] = sim.KINDS
 

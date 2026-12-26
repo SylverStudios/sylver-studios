@@ -1,0 +1,164 @@
+namespace models
+
+@derive(Copy)
+pub struct Acting {
+    pub at: math.Vec3
+    pub turn: math.Quat = math.Quat.IDENTITY
+    pub scale: f32 = 1.0
+    pub squash: f32 = 0.0
+    pub air: f32 = 1.0
+}
+
+priv fn ease(x: f32) -> f32 { x * x * (3.0f32 - 2.0f32 * x) }
+
+pub fn weapon_tip(d: sim.Duck) -> math.Vec3 {
+    let pivot = match d.kind {
+        .SunnySide => p(0.582,0.674,0.186)
+        .Quackatoa => p(0.0,0.783,-0.299)
+        .ColdDuck => p(0.0,0.112,0.446)
+        .MallardReaction => p(0.459,0.162,0.297)
+        _ => math.Vec3.ZERO
+    }
+    let tip = match d.kind {
+        .MallardReaction => p(0.0,0.223,0.384)
+        .Quackatoa => p(0.0,0.11,0.0)
+        .ColdDuck => p(0.0,0.022,0.093)
+        _ => math.Vec3.ZERO
+    }
+    let a = act(.Weapon,pivot,d,0.0)
+    d.body.pose.apply(a.at.add(a.turn.mul_vec3(tip.scale(a.scale))).scale(d.size))
+}
+
+pub fn act(joint: Joint, pivot: math.Vec3, d: sim.Duck, time: f32) -> Acting {
+    let t = d.progress
+    let wind: f32 = match d.act {
+        .Winding => ease(t)
+        .Striking => 1.0f32 - ease(std.f32.min(t * 6.0, 1.0))
+        _ => 0.0
+    }
+    let hit: f32 = match d.act {
+        .Striking => 1.0f32 - wind
+        .Recovering => 1.0f32 - ease(t)
+        _ => 0.0
+    }
+    let clock = time + d.id.to_f32() * 2.591
+    let bounce = std.f32.sin(clock * 3.67)
+    let peak = std.f32.sin(std.f32.PI * t)
+    let air = match d.act {
+        .Deflating => 0.78f32 * (1.0f32 - ease(t))
+        .Flat => 0.0f32
+        _ => d.air
+    }
+    let down = 1.0f32 - ease(std.f32.clamp(air * 3.8, 0.0, 1.0))
+    let pulse = match d.act {
+        .Talking => 0.094f32 * std.f32.sin(28.0 * clock)
+        .Gloating => -0.31f32 * peak + 0.12 * std.f32.sin(24.0 * t)
+        .Reading => 0.46f32 + 0.084 * std.f32.sin(clock * 12.0)
+        .Patching => 0.43f32 * peak
+        .Stunned => 0.38f32 * peak
+        .Frozen | .Flat => 0.0f32
+        _ => 0.045f32 * bounce
+    }
+    let roll = match d.act {
+        .Stunned => 0.46f32 * std.f32.sin(13.0 * t) * (1.0f32 - t)
+        .Talking => 0.17f32 * bounce
+        _ => 0.075f32 * bounce
+    }
+    let effort = match d.kind {
+        .SirLoinOfBeak | .Southpaw | .Buzzbill => -0.31f32 * wind + 0.39 * hit
+        .Quackatoa | .BathBomb | .MotherSuperior => 0.46f32 * wind - 0.51 * hit
+        .SwanLake | .DrFeelgoose => -0.19f32 * wind + 0.25 * peak * hit
+        .Quackuum | .PolarBill => -0.54f32 * wind + 0.18 * hit
+        .Gerald => 0.13f32 * peak * hit
+        .Tiny => -0.16f32 * hit
+        _ => -0.18f32 * wind + 0.24 * hit
+    }
+    let nod = std.f32.clamp(pulse + effort - d.nod - d.jolt * 0.34,-0.61,0.64)
+    let head = ry(d.look * (1.0f32 - down)).mul(rx(nod * (1.0f32 - down) - 1.14 * down)).mul(rz(roll))
+    let neck = NECK.add(p(0.0,0.22 * down,0.57 * down))
+    let a = Acting { at: pivot, air }
+    a.squash = (0.016 * bounce + wind * 0.17 - hit * 0.093 + d.jolt * 0.34) * (1.0f32 - down)
+    if joint is .Body { return a }
+    if joint is .Head {
+        a.at = neck
+        a.turn = head
+        return a
+    }
+    let power = d.weapon.amount
+    let rattle = std.f32.sin(clock * 51.0)
+    if d.kind is .Buzzbill | .ColdDuck | .Tiny | .Quackuum {
+        a.at = neck.add(head.mul_vec3(pivot))
+        a.turn = head
+    }
+    match d.kind {
+        .Gerald => {}
+        .SirLoinOfBeak => a.turn = rx(-0.93f32 * (1.0f32 - power) + hit * 0.04)
+        .Southpaw => {
+            a.at.z += power * 1.12
+            a.turn = rz(0.51 * wind - 1.13 * hit)
+        }
+        .Buzzbill => a.turn = head.mul(ry(time * 2.0 + power * t * d.span * 34.0))
+        .MotherSuperior => {
+            a.at.y += 0.27 * power
+            a.turn = rx(0.47 * wind - 0.73 * hit)
+        }
+        .Quackatoa => {
+            a.at.x += 0.026 * rattle * power
+            a.scale = 1.0f32 + 0.14 * power
+            a.at.y += 0.17 * hit
+        }
+        .DepthCharles => {
+            a.turn = rx(0.79 * power)
+            a.at.y += power * 0.171
+        }
+        .CountDown => a.turn = rz((1.0f32 - power) * std.f32.TAU)
+        .MallardReaction => a.turn = rx(-0.41 * wind + 0.05 * rattle * power)
+        .BillDue => {
+            a.turn = ry(-0.43 * wind + 0.72 * hit).mul(rz(-0.19 + 0.33 * hit))
+            a.at.z += 0.61 * power
+        }
+        .SwanLake => {
+            a.scale = 0.91f32 + 0.31 * power
+            a.turn = ry(-wind * 1.89 + t * power * 18.0)
+        }
+        .LongBillSilver => {
+            a.scale = 1.0f32 + power * 0.19
+            a.at.x += 0.058 * hit * rattle
+        }
+        .Quackuum => {
+            a.scale = 1.0f32 + power * 0.7
+            a.turn = head.mul(rz(9.0 * t * power))
+        }
+        .SunnySide => {
+            a.at.y += power * 0.24
+            a.at.z += power * 0.44
+            a.turn = rx(-0.23 * power).mul(ry(-0.36 * wind))
+        }
+        .Pinprick => a.scale = 0.95f32 + 0.39 * power
+        .ColdDuck => a.scale = 1.0f32 + 0.76 * power
+        .Poltergoose => {
+            a.turn = rz(0.34 * bounce)
+            a.at.y += 0.17 * bounce + 0.43 * hit
+        }
+        .PolarBill => {
+            a.turn = rx(0.48 * power).mul(rz(0.075 * rattle * power))
+            a.at.y += 0.21 * power
+        }
+        .TrojanDuck => a.turn = rx(power * 1.63)
+        .Quackapult => a.turn = rx(-0.56f32 - 0.81 * power + hit * 1.014)
+        .DrFeelgoose => {
+            a.at.y += 0.21 * wind
+            a.turn = rz(-0.12 + 0.33 * hit).mul(rx(0.57 * wind))
+        }
+        .BathBomb => {
+            a.scale = 1.0f32 - 0.61 * power
+            a.turn = rz(0.19 * rattle * power)
+        }
+        .Tiny => a.turn = head.mul(rx(0.221 * bounce))
+        .Goosifer => {
+            a.at.y += 0.28 * wind
+            a.turn = rz(-0.23 + 0.26 * wind).mul(rx(1.19 * hit))
+        }
+    }
+    a
+}

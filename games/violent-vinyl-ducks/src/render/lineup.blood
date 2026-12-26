@@ -10,6 +10,7 @@ pub struct Lineup {
     pub air: f32 = 1.0
     pub heat: f32 = 0.0
     pub silhouette: bool = false
+    pub damage: bool = false
     pub center: math.Vec2 = math.Vec2.ZERO
     pub zoom: f32 = 1.0
     pub backdrop: math.Vec3 = math.Vec3 { x: 0.15, y: 0.29, z: 0.38 }
@@ -54,12 +55,36 @@ pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
         if !all && i.to_i32() != l.index { continue }
         let col = if all { (i % across).to_f32() - (across.to_f32() - 1.0) * 0.5 } else { 0.0 }
         let row = if all { (rows.to_f32() - 1.0) * 0.5 - (i / across).to_f32() } else { 0.0 }
-        let pos = math.Vec3.new(2.30 * col, 2.24 * row - 0.30, 0.0)
+        let pos = math.Vec3.new(2.30 * col, 2.24 * row - 0.30 * l.air, 0.0)
         let d = sim.Duck.new(i.to_u32(), models.KINDS[i], pos, 0.0)
         d.size = 1.0
         if !all && (d.kind is .Quackapult | .SirLoinOfBeak | .LongBillSilver | .Goosifer) { d.size = 0.85 }
+        if !all && l.attack && (d.kind is .SirLoinOfBeak | .Southpaw) { d.size = 0.55 }
+        if l.air < 0.26 { d.size *= 0.81 }
         d.air = l.air
         d.heat = l.heat
+        if l.attack {
+            let t = std.f32.rem_euclid(l.seconds, 3.0)
+            d.act = if t < 1.0 { .Winding } else if t < 2.0 { .Striking } else { .Recovering }
+            d.progress = std.f32.fract(t)
+            d.anger = if d.kind is .Gerald | .Tiny { 0.0 } else { 0.94 }
+            d.fear = if d.kind is .Gerald { 1.0 } else { 0.36 }
+            d.weapon.amount = match d.act {
+                .Winding => if d.kind is .Southpaw { -0.16f32 * t } else { 0.58f32 * t }
+                .Striking => 1.0
+                _ => 1.0f32 - d.progress
+            }
+            if d.kind is .CountDown { d.weapon.amount = t / 3.0 }
+            if d.kind is .Quackapult { d.weapon.amount = std.f32.clamp(std.f32.min(t,6.0f32-5.0*t),0.0,1.0) }
+        }
+        if l.damage {
+            d.mark(.Patch,v(0.89,0.28,0.21),1.0)
+            d.mark(.Scorch,v(0.65,0.3,-0.57),0.84)
+            d.mark(.Dent,v(-0.13,0.18,0.92),0.94)
+            d.mark(.Puncture,v(0.37,0.07,0.82),0.96)
+            d.mark(.Split,v(-0.97,0.27,0.05),0.84)
+            d.mark(.Frost,v(-0.65,0.21,-0.7),1.0)
+        }
         for part in r.parts {
             if part.kind != d.kind { continue }
             let first = r.frame.instances.len()

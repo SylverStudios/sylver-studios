@@ -60,7 +60,7 @@ pub fn layouts() -> Vec<Layout> {
         2, 4, 1, 24,
         3, 4, 1, 28,
     ] })
-    all.push(Layout { id: DUCK_LAYOUT, stride: 112, instanced: true, attributes: [
+    all.push(Layout { id: DUCK_LAYOUT, stride: 192, instanced: true, attributes: [
         4, 4, 0, 0,
         5, 4, 0, 16,
         6, 4, 0, 32,
@@ -68,6 +68,11 @@ pub fn layouts() -> Vec<Layout> {
         8, 4, 0, 64,
         9, 4, 0, 80,
         10, 4, 0, 96,
+        11, 4, 0, 112,
+        12, 4, 0, 128,
+        13, 4, 0, 144,
+        14, 4, 0, 160,
+        15, 4, 0, 176,
     ] })
     all.push(Layout { id: DROP_LAYOUT, stride: 48, instanced: true, attributes: [
         4, 4, 0, 0,
