@@ -27,15 +27,16 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@12.11.2
       - run: pnpm install --frozen-lockfile
-      - name: Plan the tests
+      - name: Plan the checks
         id: plan
         # A pull request is checked out merged, so its first parent is the branch it would go into.
         run: |
-          jobs="$(node .github/plan.mjs "${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}")"
-          echo "$jobs"
-          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
-      - run: pnpm ready
-      - run: pnpm -r run check
+          plan="$(node .github/plan.mjs "${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}")"
+          echo "$plan"
+          echo "$plan" >> "$GITHUB_OUTPUT"
+      - name: Format, lint, build and check what changed
+        if: steps.plan.outputs.lint != ''
+        run: ${{ steps.plan.outputs.lint }}
 
   test:
     needs: lint
