@@ -89,7 +89,7 @@ priv fn attack(mut d: Drops, duck: sim.Duck, light: Light) {
     match duck.kind {
         .SunnySide => {
             if light.night > 0.72 { return }
-            let lens = at.add(aim.scale(0.71)).add(v(0.0,0.91,0.0))
+            let lens = models.weapon_tip(duck)
             puff(mut d,FLASH,lens,math.Vec3.ZERO,0.26*amount,0.055,SUN)
             if duck.act is .Striking {
                 puff(mut d,BEAM,lens,tip.sub(lens),0.083*amount,sim.DT,SUN)
@@ -100,18 +100,19 @@ priv fn attack(mut d: Drops, duck: sim.Duck, light: Light) {
         }
         .MallardReaction | .ColdDuck => {
             let hot = duck.kind is .MallardReaction
-            let mouth = at.add(aim.scale(0.81)).add(v(0.0,0.36,0.0))
-            let length = std.f32.clamp(weapon.reach - 0.68,0.19,3.0)*amount
+            let mouth = models.weapon_tip(duck)
+            let length = std.f32.clamp(tip.distance(mouth),0.19,3.0)*amount
+            let toward = tip.sub(mouth).try_normalize() ?? aim
             for _k in 0..4u32 {
                 let noise = radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.53)
-                let vel = aim.scale(4.8*length).add(noise).add(v(0.0,d.rng.range_f32(-0.69,0.86),0.0))
+                let vel = toward.scale(4.8*length).add(noise).add(v(0.0,d.rng.range_f32(-0.69,0.86),0.0))
                 let size = d.rng.range_f32(0.067,0.23)*amount
                 puff(mut d,if hot { FIRE } else { VAPOR },mouth,vel,size,0.24,if hot { HEAT } else { AQUA })
             }
         }
         .BathBomb => scatter(mut d,FROTH,at,3,0.84,0.085,1.2,v(1.0,0.51,0.94))
         .Goosifer | .Quackatoa => {
-            let plume = if duck.kind is .Quackatoa { at.add(v(0.0,1.12,0.0)) }
+            let plume = if duck.kind is .Quackatoa { models.weapon_tip(duck) }
                 else { at.add(radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.68)) }
             scatter(mut d,FIRE,plume,2,0.91*amount,0.18*amount,0.37,HEAT)
             scatter(mut d,SPARK,plume,1,3.12*amount,0.016,0.44,SUN)
