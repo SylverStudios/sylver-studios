@@ -14,7 +14,12 @@ export type KitId = "shield" | "mace";
 export type BossId = "gate" | "moth"; // gate = The Bellwether, moth = The Velvet Moth
 /** The three inputs. Guard is the only one that can be held. */
 export type Key = "guard" | "light" | "heavy";
-export type ComboId = "offence" | "defence" | "solo";
+export type TankCombo = "offence" | "defence" | "solo";
+/** Mend opens with Light, Ward with a hold, the Dome with Heavy. */
+export type HealerCombo = "mend" | "ward" | "dome";
+export type ComboId = TankCombo | HealerCombo;
+/** A character a person can play. The bot takes the one nobody has. */
+export type Seat = "tank" | "healer";
 /** How the tank looks and sounds while playing a combo. */
 export type Mode = "attack" | "guard" | "solo";
 /** lead = the press on a 1 that picks the combo. */
@@ -73,6 +78,14 @@ export interface Opening {
   ready: boolean;
 }
 
+/** What one character has of a bar, apart from the notes. */
+export interface HandBar {
+  combo: ComboId;
+  chosen: boolean;
+  ghosts: Array<ChartNote>;
+  openings: Array<Opening>;
+}
+
 export interface BarView {
   index: number;
   start: number; // beat
@@ -89,7 +102,10 @@ export interface BarView {
   ghosts: Array<ChartNote>;
   /** While undecided: the three openings. */
   openings: Array<Opening>;
+  /** A person's healer keeps her combo notes in `parts.healer`. */
   parts: Record<Partner, Array<NoteView>>;
+  /** Her side of the bar. Null when the healer is the bot. */
+  healer: HandBar | null;
   /** What each teammate is doing in this bar. */
   types: Record<Partner, BarType>;
 }
@@ -137,13 +153,26 @@ export interface View {
   crash: CrashView | null;
   /** The song's last 1, from four beats before. The whole band winds up and strikes together. */
   finish: { from: number; beat: number; progress: number } | null;
+  /** The people playing. */
+  players: Array<Seat>;
+  /** A person's healer. Null when she is the bot. */
+  healer: {
+    held: boolean;
+    closed: Record<Key, number | null>;
+    dome: { charge: number; need: number; ready: boolean; up: boolean };
+    /** One ward bell waiting for another to make a ward. */
+    spare: boolean;
+  } | null;
+  /** Pips of the coming crash the bot tank still means to stop. 0 when a person is the tank. */
+  claim: number;
   /** True from the moment the dome goes up until its crash. */
   warded: boolean;
   /** Is guard down right now? */
   held: boolean;
   /** Defence stacks. `left` is how many bars each has, oldest first. */
   /** `spare` is a single bang waiting for a second one to make a stack. */
-  stacks: { now: number; max: number; left: Array<number>; spare: boolean };
+  /** `by` says who earned each, a healer's being a ward. */
+  stacks: { now: number; max: number; left: Array<number>; by: Array<Seat>; spare: boolean };
   solo: {
     charge: number;
     need: number;
@@ -229,7 +258,7 @@ export type CoreEvent = Base &
     /** The last 1. Everyone strikes. `won` or `lost` follows a quarter beat later. */
     | { type: "finish" }
     /** Fully stopped. actor = tank (stacks) or healer (dome). The boss recoils. */
-    | { type: "block" }
+    | { type: "block"; /** With a person as healer: whose stacks did it. */ by?: Array<Seat> }
     /** There were not enough stacks: `pips` of it got through. */
     | { type: "impact"; damage: number; pips: number }
     | { type: "mend"; heal: number }
@@ -261,6 +290,8 @@ export interface Layout {
   /** The teammates' half-height strip under the lane. */
   strip: Rect;
   pads: Record<Key, Rect>;
+  /** Two people: the healer's own side on the right. The fields above are then the tank's. */
+  duo: Pick<Layout, "lane" | "strip" | "pads"> | null;
   pause: Rect;
   /** The combo list's own place: a row above the lane on a tall screen, off the stage on a wide one. */
   cards: Rect;

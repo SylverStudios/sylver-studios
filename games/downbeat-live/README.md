@@ -2,9 +2,21 @@
 
 Open `downbeat-live.html` in a WebGL browser. It is the whole game in one file and runs offline. `downbeat-live-grooves.html` is the previous game, kept for comparison.
 
-## How to play
+## Who plays
 
-Hold **Guard** (F); tap **Light** (J) and **Heavy** (K). On a phone, use the three pads and the pause button. On a keyboard, Escape pauses; use Resume to pick up the beat again.
+Pick on the start screen: the **tank**, the **healer**, or both. The bot plays whichever of the two you leave, and the archer is always a bot.
+
+| At the keys             | Guard / hold | Light | Heavy |
+| ----------------------- | ------------ | ----- | ----- |
+| Either character, alone | F            | J     | K     |
+| Two: tank (left, gold)  | F            | D     | S     |
+| Two: healer (right)     | J            | K     | L     |
+
+Two players share one keyboard. On a phone, one person plays either character. Each person sees their own notes, and a teammate shows as a strip of bar types.
+
+## How to play the tank
+
+Hold **Guard**; tap **Light** and **Heavy**. On a phone, use the three pads and the pause button. On a keyboard, Escape pauses; use Resume to pick up the beat again.
 
 The first press on beat **1** picks the combo: Light for offence, Guard for defence, Heavy for a ready solo. If you miss the 1, you lose that note and keep the last offence or defence combo. Hold Guard while tapping Light to land a **bang**; lift and press Guard again for the next hold. A stray Light or Heavy closes that pad for one beat. Guard never closes, and trying a bang without Guard doesn't close Light.
 
@@ -16,6 +28,24 @@ The first press on beat **1** picks the combo: Light for offence, Guard for defe
 Pick 80, 96 or 116 BPM and a 12- or 24-bar song. The boss only falls on the last 1. If its health runs out early, it stops throwing crashes and the band skips to the last phrase at the next phrase boundary. If the party's health runs out, you lose; if the boss is still standing at the end, it gets away.
 
 The first minute teaches offence, then defence, and ends once a stack has stopped a crash. The combo list sits on screen until offence and defence have each been finished cleanly three times and the solo once, then thins to the combo in hand.
+
+## How to play the healer
+
+The same rule: the first press on a **1** picks the combo. A miss on the 1 keeps her last Mend or Ward.
+
+| Bells | Opens with | Bar 1               | Bar 2           | What it does                       |
+| ----- | ---------- | ------------------- | --------------- | ---------------------------------- |
+| Mend  | Light      | 1 L, 2& L, 3& L     | —               | Heals the party and chips the boss |
+| Ward  | Guard      | 1 G (3), 2& B, 3& B | —               | Stops 1 pip of the next crash      |
+| Dome  | Heavy      | 1 H, 2& L, 3& L     | 1 L, 2& L, 3& H | Stops the whole next crash         |
+
+- **Wards** need both bangs; a lone one carries over. A ward joins the tank's stacks, so a crash that needs 3 can be met by 2 stacks and a ward. It is used before a stack, and it is gone after the next crash whether used or not.
+- **Dome:** finish four clean bars, then press Heavy on a 1. It stays up until a crash breaks it, and the next one is not worked towards while it stands.
+- A person's healer gets no free domes, and nothing mends the party after a crash except her Mend.
+
+The bot tank shows his next bars a bar early. Before each crash he takes every pip (1 time in 4), one pip (about 3 in 10) or none (the rest), and he sometimes misses. Gold outlined pips are the ones he means to stop. With the healer alone at the keys, the boss has 35% more health.
+
+Her first minute teaches Mend, then Ward, and ends once a ward has stopped a crash.
 
 ## Combos
 

@@ -1,4 +1,4 @@
-import type { CoreEvent, Key } from "./contract.ts";
+import type { CoreEvent, Key, Seat } from "./contract.ts";
 import { BAR, createRun } from "./core.ts";
 import type { Run, RunOptions } from "./core.ts";
 import type { Coach } from "./lane.ts";
@@ -10,6 +10,7 @@ export interface Input {
   key: Key;
   down: boolean;
   accepted: boolean;
+  seat?: Seat;
 }
 export interface Clip {
   from: number;
@@ -39,12 +40,12 @@ export function createTape(options: RunOptions, inputs: ReadonlyArray<Input>) {
     run,
     advance(beat: number) {
       while (next < inputs.length && inputs[next].now <= beat) {
-        const { now, key, down, beat: at } = inputs[next++];
+        const { now, key, down, beat: at, seat } = inputs[next++];
         run.advance(now);
         if (down) {
-          run.press(key, at);
+          run.press(key, at, seat);
         } else {
-          run.release(key, at);
+          run.release(key, at, seat);
         }
       }
       run.advance(beat);

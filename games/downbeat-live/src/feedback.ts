@@ -1,4 +1,4 @@
-import type { CoreEvent, Key } from "./contract.ts";
+import type { CoreEvent, Key, Seat } from "./contract.ts";
 import { EMBER, HAZE, LIGHT, RED, SKY } from "./theme.ts";
 
 /** What a touch was worth. Each looks different on the line and on the pad. */
@@ -14,7 +14,14 @@ export const VERDICT_COLOR: Record<Verdict, number> = {
   bare: SKY,
 };
 
-export function judge(event: CoreEvent): { key: Key; verdict: Verdict; offset: number } | null {
+/** What an event says about one character's own touch. */
+export function judge(
+  event: CoreEvent,
+  seat: Seat,
+): { key: Key; verdict: Verdict; offset: number } | null {
+  if (event.actor !== seat) {
+    return null;
+  }
   if (event.type === "armed") {
     const { key, grade, offset } = event;
     return {
@@ -27,7 +34,7 @@ export function judge(event: CoreEvent): { key: Key; verdict: Verdict; offset: n
     const verdict = event.reason === "unguarded" ? "bare" : event.until === null ? "free" : "shut";
     return { key: event.key, offset: 0, verdict };
   }
-  if (event.type === "miss" && event.actor === "tank") {
+  if (event.type === "miss") {
     return { key: event.key, offset: 0, verdict: "miss" };
   }
   return null;

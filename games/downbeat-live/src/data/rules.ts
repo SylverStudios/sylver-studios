@@ -1,4 +1,4 @@
-import type { BossId, Form } from "../contract.ts";
+import type { BossId, Form, HealerCombo } from "../contract.ts";
 
 /** Every number the simulation uses that is not a chart. Times are in beats unless named ms. */
 export interface Rules {
@@ -28,6 +28,29 @@ export interface Rules {
   stacks: { max: number; bars: number };
   /** Clean combos that earn the solo. */
   soloNeed: number;
+  /** A person's healer. */
+  healer: {
+    /** Damage a bar of each is worth, as a share of a partner's bar. */
+    force: Record<HealerCombo, number>;
+    /** Party health a whole Mend bar gives back, split over its bells. */
+    mend: number;
+    /** Ward bells that must ring to make a ward. */
+    bells: number;
+    /** The boss's health with her at the keys and the bot tank beside her, as a share of his own. */
+    boss: number;
+  };
+  /** The tank nobody is playing. */
+  bot: {
+    accuracy: number;
+    /** His damage, as a share of a person's. */
+    force: number;
+    /** How often he forgets to defend at all when pips are still needed. */
+    forget: number;
+    /** How often he takes every pip on himself. Otherwise he takes one. */
+    all: number;
+    /** How often he defends with nothing coming. */
+    bank: number;
+  };
   /** How often the bots hit. */
   partners: { archer: number; healer: number };
   /** Moves the music and the lights. */
@@ -63,6 +86,13 @@ export const RULES: Rules = {
   bangs: 2,
   stacks: { max: 3, bars: 8 },
   soloNeed: 4,
+  healer: {
+    force: { mend: 2, ward: 0, dome: 1 },
+    mend: 9,
+    bells: 2,
+    boss: 1.35,
+  },
+  bot: { accuracy: 0.85, force: 0.85, forget: 0.45, all: 0.25, bank: 0.1 },
   partners: { archer: 0.9, healer: 0.9 },
   flow: {
     perfect: 0.022,

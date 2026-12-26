@@ -1,6 +1,6 @@
 import NS from "../../downbeat/night-sprites.js";
-import type { ComboId, Key, KitId } from "./contract.ts";
-import { notesOf, WEAPON_SETS } from "./data/combos.ts";
+import type { ComboId, Key, KitId, Seat } from "./contract.ts";
+import { comboOf, notesOf } from "./data/combos.ts";
 import { WEAPON_COLORS, WEAPONS } from "./stage/weapons.js";
 import { PICTURES } from "./theme.ts";
 
@@ -199,7 +199,55 @@ const LETTERS = {
   f: ["wwwwwww", "ww.....", "ww.....", "wwwww..", "ww.....", "ww.....", "ww....."],
   j: ["....www", ".....ww", ".....ww", ".....ww", "ww...ww", "ww...ww", ".wwwww."],
   k: ["ww...ww", "ww..ww.", "ww.ww..", "wwww...", "ww.ww..", "ww..ww.", "ww...ww"],
+  d: ["wwwww..", "ww..ww.", "ww...ww", "ww...ww", "ww...ww", "ww..ww.", "wwwww.."],
+  s: [".wwwww.", "ww...ww", "ww.....", ".wwwww.", ".....ww", "ww...ww", ".wwwww."],
+  l: ["ww.....", "ww.....", "ww.....", "ww.....", "ww.....", "ww.....", "wwwwwww"],
 };
+/** The healer's three: a bell to hold, a cross to mend with, and the dome. */
+const CHARM = [
+  "......kk......",
+  ".....kGGk.....",
+  "....kkggkk....",
+  "...kTTttttk...",
+  "..kTwwttttTk..",
+  "..kTwtttttTk..",
+  "..kTwtttttTk..",
+  "..kTttttttTk..",
+  ".kTTttttttTTk.",
+  "kTTtttttttttTk",
+  "kggggggggggggk",
+  "kkkkkGGGGkkkkk",
+  "....kgGGgk....",
+  ".....kkkk.....",
+];
+const MEND = [
+  "....kkkkk....",
+  "....kLLLk....",
+  "....kLwlk....",
+  "....kLwlk....",
+  "kkkkkLwlkkkkk",
+  "kLLLLLwlllllk",
+  "kLwwwwwwwwwlk",
+  "kLlllLwlllllk",
+  "kkkkkLwlkkkkk",
+  "....kLwlk....",
+  "....kLwlk....",
+  "....klllk....",
+  "....kkkkk....",
+];
+const HELM = [
+  "....rrrr...",
+  "...rRRRRr..",
+  "...rR......",
+  "..kkRkkkk..",
+  ".kwsssssdk.",
+  "kwsssssssdk",
+  "kkkkkkkkkkk",
+  "kwsskksssdk",
+  "kwssskssddk",
+  ".kwsskssdk.",
+  "..kkk.kkk..",
+];
 const DOME = [
   "....kkkkk....",
   "..kkTTTTTkk..",
@@ -288,6 +336,9 @@ const TYPE_SOLO = ["...w...", "...w...", "wwwwwww", ".wwwww.", "..www..", ".ww.w
 const TYPE_DOME = ["..www..", ".w...w.", "w.....w", "w.....w", "w.....w", "w.....w", "wwwwwww"];
 /** One defence stack. */
 const STACK = ["kkkkkkk", "kTTTTTk", "kTwtttk", "kTttttk", "kTttttk", ".kTttk.", "..kkk.."];
+/** With two earning them, whose a stack is: plain for the tank, crossed for a ward. White to tint. */
+const KITE = ["kkkkkkk", "kwwwwwk", "kwwwwwk", "kwwwwwk", "kwwwwwk", ".kwwwk.", "..kkk.."];
+const SEAL = ["kkkkkkk", "kwwkwwk", "kwwkwwk", "kkkkkkk", "kwwkwwk", ".kwkwk.", "..kkk.."];
 /** One stack's worth of a crash. */
 const PIP = ["...k...", "..kRk..", ".kRwRk.", "kRRRrrk", ".krrrk.", "..krk..", "...k..."];
 function canvas(width: number, height: number) {
@@ -341,6 +392,8 @@ export type IconName =
   | "solo"
   | "dome"
   | "stack"
+  | "kite"
+  | "seal"
   | "pip"
   | "ward"
   | "signCrash"
@@ -351,6 +404,12 @@ export type IconName =
   | "keyF"
   | "keyJ"
   | "keyK"
+  | "keyD"
+  | "keyS"
+  | "keyL"
+  | "charm"
+  | "mend"
+  | "tank"
   | "rewind"
   | "archer"
   | "healer"
@@ -383,6 +442,8 @@ const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
   solo: () => plot(TYPE_SOLO),
   dome: () => plot(TYPE_DOME),
   stack: () => plot(STACK),
+  kite: () => plot(KITE),
+  seal: () => plot(SEAL),
   pip: () => plot(PIP),
   ward: () => plot(DOME),
   signCrash: () => plot(SIGN_CRASH),
@@ -393,6 +454,12 @@ const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
   keyF: () => plot(LETTERS.f),
   keyJ: () => plot(LETTERS.j),
   keyK: () => plot(LETTERS.k),
+  keyD: () => plot(LETTERS.d),
+  keyS: () => plot(LETTERS.s),
+  keyL: () => plot(LETTERS.l),
+  charm: () => plot(CHARM),
+  mend: () => plot(MEND),
+  tank: () => plot(HELM),
   rewind: () => plot(SKIP.map((row) => row.split("").toReversed().join(""))),
   archer: () => plot(BOW),
   healer: () => plot(LAMP),
@@ -420,8 +487,8 @@ export function icon(name: IconName) {
 }
 
 /** A note that may not come: its rim in dashes and the weapon faint inside. */
-export function ghostPlate(key: Key, picture: IconName) {
-  const { round, rim, radius } = PLATES[key];
+export function ghostPlate(key: Key, picture: IconName, seat: Seat = "tank") {
+  const { round, rim, radius } = PLATES[seat][key];
   const size = radius * 2 + 1;
   const { node, ctx } = canvas(size, size);
   ctx.fillStyle = rim;
@@ -444,13 +511,19 @@ export function ghostPlate(key: Key, picture: IconName) {
  * The three inputs differ by silhouette as much as colour: guard is angular, light is a small coin and
  * heavy a large one with a double rim.
  */
-const PLATES: Record<
-  Key,
-  { round: boolean; rim: string; shade: string; face: string; radius: number }
-> = {
-  guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63", radius: 9 },
-  light: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c", radius: 9 },
-  heavy: { round: true, rim: "#ffd27a", shade: "#ff8561", face: "#b8452c", radius: 11 },
+type Plate = { round: boolean; rim: string; shade: string; face: string; radius: number };
+const PLATES: Record<Seat, Record<Key, Plate>> = {
+  tank: {
+    guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63", radius: 9 },
+    light: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c", radius: 9 },
+    heavy: { round: true, rim: "#ffd27a", shade: "#ff8561", face: "#b8452c", radius: 11 },
+  },
+  // Hers are all mint-rimmed, so a note is never taken for the tank's.
+  healer: {
+    guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#1f5a58", radius: 9 },
+    light: { round: true, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63", radius: 9 },
+    heavy: { round: true, rim: "#eef3fb", shade: "#9ff5da", face: "#2a6f78", radius: 11 },
+  },
 };
 
 function inside(round: boolean, x: number, y: number, radius: number) {
@@ -462,8 +535,8 @@ function inside(round: boolean, x: number, y: number, radius: number) {
 }
 
 /** One note head: a plate with the weapon on it. \`small\` is the head in the fork of openings. */
-export function plate(key: Key, picture: IconName, small = false) {
-  const { round, rim, shade, face, radius: full } = PLATES[key];
+export function plate(key: Key, picture: IconName, small = false, seat: Seat = "tank") {
+  const { round, rim, shade, face, radius: full } = PLATES[seat][key];
   const radius = small ? 8 : full;
   const thick = key === "heavy";
   const size = radius * 2 + 1;
@@ -508,12 +581,18 @@ const ROW = 11;
  * diamond heavy, a bar the guard for as long as it is held.
  */
 export function card(kit: KitId, combo: ComboId) {
-  const { key, bars } = WEAPON_SETS[kit][combo];
-  const notes = notesOf(WEAPON_SETS[kit][combo]);
+  const { key, bars } = comboOf(kit, combo);
+  const notes = notesOf(comboOf(kit, combo));
+  const hers = combo === "mend" || combo === "ward" || combo === "dome";
   const width = 16 + BEAT * 4 + 4;
   const height = Math.max(17, bars * ROW + 2);
   const { node, ctx } = canvas(width, height);
-  ctx.drawImage(icon(PICTURES[kit][key]), 0, Math.round((height - 16) / 2));
+  const picture = icon(PICTURES[kit][hers ? "healer" : "tank"][key]);
+  ctx.drawImage(
+    picture,
+    Math.round((16 - picture.width) / 2),
+    Math.round((height - picture.height) / 2),
+  );
   const top = Math.round((height - bars * ROW) / 2);
   const fill = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
@@ -532,11 +611,11 @@ export function card(kit: KitId, combo: ComboId) {
     } else if (note.key === "heavy") {
       for (let i = -3; i <= 3; i++) {
         const half = 3 - Math.abs(i);
-        fill("#ff8561", x + 2 - half, y + 4 + i, half * 2 + 1, 1);
+        fill(hers ? "#eef3fb" : "#ff8561", x + 2 - half, y + 4 + i, half * 2 + 1, 1);
       }
     } else {
-      fill("#f5b835", x, y + 4, 4, 4);
-      fill("#ffe680", x + 1, y + 5, 2, 2);
+      fill(hers ? "#3cc7b2" : "#f5b835", x, y + 4, 4, 4);
+      fill(hers ? "#9ff5da" : "#ffe680", x + 1, y + 5, 2, 2);
     }
   }
   return node;

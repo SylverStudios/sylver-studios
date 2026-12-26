@@ -1,4 +1,4 @@
-import type { ChartNote, ComboId, Key, KitId } from "../contract.ts";
+import type { ChartNote, ComboId, HealerCombo, Key, KitId, Seat, TankCombo } from "../contract.ts";
 
 /**
  * A combo is a tree: each note names what may follow it. Today every path is a single line; a later
@@ -15,7 +15,8 @@ export interface Combo {
   /** The first note, on the 1. */
   open: Node;
 }
-export type WeaponSet = Record<ComboId, Combo>;
+export type WeaponSet = Record<TankCombo, Combo>;
+export type HealerSet = Record<HealerCombo, Combo>;
 
 type Step = [step: number, key: Key, voice: string, accent: number, extra?: Partial<ChartNote>];
 
@@ -100,6 +101,39 @@ export const WEAPON_SETS: Record<KitId, WeaponSet> = {
   },
 };
 
+const bell = (step: number, key: Key, tone: number, extra?: Partial<ChartNote>): Step => [
+  step,
+  key,
+  "chime",
+  0.9,
+  { tone, ...extra },
+];
+
+/**
+ * The healer's bells, whatever the tank swings. One rhythm to remember: 1, then the two "ands" after
+ * 2 and 3, mostly between the tank's own strokes. Light rings it as Mend; a hold rings it as Ward.
+ */
+export const HEALER: HealerSet = {
+  mend: combo("mend", "light", 1, [
+    bell(0, "light", 0),
+    bell(1.5, "light", 1),
+    bell(2.5, "light", 2),
+  ]),
+  ward: combo("ward", "guard", 1, [
+    bell(0, "guard", 0, hold(3)),
+    bell(1.5, "light", 2, bang),
+    bell(2.5, "light", 3, bang),
+  ]),
+  dome: combo("dome", "heavy", 2, [
+    bell(0, "heavy", 0),
+    bell(1.5, "light", 1),
+    bell(2.5, "light", 2),
+    bell(4, "light", 1),
+    bell(5.5, "light", 2),
+    bell(6.5, "heavy", 3),
+  ]),
+};
+
 /** The notes along a combo's line, without the tree. */
 export function notesOf({ open }: Combo): Array<ChartNote> {
   const notes: Array<ChartNote> = [];
@@ -116,6 +150,22 @@ export const barOf = (set: Combo, bar: number) =>
     note.step >= bar * 4 && note.step < bar * 4 + 4 ? [{ ...note, step: note.step - bar * 4 }] : [],
   );
 
-export const MODE_OF = { offence: "attack", defence: "guard", solo: "solo" } as const;
+export const MODE_OF = {
+  offence: "attack",
+  defence: "guard",
+  solo: "solo",
+  mend: "attack",
+  ward: "guard",
+  dome: "solo",
+} as const;
 
-export const OPENINGS: Array<ComboId> = ["offence", "defence", "solo"];
+/** Each character's openings: the usual one first, then the shield, then the one that is earned. */
+export const OPENINGS: Record<Seat, Array<ComboId>> = {
+  tank: ["offence", "defence", "solo"],
+  healer: ["mend", "ward", "dome"],
+};
+
+export const isHealerCombo = (id: ComboId): id is HealerCombo => Object.hasOwn(HEALER, id);
+
+export const comboOf = (kit: KitId, id: ComboId) =>
+  isHealerCombo(id) ? HEALER[id] : WEAPON_SETS[kit][id];

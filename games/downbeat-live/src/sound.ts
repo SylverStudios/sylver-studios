@@ -1,4 +1,14 @@
-import type { CoreEvent, CreatePercussion, Key, KitId, Percussion, View } from "./contract.ts";
+import { createBells, pitch } from "./bells.ts";
+import type { Bells } from "./bells.ts";
+import type {
+  CoreEvent,
+  CreatePercussion,
+  Key,
+  KitId,
+  Percussion,
+  Seat,
+  View,
+} from "./contract.ts";
 import type { Transport } from "./transport.ts";
 
 /** How far ahead of the sound card the kit is asked to schedule. */
@@ -19,7 +29,7 @@ export interface Sound {
   start(beat: number): void;
   pump(view: View): void;
   event(event: CoreEvent, view: View): void;
-  audition(key: Key): void;
+  audition(key: Key, seat?: Seat): void;
   tick(beat: number, n: number, of: number): void;
   stop(): void;
   setMuted(muted: boolean): void;
@@ -31,6 +41,7 @@ export function createSound(
 ): Sound {
   let master: GainNode | null = null;
   let kit: Percussion | null = null;
+  let bells: Bells | null = null;
   let loaded = "";
   let cursor = 0;
   let muted = false;
@@ -49,6 +60,50 @@ export function createSound(
       master.connect(limiter).connect(context.destination);
     }
     return master;
+  }
+
+  const at = (beat: number) => transport.when(beat);
+
+  /** The bot tank's strokes are known ahead, so they are struck on the beat like the partners'. */
+  function swing(view: View, from: number, to: number) {
+    for (const bar of view.bars) {
+      for (const note of bar.notes) {
+        if (note.plan === "hit" && note.beat >= from && note.beat < to) {
+          const { id, step, key, voice, move, beat } = note;
+          const stroke = { seq: -1, beat, bar: bar.index, actor: "tank", target: "boss" } as const;
+          const how = { grade: "good", offset: 0, sounds: beat, lands: beat } as const;
+          const what = { note: id, step, key, voice, move, mode: bar.mode };
+          kit?.event({ ...stroke, ...how, ...what, type: "armed" }, at(beat), view);
+        }
+      }
+    }
+  }
+
+  /** A person's healer is heard through her bells; the rest of what she does the kit knows. */
+  function healer(event: CoreEvent, view: View) {
+    if (!bells) {
+      return false;
+    }
+    const bar = view.bars.find(({ index }) => index === event.bar);
+    if (event.type === "armed") {
+      const note = bar?.parts.healer.find(({ id }) => id === event.note);
+      const combo = bar?.healer?.combo;
+      if (note && (combo === "mend" || combo === "ward" || combo === "dome")) {
+        const loud = event.grade === "perfect" ? 1 : 0.8;
+        bells.ring(at(event.sounds), pitch(view.form, bar, note.tone ?? 0), combo, loud);
+      }
+    } else if (event.type === "guard") {
+      bells.hum(at(event.beat), event.held ? pitch(view.form, bar, 0) : null);
+    } else if (event.type === "stray") {
+      bells.thud(at(event.beat));
+    } else if (event.type === "clean" || event.type === "solo") {
+      for (let i = 0; i < 3; i++) {
+        bells.ring(at(event.beat) + i * 0.05, pitch(view.form, bar, i + 1), "mend", 0.45);
+      }
+    } else {
+      return false;
+    }
+    return true;
   }
 
   return {
@@ -80,6 +135,8 @@ export function createSound(
         return;
       }
       kit?.destroy();
+      bells?.stop();
+      bells = createBells(context, mixer(context));
       const { kit: id, boss, bpm } = view;
       kit = createPercussion({ context, destination: mixer(context), kit: id, boss, bpm, seed });
       loaded = wanted;
@@ -95,15 +152,26 @@ export function createSound(
       if (!kit || to <= from) {
         return;
       }
-      kit.pump({ from, to, when: (beat) => transport.when(beat), view });
+      kit.pump({ from, to, when: at, view });
+      if (!view.players.includes("tank")) {
+        swing(view, from, to);
+      }
       cursor = to;
     },
     event(event, view) {
-      kit?.event(event, transport.when(event.type === "armed" ? event.sounds : event.beat), view);
+      if (event.actor !== "healer" || !view.healer || !healer(event, view)) {
+        kit?.event(event, at(event.type === "armed" ? event.sounds : event.beat), view);
+      }
     },
-    audition(key) {
-      if (transport.context) {
-        kit?.audition(key, transport.context.currentTime);
+    audition(key, seat = "tank") {
+      const now = transport.context?.currentTime;
+      if (now === undefined) {
+        return;
+      }
+      if (seat === "healer") {
+        bells?.ring(now, 76, key === "guard" ? "ward" : "mend");
+      } else {
+        kit?.audition(key, now);
       }
     },
     tick(beat, n, of) {
@@ -111,6 +179,7 @@ export function createSound(
     },
     stop() {
       kit?.stop();
+      bells?.stop();
     },
     setMuted(value) {
       muted = value;

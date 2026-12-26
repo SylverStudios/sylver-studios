@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRun } from "../src/core.ts";
-import { barOf, notesOf, WEAPON_SETS } from "../src/data/combos.ts";
+import { barOf, HEALER, notesOf, WEAPON_SETS } from "../src/data/combos.ts";
 import { RULES, TEMPOS } from "../src/data/rules.ts";
 import { createTape, losingMoment } from "../src/replay.ts";
 import { dice, perform, wins } from "./players.mjs";
@@ -362,4 +362,254 @@ test("a loss is replayed exactly, holds and all, up to the crash that did it", (
   assert.ok(tape.run.view().hp.now > 0);
   tape.advance(clip.to);
   assert.deepEqual(tape.run.events, run.events);
+});
+
+/* ------------------------------- the healer ------------------------------- */
+
+const HEALER_ONLY = { players: ["healer"] };
+const TWO = { players: ["tank", "healer"] };
+/** A bot tank who never raises his shield. */
+const CARELESS = { ...RULES, bot: { ...RULES.bot, forget: 1, bank: 0 } };
+
+/** Plays one bar of a healer's combo as written, for the healer. */
+function ring(run, combo, index, { skip = () => false } = {}) {
+  const moves = [];
+  for (const [i, note] of barOf(HEALER[combo], 0).entries()) {
+    if (!skip(note, i)) {
+      moves.push({ at: index * 4 + note.step, key: note.key, down: true });
+      if (note.hold) {
+        moves.push({ at: index * 4 + note.step + note.hold, key: note.key, down: false });
+      }
+    }
+  }
+  for (const { at, key, down } of moves.toSorted((a, b) => a.at - b.at)) {
+    run[down ? "press" : "release"](key, at, "healer");
+  }
+  run.advance(index * 4 + 3.9);
+}
+
+const herBar = (run, index) => {
+  const bar = barAt(run, index);
+  return { ...bar.healer, notes: bar.parts.healer };
+};
+
+test("her combos are one short rhythm, rung as Mend or held as Ward", () => {
+  assert.deepEqual(spots(notesOf(HEALER.mend)), ["0 light", "1.5 light", "2.5 light"]);
+  assert.deepEqual(spots(notesOf(HEALER.ward)), ["0 guard", "1.5 light", "2.5 light"]);
+  assert.deepEqual(
+    [HEALER.mend.key, HEALER.ward.key, HEALER.dome.key],
+    ["light", "guard", "heavy"],
+  );
+  assert.equal(HEALER.dome.bars, 2);
+});
+
+test("the first press on a 1 picks her combo too, and a missed 1 keeps the last one", () => {
+  for (const [key, combo] of [
+    ["light", "mend"],
+    ["guard", "ward"],
+  ]) {
+    const run = createRun(HEALER_ONLY);
+    assert.deepEqual(herBar(run, 0).notes, []);
+    assert.deepEqual(
+      herBar(run, 0).openings.map(({ combo: id, ready }) => [id, ready]),
+      [
+        ["mend", true],
+        ["ward", true],
+        ["dome", false],
+      ],
+    );
+    assert.equal(run.press(key, 0, "healer"), true);
+    assert.equal(herBar(run, 0).combo, combo);
+    run.advance(4.3);
+    assert.equal(herBar(run, 1).combo, combo);
+    assert.equal(herBar(run, 1).notes[0].state, "miss");
+  }
+});
+
+test("Mend heals the party and chips the boss, and nothing else mends them", () => {
+  const run = createRun({ ...HEALER_ONLY, rules: CARELESS });
+  run.advance(20);
+  const hurt = run.view().hp.now;
+  assert.ok(hurt < 100, "the first crash landed");
+  assert.equal(of(run, "mend").length, 0, "no breath after a phrase on top of hers");
+  const before = of(run, "hit").length;
+  ring(run, "mend", 6);
+  assert.equal(run.view().hp.now, Math.min(100, hurt + CARELESS.healer.mend));
+  const own = of(run, "hit")
+    .slice(before)
+    .filter(({ actor }) => actor === "healer");
+  assert.ok(own.length === 3 && own.every(({ damage }) => damage > 0));
+});
+
+test("two ward bells make a ward, a lone one is kept, and the bells need the hold", () => {
+  const run = createRun({ ...HEALER_ONLY, rules: CARELESS });
+  ring(run, "ward", 0, { skip: (_, i) => i === 2 });
+  assert.deepEqual([run.view().stacks.now, run.view().healer.spare], [0, true]);
+  ring(run, "ward", 1);
+  assert.deepEqual(run.view().stacks.by, ["healer"]);
+  const bare = createRun(HEALER_ONLY);
+  bare.press("guard", 0, "healer");
+  bare.release("guard", 0.5, "healer");
+  assert.equal(bare.press("light", 1.5, "healer"), false);
+  assert.equal(of(bare, "stray").at(-1).reason, "unguarded");
+});
+
+test("a ward only lasts until the next crash; the tank's stacks keep", () => {
+  const run = createRun({ ...TWO, lesson: true });
+  play(run, "defence", 0);
+  ring(run, "ward", 1);
+  assert.deepEqual(run.view().stacks.by, ["tank", "healer"]);
+  run.advance(16.5);
+  const [block] = of(run, "block");
+  assert.deepEqual(block.by, ["healer"], "the ward goes first");
+  assert.deepEqual(run.view().stacks.by, ["tank"]);
+  ring(run, "ward", 5);
+  ring(run, "ward", 6);
+  run.advance(32.5);
+  assert.deepEqual(run.view().stacks.by, [], "an unused ward is gone after the crash");
+});
+
+test("two stacks and one ward stop a crash of three between them", () => {
+  const run = createRun({ ...TWO, practice: true });
+  run.advance(48);
+  assert.equal(run.view().phrase.crash.size, 3);
+  const stacked = run.view().stacks.now;
+  for (let index = 12; stacked + index - 12 < 2; index++) {
+    play(run, "defence", index);
+  }
+  ring(run, "ward", 14);
+  assert.deepEqual(run.view().stacks.by.toSorted(), ["healer", "tank", "tank"]);
+  run.advance(64.5);
+  const block = of(run, "block").at(-1);
+  assert.deepEqual(block.by.toSorted(), ["healer", "tank"]);
+  assert.equal(of(run, "impact").filter(({ beat }) => beat > 48.5).length, 0);
+});
+
+test("four clean bars earn her dome, which stops the whole next crash and spends nothing", () => {
+  const run = createRun({ ...TWO, lesson: true });
+  for (let index = 0; index < 4; index++) {
+    assert.equal(run.view().healer.dome.ready, false);
+    ring(run, "mend", index);
+  }
+  assert.equal(run.view().healer.dome.ready, true);
+  run.advance(16.5);
+  run.press("heavy", 20, "healer");
+  assert.equal(herBar(run, 5).combo, "dome");
+  assert.equal(herBar(run, 6).combo, "dome");
+  assert.deepEqual([run.view().warded, run.view().healer.dome.up], [true, true]);
+  play(run, "defence", 6);
+  assert.deepEqual(run.view().stacks.by, ["tank"]);
+  run.advance(32.5);
+  assert.equal(of(run, "block").at(-1).actor, "healer");
+  assert.equal(run.view().healer.dome.up, false);
+  assert.deepEqual(run.view().stacks.by, ["tank"]);
+});
+
+test("the next dome is not worked towards while one is standing", () => {
+  const run = createRun({ ...HEALER_ONLY, practice: true, rules: { ...RULES, soloNeed: 1 } });
+  ring(run, "mend", 0);
+  run.press("heavy", 4, "healer");
+  assert.equal(run.view().healer.dome.up, true);
+  ring(run, "mend", 3);
+  assert.equal(run.view().healer.dome.charge, 0);
+});
+
+test("a person's healer gets no free domes; the bot healer still does", () => {
+  for (let seed = 0; seed < 20; seed++) {
+    for (const [players, free] of [
+      [["tank"], true],
+      [["healer"], false],
+    ]) {
+      const run = perform(createRun({ seed, players }), { pick: "reads", heal: "mend" });
+      const domed = of(run, "ward").length;
+      assert.ok(free || domed === 0);
+    }
+  }
+});
+
+test("the bot tank shows what he means to do ahead, and leaves work for her", () => {
+  const run = createRun(HEALER_ONLY);
+  assert.ok(
+    run.view().bars.every(({ chosen }) => chosen),
+    "from the count-in",
+  );
+  run.advance(13);
+  const next = run.view().bars.filter(({ phrase }) => phrase === 1);
+  assert.ok(next.length > 0 && next.every(({ chosen }) => chosen), "a bar before they start");
+  let left = 0;
+  let missed = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    const alone = perform(createRun({ ...HEALER_ONLY, seed }), { heal: "mend" });
+    left += of(alone, "impact").length;
+    missed += of(alone, "miss").filter(({ actor }) => actor === "tank").length;
+  }
+  assert.ok(left > 20, "crashes get through if she never wards");
+  assert.ok(missed > 100, "and he fumbles");
+});
+
+test("two people press at once, and each pad shuts only for its own player", () => {
+  const run = createRun(TWO);
+  assert.equal(run.press("light", 0, "tank"), true);
+  assert.equal(run.press("light", 0, "healer"), true);
+  assert.equal(run.press("light", 0.5, "tank"), false);
+  assert.deepEqual([run.view().closed.light, run.view().healer.closed.light], [1.5, null]);
+  run.press("guard", 4, "tank");
+  run.press("guard", 4, "healer");
+  run.release("guard", 4.5, "tank");
+  assert.deepEqual([run.view().held, run.view().healer.held], [false, true]);
+  assert.equal(run.press("light", 5.5, "healer"), true);
+  assert.equal(run.press("light", 5, "tank"), false);
+});
+
+test("her loss is replayed exactly, with her own presses", () => {
+  const options = { ...HEALER_ONLY, seed: 5, rules: CARELESS };
+  const run = createRun(options);
+  const inputs = [];
+  for (const [name, down] of [
+    ["press", true],
+    ["release", false],
+  ]) {
+    const act = run[name].bind(run);
+    run[name] = (key, beat, seat) => {
+      inputs.push({ key, beat, down, now: run.view().beat, accepted: true, seat });
+      return act(key, beat, seat);
+    };
+  }
+  perform(run, { heal: "mend", accuracy: 0.5 });
+  assert.equal(run.view().phase, "lost");
+  const tape = createTape(options, inputs);
+  tape.advance(losingMoment(run.events).to);
+  assert.deepEqual(tape.run.events, run.events);
+});
+
+const turns = (first, second) => (_, bar) => (bar.index % 2 ? second : first);
+const VERSUS = [
+  {
+    players: ["healer"],
+    reads: { heal: "reads" },
+    blind: [{ heal: "mend" }, { heal: "ward" }, { heal: turns("mend", "ward") }],
+  },
+  {
+    players: ["tank", "healer"],
+    reads: { pick: "reads", heal: "reads" },
+    blind: [
+      { pick: "offence", heal: "mend" },
+      { pick: "defence", heal: "ward" },
+      { pick: turns("offence", "defence"), heal: turns("mend", "ward") },
+    ],
+  },
+];
+
+/** Scripts, not proof of fun: reading the boss against patterns that never look at him. */
+test("reading the boss beats one combo and fixed turns, alone as healer and with two", () => {
+  for (const { players, reads, blind } of VERSUS) {
+    for (const accuracy of [0.85, 0.7]) {
+      const read = wins(200, { players }, { ...reads, accuracy });
+      assert.ok(read >= 130, `${players} ${accuracy}: ${read} of 200`);
+      for (const player of blind) {
+        const other = wins(200, { players }, { ...player, accuracy });
+        assert.ok(read > other, `${players} ${accuracy}: ${read} against ${other}`);
+      }
+    }
+  }
 });

@@ -20,12 +20,24 @@ export interface Screen {
   dpr?: number;
   touch?: boolean;
   safe?: Layout["safe"];
+  /** Two people at one keyboard. */
+  duo?: boolean;
 }
+/** A column of key caps, at the outer edge of each side with two people. */
+const CAP_W = 22;
 
 /** CSS pixels in, art pixels out. */
-export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Screen): Layout {
+export function computeLayout({
+  width,
+  height,
+  dpr = 1,
+  touch = true,
+  safe,
+  duo = false,
+}: Screen): Layout {
   const orientation = height >= width ? "portrait" : "landscape";
-  const [minW, minH] = orientation === "portrait" ? PORTRAIT : LANDSCAPE;
+  // Two lanes side by side need the wide canvas, whatever shape the window is.
+  const [minW, minH] = orientation === "portrait" && !duo ? PORTRAIT : LANDSCAPE;
   const deviceW = Math.round(width * dpr);
   const deviceH = Math.round(height * dpr);
   const scale = Math.max(1, Math.floor(Math.min(deviceW / minW, deviceH / minH)));
@@ -38,7 +50,7 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
     bottom: inset("bottom"),
     left: inset("left"),
   };
-  const thumbs = touch || orientation === "portrait";
+  const thumbs = !duo && (touch || orientation === "portrait");
   const gap = 3;
   const laneH = LANE_H[orientation];
   const score = laneH + STRIP_H;
@@ -46,8 +58,41 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
   let pads: Layout["pads"];
   let fight: Rect;
   let cards: Rect;
+  let other: Layout["duo"] = null;
+  const lanes = (area: Rect): Layout["lane"] => {
+    const reach = area.w - 22;
+    return {
+      ...area,
+      hitX: area.x + 22,
+      // Side by side, each lane is short: the beats close up so a bar still shows.
+      beatW: Math.round(clamp(duo ? reach / 3.8 : reach / 4.6, duo ? 26 : 32, 42)),
+      rows: {
+        guard: area.y + Math.round(laneH * 0.27),
+        light: area.y + Math.round(laneH * 0.73),
+        heavy: area.y + Math.round(laneH * 0.73),
+      },
+    };
+  };
+  const strip = (area: Rect) => ({ x: area.x, y: area.y + area.h, w: area.w, h: STRIP_H });
 
-  if (orientation === "portrait") {
+  if (duo) {
+    const y = H - edge.bottom - gap - score;
+    const keyH = Math.floor((score - gap * 2) / 3);
+    const caps = (x: number) => {
+      const cap = (i: number) => ({ x, y: y + i * (keyH + gap), w: CAP_W, h: keyH });
+      return { guard: cap(0), light: cap(1), heavy: cap(2) };
+    };
+    const inner = W - edge.left - edge.right - (CAP_W + gap * 2) * 2 - gap;
+    const each = Math.floor(inner / 2);
+    const left = edge.left + gap * 2 + CAP_W;
+    const right = W - edge.right - gap * 2 - CAP_W - each;
+    pads = caps(edge.left + gap);
+    lane = { x: left, y, w: each, h: laneH };
+    const hers = { x: right, y, w: each, h: laneH };
+    other = { lane: lanes(hers), strip: strip(hers), pads: caps(W - edge.right - gap - CAP_W) };
+    fight = { x: 0, y: edge.top, w: W, h: y - edge.top };
+    cards = { x: left, y: y - gap - CARDS_ROW, w: each, h: CARDS_ROW };
+  } else if (orientation === "portrait") {
     // Guard under the left thumb; light and heavy share the right.
     const padH = Math.round(clamp(H * 0.21, 64, 92));
     const left = edge.left + gap;
@@ -101,18 +146,10 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
     scale,
     safe: edge,
     fight,
-    lane: {
-      ...lane,
-      hitX: lane.x + 22,
-      beatW: Math.round(clamp((lane.w - 22) / 4.6, 32, 42)),
-      rows: {
-        guard: lane.y + Math.round(laneH * 0.27),
-        light: lane.y + Math.round(laneH * 0.73),
-        heavy: lane.y + Math.round(laneH * 0.73),
-      },
-    },
-    strip: { x: lane.x, y: lane.y + lane.h, w: lane.w, h: STRIP_H },
+    lane: lanes(lane),
+    strip: strip(lane),
     pads,
+    duo: other,
     pause: { x: W - edge.right - 21, y: edge.top + 3, w: 18, h: 18 },
     cards,
   };

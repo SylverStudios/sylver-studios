@@ -481,6 +481,180 @@ test("holding real F and tapping J lands a bang, then losing window focus releas
   );
 });
 
+const played = ({ events }, actor) =>
+  events.filter((event) => event.type === "hit" && event.actor === actor);
+const chosen = ({ events }) =>
+  events.filter(({ type }) => type === "combo").map(({ actor, combo }) => `${actor} ${combo}`);
+
+test("the healer's pads, and two players' lanes and key caps, fit with no overlap", async () => {
+  for (const [who, size] of [...SIZES.map((each) => ["healer", each]), ["both", DESKTOP]]) {
+    await open(size);
+    const { layout } = await reset({ who });
+    const { cards, pads, lane, strip, duo, width, height, scale } = layout;
+    const meter = await partyMeter(scale);
+    assert.ok(meter, `${who}, ${size.name}: rendered party meter`);
+    const sides = duo
+      ? { lane, strip, ...pads, "her lane": duo.lane, "her strip": duo.strip }
+      : { lane, strip, ...pads };
+    for (const [name, rect] of Object.entries(duo?.pads ?? {})) {
+      sides[`her ${name}`] = rect;
+    }
+    const regions = Object.entries({ cards, ...sides, "party meter": meter });
+    for (const [i, [name, rect]] of regions.entries()) {
+      assert.ok(inside(rect, width, height), `${who}, ${size.name}: ${name} fits`);
+      for (const [other, box] of regions.slice(i + 1)) {
+        assert.ok(!overlaps(rect, box), `${who}, ${size.name}: ${name} overlaps ${other}`);
+      }
+    }
+    assert.equal(Boolean(duo), who === "both");
+  }
+});
+
+test("two people at one keyboard hold and tap at the same time", async () => {
+  await openDriven(DESKTOP);
+  await reset({ who: "both", practice: true, manual: false });
+  // [beat, down or up, key]: the tank on F and D, the healer on J and K.
+  for (const [beat, type, name] of [
+    [0, "keyDown", "d"],
+    [0, "keyDown", "k"],
+    [0.2, "keyUp", "d"],
+    [0.2, "keyUp", "k"],
+    [4, "keyDown", "f"],
+    [4, "keyDown", "j"],
+    [5, "keyDown", "d"],
+    [5.2, "keyUp", "d"],
+    [5.5, "keyDown", "k"],
+    [5.5, "keyUp", "f"],
+    [5.7, "keyUp", "k"],
+    [6, "keyDown", "f"],
+    [6.5, "keyDown", "k"],
+    [6.7, "keyUp", "k"],
+    [7, "keyDown", "d"],
+    [7, "keyUp", "j"],
+    [7.2, "keyUp", "d"],
+    [7.5, "keyDown", "d"],
+    [7.7, "keyUp", "d"],
+    [7.75, "keyUp", "f"],
+  ]) {
+    await driveTo(beat);
+    await key(type, name);
+  }
+  await driveTo(8.5);
+  const snapshot = await state();
+  assert.deepEqual(chosen(snapshot).slice(0, 4).toSorted(), [
+    "healer mend",
+    "healer ward",
+    "tank defence",
+    "tank offence",
+  ]);
+  assert.deepEqual(snapshot.view.stacks.by.toSorted(), ["healer", "tank"]);
+  assert.ok(snapshot.inputs.every(({ accepted, down }) => accepted || !down));
+  assert.equal(played(snapshot, "healer").length, 4);
+  assert.deepEqual([snapshot.view.held, snapshot.view.healer.held], [false, false]);
+});
+
+test("one person on a phone rings a Ward with two thumbs as the healer", async () => {
+  await openDriven(PHONE);
+  const {
+    layout: { pads, scale },
+  } = await reset({ who: "healer", practice: true, manual: false });
+  const hold = { ...center(pads.guard, scale), id: 1 };
+  const bell = { ...center(pads.light, scale), id: 2 };
+  await driveTo(0);
+  await touch("touchStart", [hold]);
+  for (const beat of [1.5, 2.5]) {
+    await driveTo(beat);
+    await touch("touchStart", [hold, bell]);
+    await touch("touchEnd", [bell]);
+  }
+  await driveTo(3);
+  await touch("touchEnd", []);
+  await driveTo(3.5);
+  const snapshot = await state();
+  assert.ok(chosen(snapshot).includes("healer ward"), chosen(snapshot).join());
+  assert.deepEqual(snapshot.view.stacks.by, ["healer"]);
+  assert.equal(snapshot.view.healer.held, false);
+});
+
+test("picking the healer on the start screen teaches her Mend and Ward, once", async () => {
+  await openDriven(PHONE);
+  await evaluate("localStorage.clear()");
+  await click('[data-who="healer"]');
+  await click("#play");
+  await onScreen("play");
+  assert.equal(await evaluate("document.documentElement.dataset.mode"), "lesson");
+  assert.deepEqual((await state()).view.players, ["healer"]);
+  const say = () => evaluate("document.querySelector('#say').textContent");
+  const play = async (moves) => {
+    for (const [beat, type, name] of moves) {
+      await driveTo(beat);
+      await key(type, name);
+    }
+  };
+  await driveTo(-0.5);
+  assert.equal(await say(), "Light on 1");
+  // Alone, she is on today's keys: J rings, F holds.
+  await play([
+    [0, "keyDown", "j"],
+    [0.2, "keyUp", "j"],
+    [1.5, "keyDown", "j"],
+    [1.7, "keyUp", "j"],
+    [2.5, "keyDown", "j"],
+    [2.7, "keyUp", "j"],
+  ]);
+  await driveTo(3.5);
+  assert.equal(await say(), "Hold");
+  await play([[4, "keyDown", "f"]]);
+  await driveTo(4.5);
+  assert.equal(await say(), "Tap light");
+  await play([
+    [5.5, "keyDown", "j"],
+    [5.7, "keyUp", "j"],
+    [6.5, "keyDown", "j"],
+    [6.7, "keyUp", "j"],
+    [7, "keyUp", "f"],
+  ]);
+  await driveTo(18.75);
+  await onScreen("ready");
+  const block = (await state()).events.findLast(({ type }) => type === "block");
+  assert.deepEqual(block?.by, ["healer"], "her ward stopped the crash");
+  await assertCardClear("ready", "after her lesson");
+  await until("document.documentElement.dataset.mode === 'fight'", "the fight starts by itself");
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem('downbeat-live')).mended"), true);
+  await evaluate("localStorage.clear()");
+});
+
+const holds = (name, from, to) => [
+  [from, "keyDown", name],
+  [to, "keyUp", name],
+];
+const taps = (name, ...beats) => beats.flatMap((beat) => holds(name, beat, beat + 0.2));
+
+test("two players finish the first minute when one crash takes only her ward", async () => {
+  await openDriven(DESKTOP);
+  await evaluate("localStorage.clear()");
+  await reset({ who: "both", lesson: true, manual: false });
+  // His cuts and his two bangs on D and F, her bells and her ward on K and J.
+  const moves = [
+    ...taps("d", 0, 1, 2, 5, 7, 7.5),
+    ...taps("s", 3),
+    ...taps("k", 0, 1.5, 2.5, 5.5, 6.5),
+    ...holds("f", 4, 5.5),
+    ...holds("f", 6, 7.75),
+    ...holds("j", 4, 7),
+  ];
+  for (const [beat, type, name] of moves.toSorted((a, b) => a[0] - b[0])) {
+    await driveTo(beat);
+    await key(type, name);
+  }
+  await driveTo(18.75);
+  await onScreen("ready");
+  const block = (await state()).events.findLast(({ type }) => type === "block");
+  assert.deepEqual(block?.by, ["healer"]);
+  assert.deepEqual((await state()).view.stacks.by, ["tank"]);
+  await evaluate("localStorage.clear()");
+});
+
 test("Escape pauses and clears a held Guard; resume picks up without a stuck key", async () => {
   await open(DESKTOP);
   await reset({ manual: false });
