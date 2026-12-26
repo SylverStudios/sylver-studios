@@ -16,6 +16,17 @@ pnpm blood test -k "every duck"   # any Blood command, with the right version
 pnpm blood run play -- 42 1800    # plays seed 42 for 1800 steps without a picture
 ```
 
+`play` also has tools for judging and tuning the fights:
+
+```sh
+pnpm blood run play -- matches 300   # who wins, who defeats whom, match length, causes
+pnpm blood run play -- habits 50     # how each duck spends its time, and how often it hits
+pnpm blood run play -- story 42      # one match told event by event, with times for `at`
+pnpm blood run play -- check 60      # stops at the first broken rule
+```
+
+Balance lives in `src/sim/stats.blood`: `might` scales the harm a duck does, and `tough` the harm it takes, so a lower `tough` is a tougher duck. Luck decides a lot, so compare at least 300 matches.
+
 `pnpm run setup` works on Linux and on macOS with Apple silicon. On macOS, Blood also needs Apple's command line tools (`xcode-select --install`). Every checkout on a machine shares one install. `VVD_TOOLCHAIN` puts it somewhere else.
 
 **Without Blood**, `pnpm build` still succeeds: it writes a page that says the ducks are missing, and the tests skip. That keeps the other games buildable for everyone. Where `CI` is set, as on GitHub and Netlify, the build installs Blood by itself, so the real game is always what gets tested and published. On GitHub the install and build take about 40 seconds.

@@ -33,7 +33,7 @@ priv const STATS: [Stats; 24] = [
     // Gerald
     Stats {
         size: 1.0, mass: 1.0, nerve: 0.5, spite: 0.0, patience: 1.0, vanity: 0.1, metal: 0.0
-        reach: 0.0, wind: 1.5, strike: 0.6, recover: 1.5, speed: 0.7, might: 1.00, tough: 0.96
+        reach: 0.0, wind: 1.5, strike: 0.6, recover: 1.5, speed: 0.7, might: 1.00, tough: 0.88
     }
     // Sir Loin of Beak
     Stats {
@@ -148,7 +148,7 @@ priv const STATS: [Stats; 24] = [
     // Goosifer
     Stats {
         size: 1.35, mass: 1.8, nerve: 1.0, spite: 1.0, patience: 0.35, vanity: 1.0, metal: 0.0
-        reach: 9.0, wind: 1.6, strike: 1.2, recover: 1.4, speed: 1.5, might: 2.35, tough: 0.50
+        reach: 9.0, wind: 1.6, strike: 1.2, recover: 1.4, speed: 1.5, might: 2.35, tough: 0.35
     }
 ]
 
