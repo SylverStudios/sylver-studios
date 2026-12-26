@@ -2,8 +2,8 @@
  * Recognises combos from what was pressed and when. No DOM and no sound: presses and the clock go in,
  * events come out. All times are in beats, beat 0 being the first downbeat. A tick is half a beat.
  */
-import { COMBOS, SOUNDS, STRIKES } from "./combos.ts";
-import type { Button, Combo, Hero } from "./combos.ts";
+import { COMBOS, LINKS, SOUNDS, STRIKES } from "./combos.ts";
+import type { Button, Combo, Hero, Link } from "./combos.ts";
 
 /** How far from its half beat a press still counts, and how near it must be to be perfect. */
 export const WINDOW = 0.25;
@@ -108,6 +108,9 @@ export type GameEvent =
       length: number;
       size: Size;
       damage: number;
+      /** The combo that set this one up, and what that adds. */
+      from: string | null;
+      extra: number;
     }
   | { type: "drop"; beat: number }
   | { type: "release"; button: Button; beat: number };
@@ -133,6 +136,8 @@ const startOf = (tick: number, length: number) => Math.floor(tick / length) * le
 const bigger = (a: Candidate, b: Candidate) =>
   b.pattern.notes.length - a.pattern.notes.length || b.pattern.length - a.pattern.length;
 const played = ({ done }: Candidate) => done.filter(Boolean).length;
+/** What a combo counts as, for links and for mixing. */
+export const kindOf = ({ id, like }: Combo) => like ?? id;
 const sum = (values: Array<number>) => values.reduce((total, value) => total + value, 0);
 
 /** A combo is finished once every note is down, and a closing hold has been held to its end. */
@@ -143,6 +148,10 @@ function complete({ pattern, start, done }: Candidate, now: number) {
   const lastPress = Math.max(...pattern.notes.map((note) => note.at));
   return pattern.notes.every((note) => note.until <= lastPress || now >= (start + note.until) / 2);
 }
+
+/** Whether a combo's pattern lies on this tick: the right half of the right bar. */
+const fits = ({ combo, length }: Pattern, start: number) =>
+  start >= 0 && start % length === 0 && (!combo.half || (start % BAR) / HALF + 1 === combo.half);
 
 export function createEngine({
   hero,
@@ -158,7 +167,7 @@ export function createEngine({
     .map(compile);
   const strike = STRIKES[hero];
   let presses: Array<Press> = [];
-  let finished: Array<{ id: string; start: number; length: number }> = [];
+  let finished: Array<{ id: string; kind: string; start: number; length: number }> = [];
   let arrows = 0;
   let nockedAt = 0;
   /** Presses before this tick are lost: she is picking up her arrows. */
@@ -166,17 +175,25 @@ export function createEngine({
   let clock = -Infinity;
 
   /** Whether a combo may start at this tick at all. */
-  function mayStart({ combo, length }: Pattern, start: number) {
-    if (start < 0 || start % length !== 0) {
-      return false;
-    }
-    if (combo.half && (start % BAR) / HALF + 1 !== combo.half) {
+  function mayStart(pattern: Pattern, start: number) {
+    const { combo } = pattern;
+    if (!fits(pattern, start)) {
       return false;
     }
     return (
       !combo.after ||
       finished.some(({ id, start: at, length: span }) => id === combo.after && at + span === start)
     );
+  }
+
+  /** The link this combo is played under if it starts here: its first half has just been finished. */
+  function setUp({ combo }: Pattern, start: number): Link | null {
+    const found = LINKS.find(
+      ({ from, to }) =>
+        to === combo.id &&
+        finished.some(({ kind, start: at, length }) => kind === from && at + length === start),
+    );
+    return found ?? null;
   }
 
   /** The combo as played so far from `start`, or null if what was pressed or missed rules it out. */
@@ -251,7 +268,8 @@ export function createEngine({
       return [];
     }
     for (const { pattern, start } of fresh) {
-      finished.push({ id: pattern.combo.id, start, length: pattern.length });
+      const { combo } = pattern;
+      finished.push({ id: combo.id, kind: kindOf(combo), start, length: pattern.length });
     }
     const [{ pattern, start }] = fresh;
     const damage = sum(pattern.notes.flatMap((note) => note.damage));
@@ -260,9 +278,41 @@ export function createEngine({
       : damage > 0 || pattern.length === BAR
         ? "big"
         : "small";
+    const link = setUp(pattern, start);
+    const { id } = pattern.combo;
     return [
-      { type: "combo", id: pattern.combo.id, beat, start, length: pattern.length, size, damage },
+      {
+        type: "combo",
+        id,
+        beat,
+        start,
+        length: pattern.length,
+        size,
+        damage,
+        from: link?.from ?? null,
+        extra: link?.extra ?? 0,
+      },
     ];
+  }
+
+  /**
+   * The link to show for a combo from `start`: set up already, or about to be, every note of the first
+   * one being down and only its hold left to finish.
+   */
+  function primed(pattern: Pattern, start: number, beat: number): Link | null {
+    const done = fits(pattern, start) ? setUp(pattern, start) : null;
+    if (done || start === 0 || !fits(pattern, start)) {
+      return done;
+    }
+    const ready = live(start - 1, beat).filter(
+      ({ pattern: first, start: at, done: notes }) =>
+        at + first.length === start && notes.every(Boolean),
+    );
+    const found = LINKS.find(
+      ({ from, to }) =>
+        to === pattern.combo.id && ready.some(({ pattern: each }) => kindOf(each.combo) === from),
+    );
+    return found ?? null;
   }
 
   /** The tick a press belongs to and what it plays there. The nearer half beat wins. */
@@ -414,6 +464,7 @@ export function createEngine({
     live,
     /** Whether a combo could be started at this tick. */
     mayStart,
+    primed,
     get arrows() {
       return arrows;
     },

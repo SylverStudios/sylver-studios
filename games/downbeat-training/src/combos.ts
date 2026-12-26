@@ -14,6 +14,8 @@
  * A sound is the name of a voice from `instruments.ts` and "+" plays several together; a voice named
  * twice is strummed. After "@", pluck, tink, bell and draw take steps up the bar's chord, which keeps
  * them in tune with the groove, and the rest take a playback speed.
+ *
+ * `LINKS` says which combos set up others, and each combo has its own colour.
  */
 
 export type Hero = "tank" | "archer";
@@ -36,6 +38,10 @@ export interface Combo {
   half?: 1 | 2;
   /** Ends on a cymbal crash. */
   crash?: true;
+  /** Its own colour, in the lane, the list and the sparks of a mix. */
+  colour: string;
+  /** Counts as this combo for links and for mixing: a Wall is a long Block. */
+  like?: string;
 }
 
 export const COMBOS: Array<Combo> = [
@@ -44,6 +50,7 @@ export const COMBOS: Array<Combo> = [
     id: "bang",
     name: "Shield Bang",
     hero: "tank",
+    colour: "#ff8561",
     F: "x==.",
     J: "..x.",
     damage: [0, 2],
@@ -54,19 +61,38 @@ export const COMBOS: Array<Combo> = [
     id: "late",
     name: "Late Finish",
     hero: "tank",
+    colour: "#ff6fae",
     after: "bang",
     half: 2,
     J: ".xx.",
     damage: [1.5, 2],
     sound: ["drum+tink@1", "knock+tink@3"],
   },
-  { id: "block", name: "Block", hero: "tank", F: "x===", damage: [0], sound: ["plate"] },
-  { id: "wall", name: "Wall", hero: "tank", F: "x=== ====", damage: [0], sound: ["plate"] },
+  {
+    id: "block",
+    name: "Block",
+    hero: "tank",
+    colour: "#3cc7b2",
+    F: "x===",
+    damage: [0],
+    sound: ["plate"],
+  },
+  {
+    id: "wall",
+    name: "Wall",
+    hero: "tank",
+    colour: "#3cc7b2",
+    like: "block",
+    F: "x=== ====",
+    damage: [0],
+    sound: ["plate"],
+  },
 
   {
     id: "rattle",
     name: "Rattle",
     hero: "tank",
+    colour: "#9be564",
     advanced: true,
     J: "xxx.",
     damage: [1, 0.5, 1.5],
@@ -76,6 +102,7 @@ export const COMBOS: Array<Combo> = [
     id: "double-bang",
     name: "Double Bang",
     hero: "tank",
+    colour: "#c58cff",
     advanced: true,
     F: "x==.",
     J: "..xx",
@@ -86,6 +113,7 @@ export const COMBOS: Array<Combo> = [
     id: "march",
     name: "March",
     hero: "tank",
+    colour: "#5aa9ff",
     advanced: true,
     crash: true,
     J: "x.x. xxx.",
@@ -96,6 +124,7 @@ export const COMBOS: Array<Combo> = [
     id: "anvil",
     name: "Anvil",
     hero: "tank",
+    colour: "#d9414d",
     advanced: true,
     crash: true,
     F: ".... x==.",
@@ -109,6 +138,7 @@ export const COMBOS: Array<Combo> = [
     id: "shot",
     name: "Shot",
     hero: "archer",
+    colour: "#3cc7b2",
     F: "x...",
     J: "..x.",
     damage: [0, 1],
@@ -118,6 +148,7 @@ export const COMBOS: Array<Combo> = [
     id: "twin",
     name: "Twin Shot",
     hero: "archer",
+    colour: "#ff8561",
     F: "xx..",
     J: "..x.",
     damage: [0, 0, [0.75, 0.75]],
@@ -128,6 +159,7 @@ export const COMBOS: Array<Combo> = [
     id: "snap",
     name: "Snap",
     hero: "archer",
+    colour: "#c58cff",
     advanced: true,
     F: "x...",
     J: ".x..",
@@ -138,6 +170,7 @@ export const COMBOS: Array<Combo> = [
     id: "flurry",
     name: "Flurry",
     hero: "archer",
+    colour: "#9be564",
     advanced: true,
     F: "x.x.",
     J: ".x.x",
@@ -149,6 +182,7 @@ export const COMBOS: Array<Combo> = [
     id: "volley",
     name: "Volley",
     hero: "archer",
+    colour: "#5aa9ff",
     advanced: true,
     crash: true,
     F: "xx.. ....",
@@ -161,6 +195,7 @@ export const COMBOS: Array<Combo> = [
     id: "longbow",
     name: "Longbow",
     hero: "archer",
+    colour: "#ff6fae",
     advanced: true,
     crash: true,
     F: "x=== ===.",
@@ -168,6 +203,28 @@ export const COMBOS: Array<Combo> = [
     damage: [0, 4],
     sound: ["tap+draw", "pluck@-3+pluck@1+bow"],
   },
+];
+
+export interface Link {
+  /** The combo that sets up, and the one it sets up if played straight after. */
+  from: string;
+  to: string;
+  /** What the set-up combo hits on top of its own damage. */
+  extra: number;
+}
+
+/**
+ * Order. `to` glows in the lane while `from` is being finished, and hits harder played right after it.
+ * A combo with `after` can only be played that way.
+ */
+export const LINKS: Array<Link> = [
+  { from: "block", to: "bang", extra: 1 },
+  { from: "bang", to: "late", extra: 1.5 },
+  { from: "rattle", to: "march", extra: 3 },
+
+  { from: "shot", to: "twin", extra: 0.75 },
+  { from: "twin", to: "volley", extra: 2 },
+  { from: "snap", to: "flurry", extra: 1 },
 ];
 
 /** A press that is not part of a combo but still counts: the tank's plain attack on any beat. */
@@ -199,4 +256,10 @@ export const SOUNDS = {
   small: "",
   big: "bell@2",
   crash: "shimmer+bell@0+bell@2+bell@3",
+  /** A combo that was set up, landing. */
+  link: "knock@0.8+bell@1+bell@4",
+  /** The mix bonus: one more note for each step of it. */
+  mix1: "tink@1",
+  mix2: "tink@1+tink@3",
+  mix3: "tink@1+tink@3+tink@5",
 };
