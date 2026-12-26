@@ -214,7 +214,7 @@ const ghost = (page: HTMLElement, over: boolean, shot: HTMLCanvasElement | undef
     frame.removeAttribute("src");
     if (shot === undefined || !frame.matches(".monitor > iframe")) continue;
     shot.className = "still";
-    shot.style.cssText = frame.style.cssText;
+    shot.style.cssText = `${frame.style.cssText};${shot.style.cssText}`;
     frame.replaceWith(shot);
   }
   for (const named of copy.querySelectorAll("[id]")) named.removeAttribute("id");
@@ -242,6 +242,35 @@ const ghost = (page: HTMLElement, over: boolean, shot: HTMLCanvasElement | undef
   };
 };
 
+/** A game still behind a page of its own, loading say, is shown as that page's backdrop. */
+const backdrop = (view: Window) => {
+  let over = view.document.elementFromPoint(view.innerWidth / 2, view.innerHeight / 2);
+  if (over === null || over.tagName === "CANVAS") return undefined;
+  for (; over !== null; over = over.parentElement) {
+    const { width, height } = over.getBoundingClientRect();
+    if (width * height < 0.5 * view.innerWidth * view.innerHeight) continue;
+    const {
+      backgroundColor,
+      backgroundImage,
+      backgroundSize,
+      backgroundPosition,
+      backgroundRepeat,
+    } = getComputedStyle(over);
+    if (backgroundImage === "none" && /^(transparent|rgba\(.*, 0\))$/.test(backgroundColor))
+      continue;
+    const shot = document.createElement("canvas");
+    Object.assign(shot.style, {
+      backgroundColor,
+      backgroundImage,
+      backgroundSize,
+      backgroundPosition,
+      backgroundRepeat,
+    });
+    return shot;
+  }
+  return undefined;
+};
+
 /**
  * A picture of a game as it stands, for the copy of its page to show in place of the game. It is
  * taken inside the game's own next frame, after the game has drawn it, which is the one moment a
@@ -252,6 +281,8 @@ const still = (frame: HTMLIFrameElement) =>
   new Promise<HTMLCanvasElement | undefined>((done) => {
     try {
       const view = frame.contentWindow;
+      const behind = view === null ? undefined : backdrop(view);
+      if (behind !== undefined) return done(behind);
       const drawn = [...(view?.document.querySelectorAll("canvas") ?? [])].filter(
         (canvas) => canvas.width > 0 && canvas.getClientRects().length > 0,
       );
