@@ -118,7 +118,13 @@ test("lane, pads and the combo list fit every screen without touching each other
         assert.equal(list, null, "the list starts closed");
         await browser.click(".combos");
         const open = (await state()).list;
-        assert.equal(open.entries.length, COMBOS.filter((c) => fits(c, hero, advanced)).length);
+        assert.deepEqual(
+          open.entries.map((entry) => entry.name),
+          [
+            ...(hero === "tank" ? ["Strike"] : []),
+            ...COMBOS.filter((c) => fits(c, hero, advanced)).map((c) => c.name),
+          ],
+        );
         assert.ok(inside(open.box, stage), `${what}: the list stays in the room`);
         for (const [i, entry] of open.entries.entries()) {
           assert.ok(inside(entry, open.box), `${what}: ${i} leaves the list`);

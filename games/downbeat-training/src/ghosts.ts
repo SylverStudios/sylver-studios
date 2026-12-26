@@ -2,8 +2,16 @@
 import type { Button } from "./combos.ts";
 import { BAR, HALF } from "./engine.ts";
 import type { Engine } from "./engine.ts";
-import type { Ghost } from "./lane.ts";
 import type { Step } from "./lesson.ts";
+
+/** Somewhere a press would mean something, in ticks. */
+export interface Ghost {
+  button: Button;
+  tick: number;
+  /** The last tick the button stays down for. */
+  until: number;
+  alpha: number;
+}
 
 /** The tutorial's bar, shown from this tick on. */
 export interface Coach {

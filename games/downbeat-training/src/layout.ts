@@ -1,6 +1,7 @@
 /** Where everything goes, in art pixels: one sprite pixel is one unit. */
-import type { Rect } from "./draw.ts";
-import type { LaneBox } from "./lane.ts";
+import type { Rect } from "./groove/brush.ts";
+import { laneBox } from "./groove/lane.ts";
+import type { LaneBox } from "./groove/lane.ts";
 
 export interface Layout {
   width: number;
@@ -34,11 +35,7 @@ const KEY = 21;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
 /** The row the notes run along, where they are played and how far apart the beats are. */
-function track(box: Rect): LaneBox {
-  const hitX = box.x + Math.round(Math.max(28, box.w * 0.18));
-  const beatW = Math.max(34, Math.floor((box.x + box.w - hitX) / 4.2));
-  return { ...box, hitX, beatW, row: box.y + 22 };
-}
+const track = (box: Rect) => laneBox(box, { row: 22, hit: Math.round(Math.max(28, box.w * 0.18)) });
 
 export function computeLayout({ width, height, dpr, touch, safe }: Screen): Layout {
   const portrait = height >= width;

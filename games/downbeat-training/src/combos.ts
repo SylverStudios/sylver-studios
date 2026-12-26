@@ -21,6 +21,8 @@ export type Button = "F" | "J";
 
 export interface Combo {
   id: string;
+  /** Shown in the list of combos. */
+  name: string;
   hero: Hero;
   /** Only in Advanced free play. */
   advanced?: true;
@@ -40,6 +42,7 @@ export const COMBOS: Array<Combo> = [
   /* ---- tank ---- */
   {
     id: "bang",
+    name: "Shield Bang",
     hero: "tank",
     F: "x==.",
     J: "..x.",
@@ -49,6 +52,7 @@ export const COMBOS: Array<Combo> = [
   // Beat 3 stays silent, then "3 &" and 4. It follows a bang on 1 and 2.
   {
     id: "late",
+    name: "Late Finish",
     hero: "tank",
     after: "bang",
     half: 2,
@@ -56,11 +60,12 @@ export const COMBOS: Array<Combo> = [
     damage: [1.5, 2],
     sound: ["drum+tink@1", "knock+tink@3"],
   },
-  { id: "block", hero: "tank", F: "x===", damage: [0], sound: ["plate"] },
-  { id: "wall", hero: "tank", F: "x=== ====", damage: [0], sound: ["plate"] },
+  { id: "block", name: "Block", hero: "tank", F: "x===", damage: [0], sound: ["plate"] },
+  { id: "wall", name: "Wall", hero: "tank", F: "x=== ====", damage: [0], sound: ["plate"] },
 
   {
     id: "rattle",
+    name: "Rattle",
     hero: "tank",
     advanced: true,
     J: "xxx.",
@@ -69,6 +74,7 @@ export const COMBOS: Array<Combo> = [
   },
   {
     id: "double-bang",
+    name: "Double Bang",
     hero: "tank",
     advanced: true,
     F: "x==.",
@@ -78,6 +84,7 @@ export const COMBOS: Array<Combo> = [
   },
   {
     id: "march",
+    name: "March",
     hero: "tank",
     advanced: true,
     crash: true,
@@ -87,6 +94,7 @@ export const COMBOS: Array<Combo> = [
   },
   {
     id: "anvil",
+    name: "Anvil",
     hero: "tank",
     advanced: true,
     crash: true,
@@ -99,6 +107,7 @@ export const COMBOS: Array<Combo> = [
   /* ---- archer ---- */
   {
     id: "shot",
+    name: "Shot",
     hero: "archer",
     F: "x...",
     J: "..x.",
@@ -107,6 +116,7 @@ export const COMBOS: Array<Combo> = [
   },
   {
     id: "twin",
+    name: "Twin Shot",
     hero: "archer",
     F: "xx..",
     J: "..x.",
@@ -116,6 +126,7 @@ export const COMBOS: Array<Combo> = [
 
   {
     id: "snap",
+    name: "Snap",
     hero: "archer",
     advanced: true,
     F: "x...",
@@ -125,6 +136,7 @@ export const COMBOS: Array<Combo> = [
   },
   {
     id: "flurry",
+    name: "Flurry",
     hero: "archer",
     advanced: true,
     F: "x.x.",
@@ -135,6 +147,7 @@ export const COMBOS: Array<Combo> = [
   // Nock two on "1 &", wait, then loose one on 3 and one on 4.
   {
     id: "volley",
+    name: "Volley",
     hero: "archer",
     advanced: true,
     crash: true,
@@ -146,6 +159,7 @@ export const COMBOS: Array<Combo> = [
   // Draw on 1, hold the string all the way, loose on 4.
   {
     id: "longbow",
+    name: "Longbow",
     hero: "archer",
     advanced: true,
     crash: true,
@@ -157,9 +171,14 @@ export const COMBOS: Array<Combo> = [
 ];
 
 /** A press that is not part of a combo but still counts: the tank's plain attack on any beat. */
-export const STRIKES: Partial<Record<Hero, { J: string; damage: number; sound: string }>> = {
-  tank: { J: "x.x.", damage: 1, sound: "drum+tink" },
+export const STRIKES: Partial<
+  Record<Hero, { name: string; J: string; damage: number; sound: string }>
+> = {
+  tank: { name: "Strike", J: "x.x.", damage: 1, sound: "drum+tink" },
 };
+
+/** The pattern shown and played before the count, one for each fighter. */
+export const INTROS: Record<Hero, string> = { tank: "bang", archer: "shot" };
 
 /** The other noises. */
 export const SOUNDS = {

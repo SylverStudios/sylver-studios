@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMBOS, SOUNDS, STRIKES } from "../src/combos.ts";
 import { compile, createEngine, WINDOW } from "../src/engine.ts";
-import { INSTRUMENTS, render } from "../src/instruments.ts";
+import { INSTRUMENTS, render } from "../src/groove/instruments.ts";
 import { createLesson } from "../src/lesson.ts";
 import { needed } from "../src/sound.ts";
 import { combos, dealt, inputs, LESSONS, presses, run } from "./player.mjs";

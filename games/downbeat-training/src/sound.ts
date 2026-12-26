@@ -6,10 +6,11 @@ import type { Transport } from "../../downbeat-live/src/transport.ts";
 import { COMBOS, SOUNDS, STRIKES } from "./combos.ts";
 import type { Hero } from "./combos.ts";
 import type { GameEvent } from "./engine.ts";
-import { INSTRUMENTS } from "./instruments.ts";
+import { INSTRUMENTS } from "./groove/instruments.ts";
+import type { Cue } from "./groove/intro.ts";
+import { createVoicing, noteFor, parts } from "./groove/voicing.ts";
+import type { Voicing } from "./groove/voicing.ts";
 import { BACKING, FORMS, renderVoice, VOICES } from "./kit.js";
-import { createVoicing, noteFor, parts } from "./voicing.ts";
-import type { Voicing } from "./voicing.ts";
 
 /** How far ahead of the sound card the groove is scheduled. */
 const AHEAD_BEATS = 0.35;
@@ -78,6 +79,8 @@ export function createSound(transport: Transport) {
   let voicing: Voicing | null = null;
   let muted = false;
   let cursor = 0;
+  /** The intro's notes, each played when the groove reaches it. */
+  let cues: Array<Cue> = [];
   let played = 0;
   const buffers = new Map<string, AudioBuffer>();
   const live = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>();
@@ -227,8 +230,9 @@ export function createSound(transport: Transport) {
         await rest();
       }
     },
-    start(beat: number) {
+    start(beat: number, intro: Array<Cue> = []) {
       cursor = beat;
+      cues = intro;
     },
     pump(hero: Hero, tier: number) {
       const edge = transport.edge();
@@ -236,6 +240,11 @@ export function createSound(transport: Transport) {
       cursor = Math.max(cursor, Math.ceil((edge - 0.1) * 4) / 4);
       for (; cursor < edge + AHEAD_BEATS; cursor += 0.25) {
         groove(hero, cursor, tier);
+        for (const cue of cues) {
+          if (cue.beat === cursor) {
+            play(cue.sound, { at: transport.when(cursor), tick: Math.round(cursor * 2) });
+          }
+        }
       }
     },
     play,

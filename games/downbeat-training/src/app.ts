@@ -1,21 +1,23 @@
 /** Screens, input and the loop. The sound clock says what beat it is, as in the main game. */
 import { icon } from "../../downbeat-live/src/art.ts";
 import { createTransport } from "../../downbeat-live/src/transport.ts";
-import { dummyPicture, loadArt, ownIcon, picture as buttonIcon, portrait } from "./art.ts";
+import { dummyPicture, loadArt, ownIcon, portrait } from "./art.ts";
 import type { Button, Hero } from "./combos.ts";
-import { SOUNDS } from "./combos.ts";
+import { INTROS, SOUNDS } from "./combos.ts";
 import { createEngine, HALF, WINDOW } from "./engine.ts";
 import type { Engine, GameEvent } from "./engine.ts";
-import { frame, lettering, rect, stamp } from "./draw.ts";
+import { canvasBrush, frame, rect, stamp } from "./draw.ts";
 import { ghostsFor } from "./ghosts.ts";
-import { drawLane } from "./lane.ts";
-import type { Band, Played, Track } from "./lane.ts";
+import { lettering, LIGHT, WHITE } from "./groove/brush.ts";
+import { countAt, demo, drawCountdown, drawIntro, LEAD, showing } from "./groove/intro.ts";
+import { across, drawLane } from "./groove/lane.ts";
+import { drawList, placeList } from "./groove/list.ts";
 import { computeLayout } from "./layout.ts";
 import type { Layout } from "./layout.ts";
 import { createLesson } from "./lesson.ts";
 import type { Lesson } from "./lesson.ts";
-import { drawList, placeList } from "./list.ts";
 import { drawPads } from "./pads.ts";
+import { COLOUR, entryOf, signsFor, strikeEntry } from "./signs.ts";
 import { createSound } from "./sound.ts";
 import { backdrop, compose, createStage } from "./stage.ts";
 import type { Stage } from "./stage.ts";
@@ -35,6 +37,7 @@ export interface Start extends Partial<Choice> {
 const TEMPOS = [80, 96, 116];
 /** The tutorial is slow, whatever the menu says. */
 const LESSON_TEMPO = TEMPOS[0];
+/** The tutorial is its own introduction, so it only counts. */
 const COUNT_IN = 4;
 const LEAD_MS = 140;
 /** A press this little before its beat is held to sound on it. */
@@ -81,7 +84,25 @@ const stars = (count: number) => {
   return node;
 };
 
+interface Played {
+  button: Button;
+  beat: number;
+  /** When the button came up, for a hold. */
+  until: number | null;
+  ok: boolean;
+  perfect: boolean;
+}
+/** A finished combo, from its first tick. */
+interface Band {
+  start: number;
+  length: number;
+  beat: number;
+  crash: boolean;
+}
+
 interface Session {
+  /** The beat the run opens on. */
+  from: number;
   engine: Engine;
   lesson: Lesson | null;
   stage: Stage;
@@ -100,6 +121,7 @@ interface Session {
 export async function createApp(canvas: HTMLCanvasElement) {
   await loadArt();
   const ctx = canvas.getContext("2d")!;
+  const brush = canvasBrush(ctx);
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = matchMedia("(pointer: coarse)");
   const probe = $("#safe");
@@ -111,7 +133,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let session = prepare(false);
   let layout: Layout;
   let manual = false;
-  let clock = -COUNT_IN;
+  let clock = session.from;
   let turn = 0;
   /** Is the list of combos open? The game carries on behind it. */
   let listing = false;
@@ -124,6 +146,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   function prepare(tutorial: boolean): Session {
     const { hero, tempo, advanced } = choice;
     return {
+      from: tutorial ? -COUNT_IN : LEAD,
       engine: createEngine({ hero, advanced: advanced && !tutorial }),
       lesson: tutorial ? createLesson(hero) : null,
       stage: createStage(hero, calm.matches),
@@ -280,6 +303,74 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** The pattern shown before the count. */
+  function intro() {
+    const { hero, patterns } = session.engine;
+    return patterns
+      .filter(({ combo }) => combo.id === INTROS[hero])
+      .map((pattern) => entryOf(hero, pattern));
+  }
+
+  const opening = (beat: number) => (session.from === LEAD && showing(beat) ? intro() : []);
+
+  function drawTrack(beat: number) {
+    const { engine } = session;
+    const signs = signsFor(engine.hero);
+    const { lane } = layout;
+    const at = (when: number) => across(lane, beat, when);
+    drawLane(brush, lane, {
+      beat,
+      // Finished combos light the stretch of lane they were played over.
+      under: () => {
+        for (const band of session.finished) {
+          const from = Math.max(lane.x, at(band.start / 2) - 8);
+          const to = Math.min(lane.x + lane.w, at((band.start + band.length) / 2) - 9);
+          const fresh = Math.max(0, 1 - (beat - band.beat) / 2);
+          const colour = band.crash ? "#ff8561" : LIGHT;
+          brush.rect(from, lane.y + 1, to - from, lane.h - 2, colour, 0.07 + fresh * 0.25);
+          brush.rect(from, lane.y + lane.h - 3, to - from, 2, colour, 0.9);
+          if (band.crash && to > lane.x && to < lane.x + lane.w) {
+            brush.image(ownIcon("cymbal"), to - 8, lane.y + 7, 1, 0.9);
+          }
+        }
+      },
+      holds: session.played
+        .filter((note) => note.ok && note.button === "F")
+        .map((note) => ({
+          from: note.beat,
+          to: note.until ?? beat,
+          colour: COLOUR.F,
+          alpha: note.until === null ? 0.95 : 0.55,
+        })),
+      // Where both are offered on one beat, F is on the left.
+      ghosts: ghostsFor(engine, coach(), beat)
+        .toSorted((a, b) => a.button.localeCompare(b.button))
+        .map(({ button, tick, until, alpha }) => ({
+          ...signs[button],
+          beat: tick / 2,
+          until: until / 2,
+          alpha,
+        })),
+      notes: session.played.map((note) => ({
+        ...signs[note.button],
+        beat: note.beat,
+        ok: note.ok,
+      })),
+      // A ring opening out from a press that was spot on.
+      over: () => {
+        for (const note of session.played) {
+          const left = at(note.beat);
+          if (note.ok && note.perfect && beat - note.beat < 0.6 && left > lane.x) {
+            const grow = Math.round((beat - note.beat) * 7);
+            const size = 17 + grow * 2;
+            frame(ctx, left - 8 - grow, lane.row - 8 - grow, size, size, WHITE, 0.8);
+          }
+        }
+      },
+      shutUntil: engine.lockedUntil / 2,
+    });
+  }
+
   function draw(beat: number) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (screen === "menu") {
@@ -295,23 +386,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
       arrows: engine.arrows,
     });
     const taught = coach();
-    const art = icons();
-    drawLane(ctx, layout.lane, {
-      beat,
-      icons: art,
-      holds: ["F"],
-      played: session.played,
-      ghosts: ghostsFor(engine, taught, beat),
-      bands: session.finished,
-      shutUntil: engine.lockedUntil / 2,
-    });
-    drawPads(ctx, layout, art, { F: down("F"), J: down("J") }, pressedAt, beat, taught);
+    drawTrack(beat);
+    const held = { F: down("F"), J: down("J") };
+    drawPads(ctx, layout, signsFor(engine.hero), held, pressedAt, beat, taught);
     const scene = compose(layout);
-    if (beat < 0) {
-      const count = Math.max(1, Math.min(4, Math.floor(beat + COUNT_IN) + 1));
-      const y = layout.stage.y + 22;
-      stamp(ctx, lettering(String(count), "#ffe680"), layout.stage.x + layout.stage.w / 2, y, 4);
+    const shown = opening(beat);
+    if (shown.length > 0) {
+      drawIntro(brush, layout.stage, shown, beat);
     }
+    drawCountdown(brush, layout.stage.x + layout.stage.w / 2, layout.stage.y + 30, beat);
     if (lesson) {
       const x = layout.stage.x + layout.stage.w / 2;
       const y = layout.stage.y + 4;
@@ -326,20 +409,31 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
     if (listing) {
       const now = Math.max(0, Math.floor((beat + 0.25) * 2));
-      drawList(ctx, list(), {
-        icons: art,
-        live: engine.live(now, beat),
+      // What has been played of a combo under way lights up.
+      const under = engine
+        .live(now, beat)
+        .filter(({ done }) => done.some(Boolean))
+        .map(({ pattern, done }): [string, Array<boolean>] => [pattern.combo.id, done]);
+      drawList(brush, list(), {
+        played: new Map(under),
         done: session.finished.filter((done) => beat - done.beat < 2).map(({ id }) => id),
         taught: taught?.step.goal ?? null,
       });
     }
   }
 
-  const icons = (): Track["icons"] => {
-    const { hero } = session.engine;
-    return { F: buttonIcon(hero, "F"), J: buttonIcon(hero, "J"), crash: ownIcon("cymbal") };
-  };
-  const list = () => placeList(session.engine.patterns, layout.stage);
+  function list() {
+    const { hero, patterns } = session.engine;
+    const entries = patterns.map((pattern) => entryOf(hero, pattern));
+    return placeList([...strikeEntry(hero), ...entries], layout.stage);
+  }
+
+  /** The open list without its pictures, for tests. */
+  function listed() {
+    const { box, entries } = list();
+    const cells = entries.map(({ entry: { id, name }, x, y, w, h }) => ({ id, name, x, y, w, h }));
+    return { box, entries: cells };
+  }
 
   function setListing(open: boolean) {
     listing = open;
@@ -403,15 +497,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
     setListing(false);
     pressedAt.F = -Infinity;
     pressedAt.J = -Infinity;
-    clock = -COUNT_IN;
+    clock = session.from;
     if (!manual) {
       audible = transport.running();
-      transport.begin(-COUNT_IN, session.bpm, LEAD_MS);
-      sound.start(-COUNT_IN);
+      transport.begin(session.from, session.bpm, LEAD_MS);
+      sound.start(session.from, session.from === LEAD ? demo(intro()) : []);
     }
     show("play");
     measure();
-    draw(-COUNT_IN);
+    draw(session.from);
   }
 
   function home() {
@@ -606,7 +700,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
         held: down("F"),
         chain,
         sounds: sound.played,
-        list: listing ? list() : null,
+        list: listing ? listed() : null,
+        intro: screen === "play" ? opening(now()).map(({ id }) => id) : [],
+        count: screen === "play" ? countAt(now()) : null,
         lesson: lesson ? { index: lesson.index, count: lesson.count, done: lesson.done } : null,
         events,
         layout,

@@ -1,22 +1,5 @@
-/** The few ways of putting pixels down that the lane, the pads, the list and the room all share. */
-import { text } from "../../downbeat-live/src/art.ts";
-import type { Button } from "./combos.ts";
-
-export const COLOUR: Record<Button, string> = { F: "#3cc7b2", J: "#f5b835" };
-export const INK = "#120d1f";
-export const NIGHT = "#1a1330";
-export const DUSK = "#3d2f6b";
-export const HAZE = "#8776b8";
-export const BONE = "#f7efd8";
-export const LIGHT = "#ffe680";
-export const RED = "#d9414d";
-
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+/** Putting pixels on the training room's canvas. */
+import type { Brush } from "./groove/brush.ts";
 
 export function rect(
   ctx: CanvasRenderingContext2D,
@@ -74,14 +57,8 @@ export function stamp(
   ctx.globalAlpha = 1;
 }
 
-const words = new Map<string, HTMLCanvasElement>();
-/** Small pixel lettering, the main game's. */
-export function lettering(content: string, colour: string) {
-  const id = `${content} ${colour}`;
-  let node = words.get(id);
-  if (!node) {
-    node = text(content, colour);
-    words.set(id, node);
-  }
-  return node;
-}
+/** The canvas as the shared parts see it. */
+export const canvasBrush = (ctx: CanvasRenderingContext2D): Brush => ({
+  rect: (x, y, w, h, colour, alpha) => rect(ctx, x, y, w, h, colour, alpha),
+  image: (picture, x, y, scale, alpha) => stamp(ctx, picture, x, y, scale, alpha),
+});
