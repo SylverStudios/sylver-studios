@@ -102,7 +102,7 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         at: "crossing",
         which,
         seconds: LONG,
-        speaks: `second-term/${which}`,
+        speaks: spokenOn(id),
       };
     case "fight": {
       const { name } = fightWith(which)!;

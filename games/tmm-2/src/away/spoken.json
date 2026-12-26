@@ -710,5 +710,29 @@
   "outcome/ballroom/0/0": {
     "clip": "beautiful-sound",
     "era": "second-term"
+  },
+  "tribute/jet": {
+    "clip": "stupid-person-plane",
+    "era": "second-term"
+  },
+  "tribute/nobel": {
+    "clip": "norway-stain",
+    "era": "second-term"
+  },
+  "tribute/apple": {
+    "clip": "24-karat-gold",
+    "era": "second-term"
+  },
+  "tribute/fifa": {
+    "clip": "screwed-by-norway",
+    "era": "second-term"
+  },
+  "tribute/checks": {
+    "clip": "hell-of-a-lot",
+    "era": "second-term"
+  },
+  "tribute/gold-bar": {
+    "clip": "real-gold",
+    "era": "second-term"
   }
 }

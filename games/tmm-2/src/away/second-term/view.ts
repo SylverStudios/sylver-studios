@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
-import { ALL_LINES } from "../../audio/voice.ts";
+import { spokenOn } from "../spoken.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -540,16 +540,16 @@ const view: MakeView = (stage) => {
     done.label?.setVisible(false);
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
-    // What it says about it goes over the head of who brought it, or over the shoes where there is no room for that.
+    // What it says about it goes over the shoes of whoever brought it, so that his face is seen.
     const covers = id === "jet" || id === "rug";
-    const high = beside() && id !== "nobel";
-    const over = covers ? 0 : (done.size.height / 2) * (high ? -1 : 1);
+    const over = covers ? 0 : done.size.height / 2;
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
       y: last.y + over,
     };
-    if (ALL_LINES.has(`second-term/${which}`)) {
-      audio.speak(`second-term/${which}`);
+    const line = spokenOn(`tribute/${which}`);
+    if (line) {
+      audio.speak(line);
     }
     audio.play("visitors/catch", 0.5);
     stage.trump.cheer(1800);

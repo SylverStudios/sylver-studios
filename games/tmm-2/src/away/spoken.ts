@@ -4,7 +4,7 @@ import list from "./spoken.json";
 
 /**
  * What he says about it, where there is a recording that fits. The names are "thing/plaza-hotel", and
- * "outcome/plaza-hotel/1/0" for an answer and what came of it. What he says about his cronies is in
+ * "outcome/plaza-hotel/1/0" for an answer and what came of it, and "tribute/jet" for a present. What he says about his cronies is in
  * `src/mechanics/cabinet/assets.ts`.
  */
 export const SPOKEN = parse(
@@ -31,7 +31,7 @@ export const SPOKEN = parse(
 export const spokenOn = (about: string): VoiceMoment | undefined =>
   about in SPOKEN ? `spoken/${about}` : undefined;
 
-/** An outcome may cut off what he says about the thing itself. */
+/** An outcome, or somebody with a present, may cut off what he says about a thing. */
 export const MOMENTS: Readonly<Record<`${string}/${string}`, Lines>> = Object.fromEntries(
   Object.entries(SPOKEN).map(([about, { clip, era }]) => [
     `spoken/${about}`,
@@ -40,7 +40,7 @@ export const MOMENTS: Readonly<Record<`${string}/${string}`, Lines>> = Object.fr
       from: era,
       only: true,
       quietMs: 0,
-      rank: about.startsWith("outcome/") ? "moment" : "remark",
+      rank: about.startsWith("thing/") ? "remark" : "moment",
       prompt: true,
     },
   ]),

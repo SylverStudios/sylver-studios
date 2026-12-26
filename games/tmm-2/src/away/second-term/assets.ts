@@ -1,13 +1,5 @@
 import type { MechanicAssets } from "../../mechanics/assets.ts";
 
-const says = (...clips: ReadonlyArray<string>) => ({
-  from: "second-term" as const,
-  clips,
-  quietMs: 0,
-  rank: "moment" as const,
-  prompt: true,
-});
-
 const assets: MechanicAssets = {
   images: [
     "second-term/jet",
@@ -36,14 +28,6 @@ const assets: MechanicAssets = {
     "second-term/check",
     "second-term/checks-gift",
   ],
-  voice: {
-    "second-term/jet": says("stupid-person-plane"),
-    "second-term/nobel": says("norway-stain"),
-    "second-term/gold-bar": says("real-gold"),
-    "second-term/apple": says("24-karat-gold"),
-    "second-term/fifa": says("screwed-by-norway"),
-    "second-term/checks": says("hell-of-a-lot"),
-  },
 };
 
 export default assets;
