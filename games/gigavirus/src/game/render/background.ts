@@ -350,7 +350,6 @@ export class DishBackground {
       }
       events.off("prerender", bake);
       this.bake.destroy();
-      scene.textures.remove(bakeKey);
     });
   }
 

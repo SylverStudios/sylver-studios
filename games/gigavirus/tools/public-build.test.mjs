@@ -35,7 +35,7 @@ function build(out, ...args) {
     .filter((f) => f.endsWith(".js"))
     .map((f) => fs.readFileSync(path.join(out, f), "utf8"))
     .join("\n");
-  return { files, js };
+  return { files, js, html: fs.readFileSync(path.join(out, "index.html"), "utf8") };
 }
 
 function found(js) {
@@ -68,5 +68,19 @@ describe("the public build", () => {
   it("ships one page, and no notes or source maps", () => {
     const extra = open.files.filter((f) => /\.(md|map|html)$/.test(f));
     expect(extra).toEqual(["index.html"]);
+  });
+
+  it("describes itself as game.json does, with a share image and an icon it ships", () => {
+    const game = JSON.parse(fs.readFileSync(path.join(PACKAGE, "game.json"), "utf8"));
+    const meta = (name) =>
+      new RegExp(`<meta\\s+(?:name|property)="${name}"\\s+content="([^"]*)"`).exec(open.html)?.[1];
+    for (const name of ["description", "og:description", "twitter:description"]) {
+      expect(meta(name), name).toBe(game.description);
+    }
+    const share = "https://sylverstudios.dev/games/gigavirus/share.png";
+    expect([meta("og:image"), meta("twitter:image")]).toEqual([share, share]);
+    expect(open.files).toContain("share.png");
+    expect(open.html).toContain('href="./icon.png"');
+    expect(open.files).toContain("icon.png");
   });
 });

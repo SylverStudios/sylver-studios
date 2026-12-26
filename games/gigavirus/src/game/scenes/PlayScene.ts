@@ -2061,7 +2061,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     this.dishTells.draw(this.sim, this.camDir.effectiveZoom);
-    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom);
+    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom, (id) => this.creatures.rimOf(id));
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 

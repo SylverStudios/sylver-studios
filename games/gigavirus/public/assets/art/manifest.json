@@ -526,6 +526,52 @@
     "bodyRadius": 209.8
   },
   {
+    "key": "boss.colony.body",
+    "file": "boss.colony.body.png",
+    "type": "image",
+    "frameWidth": 412,
+    "frameHeight": 412,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 186
+  },
+  {
+    "key": "fx.colony.cells",
+    "file": "fx.colony.cells.png",
+    "type": "sheet",
+    "frameWidth": 256,
+    "frameHeight": 476,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 186
+  },
+  {
+    "key": "fx.colony.swarm",
+    "file": "fx.colony.swarm.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 4,
+    "fps": 10,
+    "loop": true,
+    "bodyRadius": 17.3,
+    "originX": 24.0,
+    "originY": 24.6
+  },
+  {
+    "key": "fx.colony.swarm.cold",
+    "file": "fx.colony.swarm.cold.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 19
+  },
+  {
     "key": "boss.colony.nodule",
     "file": "boss.colony.nodule.png",
     "type": "sheet",

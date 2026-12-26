@@ -1,15 +1,19 @@
-import type Phaser from "phaser";
-import { colonyOf } from "../../sim/colony.ts";
+import Phaser from "phaser";
+import { COLONY, colonyOf } from "../../sim/colony.ts";
 import type { ColonyAttackView, ColonyBoss, ColonyPatchView } from "../../sim/colony.ts";
 import { clamp01, smoothstep, wrapAngle } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature } from "../../sim/types.ts";
 import { services } from "../services.ts";
+import { SEPARATOR_COLOR } from "./creatures.ts";
+import type { CreatureRim } from "./creatures.ts";
+import { COLONY_CELLS, COLONY_CHUNKS, COLONY_PX } from "./colonyCells.ts";
 
 /**
- * Stand-in art for the Colony, drawn in code until generated sheets replace it: her body as many
- * cells in slime, the one warning glow that ripples through them toward the part about to act,
- * the Streamer rope, the Burst patch and its ring, and the gap the Burst leaves while it regrows.
+ * The Colony. Her body is a slime mat with her cells on it as separate sprites, so a warning can
+ * light, swell or remove single cells; her Swarm's front is sprites too. Still drawn in code until
+ * generated sheets replace them: the halo round lit cells, the Streamer rope, the Burst's ring,
+ * the buds and the satellites' swell.
  */
 
 const DEPTH_FX = 1000.9;
@@ -19,8 +23,6 @@ const COL = {
   slimeLit: 0x35_5e_20,
   cell: 0x9c_cf_3e,
   cellRim: 0x4d_7a_22,
-  nucleus: 0xe9_f7_74,
-  edible: 0x5f_f0_e0,
   /** Streamer warning: a narrow bright-yellow stripe running to her facing side, ending in a pointed nub. */
   streamGlow: 0xff_f2_6a,
   /** Burst warning: a wide red-orange patch that swells out of her rim. */
@@ -31,12 +33,13 @@ const COL = {
   food: 0xf3_f5_6a,
   ring: 0xff_40_20,
   ringEdge: 0xff_e0_b0,
-  /** Swarm warning and front: violet, so it reads apart from the Streamer's yellow and the Burst's red. */
+  /** Swarm warning: violet, so it reads apart from the Streamer's yellow and the Burst's red. */
   swarmGlow: 0xc0_7a_ff,
-  swarmCell: 0xa0_3a_e0,
-  swarmCore: 0xf0_d0_ff,
   bud: 0xd6_c8_4a,
 } as const;
+
+/** The glow colour of each mother warning. */
+const LIGHT = { streamer: COL.streamGlow, burst: COL.burstGlow, swarm: COL.swarmGlow } as const;
 
 const GLOW = {
   pulses: 2.6,
@@ -50,39 +53,46 @@ const GLOW = {
   patchReach: 0.5,
 } as const;
 
-interface BodyCell {
+const MAT = "boss.colony.body";
+const CELLS = "fx.colony.cells";
+const SWARM = "fx.colony.swarm";
+const SWARM_COLD = "fx.colony.swarm.cold";
+
+/** The frames of the cell sheet: the same cells at rest, as food, and lit for each warning. */
+const LOOK = { rest: 0, edible: 1, streamer: 2, burst: 3, swarm: 4 } as const;
+
+/** Cells further out than this share of her radius are her rim, which a Burst tears away. */
+const RIM = 0.7;
+
+interface Placed {
+  cell: number;
   x: number;
   y: number;
+  /** Cell radius in body radii, and sprite scale for a body one unit in radius. */
   r: number;
+  k: number;
   ph: number;
   rim: boolean;
 }
 
-/** A fixed layout of cells in the unit disc: a centre cell and four rings, the outer one on her rim. */
-const CELLS: ReadonlyArray<BodyCell> = (() => {
-  const out: Array<BodyCell> = [{ x: 0, y: 0, r: 0.15, ph: 0, rim: false }];
-  const rings: ReadonlyArray<readonly [number, number, number]> = [
-    [0.3, 7, 0.135],
-    [0.53, 13, 0.125],
-    [0.75, 19, 0.115],
-    [0.92, 26, 0.095],
-  ];
-  let k = 1;
-  for (const [rad, n, r] of rings) {
-    for (let i = 0; i < n; i++) {
-      const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
-      out.push({
-        x: Math.cos(a) * rad,
-        y: Math.sin(a) * rad,
-        r,
-        ph: (k * 7.31 + i * 2.17) % 6.283,
-        rim: rad > 0.9,
-      });
-    }
-    k++;
-  }
-  return out;
-})();
+function placed(cell: number, x: number, y: number, grow: number): Placed {
+  return {
+    cell,
+    x,
+    y,
+    r: COLONY_CELLS[cell].r * grow,
+    k: grow / COLONY_PX,
+    ph: (cell * 2.17) % 6.283,
+    rim: Math.hypot(x, y) > RIM,
+  };
+}
+
+const WHOLE: ReadonlyArray<Placed> = COLONY_CELLS.map((c, i) => placed(i, c.x, c.y, 1));
+
+/** Chunks share her area, so her cells keep their size on them. */
+const CLUMPS: ReadonlyArray<ReadonlyArray<Placed>> = COLONY_CHUNKS.map((clump) =>
+  clump.map((c) => placed(c.cell, c.x, c.y, Math.sqrt(COLONY.chunks / COLONY.chunkArea))),
+);
 
 function mix(a: number, b: number, t: number): number {
   const k = clamp01(t);
@@ -136,27 +146,117 @@ export function colonyDraws(sim: Sim, c: Creature): boolean {
   return col !== null && (c.id === col.id || (col.broken() && col.chunkIds().includes(c.id)));
 }
 
-export class ColonyFx {
-  private readonly body: Phaser.GameObjects.Graphics;
-  private readonly fx: Phaser.GameObjects.Graphics;
+/**
+ * One body on screen, hers or a chunk's: mat, halo, cells, and a lit twin over each cell. Behind them, its
+ * silhouette twice, grown for the outline and for the dark separator inside it.
+ */
+class BodyView {
+  readonly root: Phaser.GameObjects.Container;
+  readonly outline: Silhouette;
+  readonly sep: Silhouette;
+  readonly mat: Phaser.GameObjects.Image;
+  readonly halo: Phaser.GameObjects.Graphics;
+  readonly cells: ReadonlyArray<Phaser.GameObjects.Image>;
+  readonly lit: ReadonlyArray<Phaser.GameObjects.Image>;
 
   constructor(
     scene: Phaser.Scene,
     world: Phaser.GameObjects.Layer,
+    readonly layout: ReadonlyArray<Placed>,
+  ) {
+    this.outline = silhouette(scene, layout);
+    this.sep = silhouette(scene, layout);
+    this.mat = scene.add.image(0, 0, MAT);
+    this.halo = scene.add.graphics();
+    this.cells = layout.map((p) => scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)));
+    this.lit = layout.map((p) => scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)));
+    this.root = scene.add.container(0, 0, [
+      this.outline.mat,
+      ...this.outline.cells,
+      this.sep.mat,
+      ...this.sep.cells,
+      this.mat,
+      this.halo,
+      ...layout.flatMap((_, i) => [this.cells[i], this.lit[i]]),
+    ]);
+    this.root.setVisible(false);
+    world.add(this.root);
+  }
+}
+
+interface Silhouette {
+  mat: Phaser.GameObjects.Image;
+  cells: ReadonlyArray<Phaser.GameObjects.Image>;
+}
+
+function flat(o: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
+  return o.setTintMode(Phaser.TintModes.FILL);
+}
+
+function silhouette(scene: Phaser.Scene, layout: ReadonlyArray<Placed>): Silhouette {
+  return {
+    mat: flat(scene.add.image(0, 0, MAT)),
+    cells: layout.map((p) => flat(scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)))),
+  };
+}
+
+/** Grows a copy of `o` by `by` world units on every side. */
+function growFrom(o: Phaser.GameObjects.Image, copy: Phaser.GameObjects.Image, by: number): void {
+  copy.setVisible(o.visible);
+  copy.setPosition(o.x, o.y);
+  copy.setDisplaySize(o.displayWidth + 2 * by, o.displayHeight + 2 * by);
+}
+
+function cellFrame(look: number, cell: number): string {
+  return `${look}.${cell}`;
+}
+
+/** Cuts the cell sheet into one frame per look and cell. */
+function cutCells(scene: Phaser.Scene): void {
+  const tex = scene.textures.get(CELLS);
+  const { fw } = services.art.get(CELLS);
+  for (const look of Object.values(LOOK)) {
+    COLONY_CELLS.forEach((c, i) => {
+      if (!tex.has(cellFrame(look, i))) {
+        tex.add(cellFrame(look, i), 0, look * fw + c.sx, c.sy, c.w, c.h);
+      }
+    });
+  }
+}
+
+export class ColonyFx {
+  private readonly body: Phaser.GameObjects.Graphics;
+  private readonly fx: Phaser.GameObjects.Graphics;
+  private readonly whole: BodyView;
+  private readonly chunks: Array<BodyView> = [];
+  private readonly front: Array<Phaser.GameObjects.Image> = [];
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly world: Phaser.GameObjects.Layer,
     overlay: Phaser.GameObjects.Layer,
   ) {
     void overlay;
     this.body = scene.add.graphics();
     this.fx = scene.add.graphics().setDepth(DEPTH_FX);
     world.add(this.body);
+    cutCells(scene);
+    this.whole = new BodyView(scene, world, WHOLE);
     world.add(this.fx);
   }
 
-  draw(sim: Sim, zoom: number): void {
+  draw(sim: Sim, zoom: number, rimOf: (id: number) => CreatureRim | null): void {
     const B = this.body;
     const F = this.fx;
     B.clear();
     F.clear();
+    this.whole.root.setVisible(false);
+    for (const v of this.chunks) {
+      v.root.setVisible(false);
+    }
+    for (const s of this.front) {
+      s.setVisible(false);
+    }
     const col = colonyOf(sim.boss);
     const m = sim.bossCreature();
     if (!col || !m || !m.alive) {
@@ -166,11 +266,15 @@ export class ColonyFx {
     if (col.broken()) {
       this.drawBuds(col, sim, css);
       let top = 0;
+      let i = 0;
       for (const id of col.chunkIds()) {
         const n = sim.creatureById(id);
         if (n && n.alive) {
           top = Math.max(top, n.r);
-          this.drawBody(sim, n, [], null, css);
+          const view = this.chunkView(i, n, n === m);
+          this.drawBody(sim, view, n, [], null);
+          this.drawRim(view, rimOf(n.id));
+          i++;
         }
       }
       B.setDepth(1000 - top + 0.001);
@@ -180,7 +284,8 @@ export class ColonyFx {
     const warns = views.filter((v) => v.phase === "warn" && v.kind !== "satellite");
     B.setDepth(1000 - m.r + 0.001);
     this.drawBuds(col, sim, css);
-    this.drawBody(sim, m, warns, col.patchView(sim.time), css);
+    this.drawBody(sim, this.whole, m, warns, col.patchView(sim.time));
+    this.drawRim(this.whole, rimOf(m.id));
     for (const v of views) {
       if (v.kind === "streamer") {
         this.drawRope(v, css);
@@ -189,27 +294,51 @@ export class ColonyFx {
       }
     }
     this.drawSatellites(col, sim, css);
-    this.drawSwarm(col, sim, m, css);
+    this.drawSwarm(col, sim, m);
   }
 
-  private drawSwarm(col: ColonyBoss, sim: Sim, m: Creature, css: number): void {
-    const F = this.fx;
-    for (const c of col.swarmFront(sim.time, m)) {
-      if (c.cold) {
-        F.fillStyle(COL.cellRim, 0.8);
-        F.fillCircle(c.x, c.y, c.r * 0.8);
-        F.fillStyle(COL.cell, 0.7);
-        F.fillCircle(c.x - c.r * 0.2, c.y - c.r * 0.2, c.r * 0.22);
-        continue;
-      }
-      F.fillStyle(COL.swarmGlow, 0.35);
-      F.fillCircle(c.x, c.y, c.r * 1.3);
-      F.fillStyle(COL.swarmCell, 1);
-      F.fillCircle(c.x, c.y, c.r);
-      F.lineStyle(Math.max(2 * css, 1.5), COL.swarmCore, 0.9);
-      F.strokeCircle(c.x, c.y, c.r);
-      F.fillStyle(COL.swarmCore, 1);
-      F.fillCircle(c.x - c.r * 0.25, c.y - c.r * 0.25, c.r * 0.3);
+  /** Thorned violet cells on the way out, their bodies the size of what hits; bare, dull, smaller ones going home. */
+  private drawSwarm(col: ColonyBoss, sim: Sim, m: Creature): void {
+    const hot = services.art.get(SWARM);
+    const cold = services.art.get(SWARM_COLD);
+    col.swarmFront(sim.time, m).forEach((c, i) => {
+      const s = (this.front[i] ??= this.frontCell());
+      const art = c.cold ? cold : hot;
+      s.setTexture(art.tex, c.cold ? 0 : Math.floor(sim.time * hot.fps + i) % hot.frames);
+      s.setOrigin(art.originX, art.originY);
+      s.setPosition(c.x, c.y);
+      s.setScale((c.r * (c.cold ? 0.8 : 1)) / art.bodyRadius);
+      s.setAlpha(c.cold ? 0.85 : 1);
+      s.setVisible(true);
+    });
+  }
+
+  private frontCell(): Phaser.GameObjects.Image {
+    const s = this.scene.add.image(0, 0, SWARM).setDepth(DEPTH_FX);
+    this.world.add(s);
+    return s;
+  }
+
+  /** The view for the i-th chunk out, with the clump that chunk keeps as others are eaten. */
+  private chunkView(i: number, n: Creature, own: boolean): BodyView {
+    if (own) {
+      this.keepNearest(n);
+    }
+    const kept = own ? this.chunks[0]?.layout : undefined;
+    const layout = kept ?? CLUMPS[n.id % CLUMPS.length];
+    if (this.chunks[i]?.layout !== layout) {
+      this.chunks[i]?.root.destroy();
+      this.chunks[i] = new BodyView(this.scene, this.world, layout);
+    }
+    return this.chunks[i];
+  }
+
+  /** Her own body stands in for the last chunk where that chunk was, so it keeps that chunk's look. */
+  private keepNearest(n: Creature): void {
+    const far = (v: BodyView): number => Math.hypot(v.root.x - n.x, v.root.y - n.y);
+    this.chunks.sort((a, b) => far(a) - far(b));
+    for (const v of this.chunks.splice(1)) {
+      v.root.destroy();
     }
   }
 
@@ -267,34 +396,36 @@ export class ColonyFx {
     }
   }
 
-  /** Her body, with every mother warning running now glowing for its whole length, overlaps included. */
+  /** A body, with every mother warning running now glowing for its whole length, overlaps included. */
   private drawBody(
     sim: Sim,
+    view: BodyView,
     m: Creature,
     warns: ReadonlyArray<ColonyAttackView>,
     patch: ColonyPatchView | null,
-    css: number,
   ): void {
-    const B = this.body;
+    const H = view.halo;
     const t = sim.time;
     const R = m.r;
-    const edible = m.edible;
-    B.fillStyle(COL.slime, 1);
-    B.fillCircle(m.x, m.y, R * 1.05);
-    B.fillStyle(edible ? mix(COL.slimeLit, COL.edible, 0.35) : COL.slimeLit, 0.9);
-    B.fillCircle(m.x, m.y, R * 0.98);
-    const glowOf = (w: ColonyAttackView): number =>
-      w.kind === "streamer" ? COL.streamGlow : w.kind === "swarm" ? COL.swarmGlow : COL.burstGlow;
-    for (const c of CELLS) {
+    view.root.setVisible(true);
+    view.root.setPosition(m.x, m.y);
+    view.root.setDepth(1000 - R + 0.002);
+    view.mat.setScale(R / services.art.get(MAT).bodyRadius);
+    H.clear();
+    view.layout.forEach((c, i) => {
+      const cell = view.cells[i];
+      const lit = view.lit[i];
       let scale = 1;
       let px = c.x;
       let py = c.y;
       const ang = Math.atan2(c.y, c.x);
       if (patch && c.rim && Math.abs(wrapAngle(ang - patch.aim)) < 0.56) {
         scale = smoothstep(patch.regrow);
-        if (scale <= 0.02) {
-          continue;
-        }
+      }
+      cell.setVisible(scale > 0.02);
+      lit.setVisible(false);
+      if (scale <= 0.02) {
+        return;
       }
       for (const burstWarn of warns) {
         if (burstWarn.kind !== "burst") {
@@ -311,31 +442,32 @@ export class ColonyFx {
           py += Math.sin(burstWarn.aim) * GLOW.push * k;
         }
       }
-      const wob = 0.018 * Math.sin(t * 2.3 + c.ph);
-      const x = m.x + (px + wob) * R;
-      const y = m.y + (py - wob) * R;
-      const r = c.r * R * scale * (1 + 0.04 * Math.sin(t * 3.1 + c.ph * 1.7));
+      const wob = 0.012 * Math.sin(t * 2.3 + c.ph);
+      const x = (px + wob) * R;
+      const y = (py - wob) * R;
+      scale *= 1 + 0.03 * Math.sin(t * 3.1 + c.ph * 1.7);
       let g = 0;
-      let glowColor: number = COL.burstGlow;
+      let by: ColonyAttackView["kind"] = "burst";
       for (const w of warns) {
         const gw = colonyGlow(w, c.x, c.y);
         if (gw > g) {
           g = gw;
-          glowColor = glowOf(w);
+          by = w.kind;
         }
       }
-      const base = edible ? mix(COL.cell, COL.edible, 0.65) : COL.cell;
-      if (g > 0.05) {
-        B.fillStyle(glowColor, 0.45 * g);
-        B.fillCircle(x, y, r * 1.45);
+      cell.setFrame(cellFrame(m.edible ? LOOK.edible : LOOK.rest, c.cell));
+      cell.setPosition(x, y);
+      cell.setScale(c.k * R * scale);
+      if (g > 0.05 && by !== "satellite") {
+        H.fillStyle(LIGHT[by], 0.45 * g);
+        H.fillCircle(x, y, c.r * R * scale * 1.45);
+        lit.setVisible(true);
+        lit.setFrame(cellFrame(LOOK[by], c.cell));
+        lit.setPosition(x, y);
+        lit.setScale(cell.scale);
+        lit.setAlpha(1 - (1 - g) ** 1.7);
       }
-      B.fillStyle(COL.cellRim, 1);
-      B.fillCircle(x, y, r);
-      B.fillStyle(mix(base, glowColor, g), 1);
-      B.fillCircle(x, y, r * 0.82);
-      B.fillStyle(mix(COL.nucleus, 0xff_ff_ff, g), 1);
-      B.fillCircle(x - r * 0.18, y - r * 0.18, Math.max(r * 0.26, css));
-    }
+    });
     for (const warn of warns) {
       if (warn.kind !== "streamer") {
         continue;
@@ -347,13 +479,27 @@ export class ColonyFx {
       for (let i = 0; i < n; i++) {
         const s = R * (0.96 + (GLOW.nub * (i + 1) * k) / n);
         const r = R * 0.09 * (1 - i * 0.15);
-        const x = m.x + ca * s;
-        const y = m.y + sa * s;
-        B.fillStyle(COL.streamGlow, 0.5);
-        B.fillCircle(x, y, r * 1.6);
-        B.fillStyle(mix(COL.cell, COL.streamGlow, 0.85), 1);
-        B.fillCircle(x, y, r);
+        H.fillStyle(COL.streamGlow, 0.5);
+        H.fillCircle(ca * s, sa * s, r * 1.6);
+        H.fillStyle(mix(COL.cell, COL.streamGlow, 0.85), 1);
+        H.fillCircle(ca * s, sa * s, r);
       }
+    }
+  }
+
+  /** The live outline every creature carries, in the colour and width the creature renderer gave this body. */
+  private drawRim(view: BodyView, rim: CreatureRim | null): void {
+    const paint = (s: Silhouette, by: number, color: number): void => {
+      growFrom(view.mat, s.mat, by);
+      s.mat.setTint(color);
+      s.cells.forEach((copy, i) => {
+        growFrom(view.cells[i], copy, by);
+        copy.setTint(color);
+      });
+    };
+    if (rim) {
+      paint(view.sep, rim.sep, SEPARATOR_COLOR);
+      paint(view.outline, rim.sep + rim.ring, rim.color);
     }
   }
 
