@@ -7,6 +7,7 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { NARROW } from "./shelves.ts";
 import { boundsOf } from "./tips.ts";
 import type { Tips, TipSpot } from "./tips.ts";
 import type { Tip } from "../content/tips.ts";
@@ -54,8 +55,8 @@ const ICON = 27;
 const TEXT_LEFT = 53;
 /** Below this height everything is in small capitals, or the price would run into the line under it. */
 const SHORT = 45;
-/** Below this one there are two lines: the name, and the price with what it does. */
-const SLIM = { below: 32, icon: 17, text: 34 };
+/** Below this one, or where it is narrow, there are two lines: the name, and the price with what it does. */
+const SLIM = { below: 32, words: 24, icon: 17, text: 34 };
 /** How far apart the steps up to a star are. */
 const STEP = 4;
 /** A star, in rectangles: across, down, how wide and how tall. */
@@ -226,18 +227,26 @@ export class ShopButton {
   }
 
   private get slim(): boolean {
-    return this.rect.height < SLIM.below;
+    return this.rect.height < SLIM.below || this.rect.width < NARROW;
   }
 
-  /** How far down three lines of small capitals start, so that they sit in the middle of a short row. */
+  /** How far down small capitals start, so that they sit in the middle of their row. */
   private get lower(): number {
     const { height } = this.rect;
-    return this.slim || height >= SHORT ? 0 : Math.floor((height - SLIM.below) / 2);
+    if (this.slim) {
+      return height < SLIM.below ? 0 : Math.floor((height - SLIM.words) / 2);
+    }
+    return height >= SHORT ? 0 : Math.floor((height - SLIM.below) / 2);
   }
 
   /** Where the words begin, from the left edge. */
   private get textLeft(): number {
     return this.slim ? SLIM.text : TEXT_LEFT;
+  }
+
+  /** What it sells now. */
+  get name(): string {
+    return this.sells || this.named;
   }
 
   get ready(): boolean {
@@ -290,10 +299,10 @@ export class ShopButton {
     this.price.setPosition(left + textLeft, first + (roomy ? 14 : slim ? 10 : short ? 9 : 12));
     this.owned.setPosition(left + textLeft - 3, -top - (slim ? 3 : 5));
     this.steps.setPosition(left + 3, top + (slim ? 2 : 5));
-    this.name(this.named);
+    this.entitle(this.named);
     this.detail.setPosition(
       left + textLeft,
-      slim ? top + 9 : short ? top + lower + 16 : top + rect.height - (roomy ? 19 : 18),
+      slim ? top + lower + 9 : short ? top + lower + 16 : top + rect.height - (roomy ? 19 : 18),
     );
     this.key.setPosition(-left - 5, top + 4);
     this.fill.setPosition(left + 4, -top - (slim ? 3 : 6));
@@ -339,7 +348,7 @@ export class ShopButton {
       this.ink();
     }
     if (this.named !== face.title) {
-      this.name(face.title);
+      this.entitle(face.title);
     }
     if (face.picture && face.picture.icon !== this.icons.icon) {
       this.icons = face.picture;
@@ -419,11 +428,11 @@ export class ShopButton {
   }
 
   /** Every name is in small capitals, closer together if it must be. */
-  private name(title: string): void {
+  private entitle(title: string): void {
     this.named = title;
     const { width, height } = this.rect;
     const room = width - this.textLeft - (this.key.visible ? 14 : 2);
-    const top = -height / 2 + (height < SHORT ? this.lower : height > 53 ? 4 : 3);
+    const top = -height / 2 + (this.slim || height < SHORT ? this.lower : height > 53 ? 4 : 3);
     this.title.setLetterSpacing(0).setText(title.toUpperCase()).setY(top);
     if (this.title.width > room) {
       this.title.setLetterSpacing(-1);

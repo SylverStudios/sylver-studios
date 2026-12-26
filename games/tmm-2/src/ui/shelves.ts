@@ -17,39 +17,49 @@ export interface Shares {
 const LOOSE = { head: 13, strip: 13, gap: 2, least: 33, most: 54 };
 const TIGHT = { head: 11, strip: 14, gap: 1, least: 23, most: 31 };
 /** A shop narrower than this has no room for a price in words. */
-const NARROW = 150;
+export const NARROW = 150;
 /** What there is room for, from best to worst. The first that is new is bigger money, while there is any. */
 const FITS: ReadonlyArray<Counts> = [
   { build: 4, more: 5, once: 3 },
-  { build: 4, more: 4, once: 2 },
-  { build: 4, more: 3, once: 2 },
-  { build: 3, more: 3, once: 2 },
-  { build: 3, more: 3, once: 1 },
+  { build: 4, more: 4, once: 3 },
+  { build: 4, more: 3, once: 3 },
+  { build: 3, more: 3, once: 3 },
 ];
 const CRAMPED: ReadonlyArray<Counts> = [
   ...FITS,
-  { build: 3, more: 2, once: 1 },
-  { build: 2, more: 2, once: 1 },
-  { build: 2, more: 1, once: 1 },
+  { build: 3, more: 2, once: 3 },
+  { build: 2, more: 2, once: 3 },
+  { build: 2, more: 1, once: 3 },
 ];
 
-/** Shares out the shop, so that every list is always in sight. */
-export function share(width: number, height: number, there: Counts): Shares {
+/** Shares out a tab among its lists, so that every one of them is in sight. No button is shorter than a `finger`. */
+export function share(width: number, height: number, there: Counts, finger = 0): Shares {
   const tries = [
     ...(width < NARROW ? [] : FITS).map((counts) => ({ counts, ...LOOSE })),
     ...CRAMPED.map((counts) => ({ counts, ...TIGHT })),
-  ].map(({ counts, head, strip, gap, least, most }) => {
+  ].map(({ counts, head, strip, gap, ...row }) => {
     const shown = {
       build: Math.min(counts.build, there.build),
       more: Math.min(counts.more, there.more),
       once: Math.min(counts.once, there.once),
     };
+    const least = Math.max(row.least, finger);
     const turner = shown.more < there.more ? strip : 0;
-    const heads = Object.values(shown).filter((count) => count > 0).length;
+    // The tab says what the last list is, so it has no name of its own.
+    const heads = [shown.build, shown.more].filter((count) => count > 0).length;
     const buttons = Math.max(1, shown.build + shown.more + shown.once);
-    const room =
-      Math.floor((height - heads * (head + gap) - (turner && turner + gap)) / buttons) - gap;
-    return { shown, head, gap, turner, least, tall: Math.min(most, room) };
+    const free = height - heads * (head + gap) - (turner && turner + gap);
+    const tall = Math.min(Math.max(row.most, least), Math.floor(free / buttons) - gap);
+    // Whatever is left over makes the strip easier to hit.
+    const spare = Math.max(0, free - buttons * (tall + gap));
+    return {
+      shown,
+      head,
+      gap,
+      turner: turner && Math.max(turner, Math.min(finger, turner + spare)),
+      least,
+      tall,
+    };
   });
   const { shown, head, tall, gap, turner } =
     tries.find((each) => each.tall >= each.least) ?? tries.at(-1)!;

@@ -56,7 +56,7 @@ export class Turner {
   }
 
   say(from: number, shown: number, total: number): void {
-    const key = `${from + 1}-${from + shown} OF ${total}`;
+    const key = `${from + 1}${shown > 1 ? `-${from + shown}` : ""} OF ${total}`;
     if (!this.area || key === this.said) {
       return;
     }
