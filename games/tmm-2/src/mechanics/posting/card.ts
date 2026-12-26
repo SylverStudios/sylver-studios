@@ -73,7 +73,8 @@ export class Card {
   private up = false;
   private leftMs = 0;
   private totalMs = STAY_MS;
-  private pressed = false;
+  /** The finger that is on it. */
+  private finger: Phaser.Input.Pointer | null = null;
 
   constructor(scene: Phaser.Scene) {
     drawIcons(scene);
@@ -99,15 +100,15 @@ export class Card {
     this.paysText = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5).setTint(PALETTE.gold);
     this.pays = scene.add.container(0, 0, [this.paysPlate, this.paysText]);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
-    this.zone.on("pointerdown", ({ wasTouch }: Phaser.Input.Pointer) => {
-      this.pressed = wasTouch;
-      if (!wasTouch) {
+    this.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (pointer.wasTouch) {
+        this.finger = pointer;
+      } else {
         this.leave();
       }
     });
-    this.zone.on("pointerup", ({ downTime, upTime, wasTouch }: Phaser.Input.Pointer) => {
-      this.pressed = false;
-      if (wasTouch && upTime - downTime < 380) {
+    this.zone.on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      if (this.finger === pointer && pointer.upTime - pointer.downTime < 380) {
         this.leave();
       }
     });
@@ -151,7 +152,7 @@ export class Card {
       y: Math.round(this.rect.y + this.rect.height / 2),
     };
     this.up = true;
-    this.pressed = false;
+    this.finger = null;
     this.leftMs = ms;
     this.totalMs = ms;
     this.scene.tweens.killTweensOf(this.root);
@@ -199,8 +200,8 @@ export class Card {
       !mouse.wasTouch &&
       Math.abs(mouse.worldX - this.root.x) <= width / 2 &&
       Math.abs(mouse.worldY - this.root.y) <= height / 2;
-    const held = this.pressed || over;
-    this.leftMs = held ? this.totalMs : this.leftMs - deltaMs;
+    const held = this.finger?.isDown || over;
+    this.leftMs -= held ? 0 : deltaMs;
     const track = { x: PAD, y: this.foot - 5, width: width - PAD * 2 };
     this.bar
       .clear()

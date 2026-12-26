@@ -63,6 +63,8 @@ const WIDEST = 300;
 /** Where that would be taller than the screen and there is room beside it. */
 const WIDER = 560;
 const MARGIN = 5;
+/** A press that was already on its way when a card came up does not answer it. */
+const DEAF_MS = 600;
 
 /** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
 export class Card {
@@ -93,6 +95,8 @@ export class Card {
   private asked: Asked | null = null;
   private told: Told | null = null;
   private width = WIDEST;
+  /** How long the question has been up. */
+  private askedMs = 0;
 
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
     this.scene = scene;
@@ -140,6 +144,11 @@ export class Card {
     return { x: this.root.x, y: this.root.y };
   }
 
+  /** Whether the question has only just come up. */
+  get deaf(): boolean {
+    return this.askedMs < DEAF_MS;
+  }
+
   /** The screen has another size, or an answer another price. */
   rewrite(asked: Asked): void {
     if (this.asked) {
@@ -152,6 +161,7 @@ export class Card {
     this.turn(() => {
       this.asked = asked;
       this.told = null;
+      this.askedMs = 0;
       this.write();
       this.root
         .setVisible(true)
@@ -198,6 +208,7 @@ export class Card {
   /** What he can pay for changes while he thinks, and so does what it would do for him. */
   update(deltaMs: number, asked: Asked, changes: ReadonlyArray<Change> | null): void {
     this.choices.forEach((choice) => choice.update(deltaMs));
+    this.askedMs += deltaMs;
     const { told } = this;
     if (!this.asked) {
       return;

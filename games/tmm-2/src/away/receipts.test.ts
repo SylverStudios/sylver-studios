@@ -7,7 +7,6 @@ import { PEOPLE } from "../economy/cabinet.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
-import { CASES } from "./dilemmas.ts";
 import { THINGS, thingOf } from "./facts.ts";
 import { buy, putAway, works } from "./model.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
@@ -42,14 +41,15 @@ describe("receipts", () => {
     expect([news(again), book(again)]).toEqual([["thing/shore-haven"], ["thing/shore-haven"]]);
   });
 
-  it("files a decision once its card is away, and the thing it came with at once", () => {
+  it("announces no card, and files its thing at once and the decision once it is away", () => {
     const said = { thing: "trump-village", answer: 0, outcome: 0 };
     const card = { ...said, rate: 1, row: null, said };
     const open = advance(works.put(fresh, { open: card, answers: [said] }), 1);
     expect(book(open)).toEqual([]);
     const away = advance(putAway(open)!, 0.1);
     expect([news(away), book(away)]).toEqual([[], ["decision/trump-village/0/0"]]);
-    expect(book(own(fresh, "trump-village"))).toEqual(["thing/trump-village"]);
+    const asks = own(fresh, "trump-village");
+    expect([news(asks), book(asks)]).toEqual([[], ["thing/trump-village"]]);
   });
 
   it("puts what an older save had waiting in the book, with everything he has", () => {
@@ -87,12 +87,7 @@ describe("receipts", () => {
       expect(parts.length, `${id} has more to say than its moment`).toBeGreaterThan(0);
       parts.forEach(({ text }) => expect(text, id).not.toBe(""));
     }
-    const brief = [
-      ...CASES.map(({ thing }) => `served/${thing}`),
-      "honors/2",
-      "first-cent",
-      "unsaved",
-    ];
+    const brief = ["honors/2", "first-cent", "unsaved"];
     for (const id of [...kept, ...brief]) {
       const { name = "", words = "" } = momentOf(fresh, { id, paid: 0 }) ?? {};
       expect(name, id).not.toBe("");
