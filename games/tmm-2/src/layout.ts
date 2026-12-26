@@ -8,6 +8,11 @@ export interface Rect {
 export const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+export const centerOf = ({ x, y, width, height }: Rect) => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});
+
 /** Where everything goes. */
 export interface Layout {
   cash: Rect;
@@ -39,6 +44,14 @@ export function dockButton({ x, y, width, height }: Rect, i: number): Rect {
   const step = (width - DOCK_BUTTON) / (DOCK_BUTTONS - 1);
   return { x: x + i * step, y, width: DOCK_BUTTON, height };
 }
+
+/** Where RECEIPTS is opened: a button like those of the dock, in the corner over the map. */
+export const receiptsButton = ({ x, y, width }: Rect): Rect => ({
+  x: Math.round(x + width - 21),
+  y: Math.round(y + 5),
+  width: 16,
+  height: 16,
+});
 
 /** The eagle perches this far above the map frame, and this far to each side of its middle. */
 const EAGLE = { height: 21, reach: 33 };

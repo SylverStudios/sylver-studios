@@ -8,13 +8,37 @@
       "left": 98,
       "top": 21
     },
-    "labels": {
-      "x": 95,
+    "MANHATTAN": {
+      "x": 113,
       "y": 0,
-      "width": 198,
-      "height": 79,
-      "left": 96,
+      "width": 55,
+      "height": 8,
+      "left": 114,
       "top": 50
+    },
+    "QUEENS": {
+      "x": 258,
+      "y": 42,
+      "width": 35,
+      "height": 9,
+      "left": 259,
+      "top": 92
+    },
+    "BROOKLYN": {
+      "x": 189,
+      "y": 54,
+      "width": 49,
+      "height": 8,
+      "left": 190,
+      "top": 104
+    },
+    "STATEN IS.": {
+      "x": 95,
+      "y": 71,
+      "width": 50,
+      "height": 8,
+      "left": 96,
+      "top": 121
     },
     "QN07": {
       "x": 294,

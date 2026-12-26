@@ -70,6 +70,10 @@ export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies",
 export const chapterOf = (id: string): Chapter | undefined =>
   CHAPTERS.find((each) => KINDS[each].some((kind) => id.startsWith(`${kind}/`)));
 
+/** Which line of RECEIPTS something is on. All there is about one person is on one. */
+export const entryOf = (id: string): string =>
+  chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id;
+
 function aboutPerson(
   what: string,
   id: string,
