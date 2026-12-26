@@ -1,5 +1,6 @@
 // Checks what the website needs from every game: game.json, and a built dist/index.html with no
 // address that starts at the root of a site, because the website decides where a game is served.
+// Given the names of some games, it checks those alone.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -13,7 +14,10 @@ const isDate = (value) =>
 const files = execFileSync("git", ["ls-files", "games"], { encoding: "utf8" })
   .split("\n")
   .filter(Boolean);
-const folders = [...new Set(files.map((file) => file.split("/").slice(0, 2).join("/")))];
+const only = process.argv.slice(2);
+const folders = [...new Set(files.map((file) => file.split("/").slice(0, 2).join("/")))].filter(
+  (folder) => only.length === 0 || only.includes(basename(folder)),
+);
 const undated = [];
 
 function check(folder) {
