@@ -12,7 +12,7 @@ uniform vec2 dims,view,box,impulse,at;
 uniform vec4 waves[${capacity}];
 uniform int count;
 uniform sampler2D rings;
-uniform float time,hit,seed,dt;
+uniform float time,hit,seed,dt,brim;
 float bell(float x){return exp(-x*x);}
 float crestAt(vec2 p,vec4 w){return (length(p-w.xy)-w.z*500.)/23.;}
 float waveStrength(vec4 w){return 1.-smoothstep(.05,${lifetime},w.z);}
@@ -196,7 +196,7 @@ void main(){
   float theta=float(i)*.785398;
   shade+=textureLod(mirror,shadowUV+vec2(cos(theta),sin(theta))*26.*lift/dims,4.2).a;
  }
- rgb*=1.-.46*shade/8.;
+ rgb*=1.-.46*step(v.y,brim)*shade/8.;
  gl_FragColor=vec4(rgb,1.);
 }`
 const copy=`
@@ -204,7 +204,7 @@ uniform sampler2D shown;
 void main(){gl_FragColor=texture2D(shown,v);}`
 /** The most pixels to a CSS pixel the liquid is drawn at. It has no fine detail, and its shader is the costly one. */
 export const LIQUID=1.8
-/** `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. */
+/** `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. `u.brim` is how far up the canvas the window's top is, from 0 to 1: above it no card casts a shadow. */
 export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:T.Vector2,mirror:T.Texture){
  const at=new T.Vector2(9999,9999),impulse=new T.Vector2()
  const pool:T.WebGLRenderTarget[]=[]
@@ -220,7 +220,7 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:
  if(shown)pool.push(shown)
  const waves=Array.from({length:capacity},()=>new T.Vector4())
  let hue=0
- const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0}}
+ const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1}}
  const mats=[motion,solve,project,pigment,silver,smoothField,copy,fronts].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
  const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),mats[0])
  quad.frustumCulled=false;scene.add(quad)

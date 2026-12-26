@@ -188,14 +188,13 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     camera.updateProjectionMatrix();
     renderer.setSize(dims.x, dims.y, false);
     reflection.setSize(Math.round(dims.x * 0.55), Math.round(dims.y * 0.55));
-    // Above the window there is only liquid: no card, and no shadow of one.
-    reflection.scissorTest = reach > 0;
-    reflection.scissor.set(0, 0, reflection.width, Math.round((dims.y - reach) * 0.55));
     underside.copy(camera);
     underside.position.z *= -1;
     underside.lookAt(0, 0, 0);
     water?.dispose();
     water = bath(renderer, dims, view, box, reflection.texture);
+    // Above the window there is only liquid: no card (see frame), and no shadow of one.
+    water.u.brim.value = 1 - reach / dims.y;
     deal();
   }
   resize();
