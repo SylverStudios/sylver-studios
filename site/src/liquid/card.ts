@@ -25,6 +25,9 @@ vec4 sampleLayer(sampler2D tex,vec2 p){
  if(any(greaterThan(abs(p-.5),vec2(.5))))return vec4(0.);
  return textureLod(tex,p,0.);
 }
+// How much of a pixel lies where d is above zero, for a d that changes by w from one pixel to the next.
+float over(float d,float w){return clamp(d/w+.5,0.,1.);}
+float grade(float d){return max(length(vec2(dFdx(d),dFdy(d))),1e-5);}
 vec3 spectrum(float l){
  vec3 t=(l-vec3(625.,535.,455.))/vec3(72.,57.,62.);
  return exp(-t*t);
@@ -32,7 +35,7 @@ vec3 spectrum(float l){
 void main(){
  vec2 p=(v-.5)*vec2(400.,570.);
  float corner=sd(p,vec2(200,285),22.);
- if(corner>0.)discard;
+ float wc=grade(corner);
  vec2 view=normalize(eye).xy;
  vec2 shift=view*vec2(74.,52.);
  vec4 lake=texture2D(paint,.5+(center+(v-.5)*box*2.55)/dims);
@@ -54,23 +57,52 @@ void main(){
  bool classic=era>.5;
  vec2 art=p-vec2(0.,classic?144.:105.);
  float frame=sd(art,vec2(181.,classic?121.:160.),12.);
+ float wf=grade(frame);
+ vec2 across=dFdx(art)/vec2(362.,242.),down=dFdy(art)/vec2(362.,242.);
+ float d=length(p);
+ float wd=grade(d);
+ vec2 stamp=mat2(.994,-.11,.11,.994)*(p-vec2(-126.,-230.));
+ float seal=sd(stamp,vec2(44.,16.),5.);
+ float ws=grade(seal);
  float sweep=dot(p,vec2(.9,.34))+dot(view,vec2(598.,262.));
  float beam=exp(-pow(abs(sweep)/78.,2.));
  vec3 prism=.5+.5*cos(sweep*.042+lines*.18+vec3(.4,2.38,4.44));
+ // Every edge below is drawn by how much of the pixel it covers. A plain test (frame<1.5) gives
+ // a line no smoothing, and a line thinner than a pixel then comes and goes as the card tilts.
  vec3 col=metal;
- if(back<.5){
-  col=mix(col,vec3(.57)+.48*prism,.18+.32*beam);
-  col+=.09*glare+.11*beam;
- }
+ float sparkle=.16*glare+.56*flakes+.76*stars;
+ vec3 hairline=vec3(.4,.42,.54);
+ float window=1.-over(frame,wf);
  if(back>.5){
-  float d=length(p);
   float motif=sin(atan(p.y,p.x)*36.+sin(d*.088)*2.);
   col=vec3(.095,.095,.18)+.42*foil+.1*motif+.055*lines;
-  if(abs(d-112.)<2.||abs(d-118.)<1.||corner>-12.)col=metal;
- }else if(frame<0. && classic){
-  col=texture2D(portrait,art/vec2(362.,242.)+.5).rgb+.045*glare;
+  col=mix(col,metal,over(d-110.,wd)-over(d-114.,wd)+over(d-117.,wd)-over(d-119.,wd));
+  col=mix(col,metal,over(corner+12.,wc));
+  vec3 rim=.63*foil+.47+.16*lines;
+  col+=(hairline-metal)*(over(corner+9.7,wc)-over(corner+8.3,wc));
+  col+=(rim-metal)*over(corner+8.,wc);
+  col+=(.99-rim)*(over(corner+3.,wc)-over(corner+1.,wc));
+  col+=sparkle;
+ }else{
+  // Around the art: a dark line, a white line, then the foil.
+  col=mix(col,vec3(.57)+.48*prism,.18+.32*beam);
+  col+=.09*glare+.11*beam;
+  vec3 ink=vec3(.14,.12,.24);
+  col=ink+(1.-ink)*over(frame-1.5,wf)+(col-1.)*over(frame-3.,wf)+sparkle;
+  // Along the card's edge: a hairline, then the rim.
+  col=mix(col,hairline+sparkle,over(corner+9.7,wc));
+  col+=(.23+.58*prism+.32*foil+.25*beam+.45*flakes-hairline-sparkle)*over(corner+9.,wc);
+  if(stamped>.5){
+   vec3 rainbowStamp=.5+.5*cos(stamp.x*.096+view.x*11.+stamp.y*.09+vec3(.4,2.38,4.44));
+   col=mix(col,.42+.57*rainbowStamp+.18*lines+.6*stars,1.-over(seal,ws));
+  }
+  if(classic)col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,.29)*vec3(1.02,1.,.96);
+ }
+ vec3 around=col;
+ if(back<.5 && window>0. && classic){
+  col=textureGrad(portrait,art/vec2(362.,242.)+.5,across,down).rgb+.045*glare;
   col*=1.-.2*exp(frame*.15);
- }else if(frame<0.){
+ }else if(back<.5 && window>0.){
   vec2 z=art-shift*.54;
   float angle=atan(z.y+56.,z.x);
   float ray=pow(abs(cos(angle*17.)),6.);
@@ -93,22 +125,8 @@ void main(){
   col=mix(col,leftCoin.rgb+.13*glare,leftCoin.a);
   col=mix(col,rightCoin.rgb+.13*glare,rightCoin.a);
   col*=1.-.28*exp(frame*.16);
- }else if(frame<3.)col=frame<1.5?vec3(.14,.12,.24):vec3(1.);
- if(corner>-8.)col=.63*foil+.47+.16*lines;
- if(abs(corner+9.)<.7)col=vec3(.4,.42,.54);
- if(abs(corner+2.)<1.)col=vec3(.99);
- if(frame>=0.||back>.5)col+=.16*glare+.56*flakes+.76*stars;
- if(back<.5){
-  if(corner>-9.)col=.23+.58*prism+.32*foil+.25*beam+.45*flakes;
-  vec2 stamp=mat2(.994,-.11,.11,.994)*(p-vec2(-126.,-230.));
-  if(stamped>.5 && sd(stamp,vec2(44.,16.),5.)<0.){
-   vec3 rainbowStamp=.5+.5*cos(stamp.x*.096+view.x*11.+stamp.y*.09+vec3(.4,2.38,4.44));
-   col=.42+.57*rainbowStamp+.18*lines+.6*stars;
-  }
  }
- if(classic&&frame>0.&&back<.5){
-   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,.29)*vec3(1.02,1.,.96);
-  }
+ if(back<.5)col=mix(around,col,window);
  vec4 type=texture2D(lettering,v);
  if(!classic && back<.5 && p.y< -64. && p.y> -109.){
   type.rgb+=beam*(.09+.32*prism)+.23*foil*glare+.47*stars+.35*flakes;
@@ -309,6 +327,13 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
   };
   if (card.scatter) img.src = card.scatter;
   const labels = [label(false, card), label(true, card)];
+  // A face has the card's own outline. Cut from a rectangle inside the shader, its round corners
+  // were stepped: the renderer smooths the edges of shapes, not what a shader throws away.
+  const sheet = new T.ShapeGeometry(shape);
+  const spots = sheet.getAttribute("position"),
+    uv = sheet.getAttribute("uv");
+  for (let i = 0; i < spots.count; i++)
+    uv.setXY(i, spots.getX(i) / 400 + 0.5, spots.getY(i) / 570 + 0.5);
   const faces = labels.map((tex, i) => {
     const material = new T.ShaderMaterial({
       vertexShader,
@@ -328,7 +353,7 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
         back: { value: i },
       },
     });
-    const plane = new T.Mesh(new T.PlaneGeometry(400, 570), material);
+    const plane = new T.Mesh(sheet, material);
     plane.position.z = i ? -3.6 : 3.6;
     plane.rotation.y = i * Math.PI;
     group.add(plane);
@@ -355,11 +380,8 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     dispose() {
       alive = false;
       img.onload = null;
-      for (const mesh of faces) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
-      for (const t of [...labels, portrait, coins, token, blank, edge, body]) t.dispose();
+      for (const mesh of faces) mesh.material.dispose();
+      for (const t of [...labels, portrait, coins, token, blank, edge, body, sheet]) t.dispose();
     },
   };
 }
