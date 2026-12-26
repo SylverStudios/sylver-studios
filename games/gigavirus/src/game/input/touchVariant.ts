@@ -1,6 +1,7 @@
 import type { C3ControlVariant } from "../../sim/proto/colony3.ts";
 import { clamp } from "../../sim/math.ts";
 import type { Settings } from "../../sim/save.ts";
+import { pageSearch } from "../playtest.ts";
 import type { RetapTuning } from "./gesture.ts";
 
 export const STICK_R = 44;
@@ -26,7 +27,7 @@ export function retapTuning(v: C3ControlVariant): RetapTuning {
   return v.fixed ? TOUCH_RETAP_FIXED : TOUCH_RETAP;
 }
 
-export function handParam(search = window.location.search): "left" | "right" | null {
+export function handParam(search = pageSearch()): "left" | "right" | null {
   const h = new URLSearchParams(search).get("hand");
   return h === "left" || h === "right" ? h : null;
 }
@@ -41,7 +42,7 @@ function urlFlag(q: URLSearchParams, k: string): boolean {
   return v === null || !["0", "off", "no", "false"].includes(v.toLowerCase());
 }
 
-export function controlVariant(search = window.location.search): C3ControlVariant {
+export function controlVariant(search = pageSearch()): C3ControlVariant {
   const q = new URLSearchParams(search);
   const throwPx = urlNum(q, "throw", 15, 90, STICK_R);
   const follow = urlNum(q, "follow", 0, 4, STICK_FOLLOW);
@@ -65,12 +66,12 @@ export function controlVariant(search = window.location.search): C3ControlVarian
   return v;
 }
 
-export function dragParam(search = window.location.search): boolean | null {
+export function dragParam(search = pageSearch()): boolean | null {
   const q = new URLSearchParams(search);
   return q.has("drag") ? urlFlag(q, "drag") : null;
 }
 
-export function playVariant(s: Settings, search = window.location.search): C3ControlVariant {
+export function playVariant(s: Settings, search = pageSearch()): C3ControlVariant {
   const drag = dragParam(search) ?? s.touchSteer === "drag";
   const fixed = !drag && s.touchSteer === "fixed";
   return {

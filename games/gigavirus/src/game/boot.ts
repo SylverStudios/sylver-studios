@@ -14,6 +14,7 @@ import { StrainsScene } from "./scenes/StrainsScene.ts";
 import { SummaryScene } from "./scenes/SummaryScene.ts";
 import { TitleScene } from "./scenes/TitleScene.ts";
 import { TransitionScene } from "./scenes/TransitionScene.ts";
+import { PLAYTEST, pageSearch } from "./playtest.ts";
 import { applyAudioSettings, services } from "./services.ts";
 import { telemetry } from "./telemetry/index.ts";
 import { parseDishPressure, setDishPressure } from "../sim/dishPressure.ts";
@@ -26,9 +27,9 @@ declare global {
 
 export function bootGame(): void {
   document.title = "Gigavirus";
-  setDishPressure(
-    parseDishPressure(new URLSearchParams(window.location.search).get("pressure") ?? ""),
-  );
+  if (PLAYTEST) {
+    setDishPressure(parseDishPressure(new URLSearchParams(pageSearch()).get("pressure") ?? ""));
+  }
   const layout = services.layout;
   layout.update();
   services.audio.install();
@@ -68,10 +69,10 @@ export function bootGame(): void {
       StrainsScene,
       CodexScene,
       TransitionScene,
-      Colony3Scene,
+      ...(PLAYTEST ? [Colony3Scene] : []),
     ],
   });
-  if (services.debug) {
+  if (PLAYTEST && services.debug) {
     window.__gigavirus = game;
   }
   telemetry.startSession();

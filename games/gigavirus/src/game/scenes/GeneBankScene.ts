@@ -8,6 +8,7 @@ import {
   nextCost,
 } from "../../sim/meta/genes.ts";
 import type { GeneDef } from "../../sim/meta/genes.ts";
+import { PLAYTEST } from "../playtest.ts";
 import { haptic, services } from "../services.ts";
 import type { DnaCounter } from "../ui/metaUi.ts";
 import {
@@ -148,7 +149,7 @@ export class GeneBankScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
     });
-    if (services.debug) {
+    if (PLAYTEST && services.debug) {
       this.input.keyboard?.on("keydown-G", () => {
         services.save.data.meta.dna += 500;
         services.save.save();
