@@ -6,8 +6,6 @@ const FILES = [
   "sources-cabinet",
   "sources-cards",
   "sources-events",
-  "sources-golden-age",
-  "sources-grift",
   "sources-heat",
   "sources-soundbites",
   "sources-spoken",

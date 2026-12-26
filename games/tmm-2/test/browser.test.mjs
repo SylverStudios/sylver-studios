@@ -7,6 +7,7 @@ import { extname, join } from "node:path";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { MOMENT_KINDS } from "../src/away/moment-kinds.ts";
 
 /** "2/3" runs the second of every three tests, so that three jobs can share them. */
 const [GROUP, GROUPS] = (process.env.TEST_GROUP || "1/1").split("/").map(Number);
@@ -551,7 +552,7 @@ test(
         savedAt: Date.now(),
         state: {
           era: "casinos",
-          cash: 2e6,
+          cash: 2e7,
           lifetimeEarned: 5000,
           clicks: 9,
           mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, quiet: 900 } },
@@ -569,6 +570,9 @@ test(
     assert.ok(await momentAt(page, ID), "it stays while it is pointed at");
     await page.keyboard.press("3");
     assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
+    await page.keyboard.press("4");
+    const { more } = (await savedState(page)).mechanics.works;
+    assert.equal(Object.values(more).length, 1, "and sells more of what he has");
     await page.mouse.click(...at);
     await play(page, 20);
     assert.equal(await story(page), ID, "it stays while it is open");
@@ -585,6 +589,200 @@ test(
     await page.mouse.click(...MAR_A_LAGO);
     await play(page, 0.1);
     assert.equal(await story(page), ID, "the map tells it again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+/** Everything that is up: what it is, and where its MORE is on the page if it has one. */
+const momentsUp = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return (document.body.dataset.moments || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((each) => {
+        const [id, , more] = each.split("@");
+        return { id, kind: id.split("/")[0], more: more?.split(",").map((at) => at * zoom) };
+      });
+  });
+
+/** Somebody who has been at work for so many seconds. */
+const atWork = (id, served) => ({ cabinet: { [id]: { served } }, working: [id] });
+
+/** Where each kind of moment comes from. Between them they bring up every one there is. */
+const momentMakers = (things) => {
+  const calm = { visitors: { seed: 7, wait: 900 } };
+  const rich = { cash: 1e6, lifetimeEarned: 1e6, clicks: 50 };
+  const before = (era) =>
+    things.filter((each) => each.era === era && each.kind !== "finale").map(({ id }) => id);
+  return [
+    {
+      state: { ...atWork("fred-trump", 130), cash: 1e6, mechanics: { ...begun, ...calm } },
+      kinds: ["honors", "first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
+      steps: ["Space", "1", "f", "r", "full"],
+    },
+    {
+      state: {
+        ...rich,
+        era: "casinos",
+        ...atWork("roy-cohn", 400),
+        mechanics: { ...begun, visitors: { seed: 7, wait: 1 } },
+      },
+      kinds: ["left", "clipping"],
+      steps: ["", ...Array(12).fill("e")],
+    },
+    {
+      state: {
+        ...rich,
+        ...atWork("andy-warhol", 5),
+        mechanics: { ...calm, works: { seed: 7, done: before("trust-fund-kid") } },
+      },
+      kinds: ["goodbye"],
+      steps: ["1", ...Array(8).fill(""), ...Array(6).fill("Space")],
+    },
+    {
+      state: {
+        ...rich,
+        era: "exile",
+        mechanics: { ...calm, works: { seed: 7, waiting: ["case-boxes"] } },
+      },
+      kinds: ["served"],
+      steps: [""],
+    },
+  ];
+};
+
+test("MORE on every kind of moment opens its story", { timeout: 180_000 }, async () => {
+  const things = JSON.parse(
+    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+  );
+  const seen = new Map();
+  for (const { state, kinds, steps } of momentMakers(things)) {
+    // Saved a little later than now, so that nothing happens before the screen is there to show it.
+    const save = { version: 5, savedAt: Date.now() + 60_000, state };
+    const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save);
+    await page.keyboard.press("Enter");
+    for (const step of steps) {
+      if (kinds.every((kind) => seen.has(kind))) {
+        break;
+      }
+      if (step === "full") {
+        await page.evaluate(() => {
+          Storage.prototype.setItem = () => {
+            throw new DOMException("Full", "QuotaExceededError");
+          };
+          window.dispatchEvent(new Event("pagehide"));
+        });
+      } else if (step !== "") {
+        await page.keyboard.press(step);
+      }
+      for (let i = 0; i < 4; i++) {
+        await play(page, 0.6);
+        for (const { id, kind } of await momentsUp(page)) {
+          const now = (await momentsUp(page)).find((each) => each.id === id);
+          if (seen.has(kind) || !now) {
+            continue;
+          }
+          seen.set(kind, now.more !== undefined);
+          if (!now.more) {
+            continue;
+          }
+          await page.mouse.click(...now.more);
+          await play(page, 0.3);
+          const opened = await page.evaluate(() => document.body.dataset.open);
+          if (kind === "honors") {
+            assert.equal(await cardUp(page), "", "nothing else came up");
+            const { clicks } = await savedState(page);
+            await page.keyboard.press("Space");
+            assert.equal((await savedState(page)).clicks, clicks, "all of them are on a page");
+          } else {
+            assert.equal(opened, id, `MORE on ${id}`);
+          }
+          await page.keyboard.press("Escape");
+          await play(page, 0.3);
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
+  assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
+  assert.deepEqual(bare, ["served", "first-cent", "unsaved"], "these have nothing more to say");
+});
+
+test(
+  "coming back to the window plays nothing from while it was away",
+  { timeout: 90_000 },
+  async () => {
+    const things = JSON.parse(
+      await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    );
+    const { page, errors, context } = await open(
+      { width: 1280, height: 720 },
+      {
+        version: 5,
+        savedAt: Date.now(),
+        state: {
+          era: "casinos",
+          cash: 1e6,
+          lifetimeEarned: 1e6,
+          cabinet: { "fred-trump": { served: 5 } },
+          working: ["fred-trump"],
+          mechanics: {
+            visitors: { seed: 7, wait: 900 },
+            works: {
+              seed: 7,
+              done: things.filter(({ era }) => era === "trust-fund-kid").map(({ id }) => id),
+            },
+          },
+        },
+      },
+    );
+    await page.addInitScript(() => {
+      window.AudioContext = class extends AudioContext {
+        constructor(...args) {
+          super(...args);
+          window.context = this;
+          window.starts = [];
+        }
+        createBufferSource() {
+          const source = super.createBufferSource();
+          const start = source.start.bind(source);
+          source.start = (...args) => {
+            window.starts.push(this.state);
+            start(...args);
+          };
+          return source;
+        }
+      };
+    });
+    await page.reload();
+    await reopened(page);
+    const turns = (state) =>
+      page.waitForFunction((now) => window.context.state === now, state, { polling: 20 });
+    const tell = (event) => page.evaluate((name) => window.dispatchEvent(new Event(name)), event);
+    const starts = () => page.evaluate(() => window.starts.splice(0));
+    await page.keyboard.press("Enter");
+    await play(page, 10);
+    await starts();
+    await play(page, 10);
+    const usual = (await starts()).length;
+    assert.ok(usual > 2, `there is plenty to hear: ${usual}`);
+    await tell("blur");
+    await turns("suspended");
+    await starts();
+    const { cash } = await savedState(page);
+    await play(page, 30);
+    assert.deepEqual(await starts(), [], "nothing waits for him to come back");
+    assert.ok((await savedState(page)).cash > cash, "and the money came in");
+    await tell("focus");
+    await turns("running");
+    await play(page, 10);
+    const back = (await starts()).length;
+    assert.ok(back > 0 && back < usual * 2, `he hears what happens now: ${back}, usually ${usual}`);
     assert.deepEqual(errors, []);
     await context.close();
   },
@@ -654,84 +852,131 @@ const deciding = {
   },
 };
 
-test(
-  "the old address leads to the game, which wants its money first and hands over at once",
-  { timeout: 90_000 },
-  async () => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-    await context.clock.install();
-    await context.addInitScript(mayGoUnseen);
-    const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (error) => errors.push(String(error)));
-    const older = JSON.stringify({ version: 4, state: { era: "exile", cash: 5, clicks: 9 } });
-    await context.addInitScript((raw) => localStorage.setItem("tmm2.save", raw), older);
-    await page.goto(`${url}away.html`);
-    await reopened(page);
-    assert.equal(page.url(), url);
-    await page.keyboard.press("Enter");
-    await play(page, 1);
-    await page.keyboard.press("1");
-    assert.deepEqual(
-      (await savedState(page)).mechanics.works.done,
-      [],
-      "nothing without the money",
-    );
-    for (let i = 0; i < 5; i++) {
-      await page.mouse.click(150, 420);
-    }
-    for (let i = 0; i < 55; i++) {
-      await page.keyboard.press("Space");
-    }
-    assert.equal((await savedState(page)).clicks, 60);
-    await page.keyboard.press("1");
-    const paid = await savedState(page);
-    assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
-    assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
-    const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
-    assert.equal(kept, older, "a save of the game before this one is left alone");
-    assert.deepEqual(errors, []);
-    await context.close();
-  },
-);
-
-test("the last purchase of an era opens the next", { timeout: 90_000 }, async () => {
-  const things = JSON.parse(
-    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
-  );
-  const done = things
-    .filter(({ era, kind }) => era === "trust-fund-kid" && kind !== "finale")
-    .map(({ id }) => id);
-  const { page, errors, context } = await openStill(
-    { width: 1280, height: 720 },
-    {
-      version: 4,
-      savedAt: Date.now(),
-      state: {
-        cash: 1e6,
-        lifetimeEarned: 1e6,
-        cabinet: { "fred-trump": { level: 3 } },
-        seats: ["fred-trump", null],
-        mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, done } },
-      },
-    },
-  );
+test("the game wants its money first and hands over at once", { timeout: 90_000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.clock.install();
+  await context.addInitScript(mayGoUnseen);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const older = JSON.stringify({ version: 4, state: { era: "exile", cash: 5, clicks: 9 } });
+  await context.addInitScript((raw) => localStorage.setItem("tmm2.save", raw), older);
+  await page.goto(url);
+  await reopened(page);
   await page.keyboard.press("Enter");
-  await play(page, 0.3);
+  await play(page, 1);
   await page.keyboard.press("1");
-  assert.equal((await savedState(page)).mechanics.works.done.at(-1), "trump-tower");
-  const { era, clicks } = await until(page, (state) => state.era !== "trust-fund-kid");
-  assert.equal(era, "casinos");
-  let played = clicks;
-  for (let i = 0; i < 40 && played === clicks; i++) {
-    await play(page, 0.7);
-    await page.keyboard.press("Space");
-    played = (await savedState(page)).clicks;
+  assert.deepEqual((await savedState(page)).mechanics.works.done, [], "nothing without the money");
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.click(150, 420);
   }
-  assert.ok(played > clicks, "the curtain is open again");
+  for (let i = 0; i < 55; i++) {
+    await page.keyboard.press("Space");
+  }
+  assert.equal((await savedState(page)).clicks, 60);
+  await page.keyboard.press("1");
+  const paid = await savedState(page);
+  assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
+  assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
+  const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
+  assert.equal(kept, older, "a save of the game before this one is left alone");
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/** The gear, and what is in the corner of its page, by the size of the screen. */
+const SCREENS = [
+  {
+    viewport: { width: 1280, height: 720 },
+    gear: [184, 650],
+    corner: [960, 600],
+    save: [640, 456],
+  },
+  { viewport: { width: 390, height: 664 }, gear: [358, 69], corner: [310, 452], save: [195, 380] },
+];
+
+for (const { viewport, gear, corner, save } of SCREENS) {
+  const size = `${viewport.width}x${viewport.height}`;
+  test(
+    `a playtester starts any era, plays on from it and gets his own game back at ${size}`,
+    { timeout: 180_000 },
+    async () => {
+      const { page, errors, context } = await openStill(viewport, {
+        ...deciding,
+        savedAt: Date.now(),
+      });
+      await page.keyboard.press("Enter");
+      await play(page, 1);
+      const eras = page.locator(".save-box [data-era]");
+      const settings = async () => {
+        await page.mouse.click(...gear);
+        await play(page, 0.5);
+        await page.mouse.click(...corner);
+        await play(page, 0.1);
+      };
+      const pressed = async () => {
+        await play(page, 1);
+        await play(page, 2);
+        await page.keyboard.press("Enter");
+        await play(page, 1);
+      };
+      await settings();
+      const ids = await eras.evaluateAll((all) => all.map(({ dataset }) => dataset.era));
+      assert.ok(ids.length >= 5);
+      for (const id of ids.toReversed()) {
+        const { width, height } = await eras.first().boundingBox();
+        assert.ok(Math.min(width, height) >= 44, "a finger can hit it");
+        await page.click(`[data-era=${id}]`);
+        await pressed();
+        const { era, clicks } = await savedState(page);
+        assert.equal(era, id);
+        await page.keyboard.press("Space");
+        assert.equal((await savedState(page)).clicks, clicks + 1, `${id} can be played`);
+        await settings();
+      }
+
+      await page.click("[data-do=close]");
+      await play(page, 0.1);
+      await page.keyboard.press("Escape");
+      await play(page, 0.1);
+      const things = JSON.parse(
+        await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+      );
+      const [first, second] = ids;
+      const bought = things.filter(({ era, kind }) => era === first && kind !== "finale");
+      const rich = await savedState(page);
+      rich.cash = 1e6;
+      rich.mechanics.works.done = bought.map(({ id }) => id);
+      const code = JSON.stringify({ version: 5, savedAt: Date.now(), state: rich });
+      await page.mouse.click(...gear);
+      await play(page, 0.5);
+      await page.mouse.click(...save);
+      await page.fill(".save-box textarea", Buffer.from(code).toString("base64"));
+      await page.click("[data-do=load]");
+      await play(page, 1.5);
+      await page.keyboard.press("Enter");
+      await play(page, 0.3);
+      await page.keyboard.press("1");
+      assert.equal((await until(page, ({ era }) => era !== first)).era, second);
+      await pressed();
+      await page.keyboard.press("Space");
+      assert.equal((await savedState(page)).clicks, rich.clicks + 1, "the curtain is open again");
+
+      await settings();
+      const aside = () => page.evaluate(() => localStorage.getItem("tmm2.away.save.own"));
+      const { cash, mechanics } = JSON.parse(await aside()).state;
+      await page.click("[data-do=back]");
+      await play(page, 1.5);
+      const back = await savedState(page);
+      assert.equal(await aside(), null);
+      assert.ok(back.cash >= cash && back.cash < cash + 60, `${back.cash}, and ${cash} before`);
+      assert.deepEqual(back.mechanics.works.done, deciding.state.mechanics.works.done);
+      assert.deepEqual(back.mechanics.achievements.earned, mechanics.achievements.earned);
+      assert.deepEqual(errors, []);
+      await context.close();
+    },
+  );
+}
 
 test(
   "a purchase asks for a decision, and nothing is for sale until it has one",
@@ -745,7 +990,7 @@ test(
     );
     await page.keyboard.press("Enter");
     await play(page, 0.3);
-    await page.keyboard.press("6");
+    await page.keyboard.press("7");
     await play(page, 7);
     assert.equal(await cardUp(page), "dilemma");
     const asked = await savedState(page);

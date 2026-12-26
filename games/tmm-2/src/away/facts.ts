@@ -1,5 +1,5 @@
 import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
-import { ONCE, PLAYED } from "./balance.ts";
+import { DEALS, ONCE, PLAYED } from "./balance.ts";
 import type { EraId } from "../economy/eras.ts";
 import list from "./things.json";
 
@@ -15,6 +15,8 @@ export interface Fact {
   id: string;
   era: string;
   kind: Kind;
+  /** Whether he did better or worse out of it than out of most. It decides what it pays for its price. */
+  deal?: "good" | "poor" | undefined;
   /** Short enough for a shop button. */
   name: string;
   place: string;
@@ -37,6 +39,7 @@ const thing = object({
   id: string(),
   era: string(),
   kind: picklist(KINDS),
+  deal: optional(picklist(["good", "poor"])),
   name: string(),
   place: string(),
   year: string(),
@@ -85,7 +88,7 @@ export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap(({ id: era, prices, p
     const price = round(first * (last / first) ** (i / steps));
     const pays = price / (payback[0] * (payback[1] / payback[0]) ** (i / steps));
     if (fact.kind === "building") {
-      return { ...fact, ...NOTHING, era, price, income: pays };
+      return { ...fact, ...NOTHING, era, price, income: pays * (fact.deal ? DEALS[fact.deal] : 1) };
     }
     const { product, stunt } = ONCE;
     const famous = { ...fact, ...NOTHING, era, price, fame: fame * ONCE[fact.kind].fame };

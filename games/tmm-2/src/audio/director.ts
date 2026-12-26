@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { ALL_LINES, Voice } from "./voice.ts";
 import type { Rank, Utterance, VoiceMoment } from "./voice.ts";
+import { Hearing, SOON_MS } from "./hearing.ts";
 import { loudness } from "./loudness.ts";
 import { Recordings } from "./recordings.ts";
 import { loadedAssets } from "../mechanics/assets.ts";
@@ -66,6 +67,9 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "ui-hover": 60,
 };
 
+/** Everything that is neither music nor him. */
+const EFFECTS = new Set<string>();
+
 /** These outlive a bankruptcy, so a new run neither repeats the last one nor fetches it again. */
 const VOICE = new Voice();
 const RECORDINGS = new Recordings();
@@ -81,10 +85,15 @@ export class AudioDirector {
   private readonly scene: Phaser.Scene;
   private readonly lastPlayed = new Map<SoundKey, number>();
   private readonly band: Band;
+  /** Null where the browser has no clock for sound to wait on. */
+  private readonly hearing: Hearing | null;
+  /** What a press asked for before the sound had started. */
+  private held = new Map<SoundKey, { volume: number; rate: number; at: number }>();
   private duckUntil = 0;
   private era: EraId = "trust-fund-kid";
   /** What he is saying. It has no sound until it has been decoded. */
-  private line: (Utterance & { moment: VoiceMoment; sound: Track | null }) | null = null;
+  private line: (Utterance & { moment: VoiceMoment; at: number; sound: Track | null }) | null =
+    null;
   private lineMs = 0;
   /** How loud what he is saying is, by how far into it he is. */
   private heard: (seconds: number) => number = () => 0;
@@ -94,11 +103,38 @@ export class AudioDirector {
     this.settings = settings;
     this.band = new Band(scene);
     scene.sound.volume = MASTER_VOLUME;
+    this.hearing =
+      "context" in scene.sound
+        ? new Hearing(scene.sound.context, (over) => this.resume(over))
+        : null;
+    scene.events.once("shutdown", () => this.hearing?.stop());
+  }
+
+  /** The sound is back. What began before it went is over, and what was pressed to bring it back is due. */
+  private resume(over: number | null): void {
+    if (over !== null) {
+      for (const sound of this.scene.sound.getAllPlaying()) {
+        if (EFFECTS.has(sound.key)) {
+          sound.destroy();
+        }
+      }
+      if (this.line && this.line.at < over) {
+        this.hush();
+      }
+    }
+    const { held } = this;
+    this.held = new Map();
+    for (const [key, { volume, rate, at }] of held) {
+      if (performance.now() - at < SOON_MS) {
+        this.play(key, volume, rate);
+      }
+    }
   }
 
   static preload(scene: Phaser.Scene): void {
     const own = loadedAssets().flatMap(({ sounds = [] }) => sounds);
     for (const key of [...SOUNDS, ...own]) {
+      EFFECTS.add(key);
       scene.load.audio(key, `audio/${key}.mp3`);
     }
     RECORDINGS.preload(GREETINGS.flatMap(clipsOf), scene);
@@ -114,6 +150,12 @@ export class AudioDirector {
       return;
     }
     const now = performance.now();
+    if (this.hearing && !this.hearing.on) {
+      if (this.hearing.soon) {
+        this.held.set(key, { volume, rate, at: now });
+      }
+      return;
+    }
     if (now - (this.lastPlayed.get(key) ?? -Infinity) < (MIN_GAP_MS[key] ?? 0)) {
       return;
     }
@@ -126,7 +168,7 @@ export class AudioDirector {
 
   /** Gives Trump the chance to say something. Call it before the effects it should be heard over. */
   speak(moment: VoiceMoment): boolean {
-    if (this.muzzled) {
+    if (this.muzzled || (this.hearing && !this.hearing.on && !this.hearing.soon)) {
       return false;
     }
     const said = VOICE.pick(moment, {
@@ -139,7 +181,7 @@ export class AudioDirector {
       return false;
     }
     this.hush();
-    void this.say({ ...said, moment, sound: null });
+    void this.say({ ...said, moment, at: performance.now(), sound: null });
     return true;
   }
 

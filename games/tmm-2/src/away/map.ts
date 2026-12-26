@@ -12,6 +12,7 @@ import { boundsOf } from "../ui/tips.ts";
 import { COUNT, PLAYED, RETURN, STATES } from "./balance.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
+import { grown, STEPS } from "./growth.ts";
 import maps from "./maps.json";
 import {
   admired,
@@ -23,6 +24,7 @@ import {
   peeling,
   progress,
   runOf,
+  stakeIn,
   turnedGold,
   works,
   yieldOf,
@@ -91,6 +93,33 @@ export const DROP = { from: 34, ms: 150 };
 const GAUGE = 20;
 /** Whatever lies this far down is on the near edge of the table, with heads right under it, so its gauge goes over it. */
 const EDGE = 180;
+
+/** The picture of a thing with whatever he has added to it, made the first time it is asked for. */
+function pictureOf(
+  scene: Phaser.Scene,
+  { id, era, art }: Thing,
+  step: number,
+  upgraded: boolean,
+): string {
+  const plain = onMap(art);
+  const key = `${plain}+${step}${upgraded ? "*" : ""}`;
+  if ((step === 0 && !upgraded) || scene.textures.exists(key)) {
+    return step === 0 && !upgraded ? plain : key;
+  }
+  const { width, height } = scene.textures.getFrame(plain);
+  const sheet = scene.textures.createCanvas(`${key} from`, width, height)!;
+  sheet.drawFrame(plain);
+  const { data } = sheet.context.getImageData(0, 0, width, height);
+  scene.textures.remove(sheet);
+  const picture = grown(era, id, { width, height, foot: 0, data }, step, upgraded);
+  const texture = scene.textures.createCanvas(key, picture.width, picture.height)!;
+  texture.customData = { foot: picture.foot };
+  const print = texture.context.createImageData(picture.width, picture.height);
+  print.data.set(picture.data);
+  texture.context.putImageData(print, 0, 0);
+  texture.refresh();
+  return key;
+}
 
 const HALF = TABLE.width / 2;
 /** How far down the sheet of names the first one goes. */
@@ -430,6 +459,9 @@ export class EraMap implements TableMap {
       .of(state)
       .waiting.filter(isThing)
       .forEach((id) => this.point(thingOf(id)));
+    for (const site of this.sites.values()) {
+      this.build(site, state);
+    }
     for (const id of Object.keys(works.of(state).runs)) {
       const thing = thingOf(id);
       if (thing.era === this.dressed) {
@@ -574,9 +606,35 @@ export class EraMap implements TableMap {
     const { x, y } = this.locate(thing.at);
     const depth = DEPTH.pins + thing.at.y / 1000;
     const image = this.scene.add.image(x, y, onMap(thing.art)).setOrigin(0.5, 1).setDepth(depth);
-    const site = { thing, image };
+    const site: Site = { thing, image };
     this.sites.set(thing.id, site);
     return site;
+  }
+
+  /** More of it, and it shows. */
+  grow(thing: Thing, calm: boolean): Point {
+    const site = this.site(thing);
+    if (this.state) {
+      this.build(site, this.state);
+    }
+    if (!calm) {
+      this.wobble(site.image, 1.25, 0.8);
+    }
+    return this.locate(thing.at);
+  }
+
+  /** Shows as much on it as he has put into it. */
+  private build({ thing, image }: Site, state: GameState): void {
+    if (thing.kind !== "building") {
+      return;
+    }
+    const step = Math.min(STEPS, stakeIn(state, thing) - 1);
+    const key = pictureOf(this.scene, thing, step, works.of(state).upgraded.includes(thing.id));
+    if (image.texture.key !== key) {
+      image.setTexture(key);
+      const { foot = 0 } = image.texture.customData as { foot?: number };
+      image.setOrigin(0.5, 1 - foot / image.height);
+    }
   }
 
   private polish(site: Site, calm: boolean): void {

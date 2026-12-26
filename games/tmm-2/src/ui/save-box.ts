@@ -14,30 +14,43 @@ const STYLE = `
   .save-box output { display: block; min-height: 1.4em; margin-top: 8px; color: #ff9a8a; }
 `;
 
+/** Opens a box made of HTML over the game. Null while there is one already. */
+export function openBox(title: string, content: string): HTMLDialogElement | null {
+  if (document.querySelector(".save-box")) {
+    return null;
+  }
+  const box = document.createElement("dialog");
+  box.className = "save-box";
+  box.setAttribute("aria-labelledby", "save-box-title");
+  box.innerHTML = `<style>${STYLE}</style><h2 id="save-box-title">${title}</h2>${content}`;
+  box.addEventListener("keydown", (event) => event.stopPropagation());
+  box.addEventListener("close", () => box.remove());
+  document.body.append(box);
+  box.showModal();
+  return box;
+}
+
 /**
  * A box for moving a save between browsers. It is made of HTML because copying, pasting and the
  * phone's keyboard need a real text field.
  */
 export function openSaveBox(code: string, load: (code: string) => boolean): void {
-  if (document.querySelector(".save-box")) {
-    return;
-  }
-  const box = document.createElement("dialog");
-  box.className = "save-box";
-  box.setAttribute("aria-labelledby", "save-box-title");
-  box.innerHTML = `<style>${STYLE}</style>
-    <h2 id="save-box-title">Your save</h2>
+  const box = openBox(
+    "Your save",
+    `
     <p>Copy this to take your fortune with you, or paste another one over it and load it. Loading replaces this game.</p>
     <textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Save code"></textarea>
     <output></output>
-    <div><button data-do="copy">Copy</button><button data-do="load">Load</button><button data-do="close">Close</button></div>`;
+    <div><button data-do="copy">Copy</button><button data-do="load">Load</button><button data-do="close">Close</button></div>`,
+  );
+  if (!box) {
+    return;
+  }
   const field = box.querySelector("textarea")!;
   const message = box.querySelector("output")!;
   const on = (name: string, press: () => void): void =>
     box.querySelector(`[data-do=${name}]`)!.addEventListener("click", press);
   field.value = code;
-  box.addEventListener("keydown", (event) => event.stopPropagation());
-  box.addEventListener("close", () => box.remove());
   on("close", () => box.close());
   on("load", () => {
     if (load(field.value)) {
@@ -53,6 +66,4 @@ export function openSaveBox(code: string, load: (code: string) => boolean): void
       () => (message.textContent = "Your browser would not let us. Copy the text by hand."),
     );
   });
-  document.body.append(box);
-  box.showModal();
 }

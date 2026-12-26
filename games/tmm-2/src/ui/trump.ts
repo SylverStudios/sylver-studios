@@ -125,6 +125,11 @@ export class Trump {
     return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.47 };
   }
 
+  /** On his tie, right under his chin and between his hands. */
+  get tie(): Point {
+    return { x: this.feet.x, y: this.feet.y - FACE.to };
+  }
+
   /** His face, and his hands, which nothing may cover. */
   get face(): Rect {
     const { x, y } = this.feet;

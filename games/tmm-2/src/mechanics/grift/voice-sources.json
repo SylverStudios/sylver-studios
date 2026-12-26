@@ -1,0 +1,42 @@
+{
+  "format": "MP3, mono, 44.1 kHz, 96 kbps, about -16 LUFS",
+  "speaker": "Donald J. Trump",
+  "clips": [
+    {
+      "file": "concepts-of-a-plan.mp3",
+      "transcript": "I have concepts of a plan.",
+      "duration": 1.64,
+      "tier": "core",
+      "use": ["cannot-afford", "failure"],
+      "eras": ["mar-a-lago-exile"],
+      "background": [],
+      "event": "Presidential debate, Philadelphia",
+      "recordedDate": "2024-09-10",
+      "dateIsApproximate": false,
+      "sourceTitle": "WATCH: Trump says he has 'concepts of a plan’ for health care | ABC Presidential Debate",
+      "sourceChannel": "PBS NewsHour",
+      "sourceUrl": "https://www.youtube.com/watch?v=8p6zZZ3DPGE",
+      "sourceStart": 89.7,
+      "sourceEnd": 91.34,
+      "publicDomain": false
+    },
+    {
+      "file": "real-gold.mp3",
+      "transcript": "You can't imitate gold. Real gold.",
+      "duration": 1.94,
+      "tier": "core",
+      "use": ["buy", "click"],
+      "eras": ["golden-age"],
+      "background": [],
+      "event": "Fox News interview with Laura Ingraham, Oval Office",
+      "recordedDate": "2025-11-10",
+      "dateIsApproximate": false,
+      "sourceTitle": "President Trump Fires Back After Accusations Of Cheap Gold Accents",
+      "sourceChannel": "Inside Edition",
+      "sourceUrl": "https://www.youtube.com/watch?v=iqSgCo6NpZ4",
+      "sourceStart": 38.22,
+      "sourceEnd": 40.16,
+      "publicDomain": false
+    }
+  ]
+}

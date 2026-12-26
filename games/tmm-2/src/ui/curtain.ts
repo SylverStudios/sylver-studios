@@ -60,8 +60,13 @@ export class Curtain {
     return this.showing;
   }
 
-  /** `onClosed` runs behind the velvet, which is the time to change the room. */
-  play(next: Exclude<EraId, "trust-fund-kid">, onClosed: () => void, onOpen: () => void): void {
+  /** `onClosed` runs behind the velvet, which is the time to change the room. It may be `shut` from the start. */
+  play(
+    next: Exclude<EraId, "trust-fund-kid">,
+    onClosed: () => void,
+    onOpen: () => void,
+    shut = false,
+  ): void {
     this.showing = true;
     this.readMs = null;
     this.shade.setVisible(true);
@@ -70,7 +75,7 @@ export class Curtain {
     this.place();
     this.words.setVisible(false);
     this.root.setVisible(true);
-    this.slide(true, () => {
+    const read = (): void => {
       onClosed();
       this.words.setVisible(true).setAlpha(0);
       this.scene.tweens.add({ targets: this.words, alpha: 1, duration: 220 });
@@ -82,7 +87,13 @@ export class Curtain {
         ease: "Back.easeOut",
       });
       this.readMs = 0;
-    });
+    };
+    if (shut) {
+      this.halves.forEach((velvet) => velvet.setAlpha(1));
+      read();
+    } else {
+      this.slide(true, read);
+    }
   }
 
   /** Closed before anything has begun. `raise` opens it. */
