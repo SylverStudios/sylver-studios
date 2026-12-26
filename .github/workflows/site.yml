@@ -46,6 +46,11 @@ jobs:
             echo "$address has $(find ".$address" -type f | wc -l) files"
             test -n "$(ls -A ".$address")"
           done
+      - name: Check that an open tab keeps its cards' pictures
+        working-directory: site
+        run: |
+          CHROMIUM_BIN=google-chrome node ../.github/warm-chrome.mjs
+          npm run check:tab
       - name: Upload to Cloudflare
         if: github.event_name != 'pull_request'
         working-directory: site

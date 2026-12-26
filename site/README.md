@@ -92,4 +92,6 @@ The Website workflow (`../.github/workflows/site.yml`) builds the site with its 
 - A merge to main that touches `site/` or `games/` goes live.
 - Run the workflow by hand on a branch to get a preview address, printed in its log.
 
+A tab that was open before a deploy keeps running the site it loaded until its next change of page. It then finds that its script has been replaced and loads that page afresh, so it never asks the new site for files only the old one had.
+
 The site is a Cloudflare Worker named `sylverstudios`, in the "Sylver Studios" account, that serves only the files in `dist/`. `wrangler.jsonc` says how addresses are answered, `public/_redirects` keeps the `.html` form of dated addresses, and `public/_headers` lets the 2019 games run in their frame. The workflow signs in with the `CLOUDFLARE_API_TOKEN` secret. The `www` and http redirects are settings on the domain in Cloudflare, not files here.
