@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="#000"><path fill-rule="evenodd" d="M33 159V86H70V159Z M80 159V36H127V159Z M137 159V69H167V159ZM46 100h11v16h-11ZM46 126h11v16h-11ZM96 52h15v16h-15ZM96 79h15v16h-15ZM96 106h15v16h-15ZM96 134h15v25h-15ZM147 83h10v16h-10ZM147 109h10v16h-10Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="#000">
+  <g transform="translate(100 100) scale(0.98) translate(-100 -107.077)">
+    <path fill-rule="evenodd" d="M30 158V80H67V158ZM77 158V35H123V158H107V132H93V158ZM133 158V80H170V158ZM41.5 96h14v16h-14ZM41.5 123h14v16h-14ZM93 51h14v16h-14ZM93 78h14v16h-14ZM93 105h14v16h-14ZM144.5 96h14v16h-14ZM144.5 123h14v16h-14Z"/>
+  </g>
+</svg>

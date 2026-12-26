@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="#000"><path fill-rule="evenodd" d="M63 49H94A51 51 0 0 1 94 151H63Z"/><path fill-rule="evenodd" d="M28 71h45v12h-45ZM28 117h45v12h-45ZM139 94h34v12h-34Z"/><path fill-rule="evenodd" d="M18 77a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM18 123a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM157 100a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="#000">
+  <g transform="translate(100 100) scale(1) translate(-94.129 -100)">
+    <path d="M63 49H94A51 51 0 0 1 94 151H63Z"/>
+    <path d="M31 71H66V83H31ZM31 117H66V129H31ZM140 94H169V106H140Z"/>
+    <path fill-rule="evenodd" d="M18 77a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM18 123a13 13 0 1 0 26 0a13 13 0 1 0 -26 0ZM156 100a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"/>
+  </g>
+</svg>
