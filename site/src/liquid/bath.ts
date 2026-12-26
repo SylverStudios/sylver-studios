@@ -12,7 +12,7 @@ uniform vec2 dims,view,box,impulse,at;
 uniform vec4 waves[${capacity}];
 uniform int count;
 uniform sampler2D rings;
-uniform float time,hit,seed,dt,brim;
+uniform float time,hit,seed,dt,brim,dry;
 float bell(float x){return exp(-x*x);}
 float crestAt(vec2 p,vec4 w){return (length(p-w.xy)-w.z*500.)/23.;}
 float waveStrength(vec4 w){return 1.-smoothstep(.05,${lifetime},w.z);}
@@ -118,7 +118,8 @@ void main(){
  vec4 avg=(texture2D(paint,z+x)+texture2D(paint,z-x)+texture2D(paint,z+y)+texture2D(paint,z-y))*.25;
  vec4 ink=mix(texture2D(paint,z),avg,.077)*pow(.99855,dt);
  float k=length(p-at)/min(21.,view.x*.042);
- float amt=min(length(impulse)*.051,.74)*bell(k);
+ // A push that is dry, a card's wake, moves the liquid and leaves no dye in it.
+ float amt=min(length(impulse)*.051,.74)*bell(k)*(1.-dry);
  ink=mix(ink,vec4(palette(time*1.72),1.),amt);
  if(count>0){
   vec4 ring=texture2D(rings,v);
@@ -220,7 +221,7 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:
  if(shown)pool.push(shown)
  const waves=Array.from({length:capacity},()=>new T.Vector4())
  let hue=0
- const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1}}
+ const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1},dry:{value:0}}
  const mats=[motion,solve,project,pigment,silver,smoothField,copy,fronts].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
  const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),mats[0])
  quad.frustumCulled=false;scene.add(quad)
@@ -251,6 +252,6 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:
   draw(2,f);u.field.value=f.texture
   if(u.count.value){draw(7,b);u.rings.value=b.texture}
   draw(3,other);[ink,other]=[other,ink];u.paint.value=ink.texture
-  draw(5,soft);show();u.seed.value=0;u.hit.value=0;impulse.set(0,0)
+  draw(5,soft);show();u.seed.value=0;u.hit.value=0;u.dry.value=0;impulse.set(0,0)
  },dispose(){pool.forEach(r=>r.dispose());mats.forEach(m=>m.dispose());quad.geometry.dispose()}}
 }

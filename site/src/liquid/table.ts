@@ -425,6 +425,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
           if (wake === Math.abs(aside - (c.wake ?? aside)) && wake > 0) {
             water.u.at.value.set(body.center.x + aside, body.center.y);
             water.u.impulse.value.set((aside - c.wake!) * 0.5, 0).clampLength(0, 26);
+            water.u.dry.value = 1;
           }
           c.wake = aside;
         } else if (how === "depth") {

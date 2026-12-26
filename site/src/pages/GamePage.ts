@@ -47,6 +47,18 @@ const Screen = Mount.makeStream(
         let keyed = false;
         page.addEventListener("keydown", () => (keyed = true), { capture: true, signal });
         page.addEventListener("pointerdown", () => (keyed = false), { capture: true, signal });
+        // A game stops its sound when it loses the focus, and an iPhone takes half a second to stop
+        // and start it, which is heard. So a press on the site's own controls leaves the focus
+        // with the game.
+        page.addEventListener(
+          "mousedown",
+          (event) => {
+            if (event.target instanceof Element && event.target.closest("a,button") !== null) {
+              event.preventDefault();
+            }
+          },
+          { signal },
+        );
         if (args.fit !== null) {
           const [width, height] = args.fit;
           const fit = () => {
@@ -78,7 +90,8 @@ const Screen = Mount.makeStream(
             // Where the browser cannot go full screen (an iPhone), the page fills the window instead.
             if (full) void page.requestFullscreen?.().catch(() => {});
             else if (document.fullscreenElement !== null) void document.exitFullscreen();
-            if (!keyed) frame.focus();
+            // Safari takes the focus from a game that has it before giving it back.
+            if (!keyed && !frame.contentDocument?.hasFocus()) frame.focus();
           }),
         ).pipe(Effect.forkScoped);
       }),
