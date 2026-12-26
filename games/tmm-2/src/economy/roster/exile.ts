@@ -242,7 +242,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.cnbc.com/2025/12/02/trump-media-djt-united-atlantic-ventures-settlement.html",
       ],
     },
-    bark: "cabinet/hers",
+    bark: "cabinet/litinsky",
+    farewell: "cabinet/litinsky-out",
     ended: {
       text: "Andy and Wes pitched you Truth Social in January 2021. Your company sued them for their shares, and settled in December 2025.",
       date: "2025-12-02",
