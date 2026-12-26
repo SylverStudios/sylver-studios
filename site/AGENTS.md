@@ -49,6 +49,8 @@ _data/games.json      Which games are published, and where each build is served
 - The cards follow their links by reading the scroll position every frame. While its address bar moves, Safari on an iPhone gives that position only ten times a second, unless the page has a scroll-driven animation that it must work out itself. The `follow` animation on `.pool` in `styles.css` is there for that alone. Without it the cards stutter down the page.
 - A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
 - An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
+- iPhone Safari draws the page behind its status bar and its bottom bar, wherever the document reaches, but lays a fixed box out between them. So on an iPhone alone (`@supports (-webkit-touch-callout:none)`, at the end of `styles.css`) the pool's canvas is taller than the window by `--over` above and below. `table.ts` sizes the liquid and the camera by the window (`view`), not by the canvas, and cuts the cards off at the window's top; a panel scrolled up there goes under a lid that hangs above the header (`.quiet .head::before`). Do not make anything follow the scroll to do this: on an iPhone it arrives late, and text shows behind the clock during a fast scroll. The canvas must not change size as the address bar moves: its height is `100lvh` plus a constant.
+- Safari colors its bars after a fixed box that fills the window, and keeps the color for as long as that element is in the page. Anything of the kind must leave the page when it is done with, as `.dark` does on a game's page.
 
 ## Rules
 
@@ -72,6 +74,8 @@ npx wrangler dev     # the built site, as Cloudflare serves it
 ```
 
 There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
+
+No emulation shows Safari's bars or what lies behind them: a change to how the page meets them is checked in iOS Safari itself.
 
 Check a change to `liquid/` at 3 pixels to a CSS pixel as well (Playwright's iPhone profile in WebKit), zoomed in on a card's corner and on the frame around its art while it bobs. Thin lines show their faults there and not at 1 or 2.
 

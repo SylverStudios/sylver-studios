@@ -53,6 +53,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   }
   renderer.autoClear = false;
   const dims = new T.Vector2(),
+    // The canvas may reach past the window above and below (styles.css says where and why).
+    // This is the window's own size.
+    view = new T.Vector2(),
     box = new T.Vector2(),
     camera = new T.PerspectiveCamera(),
     scene = new T.Scene();
@@ -64,7 +67,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   renderer.setClearColor(0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let water: ReturnType<typeof bath>,
-    dirty = true;
+    dirty = true,
+    /** How far the canvas reaches above the window, and as far below it. */
+    reach = 0;
   let table: Table = { cards: [], turns: {}, quiet: true };
   const target = (face: Face) => (table.turns[face.slug] ?? 0) * Math.PI;
   const pass = (
@@ -171,7 +176,11 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, devicePixelRatio > 2 ? finest : LIQUID));
     dims.set(canvas.clientWidth, canvas.clientHeight);
-    camera.position.z = Math.max(1380, dims.y * 1.8);
+    reach = Math.max(0, -parseFloat(getComputedStyle(canvas).top) || 0);
+    // The liquid and the camera are sized by the window, so they look the same however far the
+    // canvas reaches past it.
+    view.set(dims.x, dims.y - 2 * reach);
+    camera.position.z = Math.max(1380, view.y * 1.8);
     camera.fov = (Math.atan((dims.y * 0.5) / camera.position.z) * 360) / Math.PI;
     camera.aspect = dims.x / dims.y;
     camera.near = 100;
@@ -183,7 +192,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     underside.position.z *= -1;
     underside.lookAt(0, 0, 0);
     water?.dispose();
-    water = bath(renderer, dims, box, reflection.texture);
+    water = bath(renderer, dims, view, box, reflection.texture);
+    // Above the window there is only liquid: no card (see frame), and no shadow of one.
+    water.u.brim.value = 1 - reach / dims.y;
     deal();
   }
   resize();
@@ -213,7 +224,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   const aside = (e: Event) =>
     table.quiet || (e.target instanceof Element && e.target.closest("header") !== null);
   function locate(e: PointerEvent) {
-    pointer.set(e.clientX - dims.x * 0.5, dims.y * 0.5 - e.clientY);
+    pointer.set(e.clientX - dims.x * 0.5, dims.y * 0.5 - e.clientY - reach);
     ray.setFromCamera(pointer.clone().divide(dims).multiplyScalar(2), camera);
     dirty = true;
     hover = cards.find(
@@ -383,13 +394,15 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         c.rect = c.link?.getBoundingClientRect();
       }
       const { rect } = c;
-      body.group.visible = rect !== undefined && rect.bottom > -80 && rect.y < dims.y + 80;
+      // How far down the canvas the card is.
+      const y = (rect?.y ?? 0) + reach;
+      body.group.visible = rect !== undefined && y + rect.height > -80 && y < dims.y + 80;
       if (rect === undefined || !body.group.visible) {
         // The page has not put the card's link in yet. Look again next frame.
         if (rect === undefined) dirty = true;
         continue;
       }
-      body.center.set(rect.x + rect.width / 2 - dims.x / 2, dims.y / 2 - rect.y - rect.height / 2);
+      body.center.set(rect.x + rect.width / 2 - dims.x / 2, dims.y / 2 - y - rect.height / 2);
       body.box.set(rect.width * 0.5, rect.height * 0.5);
       // Between pages: how far along its way the card is, and what that does to where it is drawn.
       let aside = 0,
@@ -483,7 +496,10 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     renderer.setRenderTarget(null);
     water.run(still ? 0 : dt);
     renderer.clearDepth();
+    renderer.setScissor(0, 0, dims.x, dims.y - reach);
+    renderer.setScissorTest(reach > 0);
     renderer.render(scene, camera);
+    renderer.setScissorTest(false);
     if (!drawn) {
       drawn = true;
       report.live();

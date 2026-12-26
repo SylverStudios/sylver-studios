@@ -8,11 +8,11 @@ const lifetime=1.52
 const shared=`
 varying vec2 v;
 uniform sampler2D field,paint,pressure;
-uniform vec2 dims,box,impulse,at;
+uniform vec2 dims,view,box,impulse,at;
 uniform vec4 waves[${capacity}];
 uniform int count;
 uniform sampler2D rings;
-uniform float time,hit,seed,dt,dry;
+uniform float time,hit,seed,dt,brim,dry;
 float bell(float x){return exp(-x*x);}
 float crestAt(vec2 p,vec4 w){return (length(p-w.xy)-w.z*500.)/23.;}
 float waveStrength(vec4 w){return 1.-smoothstep(.05,${lifetime},w.z);}
@@ -50,7 +50,7 @@ void main(){
  vec2 dx=vec2(stepUV.x,0.),dy=vec2(0.,stepUV.y);
  vec4 l=texture2D(field,z-dx),r=texture2D(field,z+dx),b=texture2D(field,z-dy),t=texture2D(field,z+dy);
  vec4 avg=(l+r+b+t)*.25;
- vec2 q=(p-at)/min(49.,dims.x*.09);
+ vec2 q=(p-at)/min(49.,view.x*.09);
  float rad=length(q);
  float strength=bell(rad*1.45);
  float twist=spin(z,dx,dy);
@@ -117,7 +117,7 @@ void main(){
  vec2 x=vec2(d.x,0.),y=vec2(0.,d.y);
  vec4 avg=(texture2D(paint,z+x)+texture2D(paint,z-x)+texture2D(paint,z+y)+texture2D(paint,z-y))*.25;
  vec4 ink=mix(texture2D(paint,z),avg,.077)*pow(.99855,dt);
- float k=length(p-at)/min(21.,dims.x*.042);
+ float k=length(p-at)/min(21.,view.x*.042);
  // A push that is dry, a card's wake, moves the liquid and leaves no dye in it.
  float amt=min(length(impulse)*.051,.74)*bell(k)*(1.-dry);
  ink=mix(ink,vec4(palette(time*1.72),1.),amt);
@@ -152,7 +152,7 @@ float panel(float d,float width,float feather){
 }
 void main(){
  vec2 p=(v-.5)*dims;
- vec2 u=p/max(300.,dims.y*.56);
+ vec2 u=p/max(300.,view.y*.56);
  vec2 h=vec2(6.,0.)/dims.x,j=vec2(0.,6.)/dims.y;
  vec2 slope=vec2(heightAt(v+h)-heightAt(v-h),heightAt(v+j)-heightAt(v-j))*.08333;
  vec4 ink=texture2D(paint,v);
@@ -190,14 +190,14 @@ void main(){
  vec3 rgb=base*absorption+.19*amount*alloy*(1.-shine);
  rgb+=.19*amount*bell((y-.022)*33.);
  vec2 reverse=vec2(1.-v.x,v.y);
- float lift=min(1.,dims.x/580.);
+ float lift=min(1.,view.x/580.);
  vec2 shadowUV=reverse+vec2(12.,37.)*lift/dims;
  float shade=0.;
  for(int i=0;i<8;i++){
   float theta=float(i)*.785398;
   shade+=textureLod(mirror,shadowUV+vec2(cos(theta),sin(theta))*26.*lift/dims,4.2).a;
  }
- rgb*=1.-.46*shade/8.;
+ rgb*=1.-.46*step(v.y,brim)*shade/8.;
  gl_FragColor=vec4(rgb,1.);
 }`
 const copy=`
@@ -205,14 +205,15 @@ uniform sampler2D shown;
 void main(){gl_FragColor=texture2D(shown,v);}`
 /** The most pixels to a CSS pixel the liquid is drawn at. It has no fine detail, and its shader is the costly one. */
 export const LIQUID=1.8
-export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,box:T.Vector2,mirror:T.Texture){
+/** `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. `u.brim` is how far up the canvas the window's top is, from 0 to 1: above it no card casts a shadow. */
+export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:T.Vector2,mirror:T.Texture){
  const at=new T.Vector2(9999,9999),impulse=new T.Vector2()
  const pool:T.WebGLRenderTarget[]=[]
  function target(scale:number){
   const r=new T.WebGLRenderTarget(Math.round(dims.x/scale),Math.round(dims.y/scale),{type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   pool.push(r);return r
  }
- const step=Math.max(2.4,Math.max(dims.x,dims.y)/395)
+ const step=Math.max(2.4,Math.max(view.x,view.y)/395)
  let f=target(step),g=target(step),a=target(step),b=target(step),ink=target(step*.46),other=target(step*.46)
  const soft=target(step)
  // On a screen finer than the liquid is drawn, the liquid goes to a picture of its own size, and that is stretched over the canvas.
@@ -220,7 +221,7 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,box:T.Vector2,mirro
  if(shown)pool.push(shown)
  const waves=Array.from({length:capacity},()=>new T.Vector4())
  let hue=0
- const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},dry:{value:0}}
+ const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1},dry:{value:0}}
  const mats=[motion,solve,project,pigment,silver,smoothField,copy,fronts].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
  const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),mats[0])
  quad.frustumCulled=false;scene.add(quad)

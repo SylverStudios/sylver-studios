@@ -35,16 +35,19 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 
 /* The page: liquid silver behind everything. Until the pool has drawn a frame (and on a reading
    page opened directly, which never loads it) a still picture of the pool at rest stands in. */
-.stage{position:relative;min-height:100svh;isolation:isolate}
-.stage::before{content:'';position:fixed;z-index:-3;top:0;left:0;width:100%;height:100lvh;background:#dcdee6 url(/assets/pool.webp) center/cover}
-.pool{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:-2;pointer-events:none;visibility:hidden;transition:filter .45s,transform .45s}
+.stage{position:relative;min-height:100svh;isolation:isolate;--over:0px}
+/* The picture, the pool and the wash over them fill the window, and reach past it by --over
+   above and below, which is nothing except on an iPhone (see the end of this file). */
+.stage::before,.pool,.stage::after{position:fixed;top:calc(0px - var(--over));left:0;width:100%;height:calc(100lvh + 2*var(--over))}
+.stage::before{content:'';z-index:-3;background:#dcdee6 url(/assets/pool.webp) center/cover}
+.pool{z-index:-2;pointer-events:none;visibility:hidden;transition:filter .45s,transform .45s}
 .live .pool{visibility:visible}
 .stage:not(.quiet){touch-action:pan-y}
-.quiet.stage::before{top:-40px;left:-40px;width:calc(100% + 80px);height:calc(100lvh + 80px);filter:blur(16px)}
+.quiet.stage::before{top:calc(-40px - var(--over));left:-40px;width:calc(100% + 80px);height:calc(100lvh + 80px + 2*var(--over));filter:blur(16px)}
 /* Behind a reading page the pool goes out of focus and a little larger, which keeps the soft edge
    of the blur off the screen. The canvas keeps its size, so the liquid carries on across pages. */
 .quiet .pool{filter:blur(16px);transform:scale(1.1)}
-.stage::after{content:'';position:fixed;z-index:-1;top:0;left:0;width:100%;height:100lvh;background:#eff1f6b8;opacity:0;pointer-events:none;transition:opacity .45s}
+.stage::after{content:'';z-index:-1;background:#eff1f6b8;opacity:0;pointer-events:none;transition:opacity .45s}
 .quiet.stage::after{opacity:1}
 /* A move between pages (travel.ts) leaves a copy of the page that was left, under the page that
    arrives or over it. A game takes no press until the move is over. */
@@ -52,7 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 [data-moving] iframe{pointer-events:none}
 
 /* Header */
-.head{position:sticky;top:18px;margin:18px auto 0;width:min(1140px,92vw);height:72px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 13px 9px 21px;border-radius:42px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 4px 20px #24233e19,inset 0 -2px 0 #d2d3de8c;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.head{--top:18px;position:sticky;top:var(--top);margin:var(--top) auto 0;width:min(1140px,92vw);height:72px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 13px 9px 21px;border-radius:42px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 4px 20px #24233e19,inset 0 -2px 0 #d2d3de8c;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
 /* The brand's wash keeps the same distance from the header's edge as the Blog link's does, on the
    left and above and below, and the bar and the name sit as far inside its left end as inside its
    right. Its clickable box is larger than its wash: the difference is a clear border, which the
@@ -249,6 +252,11 @@ kbd{font:600 13px monospace;border:1px solid #c6c7d7;box-shadow:0 2px #c6c7d7;pa
 /* Where the browser has no full screen of its own (an iPhone), the game fills the window, and the page behind it holds still. */
 html:has(.console.focus){overflow:hidden}
 .console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;background:#101020;color:white}
+/* Safari on an iPhone colors its own bars after a fixed box that fills the window, and keeps the
+   color for as long as that box is in the page, whatever becomes of it. So the dark that its bars
+   take in full screen comes from a box of its own, which leaves the page when full screen ends. */
+.dark{position:fixed;inset:0;background:#101020}
+.focus>:not(.dark){position:relative;z-index:1}
 .focus .gamebar{width:100%}
 .focus .icon,.stamp{color:#151522}
 .focus .date{color:#cacadb}
@@ -264,7 +272,7 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 
 @media(max-width:1100px){.old{gap:6vw}.old .slot,.old .slot:nth-child(n+2){width:min(38vw,355px)}}
 @media(max-width:720px){
-.head{top:10px;height:60px;margin-top:10px;width:94vw;padding:6px 7px 6px 11px}
+.head{--top:10px;height:60px;width:94vw;padding:6px 7px 6px 11px}
 .brand{gap:5px;font-size:17px;line-height:.92;letter-spacing:-.8px;height:auto;padding:3px 15px 3px 13px;border-width:2px 2px 2px 5px}
 .name{max-width:64px;width:min-content}
 .mark{width:34px;height:34px}
@@ -315,3 +323,23 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .shelf:not(.old){flex-direction:row;gap:6vw}
 }
 @media(prefers-reduced-motion:reduce){html .arrive,html .launch{animation:none}*,::before,::after{transition:none!important}}
+
+/* An iPhone. Safari there draws the page behind its status bar and its bottom bar as well, but
+   lays a fixed box out between them. So the pool reaches past the window above and below, far
+   enough to lie under the bars whichever of Safari's layouts they are in. Safari draws a page
+   only where its document is: above the top of a page and below its end, and at the sides of a
+   phone held sideways, it shows the page's background color, and nothing here can reach. */
+@supports (-webkit-touch-callout:none){
+.stage{--over:120px}
+/* The still picture stays the size it is when it covers the window alone: it is 1600 by 1000. */
+.stage::before{background-size:max(100%,160lvh) auto}
+.quiet.stage::before{background-size:max(100%,160lvh + 128px) auto}
+}
+/* Nothing but the liquid goes behind the status bar. The pool cuts its cards off at the window's
+   top (table.ts). A panel that is scrolled up there goes under a lid in the page's background
+   color, the color Safari itself shows there at the top of a page. The lid hangs above the
+   header, which keeps to the window's top, so it moves with the scroll exactly and is never
+   late, as anything that had to follow the scroll would be. */
+@supports (-webkit-touch-callout:none){
+.quiet .head::before{content:'';position:absolute;left:calc(50% - 50vw);width:100vw;bottom:calc(100% + var(--top) + 1px);height:var(--over);background:#e8eaf1}
+}
