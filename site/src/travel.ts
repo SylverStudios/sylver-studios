@@ -207,7 +207,11 @@ const ghost = (page: HTMLElement, over: boolean, shot: HTMLCanvasElement | undef
   const layer = document.querySelector(".ghosts");
   if (layer === null || page.classList.contains("shelf")) return undefined;
   const { opacity, transform, clipPath } = getComputedStyle(page);
-  for (const animation of page.getAnimations()) animation.cancel();
+  // What follows the scroll is not part of a move: it tucks a panel away under an iPhone's
+  // status bar (styles.css), and the page that arrives may be this same element.
+  for (const animation of page.getAnimations()) {
+    if (animation.timeline instanceof DocumentTimeline) animation.cancel();
+  }
   const box = page.getBoundingClientRect();
   const copy = page.cloneNode(true) as HTMLElement;
   for (const frame of copy.querySelectorAll("iframe")) {
