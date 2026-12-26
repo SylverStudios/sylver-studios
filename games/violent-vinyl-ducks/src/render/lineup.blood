@@ -11,6 +11,7 @@ pub struct Lineup {
     pub heat: f32 = 0.0
     pub silhouette: bool = false
     pub damage: bool = false
+    pub props: bool = false
     pub center: math.Vec2 = math.Vec2.ZERO
     pub zoom: f32 = 1.0
     pub backdrop: math.Vec3 = math.Vec3 { x: 0.15, y: 0.29, z: 0.38 }
@@ -22,7 +23,7 @@ pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
     let ratio = w / h
     let all = l.index < 0
     let across: u64 = if ratio < 0.85 { 4 } else if ratio > 2.2 { 8 } else { 6 }
-    let rows = 24 / across
+    let rows = if l.props { (models.PROPS.len() + across - 1) / across } else { 24 / across }
     let half = if all { std.f32.max(1.12 * rows.to_f32(), 1.15 * across.to_f32() / ratio) } else { 1.02f32 }
     let y = half / l.zoom
     let x = y * ratio
@@ -56,6 +57,13 @@ pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
         let col = if all { (i % across).to_f32() - (across.to_f32() - 1.0) * 0.5 } else { 0.0 }
         let row = if all { (rows.to_f32() - 1.0) * 0.5 - (i / across).to_f32() } else { 0.0 }
         let pos = math.Vec3.new(2.30 * col, 2.24 * row - 0.30 * l.air, 0.0)
+        if l.props {
+            if i >= models.PROPS.len() { break }
+            let first = r.frame.instances.len()
+            prop_instance(mut r.frame,pos.add(v(0.0,0.24,0.0)),rot,math.Vec3.splat(0.72))
+            r.batches.push(Batch { mesh: FIRST_PROP + i.to_u32(), first, count: 1 })
+            continue
+        }
         let d = sim.Duck.new(i.to_u32(), models.KINDS[i], pos, 0.0)
         d.size = 1.0
         if !all && (d.kind is .Quackapult | .SirLoinOfBeak | .LongBillSilver | .Goosifer) { d.size = 0.85 }

@@ -1,0 +1,69 @@
+namespace render
+
+priv const FIRST_PROP: u32 = 200
+priv const POLE: u32 = 220
+priv const FOREARM: u32 = 221
+
+priv fn upload_props(mut all: Vec<Upload>) {
+    for i in 0..models.PROPS.len() {
+        all.push(Upload { id: FIRST_PROP + i.to_u32(), mesh: models.prop(models.PROPS[i]) })
+    }
+    all.push(Upload { id: POLE, mesh: models.handle(true) })
+    all.push(Upload { id: FOREARM, mesh: models.handle(false) })
+}
+
+priv fn transform(mut f: Frame, at: math.Vec3, rot: math.Quat, size: math.Vec3) {
+    let m = rot.to_mat3()
+    let x = m.x_axis.scale(size.x)
+    let y = m.y_axis.scale(size.y)
+    let z = m.z_axis.scale(size.z)
+    f.instance4(math.Vec4.new(x.x,y.x,z.x,at.x))
+    f.instance4(math.Vec4.new(x.y,y.y,z.y,at.y))
+    f.instance4(math.Vec4.new(x.z,y.z,z.z,at.z))
+}
+
+priv fn prop_instance(mut f: Frame, at: math.Vec3, rot: math.Quat, size: math.Vec3) {
+    transform(mut f,at,rot,size)
+    f.instance4(math.Vec4.W)
+    f.instance4(math.Vec4.W)
+    f.instance4(math.Vec4.ZERO)
+    f.instance4(math.Vec4.X)
+    for _i in 0..5u32 { f.instance4(math.Vec4.ZERO) }
+}
+
+priv fn place_props(mut f: Frame, mut batches: Vec<Batch>, world: sim.World, blend: f32) {
+    if world.things.is_empty() { return }
+    for i in 0..models.PROPS.len() {
+        let kind = models.PROPS[i]
+        let first = f.instances.len()
+        let count: u32 = 0
+        for item in world.things {
+            if item.kind != kind { continue }
+            let pose = item.pose(blend)
+            let t = item.progress * item.span
+            let turn = match kind {
+                .Guest => math.Quat.from_rotation_x(item.progress * std.f32.TAU)
+                .Paperwork => math.Quat.from_rotation_z(0.34 * std.f32.sin(t * 15.0))
+                .Duckling | .Stowaway => math.Quat.from_rotation_z(0.18 * std.f32.sin(t * 21.0))
+                .LavaBomb | .Hellfire => math.Quat.from_rotation_x(t * 3.5)
+                _ => math.Quat.IDENTITY
+            }
+            prop_instance(mut f,pose.at,pose.rot.mul(turn),math.Vec3.splat(item.body.radius))
+            count += 1
+        }
+        if count > 0 { batches.push(Batch { mesh: FIRST_PROP + i.to_u32(), first, count }) }
+    }
+    for item in world.things {
+        if !(item.kind is .Net | .CatPaw) { continue }
+        let pole = item.kind is .Net
+        let pose = item.pose(blend)
+        let to = if pole { item.from } else { item.from.sub(pose.rot.mul_vec3(math.Vec3.Z).scale(2.24)) }
+        let axis = to.sub(pose.at)
+        if axis.length_sq() < 0.001 { continue }
+        let turn = math.Quat.from_rotation_arc(math.Vec3.Y,axis.normalize_or_zero())
+        let r = item.body.radius
+        let first = f.instances.len()
+        prop_instance(mut f,pose.at,turn,v(r,axis.length(),r))
+        batches.push(Batch { mesh: if pole { POLE } else { FOREARM }, first, count: 1 })
+    }
+}

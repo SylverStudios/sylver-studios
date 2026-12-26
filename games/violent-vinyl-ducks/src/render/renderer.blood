@@ -40,6 +40,7 @@ pub fn Renderer.meshes(mut r: Renderer) -> Vec<Upload> {
             id += 1
         }
     }
+    upload_props(mut all)
     all
 }
 
@@ -99,6 +100,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     uniforms.pool_state.w = patches.to_f32()
     r.frame.uniforms(uniforms)
     place_ducks(mut r.frame, mut r.batches, r.parts, world, blend)
+    place_props(mut r.frame, mut r.batches, world, blend)
     let solid = Raster {}
     let backdrop = Raster { depth_test: false, depth_write: false, cull: false }
 

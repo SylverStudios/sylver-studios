@@ -51,3 +51,26 @@ test "every duck builds" {
         for part in model.parts { check_mesh(part.mesh) }
     }
 }
+
+test "every loose toy has an outward mesh" {
+    for kind in PROPS { check_mesh(prop(kind)) }
+    check_mesh(handle(true))
+    check_mesh(handle(false))
+}
+
+test "each attack poses the weapon through the strike and goes flat on defeat" {
+    for kind in KINDS {
+        let d = sim.Duck.new(0,kind,math.Vec3.ZERO,0.0)
+        for phase in [sim.Act.Winding,sim.Act.Striking,sim.Act.Recovering,sim.Act.Deflating,sim.Act.Flat] {
+            d.act = phase
+            for t in [0.0f32,0.5f32,1.0f32] {
+                d.progress = t
+                d.weapon.amount = t
+                let pose = act(.Weapon,math.Vec3.Z,d,t)
+                assert pose.turn.is_finite() && pose.at.is_finite() && pose.scale > 0.0
+                assert weapon_tip(d).is_finite()
+                if phase is .Flat { assert pose.air == 0.0 }
+            }
+        }
+    }
+}

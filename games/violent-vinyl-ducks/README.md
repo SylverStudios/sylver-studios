@@ -33,6 +33,13 @@ Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright 
 | `follow`                   | Keeps the duck with this id in the middle.              |
 | `plug`                     | Pulls the plug after this many seconds.                 |
 | `cast`                     | Only these ducks take part: `cast=buzzbill,gerald`.     |
+| `lineup`                   | All models, or `lineup=0` to `lineup=23` for just one.  |
+| `attack`                   | Perform in the lineup: 1 s each wind, strike, recover.  |
+| `damage`                   | Show sample wounds in the lineup; try `air=0.55`.       |
+| `heat`                     | Lineup only: from -1 (iced) to 1 (soft).                |
+| `zoom`                     | Lineup only: 1 is normal. Use `yaw` and `pitch` too.    |
+| `silhouette`               | See only the outlines of the lineup.                    |
+| `props`                    | In the lineup, show loose objects instead of ducks.     |
 | `air`                      | Holds every duck at this much air, 0 to 1.              |
 | `stats`                    | Shows frame rate and the time we spend on each frame.   |
 

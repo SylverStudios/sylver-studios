@@ -30,6 +30,7 @@ pub fn Options.parse(query: str, chance: u64) -> Options {
         if pair == "lineup" || pair.starts_with("lineup=") { o.lineup = true }
         if pair == "attack" { o.display.attack = true }
         if pair == "damage" { o.display.damage = true }
+        if pair == "props" { o.display.props = true }
         if pair == "silhouette" { o.display.silhouette = true }
         let at = pair.find("=") ?? continue
         let name: view str = pair[..at]

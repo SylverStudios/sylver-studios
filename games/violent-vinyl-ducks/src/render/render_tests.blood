@@ -60,6 +60,22 @@ test "a warm frame allocates nothing" {
     assert std.perf.heap_allocs() == before
 }
 
+test "loose toys batch by kind with a separate handle for each net and paw" {
+    let w = sim.World.new(12)
+    let b = sim.Body.new(math.Vec3.ZERO,0.0,0.5,1.0)
+    for kind in models.PROPS {
+        for i in 0..2u32 {
+            w.things.push(sim.Thing { kind, body: b, before: b.pose, id: i, from: math.Vec3.X })
+        }
+    }
+    let batches: Vec<Batch> = []
+    let f = Frame {}
+    place_props(mut f,mut batches,w,0.5)
+    assert batches.len() == models.PROPS.len() + 4
+    assert f.instances.len() == (models.PROPS.len() * 2 + 4) * 48
+    for word in f.instances { assert word.is_finite() }
+}
+
 test "drops fall and disappear" {
     let d = Drops.new()
     d.splash(math.Vec3.ZERO, 5.0)

@@ -251,17 +251,11 @@ priv fn wound(w: sim.Wound) -> math.Vec2 {
 }
 
 priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: math.Quat, time: f32, silhouette: bool) {
-    let m = rot.to_mat3()
-    m.x_axis = m.x_axis.scale(d.size)
-    m.y_axis = m.y_axis.scale(d.size)
-    m.z_axis = m.z_axis.scale(d.size)
+    transform(mut f,at,rot,math.Vec3.splat(d.size))
     let a = models.act(part.joint, part.pivot, d, time)
     let turn = a.turn
     let seed = d.id.to_f32() * 1.7
     let blink = std.f32.max(0.0, 1.0 - 14.0 * (std.f32.rem_euclid(time + seed, 4.3) - 3.9).abs())
-    f.instance4(math.Vec4.new(m.x_axis.x, m.y_axis.x, m.z_axis.x, at.x))
-    f.instance4(math.Vec4.new(m.x_axis.y, m.y_axis.y, m.z_axis.y, at.y))
-    f.instance4(math.Vec4.new(m.x_axis.z, m.y_axis.z, m.z_axis.z, at.z))
     f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
     f.instance4(a.at.extend(a.scale))
     let gaze = d.body.pose.rot.conjugate().mul_vec3(d.gaze.sub(d.body.pose.at)).normalize_or_zero()
