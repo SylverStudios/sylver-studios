@@ -1274,9 +1274,9 @@
         "outcomes": [
           {
             "odds": 75,
-            "stamp": "SEND MONEY",
+            "stamp": "THEY CHEER",
             "good": true,
-            "result": "They cheer, and send you some money while they wait.",
+            "result": "Everybody talks about it. Nobody asks when.",
             "effects": {
               "buff": {
                 "id": "news",

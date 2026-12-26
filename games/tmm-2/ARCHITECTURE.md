@@ -28,6 +28,8 @@ Every pull request that changes the game raises it, from 0.MINOR.PATCH:
 
 `changelog.test.ts` fails when MINOR has gone up without an entry. Nothing can tell that a mechanic changed and MINOR did not, so that part is up to you.
 
+While `stage` is "alpha" the settings page also has PLAYTEST: SWITCH ERAS. See "Switching eras" at the end.
+
 ## Adding a mechanic
 
 A mechanic is a folder in `src/mechanics`. List its rules and its files in `src/away/set.ts` and its view in `makeViews` in `src/away/scene.ts`, or the game goes without it. They take turns there in the order they are listed. The tests find every folder on their own, and there they take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
@@ -215,7 +217,7 @@ pnpm ready                                     # at the root: format and lint
 
 ## The game itself
 
-`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers five eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term and Exile. You pay for real things, they are yours at once, and about two in five come with something to decide.
+`src/away` is the game at `index.html`. `public/away.html`, where it used to be, sends the player there. It covers six eras: Trust-Fund Kid, Casinos, The Apprentice, the First Term, Exile and the Second Term. You pay for real things, they are yours at once, and about two in five come with something to decide.
 
 - **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), all of them abstract. Only the rooms and people of the eras in `PLAYED` are loaded.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
@@ -270,9 +272,22 @@ pnpm ready                                     # at the root: format and lint
 - **The map.** It is the map of 2020 without its gold. Only the 25 states he held are in any `lights`, so the sign stops at 50%.
 - **The end.** Putting the election's card away starts `returned`, and `RETURN` in `balance.ts` has every number of it. Six states turn gold in the order in which they were called, and then the era is over. `<state> 1` to `3` in `maps.json` are the gold on its way.
 
+### The Second Term
+
+`src/away/second-term` holds what is this era's own, in one slot of its own: tributes, fights with states and judges.
+
+- **Tributes.** `tributes.json` has what he was really given. One comes `TRIBUTES.first` seconds in and then one every `TRIBUTES.every`, in the order of the list, less those whose `needs` he has not bought. Nobody can refuse one. One he misses comes back after all the others. Each has a bearer of its own in `BEARERS` in `view.ts`, which says how it comes, waits and goes. Beside him they come and go on the right and stop short of `FACE`; on a phone they cross over the map. Nothing may ever rest on his face or hands. `checks` makes one tribute into several, each pressed by itself, and the last pays double.
+- **The crown** goes on his head with `trump.wear` for as long as its buff runs, and into the room after that.
+- **The room** is the First Term's with gold added. `furniture` in `room.ts` says what is there: `gold-7` once he has seven things, `gift-crown` once he has been given the crown.
+- **Fights.** The 31 states of 2024 are gold from the start. The other 19 are in `fights.json`, and come up one by one as he buys. A state turns gold when he picks the fight, however it ended. The hat goes on sale only when all 50 are gold.
+- **Judges.** `judges.json` has who blocked which thing of his. It comes `waits` seconds after he buys the thing, which then pays nothing for `seconds`, less `lifts` where a higher court really lifted it. `end` says how it stands in court, with the date, because a block that runs out here may still hold there. Check them all before a release.
+- **Cards.** A case may come with an event and not with a number of things: `when` is `hired/<person>`, `gone/<person>`, `gift/<tribute>` or `fights/<how many>`.
+- **Steps.** `steps` on a thing in `things.json` is what it comes to each time he puts more into it, as far as it ever really went: China is 10%, 20%, 54%, 104% and 145%.
+- **`elected`** on a person is the era from which he can neither be fired nor walk out. The Vice President comes back that way.
+
 ### Adding an era
 
-The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist for all seven eras and come by themselves. An era of this game is what you buy in it, its cards and its map.
+The room, the music, the hires, the people who cross the screen, the ticker and the letter between eras already exist and come by themselves. An era of this game is what you buy in it, its cards and its map.
 
 1. **`balance.ts`.** Add the era to the end of `PLAYED`: its map's name, the name of its two map pictures, the prices of its first and last thing and of what ends it, and `payback`, how many seconds the first and the last building take to earn back their price before anything multiplies it. `fame` is what a moment gives. Start the prices a little under what the era before ended on, because he brings money with him.
 2. **`things.json`.** One entry for each thing, with its `era` and `kind`, in the order he had them. What ends the era has the kind `finale` and comes last. A name of more than 16 letters goes on a second line on the shop button, over the price.
@@ -285,3 +300,13 @@ The room, the music, the hires, the people who cross the screen, the ticker and 
 The last page, the end of the game, the loading of pictures and the tests follow `PLAYED`. A save that finished when there were fewer eras goes on into the new one, and its best time is forgotten because it was for a shorter game.
 
 `player.test.ts` fails if an era takes under 4 minutes or over 12, or if there is ever more than 75 seconds with nothing to buy, decide or press. Tune it with `run` in `player.ts`, which plays all of it in a second.
+
+## Switching eras
+
+For testing, the settings page of an alpha starts any era in `PLAYED`, forwards or backwards (`src/away/switch-eras.ts`).
+
+- **The switch.** `PLAYTEST` in `vite.config.ts` is true while `stage` in `package.json` is "alpha" and the version is 0.x, and it is the only one. When it is false the build leaves out all of it, so ask for it where the thing is used and not through a function. `release.test.ts` builds the game both ways.
+- **What he starts with.** `landingIn` has the simulated player who buys well (`SHREWD` in `player.ts`) play every era before it, on a fixed seed, when the button is pressed. It takes a second or two, and it is never out of date. Do not write such a state by hand. A new era needs nothing done here, as long as that player can finish the one before it.
+- **What stays his.** Achievements, the best time and whether he has learned to hold come from his own game.
+- **His own game** goes to `tmm2.away.save.own` before the first jump and comes back as it was, having earned nothing meanwhile. A save he loads during a playtest is part of the playtest. If the game leaves alpha while he is in one, his own game comes back by itself.
+- **It does not count.** `isPlaytest` is saved with the state (`src/playtest.ts`) and lasts until he goes back. No achievement is earned and no best time is set, and the last page says so.

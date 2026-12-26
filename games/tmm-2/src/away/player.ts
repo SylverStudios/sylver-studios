@@ -261,7 +261,8 @@ export function run(
   mind: Mind,
   habits: Habits,
   seed = 1,
-  watch?: (state: GameState, seconds: number) => void,
+  /** Sees every moment of it, and ends it there by returning true. */
+  watch?: (state: GameState, seconds: number) => boolean,
 ): Run {
   const { clicksPerSecond, firesAfter, shopsEvery, reads, decides } = habits;
   let state = works.put(visitors.put(createGame(), { seed }), { seed });
@@ -273,7 +274,9 @@ export function run(
   const sweating = new Map<string, number>();
   for (let seconds = 0; seconds < TOO_LONG && works.of(state).won === null; seconds += STEP) {
     state = advance(state, STEP);
-    watch?.(state, seconds);
+    if (watch?.(state, seconds)) {
+      break;
+    }
     const { open } = works.of(state);
     bored = isBusy(state) ? 0 : bored + STEP;
     dull = Math.max(dull, bored);

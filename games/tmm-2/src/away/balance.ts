@@ -61,7 +61,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2024",
     sheet: "map-2024",
     prices: [4e19, 3e24, 4e24],
-    payback: [1600, 5100],
+    payback: [500, 14_000],
     fame: 15,
   },
 ];

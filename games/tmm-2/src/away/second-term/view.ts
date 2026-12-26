@@ -287,7 +287,13 @@ const view: MakeView = (stage) => {
       taken() {
         him.setFlipX(false);
         audio.play("crowd-cheer", 0.45);
-        juice.burst(last.x, last.y - 20, { frame: 0, count: 26, power: 1.2, spread: 3 });
+        juice.burst(last.x, last.y - 20, {
+          frame: 0,
+          count: 26,
+          power: 1.1,
+          spread: 2,
+          target: stage.till,
+        });
         juice.ring(last.x, last.y, 90, PALETTE.gold);
       },
     };
@@ -511,7 +517,8 @@ const view: MakeView = (stage) => {
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
     // What it says about it goes over his head, or over his shoes where there is no room for that.
-    const over = id === "jet" ? 0 : (done.size.height / 2) * (beside() ? -1 : 1);
+    const covers = id === "jet" || (id === "rug" && !beside());
+    const over = covers ? 0 : (done.size.height / 2) * (beside() ? -1 : 1);
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
       y: last.y + over,

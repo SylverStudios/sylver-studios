@@ -28,6 +28,7 @@ import type { GameState } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
 import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import { emit } from "../economy/mechanics.ts";
+import { isPlaytest } from "../playtest.ts";
 import { chance, UNDRAWN, visitors } from "../mechanics/visitors/slot.ts";
 import {
   ADMIRED,
@@ -831,7 +832,10 @@ function finish(state: GameState): GameState {
   const { seconds } = state;
   return works.put(fresh, {
     won: seconds,
-    best: best && best.seconds <= seconds ? best : { seconds, eras: PLAYED.length },
+    best:
+      isPlaytest(state) || (best && best.seconds <= seconds)
+        ? best
+        : { seconds, eras: PLAYED.length },
   });
 }
 
