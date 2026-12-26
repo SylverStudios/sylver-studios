@@ -5,7 +5,6 @@ import { tightMoney } from "../economy/format.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { dateline } from "../mechanics/visitors/words.ts";
-import { caseOf, subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
 import type { Item } from "./readings.ts";
@@ -14,16 +13,7 @@ import { spokenOn } from "./spoken.ts";
 import { gave, offers } from "./words.ts";
 
 /** What a moment points at. */
-export type Place =
-  | "state"
-  | "thing"
-  | "crony"
-  | "trophy"
-  | "gear"
-  | "crossing"
-  | "till"
-  | "map"
-  | "card";
+export type Place = "state" | "thing" | "crony" | "trophy" | "gear" | "crossing" | "till" | "map";
 
 /** Something that is on the screen for a few seconds. */
 export interface Moment {
@@ -78,17 +68,6 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
       const { first, farewell } = person(which);
       const name = `Goodbye, ${first}`;
       return { name, words: "", at: "map", which, seconds: LONG, speaks: farewell };
-    }
-    case "served": {
-      const { name, year } = subjectOf(which);
-      const inCourt = caseOf(which)?.era === "exile";
-      return {
-        name: inCourt ? "You've been served" : year,
-        words: name.toUpperCase(),
-        at: "card",
-        which,
-        seconds: SHORT,
-      };
     }
     case "clipping": {
       const { name, happened } = VISITORS.find((each) => each.id === which)!;

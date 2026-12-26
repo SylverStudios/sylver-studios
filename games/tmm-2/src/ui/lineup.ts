@@ -68,7 +68,7 @@ const STEP_MS = 110;
 /** Bars come down on whoever goes to jail. */
 const CELL = { bars: 7, width: 64, height: 62 };
 /** A photograph goes up once whoever is on it has left. */
-const GONE_MS = { fired: 1500, left: 1700, jail: 2700, sink: 1700 };
+const GONE_MS = { fired: 2100, left: 1700, jail: 2700, sink: 1700 };
 
 type Look = "hidden" | "next" | "offered" | "working" | "chance" | "gone";
 
@@ -112,7 +112,7 @@ interface Actions {
   /** False when the check bounced. */
   hire: (id: string) => boolean;
   fire: (id: string) => void;
-  /** Whether to keep still. People who leave then fade away where they stand. */
+  /** Whether to keep still. Whoever leaves by themselves then fades away where they stand. */
   calm: () => boolean;
   /** A photograph has just gone up. */
   hung: (at: Point, fired: boolean) => void;
@@ -159,6 +159,8 @@ export class Lineup {
   private arranged = "";
   /** Whoever has heard the line and is about to fly. */
   private readonly condemned = new Map<string, Phaser.GameObjects.Sprite>();
+  /** Whoever is in the air. */
+  private flying: Phaser.GameObjects.Sprite | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -499,8 +501,20 @@ export class Lineup {
       .setPosition(x, body.y - 36)
       .setDepth(DEPTH.ejected)
       .play(`${id}-fly`);
+    this.flying = body;
+    const land = (): void => {
+      body.destroy();
+      this.flying = this.flying === body ? null : this.flying;
+    };
     if (this.actions.calm()) {
-      this.fade(body, 600);
+      // Straight up and out, without the somersaults.
+      scene.tweens.add({
+        targets: body,
+        y: -body.height,
+        duration: 1100,
+        ease: "Quad.easeIn",
+        onComplete: land,
+      });
       return;
     }
     const away = x > width / 2 ? -1 : 1;
@@ -513,7 +527,7 @@ export class Lineup {
         { y: height * 0.2, duration: 620, ease: "Cubic.easeOut" },
         { y: height + 120, duration: 800, ease: "Quad.easeIn" },
       ],
-      onComplete: () => body.destroy(),
+      onComplete: land,
     });
   }
 
@@ -640,6 +654,8 @@ export class Lineup {
 
   update(deltaMs: number): void {
     this.time += deltaMs;
+    const { flying } = this;
+    document.body.dataset.flying = flying ? `${Math.round(flying.x)},${Math.round(flying.y)}` : "";
     this.cronies.forEach((crony, i) => {
       if (crony.width === 0) {
         crony.sprite.setVisible(false);

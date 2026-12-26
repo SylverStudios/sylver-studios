@@ -18,7 +18,7 @@ import { announced } from "../mechanics/achievements/model.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { factsOf, quoteFor } from "../mechanics/visitors/visitors.ts";
-import { isCase } from "./dilemmas.ts";
+import { dilemmaOf } from "./dilemmas.ts";
 import { isThing } from "./facts.ts";
 import { works } from "./model.ts";
 import type { Said } from "./model.ts";
@@ -117,6 +117,15 @@ export function tell(state: GameState, id: string, paid = 0): GameState {
   return chapterOf(id) ? file(shown, item) : shown;
 }
 
+/** What comes with a decision has a card, which says it all, so nothing comes up just ahead of that. */
+function bought(state: GameState, thing: string): GameState {
+  const id = `thing/${thing}`;
+  const { seen } = reading.of(state);
+  return dilemmaOf(thing) && !seen.includes(id)
+    ? file(reading.put(state, { seen: [...seen, id] }), { id, paid: 0 })
+    : tell(state, id);
+}
+
 /** Only true for now, so it is not kept, and may be said again. */
 export const warnUnsaved = (state: GameState): GameState => show(state, { id: "unsaved", paid: 0 });
 
@@ -148,7 +157,7 @@ function hear(state: GameState, event: GameEvent): GameState {
     case "click":
       return state.clicks === 1 ? tell(state, "first-cent") : state;
     case "buy":
-      return isThing(event.property) ? tell(state, `thing/${event.property}`) : state;
+      return isThing(event.property) ? bought(state, event.property) : state;
     case "hire":
       return tell(state, `hired/${event.person}`);
     case "mechanic": {
@@ -207,12 +216,6 @@ function award(state: GameState): GameState {
     : honored;
 }
 
-/** A case has just come. The view leaves it a moment before the card. */
-function serve(state: GameState): GameState {
-  const { open } = works.of(state);
-  return open && !open.said && isCase(open.thing) ? tell(state, `served/${open.thing}`) : state;
-}
-
 /** Everything he has is in the book, whatever an older version left out of it. */
 function wake(state: GameState): GameState {
   const { book, seen } = reading.of(state);
@@ -235,6 +238,6 @@ export default defineMechanic(reading, {
   unlock: "trust-fund-kid",
   wake,
   react: hear,
-  advance: (state) => award(clip(serve(decide(state)))),
+  advance: (state) => award(clip(decide(state))),
   keep: ({ book, held }) => ({ ...reading.initial, book, held }),
 });
