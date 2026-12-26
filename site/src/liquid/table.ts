@@ -53,10 +53,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   }
   renderer.autoClear = false;
   const dims = new T.Vector2(),
-    // The canvas may be larger than the window and start outside it (styles.css says where and
-    // why). This is the window's own size, and where the canvas starts as the window counts.
+    // The canvas may reach past the window above and below (styles.css says where and why).
+    // This is the window's own size.
     view = new T.Vector2(),
-    edge = new T.Vector2(),
     box = new T.Vector2(),
     camera = new T.PerspectiveCamera(),
     scene = new T.Scene();
@@ -68,7 +67,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   renderer.setClearColor(0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let water: ReturnType<typeof bath>,
-    dirty = true;
+    dirty = true,
+    /** How far the canvas reaches above the window, and as far below it. */
+    reach = 0;
   let table: Table = { cards: [], turns: {}, quiet: true };
   const target = (face: Face) => (table.turns[face.slug] ?? 0) * Math.PI;
   const pass = (
@@ -175,11 +176,10 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, devicePixelRatio > 2 ? finest : LIQUID));
     dims.set(canvas.clientWidth, canvas.clientHeight);
-    const { left, top } = getComputedStyle(canvas);
-    edge.set(Math.min(0, parseFloat(left) || 0), Math.min(0, parseFloat(top) || 0));
+    reach = Math.max(0, -parseFloat(getComputedStyle(canvas).top) || 0);
     // The liquid and the camera are sized by the window, so they look the same however far the
     // canvas reaches past it.
-    view.set(dims.x + 2 * edge.x, dims.y + 2 * edge.y);
+    view.set(dims.x, dims.y - 2 * reach);
     camera.position.z = Math.max(1380, view.y * 1.8);
     camera.fov = (Math.atan((dims.y * 0.5) / camera.position.z) * 360) / Math.PI;
     camera.aspect = dims.x / dims.y;
@@ -189,8 +189,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     renderer.setSize(dims.x, dims.y, false);
     reflection.setSize(Math.round(dims.x * 0.55), Math.round(dims.y * 0.55));
     // Above the window there is only liquid: no card, and no shadow of one.
-    reflection.scissorTest = edge.y < 0;
-    reflection.scissor.set(0, 0, reflection.width, Math.round((dims.y + edge.y) * 0.55));
+    reflection.scissorTest = reach > 0;
+    reflection.scissor.set(0, 0, reflection.width, Math.round((dims.y - reach) * 0.55));
     underside.copy(camera);
     underside.position.z *= -1;
     underside.lookAt(0, 0, 0);
@@ -225,7 +225,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   const aside = (e: Event) =>
     table.quiet || (e.target instanceof Element && e.target.closest("header") !== null);
   function locate(e: PointerEvent) {
-    pointer.set(e.clientX - edge.x - dims.x * 0.5, dims.y * 0.5 - e.clientY + edge.y);
+    pointer.set(e.clientX - dims.x * 0.5, dims.y * 0.5 - e.clientY - reach);
     ray.setFromCamera(pointer.clone().divide(dims).multiplyScalar(2), camera);
     dirty = true;
     hover = cards.find(
@@ -395,16 +395,15 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         c.rect = c.link?.getBoundingClientRect();
       }
       const { rect } = c;
-      // Where the card is on the canvas.
-      const x = (rect?.x ?? 0) - edge.x,
-        y = (rect?.y ?? 0) - edge.y;
+      // How far down the canvas the card is.
+      const y = (rect?.y ?? 0) + reach;
       body.group.visible = rect !== undefined && y + rect.height > -80 && y < dims.y + 80;
       if (rect === undefined || !body.group.visible) {
         // The page has not put the card's link in yet. Look again next frame.
         if (rect === undefined) dirty = true;
         continue;
       }
-      body.center.set(x + rect.width / 2 - dims.x / 2, dims.y / 2 - y - rect.height / 2);
+      body.center.set(rect.x + rect.width / 2 - dims.x / 2, dims.y / 2 - y - rect.height / 2);
       body.box.set(rect.width * 0.5, rect.height * 0.5);
       // Between pages: how far along its way the card is, and what that does to where it is drawn.
       let aside = 0,
@@ -421,7 +420,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         else if (how === "deal") {
           const e = out ? p ** 1.6 : (1 - p) ** 3;
           const side = out ? -dir : dir;
-          aside = side * e * (side > 0 ? dims.x - x + 60 : x + rect.width + 60);
+          aside = side * e * (side > 0 ? dims.x - rect.x + 60 : rect.right + 60);
           lean = side * e * 0.75;
           wake = Math.max(wake, Math.abs(aside - (c.wake ?? aside)));
           if (wake === Math.abs(aside - (c.wake ?? aside)) && wake > 0) {
@@ -497,8 +496,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     renderer.setRenderTarget(null);
     water.run(still ? 0 : dt);
     renderer.clearDepth();
-    renderer.setScissor(0, 0, dims.x, dims.y + edge.y);
-    renderer.setScissorTest(edge.y < 0);
+    renderer.setScissor(0, 0, dims.x, dims.y - reach);
+    renderer.setScissorTest(reach > 0);
     renderer.render(scene, camera);
     renderer.setScissorTest(false);
     if (!drawn) {
