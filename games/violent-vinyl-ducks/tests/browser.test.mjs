@@ -41,6 +41,12 @@ test(
           clickCount: 1,
         });
       }
+      const heard = `new Promise((done) => {
+      const look = () =>
+        [...ducks.sound.held.values()].some(({ voice }) => voice) ? done(true) : setTimeout(look, 50);
+      look();
+    })`;
+      assert.equal(await run(heard), true, "a click lets the pool be heard");
       const lost = `new Promise((done) => {
       const canvas = document.getElementById("pool");
       const card = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");

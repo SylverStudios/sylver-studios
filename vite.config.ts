@@ -20,6 +20,7 @@ export default defineConfig({
     ignorePatterns: [
       "games/trio/trio.html",
       "games/downbeat-live/downbeat-live.html",
+      "games/violent-vinyl-ducks/public/audio/manifest.json",
       ...kits,
       ...old,
     ],

@@ -63,7 +63,22 @@ New `.blood` files in a package are picked up by themselves.
 
 **Show.** The show layer pushes `Cue`s: make or change a page element, play a sound, save text. Page elements are styled in `host/style.css`. A click on an element with `data-action="name"` arrives in `Show.action`.
 
-**Sound.** `Cue.Play`, `Cue.Hold` (loops) and `Cue.Say` (narrator, with its caption) take an event name from `public/audio/manifest.json`, which explains its own fields. An event that is missing is silent. `host/sound.js` picks among an event's files, varies the pitch, and starts a music track at the bar the others have reached, so holding one while releasing another is a crossfade.
+**Sound.** `Cue.Play`, `Cue.Hold` (loops) and `Cue.Say` (a spoken line with its caption) take an event name from `public/audio/manifest.json`:
+
+```json
+{
+  "events": {
+    "splash.small": { "files": ["sfx/splash.small.1.mp3"], "volume": 0.5, "pitch": 0.1 },
+    "narrator.plug.1": {
+      "files": ["voice/narrator.plug.1.mp3"],
+      "caption": "Something has let go."
+    }
+  },
+  "groups": { "narrator.plug": ["narrator.plug.1"] }
+}
+```
+
+`host/sound.js` picks one of the `files`, and never the same twice running if there are others. `pitch` varies the speed by up to that share. `loop`, `loopStart` and `loopEnd` (seconds) are for `Cue.Hold`. `Cue.Say` takes an event or a group, and picks a line from a group. An event that is missing is silent. A music track starts at the bar the others have reached, so holding one while releasing another is a crossfade.
 
 ## Blood traps
 

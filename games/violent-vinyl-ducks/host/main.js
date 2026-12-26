@@ -159,7 +159,7 @@ async function start() {
     game.vvd_skip(handle, Math.round(Number(options.get("at")) * 60));
     frame(0);
     document.documentElement.dataset.state = "held";
-    return { game, handle, frame };
+    return { game, handle, frame, sound };
   }
   const measure = meter();
   let last = performance.now();
@@ -175,7 +175,7 @@ async function start() {
   };
   requestAnimationFrame(tick);
   document.documentElement.dataset.state = "running";
-  return { game, handle, frame };
+  return { game, handle, frame, sound };
 }
 
 try {
