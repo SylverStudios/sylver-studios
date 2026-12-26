@@ -2,7 +2,12 @@ namespace models
 
 priv const NECK: math.Vec3 = math.Vec3 { x: 0.0, y: 0.23, z: 0.205 }
 priv const SKULL: math.Vec3 = math.Vec3 { x: 0.0, y: 0.233, z: 0.055 }
-priv const YELLOW: Paint = Paint { color: 0xFFCB08, gloss: 0.9, through: 0.72 }
+priv const SHELL: [u32; 24] = [
+    0xFFB808, 0x567EAB, 0xEB5336, 0xFF9920, 0x191734, 0x422039,
+    0x124D84, 0x501A58, 0xFF8E2B, 0x23554B, 0xFFD4E5, 0x8B4025,
+    0x16B4B4, 0xFF7804, 0xC50B32, 0x69C8F3, 0x92EFBE, 0x303C80,
+    0xBE692B, 0x506235, 0x875699, 0xED45B2, 0xFFAA1F, 0x520D29,
+]
 
 priv fn Mesh.hull(mut m: Mesh, skin: Paint) {
     m.oval(p(0.0, -0.01, -0.025), p(0.454, 0.362, 0.58), math.Quat.IDENTITY, Paint { print: 2, ..skin }, 32)
@@ -71,13 +76,14 @@ priv fn Mesh.cowlick(mut m: Mesh, skin: Paint) {
     m.oval(p(0.047, 0.547, 0.037), p(0.056, 0.051, 0.111), ry(-0.35).mul(rx(0.35)), skin, 12)
 }
 
-priv fn duck() -> Model {
+priv fn duck(kind: sim.Kind) -> Model {
     let body = Mesh {}
     let head = Mesh {}
-    body.hull(YELLOW)
-    head.face(YELLOW)
+    let skin = pvc(SHELL[kind.index()])
+    body.hull(skin)
+    head.face(skin)
     head.bill()
-    head.cowlick(YELLOW)
+    head.cowlick(skin)
     let parts: Vec<Part> = []
     parts.push(Part { joint: .Body, pivot: math.Vec3.ZERO, mesh: move body })
     parts.push(Part { joint: .Head, pivot: NECK, mesh: move head })
