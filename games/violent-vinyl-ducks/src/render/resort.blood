@@ -200,6 +200,9 @@ priv fn board(mut m: models.Mesh) {
     for i in 0..3u32 {
         box_at(mut m,v(0.0,0.854,2.5 - 0.12*i.to_f32()),v(0.8,0.01,0.05),CREAM)
     }
+    m.tube([v(0.84,0.0,-0.57),v(0.84,1.34,-0.57)],0.045,matte(WOOD))
+    box_at(mut m,v(0.84,1.26,-0.57),v(1.06,0.38,0.067),CREAM)
+    lettering(mut m,v(0.84,1.26,-0.53),"NO DIVING",0.027,CORAL)
 }
 
 priv fn ladder(mut m: models.Mesh) {
@@ -238,6 +241,14 @@ priv fn resort_mesh() -> models.Mesh {
     holiday(mut m,5.54,LAGOON)
     holiday(mut m,5.99,CORAL)
     add_scenery(mut m,cabana(),place(v(2.8,DECK_HEIGHT,-11.2),math.Vec3.Z))
+    let guard = radial(4.96)
+    add_scenery(mut m,lifeguard(),place(guard.scale(reach(guard.x,guard.z)+2.48).add(v(0.0,DECK_HEIGHT,0.0)),guard.neg()))
+    for i in 0..8u32 {
+        let dir = radial(i.to_f32()*2.4)
+        let boat = sailboat(if i%2 == 0 { CORAL } else { MANGO })
+        let at = dir.scale(39.0+21.0*std.f32.sin(i.to_f32()*2.3)*0.43)
+        m.add(boat,place(at.sub(v(0.0,2.09,0.0)),dir.neg()))
+    }
     let previous = v(0.0,0.0,0.0)
     for i in 0..13u32 {
         let a = i.to_f32() * std.f32.TAU / 12.0
@@ -305,6 +316,7 @@ priv fn cabana() -> models.Mesh {
         m.tube([v(x,0.0,2.0),v(x,0.7,2.0)],0.07,RAIL)
         bead(mut m,v(x,0.06,2.0),v(0.29,0.08,0.29),RAIL)
         bead(mut m,v(x,0.75,2.0),v(0.34,0.115,0.34),models.Paint.vinyl(CORAL))
+        if k%2 == 1 { cocktail(mut m,v(x,1.19,1.13)) }
     }
     for k in 0..16u32 {
         let x = (k.to_f32()-7.5)*0.46
@@ -321,5 +333,85 @@ priv fn cabana() -> models.Mesh {
     m.tube([v(-0.24,3.28,2.2),v(0.24,3.28,2.2)],0.065,neon)
     m.tube([v(0.63,3.0,2.2),v(0.63,3.78,2.2),v(1.03,3.78,2.2),v(1.17,3.59,2.2),v(1.04,3.39,2.2),v(0.64,3.39,2.2)],0.065,neon)
     m.tube([v(0.87,3.4,2.2),v(1.21,3.0,2.2)],0.065,neon)
+    m
+}
+
+priv fn lettering(mut m: models.Mesh, at: math.Vec3, text: str, unit: f32, color: u32) {
+    let mut_x = -(text.len().to_f32()*4.0-2.0)*0.5
+    for c in text.chars() {
+        let glyph: u32 = match c {
+            'D' => 0x6B6E
+            'F' => 0x79A4
+            'G' => 0x792F
+            'I' => 0x7497
+            'N' => 0x5FED
+            'O' => 0x7B6F
+            'T' => 0x7492
+            'U' => 0x5B6F
+            'V' => 0x5B6A
+            'Y' => 0x5A92
+            _ => 0
+        }
+        for bit in 0..15u32 {
+            if (glyph >> (14-bit)) & 1 == 0 { continue }
+            let x = mut_x + (bit%3).to_f32()
+            let y = 2.0f32 - (bit/3).to_f32()
+            box_at(mut m,at.add(v(x*unit,y*unit,0.0)),v(unit,unit,unit*0.37),color)
+        }
+        mut_x += 4.0
+    }
+}
+
+priv fn cocktail(mut m: models.Mesh, at: math.Vec3) {
+    bead(mut m,at.add(v(0.0,0.16,0.0)),v(0.17,0.18,0.17),matte(0x763B22))
+    bead(mut m,at.add(v(0.0,0.31,0.0)),v(0.121,0.026,0.121),matte(CREAM))
+    m.tube([at.add(v(0.0,0.32,0.0)),at.add(v(0.08,0.54,0.0)),at.add(v(0.17,0.56,0.0))],0.018,matte(CORAL))
+    let umbrella = models.Mesh {}
+    parasol(mut umbrella,MANGO)
+    let scale = 0.093f32
+    m.add(umbrella,math.Transform {
+        translation: at.add(v(-0.091,0.29,0.0))
+        x_axis: math.Vec3.X.scale(scale)
+        y_axis: math.Vec3.Y.scale(scale)
+        z_axis: math.Vec3.Z.scale(scale)
+    })
+}
+
+priv fn lifeguard() -> models.Mesh {
+    let m = models.Mesh {}
+    for x in [-0.65f32,0.65] {
+        for z in [-0.53f32,0.53] {
+            m.tube([v(x*1.26,0.0,z*1.42),v(x,2.29,z)],0.078,matte(CREAM))
+        }
+        m.tube([v(x,2.29,-0.53),v(x,2.29,0.53)],0.068,matte(CREAM))
+    }
+    box_at(mut m,v(0.0,1.54,0.0),v(1.54,0.16,1.36),CORAL)
+    for i in 0..5u32 {
+        let t = i.to_f32()*0.285
+        box_at(mut m,v(0.0,0.19+t,0.731-0.09*t),v(1.51,0.088,0.19),CREAM)
+    }
+    box_at(mut m,v(0.0,1.56,0.72),v(1.64,0.39,0.083),CORAL)
+    lettering(mut m,v(0.0,1.56,0.769),"OFF DUTY",0.046,CREAM)
+    box_at(mut m,v(0.0,2.17,-0.59),v(1.42,1.16,0.14),CREAM)
+    bead(mut m,v(0.0,2.10,0.0),v(0.51,0.54,0.48),matte(0xAC5A27))
+    for x in [-0.193f32,0.193] {
+        bead(mut m,v(x,2.25,0.417),v(0.183,0.152,0.051),models.Paint { color: 0x12121C, gloss: 0.93 })
+    }
+    m.tube([v(-0.39,2.32,0.455),v(0.39,2.32,0.455)],0.024,matte(TEAL))
+    m.tube([v(0.14,2.58,0.0),v(0.26,2.98,0.0),v(0.49,3.06,0.0)],0.035,matte(CORAL))
+    hoop(mut m,v(-0.73,1.09,0.71),v(0.35,0.0,0.0),v(0.0,0.35,0.0),0.104,models.Paint.vinyl(CORAL))
+    m
+}
+
+priv fn sailboat(color: u32) -> models.Mesh {
+    let m = models.Mesh {}
+    bead(mut m,v(0.0,0.22,0.0),v(1.87,0.32,0.52),matte(TEAL))
+    m.tube([v(0.0,0.43,0.0),v(0.0,4.8,0.0)],0.049,matte(CREAM))
+    face(mut m,v(0.09,0.72,0.0),v(1.61,0.72,0.0),v(0.104,4.29,0.0),v(0.09,4.29,0.0),matte(CREAM))
+    for k in 0..4u32 {
+        let t = k.to_f32()/4.0
+        let y = 0.72f32+t*3.88
+        face(mut m,v(-0.087,y,0.0),v(-1.86+1.77*t,y,0.0),v(-1.42+1.77*t,y+0.97,0.0),v(-0.087,y+0.97,0.0),matte(if k%2 == 1 { CREAM } else { color }))
+    }
     m
 }

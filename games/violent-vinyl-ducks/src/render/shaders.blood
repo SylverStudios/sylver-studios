@@ -24,10 +24,16 @@ in vec4 stuff;
 void main() {
   vec3 n = normalize(n_world);
   vec3 v = eye.xyz - at_world;
-  if (paint.a < 0.999 && length(eye.xz) > 8.5) {
+  float range = length(eye.xz);
+  if (range > 8.0) {
     float angle = (paint.a * 255.0/254.0 - 0.5) * 6.283185;
-    if (dot(normalize(eye.xz),vec2(sin(angle),cos(angle))) > 0.88 &&
-        eye.y < 0.69 * length(eye.xz)) discard;
+    bool grouped = paint.a < 0.999;
+    vec2 dir = grouped ? vec2(sin(angle),cos(angle)) : normalize(at_world.xz);
+    float reach = grouped ? 9.3 : max(8.8,length(at_world.xz)-1.2);
+    float arc = smoothstep(0.70,0.84,dot(eye.xz/range,dir));
+    float height = grouped ? 0.70 : 0.41;
+    float fade = arc * smoothstep(reach-1.2,reach,range)*(1.0-smoothstep(height-0.14,height,eye.y/range));
+    if (fade > fract(52.982*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00584))))) discard;
   }
   if (dot(n,v) < 0.0) n = -n;
   vec3 c = shade(linear(paint.rgb),stuff,n,at_world);
