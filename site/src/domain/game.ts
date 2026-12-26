@@ -30,7 +30,7 @@ export type Control = "keyboard" | "mouse" | "touch";
 
 /** A game's card, as its game.json describes it. Each picture is the address the site serves it from. */
 export interface Card {
-  /** The big character on the back of the card, and the line under the title there. */
+  /** The symbol on the back of the card, a picture used as a shape, and the line under the title there. */
   readonly glyph?: string;
   readonly hint?: string;
   /** The card's text when the game's description is too long for it. A line break is kept. */

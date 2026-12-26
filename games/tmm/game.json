@@ -6,7 +6,7 @@
   "era": "archive",
   "controls": ["mouse"],
   "card": {
-    "glyph": "$",
+    "glyph": "card/glyph.svg",
     "hint": "Click to earn",
     "blurb": "Build a property empire,\none coin at a time.",
     "picture": "card/screenshot.webp"

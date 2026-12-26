@@ -12,8 +12,11 @@ export const Face = Schema.Struct({
   /** Carries the Alpha stamp. */
   stamped: Schema.Boolean,
   controls: Schema.Array(Schema.String),
-  /** The big character on the back, and the line under the title there. */
-  glyph: Schema.String,
+  /**
+   * The symbol on the back, a picture whose shape is drawn in the card's own color, and the line
+   * under the title there. A game with no symbol shows its initial.
+   */
+  glyph: Schema.optionalKey(Schema.String),
   hint: Schema.String,
   sky: Schema.Literals(["sunburst", "deep"]),
   /** How big the figure is drawn in the card's window, how far it sits below the middle, and how much it slides. */

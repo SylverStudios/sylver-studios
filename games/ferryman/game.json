@@ -6,7 +6,7 @@
   "era": "archive",
   "controls": ["mouse"],
   "card": {
-    "glyph": "Φ",
+    "glyph": "card/glyph.svg",
     "hint": "Run a bar by the Styx",
     "picture": "card/screenshot.webp"
   },

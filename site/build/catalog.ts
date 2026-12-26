@@ -17,7 +17,9 @@ export const pictureAddress = (slug: string, file: string) => `/games/${slug}/${
 
 /** The pictures on a game's card, each by the name its game.json gives it. */
 export const pictures = (card: Game["card"]): Array<string> => [
-  ...new Set([card.picture, card.token, card.scatter].filter((file) => file !== undefined)),
+  ...new Set(
+    [card.glyph, card.picture, card.token, card.scatter].filter((file) => file !== undefined),
+  ),
 ];
 
 /** A game's picture for link previews, read from its build in public/: its address and its size. */
@@ -78,6 +80,7 @@ export function published(site: string): Array<Game> {
       ...(picture === undefined ? {} : { share: picture }),
       card: {
         ...card,
+        glyph: served(card.glyph),
         picture: served(card.picture),
         token: served(card.token),
         scatter: served(card.scatter),

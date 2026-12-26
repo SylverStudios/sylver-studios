@@ -25,7 +25,7 @@ How a game is made is up to the game.
 
 ### How a game looks on the website
 
-A game also owns how the website shows it. All of this is optional, and it is in `game.json` too. A game that says none of it gets a plain card with its initial on the back.
+A game also owns how the website shows it. All of this is optional, and it is in `game.json` too.
 
 | Key      | Value                                                                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,18 +39,20 @@ Without `keys`, the website lists the game's `controls` under its frame.
 
 In `card`:
 
-| Key         | Value                                                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `glyph`     | The one big character on the back of the card                                                                                                                                                                      |
-| `hint`      | The line under the title on the back                                                                                                                                                                               |
-| `blurb`     | The text on the front, when `description` is too long for a card. A line break is kept                                                                                                                             |
-| `picture`   | The picture on the front. A modern game's is its figure, cut out on a clear background. An archive game's is a screenshot, three wide by two high                                                                  |
-| `sky`       | A modern game only: what is behind the figure, `sunburst` or `deep`                                                                                                                                                |
-| `token`     | A modern game only: a small piece drawn twice in front of the figure                                                                                                                                               |
-| `scatter`   | A modern game only: a small piece scattered seven times behind the figure                                                                                                                                          |
-| `placement` | A modern game only: `{ "width", "height", "down", "slide" }`. The size the figure is drawn at in the card's window, which is 362 by 320, how far it sits below the middle, and how far it slides as the card tilts |
+| Key         | Value                                                                                                                                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `glyph`     | The symbol on the back of the card: an SVG picture in one color on a clear background. The website uses only its shape, drawn in the card's own color in the 200 by 200 square at the middle of the ring. A character is not taken |
+| `hint`      | The line under the title on the back                                                                                                                                                                                               |
+| `blurb`     | The text on the front, when `description` is too long for a card. A line break is kept                                                                                                                                             |
+| `picture`   | The picture on the front. A modern game's is its figure, cut out on a clear background. An archive game's is a screenshot, three wide by two high                                                                                  |
+| `sky`       | A modern game only: what is behind the figure, `sunburst` or `deep`                                                                                                                                                                |
+| `token`     | A modern game only: a small piece drawn twice in front of the figure                                                                                                                                                               |
+| `scatter`   | A modern game only: a small piece scattered seven times behind the figure                                                                                                                                                          |
+| `placement` | A modern game only: `{ "width", "height", "down", "slide" }`. The size the figure is drawn at in the card's window, which is 362 by 320, how far it sits below the middle, and how far it slides as the card tilts                 |
 
-`picture`, `token` and `scatter` name files in the game's own folder, such as `card/figure.webp`. Keep them outside `public`, so they stay out of the game's build. The website serves each at `/games/<slug>/` and the same name.
+`glyph`, `picture`, `token` and `scatter` name files in the game's own folder, such as `card/glyph.svg` and `card/figure.webp`. Keep them outside `public`, so they stay out of the game's build. The website serves each at `/games/<slug>/` and the same name. Give the SVG a `width`, a `height` and a `viewBox`, so every browser can draw it.
+
+A game with no `card` still gets one. Its front has the title, the description, the date, the Alpha stamp and the input icons as any card does, and an empty picture window: a modern game's shows the `sunburst` sky alone, and an archive game's is dark. Its back has the first letter of the title where the symbol would be, the title under it and no hint. Leaving out one key of `card` leaves out that one thing in the same way.
 
 ```sh
 pnpm install

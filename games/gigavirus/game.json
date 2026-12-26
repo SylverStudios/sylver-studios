@@ -7,7 +7,7 @@
   "era": "modern",
   "controls": ["keyboard", "mouse", "touch"],
   "card": {
-    "glyph": "✳",
+    "glyph": "card/glyph.svg",
     "hint": "Steer to eat and grow. Dash to pounce.",
     "picture": "card/figure.webp",
     "sky": "deep",

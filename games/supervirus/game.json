@@ -6,7 +6,7 @@
   "era": "archive",
   "controls": ["keyboard"],
   "card": {
-    "glyph": "✳",
+    "glyph": "card/glyph.svg",
     "hint": "Arrow keys to steer",
     "picture": "card/screenshot.webp"
   },

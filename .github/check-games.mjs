@@ -8,7 +8,7 @@ import { basename, isAbsolute, normalize } from "node:path";
 const CONTROLS = new Set(["keyboard", "mouse", "touch"]);
 /** What a game may say about its card, and which of those are pictures in its folder. */
 const CARD = ["glyph", "hint", "blurb", "picture", "sky", "token", "scatter", "placement"];
-const PICTURES = ["picture", "token", "scatter"];
+const PICTURES = ["glyph", "picture", "token", "scatter"];
 const PLACEMENT = ["width", "height", "down", "slide"];
 const SKIES = ["sunburst", "deep"];
 const ICONS = ["mouse-pointer-click", "hand"];
@@ -33,6 +33,12 @@ function checkCard(folder, card) {
   const unknown = Object.keys(card).filter((key) => !CARD.includes(key));
   const pictures = PICTURES.filter((key) => card[key] !== undefined).flatMap((key) => {
     const file = card[key];
+    // The symbol on a card's back was once a character. It is a picture now, used as a shape.
+    if (key === "glyph" && !(isText(file) && file.toLowerCase().endsWith(".svg"))) {
+      return [
+        `has ${JSON.stringify(file)} as card.glyph. It needs an SVG picture in its own folder, such as card/glyph.svg, and no longer takes a character`,
+      ];
+    }
     if (!isText(file) || isAbsolute(file) || normalize(file).startsWith("..")) {
       return [`needs card.${key} as a file in its own folder, such as card/${key}.webp`];
     }
@@ -43,8 +49,8 @@ function checkCard(folder, card) {
   const rules = [
     [unknown.length === 0, `has ${unknown.join(", ")} in its card. A card has ${CARD.join(", ")}`],
     [
-      ["glyph", "hint", "blurb"].every((key) => card[key] === undefined || isText(card[key])),
-      "needs card.glyph, card.hint and card.blurb as text, or left out",
+      ["hint", "blurb"].every((key) => card[key] === undefined || isText(card[key])),
+      "needs card.hint and card.blurb as text, or left out",
     ],
     [
       card.sky === undefined || SKIES.includes(card.sky),

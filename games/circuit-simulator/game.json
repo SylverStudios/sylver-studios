@@ -6,7 +6,7 @@
   "era": "archive",
   "controls": ["mouse"],
   "card": {
-    "glyph": "ϟ",
+    "glyph": "card/glyph.svg",
     "hint": "Switch inputs to route signals",
     "blurb": "Flip inputs and logic gates and watch the signal change.",
     "picture": "card/screenshot.webp"

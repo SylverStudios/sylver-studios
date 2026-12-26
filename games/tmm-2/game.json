@@ -7,7 +7,7 @@
   "era": "modern",
   "controls": ["keyboard", "mouse", "touch"],
   "card": {
-    "glyph": "$",
+    "glyph": "card/glyph.svg",
     "hint": "Click or tap to earn",
     "picture": "card/figure.webp",
     "sky": "sunburst",

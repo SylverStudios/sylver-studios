@@ -56,7 +56,7 @@ export const title = (game: Game): string => game.title.replace(/'/g, "’");
  */
 export const face = (game: Game): Face => {
   const {
-    glyph = game.title.charAt(0),
+    glyph,
     hint = "",
     sky = "sunburst",
     placement = { width: 336, height: 327, down: 7, slide: 0.19 },
@@ -73,10 +73,10 @@ export const face = (game: Game): Face => {
     classic,
     stamped: game.alpha,
     controls: game.controls,
-    glyph,
     hint,
     sky,
     frame: [placement.width, placement.height, placement.down, placement.slide],
+    ...(glyph === undefined ? {} : { glyph }),
     ...(picture === undefined ? {} : classic ? { shot: picture } : { figure: picture }),
     ...(token === undefined ? {} : { token }),
     ...(scatter === undefined ? {} : { scatter }),
