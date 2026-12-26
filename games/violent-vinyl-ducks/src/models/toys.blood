@@ -15,17 +15,30 @@ priv fn pvc(rgb: u32) -> Paint { Paint.vinyl(rgb) }
 priv fn lit(rgb: u32) -> Paint { Paint { color: rgb, glow: 0.9 } }
 
 pub fn Mesh.oval(mut m: Mesh, at: math.Vec3, size: math.Vec3, q: math.Quat, paint: Paint, n: u32) {
-    let first = m.vertices.len().to_u32()
     let rings = n / 2
-    for i in 0..=rings {
+    let up = q.mul_vec3(math.Vec3.Y)
+    let top = m.corner(at.add(up.scale(size.y)),up,paint)
+    let bottom = m.corner(at.sub(up.scale(size.y)),up.neg(),paint)
+    let first = bottom + 1
+    for i in 1..rings {
         let (s, c) = std.f32.sin_cos(std.f32.PI * i.to_f32() / rings.to_f32())
-        for j in 0..=n {
+        for j in 0..n {
             let (x, z) = std.f32.sin_cos(std.f32.TAU * j.to_f32() / n.to_f32())
             let u = p(s * x, c, s * z)
             m.corner(at.add(q.mul_vec3(size.mul(u))), q.mul_vec3(u.div(size).normalize_or_zero()), paint)
         }
     }
-    m.weave(first, n + 1, rings + 1)
+    let last = first + (rings - 2) * n
+    for j in 0..n {
+        let k = (j + 1) % n
+        m.triangle(top,first+j,first+k)
+        m.triangle(bottom,last+k,last+j)
+    }
+    m.weave(first,n,rings-1)
+    for i in 0..rings-2 {
+        let a = first + i*n
+        m.quad(a+n-1,a+n+n-1,a+n,a)
+    }
 }
 
 pub fn Mesh.dot(mut m: Mesh, at: math.Vec3, r: f32, paint: Paint) {
@@ -59,7 +72,7 @@ pub fn Mesh.spindle(mut m: Mesh, a: math.Vec3, b: math.Vec3, ra: f32, rb: f32, p
 }
 
 pub fn Mesh.rod(mut m: Mesh, a: math.Vec3, b: math.Vec3, r: f32, paint: Paint) {
-    m.spindle(a, b, r, r, paint, 12)
+    m.spindle(a, b, r, r, paint, 10)
 }
 
 pub fn Mesh.block(mut m: Mesh, at: math.Vec3, half: math.Vec3, q: math.Quat, paint: Paint) {

@@ -10,7 +10,7 @@ priv const SHELL: [u32; 24] = [
 ]
 
 priv fn Mesh.hull(mut m: Mesh, skin: Paint) {
-    m.oval(p(0.0, -0.01, -0.025), p(0.454, 0.362, 0.58), math.Quat.IDENTITY, Paint { print: 2, ..skin }, 32)
+    m.oval(p(0.0, -0.01, -0.025), p(0.454, 0.362, 0.58), math.Quat.IDENTITY, Paint { print: 2, ..skin }, 28)
     for v in mut m.vertices {
         let t = std.f32.max(0.0, -v.at.z - 0.20) * 2.47
         let slope = t * t * t
@@ -21,11 +21,11 @@ priv fn Mesh.hull(mut m: Mesh, skin: Paint) {
     }
     for side in SIDES {
         let turn = ry(0.23 * side).mul(rx(0.21))
-        m.oval(p(0.385 * side, 0.092, -0.079), p(0.122, 0.184, 0.312), turn, Paint { print: 3, ..skin }, 20)
+        m.oval(p(0.385 * side, 0.092, -0.079), p(0.122, 0.184, 0.312), turn, Paint { print: 3, ..skin }, 16)
         for j in 0..2u32 {
             let i = j.to_f32()
             m.oval(p(side * (0.394 - i * 0.017), 0.122 + i * 0.072, -0.229), p(0.078, 0.065, 0.176),
-                ry(0.36 * side).mul(rx(0.29 + i * 0.13)), skin, 12)
+                ry(0.36 * side).mul(rx(0.29 + i * 0.13)), skin, 10)
         }
     }
     let cork = p(0.0, 0.315, -0.213)
@@ -39,7 +39,7 @@ priv fn Mesh.hull(mut m: Mesh, skin: Paint) {
 
 priv fn Mesh.lip(mut m: Mesh, y: f32, width: f32, height: f32, depth: f32, paint: Paint) {
     let first = m.vertices.len()
-    m.oval(p(0.0, y, 0.395), p(width, height, depth), math.Quat.IDENTITY, paint, 24)
+    m.oval(p(0.0, y, 0.395), p(width, height, depth), math.Quat.IDENTITY, paint, 20)
     for i in first..m.vertices.len() {
         let v = m.vertices[i]
         let x = v.at.x / width
@@ -60,7 +60,7 @@ priv fn Mesh.bill(mut m: Mesh) {
 }
 
 priv fn Mesh.face(mut m: Mesh, skin: Paint) {
-    m.oval(SKULL, p(0.338, 0.329, 0.331), math.Quat.IDENTITY, Paint { print: 1, ..skin }, 36)
+    m.oval(SKULL, p(0.338, 0.329, 0.331), math.Quat.IDENTITY, Paint { print: 1, ..skin }, 32)
     for v in mut m.vertices {
         let t = (v.at.y - SKULL.y) / 0.329
         let cheek = 1.0 - 0.088 * t

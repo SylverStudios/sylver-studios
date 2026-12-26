@@ -49,6 +49,16 @@ priv fn clerk(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
         let j = i.to_f32()
         b.block(p(0.0,0.305+j*0.073,-0.349),p(0.279,0.031,0.202),ry(j*0.18),if i%2==0 { CREAM } else { OAK })
     }
+    b.rod(p(-0.19,0.682,-0.33),p(0.19,0.682,-0.33),0.084,CREAM)
+    b.rod(p(-0.194,0.682,-0.33),p(0.194,0.682,-0.33),0.031,INK)
+    for i in 0..3u32 {
+        let q = rx(-0.55-0.41*i.to_f32())
+        let at = p(0.0,0.653,-0.573).add(q.mul_vec3(p(0.0,0.0,0.302)))
+        b.block(at,p(0.139,0.079,0.009),q,CREAM)
+        for s in SIDES {
+            b.block(at.add(q.mul_vec3(p(0.0,s*0.033,0.012))),p(0.097,0.006,0.003),q,NAVY)
+        }
+    }
     w.notice()
     return p(0.453,0.244,0.365)
 }
@@ -132,14 +142,15 @@ priv fn sun(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
         h.oval(p(0.194*s,0.339,0.37),p(0.043,0.014,0.009),ry(0.46*s).mul(rz(0.44)),ICE,10)
     }
     b.hoop(p(0.0,0.099,-0.032),math.Quat.IDENTITY,0.525,0.052,CREAM)
-    w.rod(p(0.0,-0.647,0.0),p(0.0,-0.29,0.0),0.041,GOLD)
+    b.oval(p(0.521,0.131,0.045),p(0.171,0.101,0.112),rz(-0.12),pvc(0xFF8808),14)
+    w.rod(p(0.0,-0.724,0.0),p(0.0,-0.29,0.0),0.041,GOLD)
     w.rod(p(0.0,-0.689,0.0),p(0.0,-0.477,0.0),0.063,WOOD)
     w.hoop(math.Vec3.ZERO,rx(1.57),0.321,0.044,GOLD)
     w.oval(math.Vec3.ZERO,p(0.312,0.312,0.052),math.Quat.IDENTITY,ICE,24)
     for s in SIDES {
         w.oval(p(0.158*s,0.173*s,0.045*s),p(0.095,0.028,0.014),rz(-0.661),lit(0xFFFFFF),12)
     }
-    return p(0.582,0.674,0.186)
+    return LENS
 }
 
 priv fn cushion(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
