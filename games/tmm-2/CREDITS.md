@@ -6,7 +6,7 @@ What the game is made of, and what still has to be settled before it is publishe
 
 The recordings in `public/audio/voice` are really him, cut from broadcasts and uploads by other people. **Their rights are not cleared.** The only one recorded as public domain is `gulf-of-america`, which the White House published. The `sources*.json` files beside them give the words, event, date and link of every one.
 
-`sources-spoken.json` has the 120 that he says about things, decisions and cronies. They come from C-SPAN, network and local news, old interviews and archive channels on YouTube, and **none of them is cleared for a public release**.
+`sources-spoken.json` has the 130 that he says about things, decisions and cronies. They come from C-SPAN, network and local news, old interviews and archive channels on YouTube, and **none of them is cleared for a public release**.
 
 The game plays without them. Leave out the folder and he says nothing.
 
