@@ -1207,3 +1207,13 @@ test(
     await context.close();
   },
 );
+
+test("fills its window after a resize onto a zoom of exactly 1", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open({ width: 353, height: 429 }, null, { scale: 3 });
+  await page.setViewportSize({ width: 369, height: 551 });
+  await page.waitForFunction(() => document.querySelector("canvas").width === 369);
+  const { width, height } = await page.locator("canvas").boundingBox();
+  assert.deepEqual({ width, height }, { width: 369, height: 551 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
