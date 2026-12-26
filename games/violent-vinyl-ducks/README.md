@@ -73,17 +73,16 @@ It picks one of the `files` at random, and `pitch` varies the speed by up to tha
 
 ## Blood traps
 
-We hit these with Blood 0.0.23.
+We hit these with Blood 0.0.23, or had to design around them. `docs/guide/traps.md` in Blood's repository has more.
 
 - **`--allow-undefined` breaks native tests.** The browser imports need it, but Blood passes it to the native linker too. So `browser` has no tests, and anything worth testing lives in another package.
 - **`--export-memory` is not a flag of `blood build`,** although the guide mentions it. A `cdylib` exports its memory anyway.
 - **There are no global variables.** `std.hot.box_new` keeps the game between calls and returns a number for it, which JavaScript sees as a `BigInt`.
 - **A trap ends the game.** The game's memory cannot be trusted afterwards, so the page stops and shows where it happened.
-- **`match` on an enum copies what is inside.** That is fine for a `Cue`, but keep it out of loops over many things.
+- **`match` on an enum copies what is inside,** according to Blood's guide. That is fine for a `Cue`, but keep it out of loops over many things.
 - **A test's name shares its namespace with functions.** `test "step"` clashes with `fn step`.
 - **A `///` comment must touch what it describes.** Use `//` for a comment on its own.
 - **`dbg(x)` returns `x`,** so end a test with `let _ = dbg(x)`.
-- **Strings cannot be joined in a `const`.** Shaders are pieced together in `render.programs`.
 - **Sines match exactly between native code and WebAssembly,** because Blood has its own. `pnpm test` checks this on a whole match.
 
 To change the Blood version, edit `toolchain` in `src/workspace.blood` and the checksums in `scripts/setup.sh`, then run `pnpm run setup` and `pnpm blood pkg update`.
