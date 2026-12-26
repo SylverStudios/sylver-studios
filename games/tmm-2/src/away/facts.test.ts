@@ -152,9 +152,11 @@ describe("what he has to decide", () => {
   });
 
   it("serves him his cases in order, one at a time, before he has everything", () => {
-    const served = CASES.flatMap((each) => each.served ?? []);
-    expect(served).toEqual([...new Set(served)].toSorted((a, b) => a - b));
-    expect(served.at(-1)).toBeLessThan(thingsOf("exile").length);
+    for (const era of ["exile", "second-term"] as const) {
+      const served = CASES.flatMap((each) => (each.era === era ? (each.served ?? []) : []));
+      expect(served).toEqual([...new Set(served)].toSorted((a, b) => a - b));
+      expect(served.at(-1)).toBeLessThan(thingsOf(era).length);
+    }
   });
 
   it("never pays him for E. Jean Carroll, whatever he says", () => {

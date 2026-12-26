@@ -77,7 +77,7 @@ export class Floor {
     }
   }
 
-  /** Clears the room for something bigger. What must be read comes back afterwards. */
+  /** Clears the room for something bigger. What must be read comes back afterward. */
   clear(): void {
     const { holder } = this;
     if (holder) {

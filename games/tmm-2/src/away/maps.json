@@ -2024,5 +2024,487 @@
       "left": 230,
       "top": 83
     }
+  },
+  "second-term": {
+    "gold-card": {
+      "x": 0,
+      "y": 0,
+      "width": 53,
+      "height": 68,
+      "left": 244,
+      "top": 94
+    },
+    "kennedy-center": {
+      "x": 54,
+      "y": 0,
+      "width": 51,
+      "height": 45,
+      "left": 244,
+      "top": 94
+    },
+    "Texas": {
+      "x": 106,
+      "y": 0,
+      "width": 59,
+      "height": 44,
+      "left": 126,
+      "top": 111
+    },
+    "California": {
+      "x": 166,
+      "y": 0,
+      "width": 30,
+      "height": 44,
+      "left": 66,
+      "top": 78
+    },
+    "battleship": {
+      "x": 197,
+      "y": 0,
+      "width": 19,
+      "height": 43,
+      "left": 258,
+      "top": 66
+    },
+    "statue": {
+      "x": 217,
+      "y": 0,
+      "width": 6,
+      "height": 34,
+      "left": 245,
+      "top": 147
+    },
+    "pool": {
+      "x": 224,
+      "y": 0,
+      "width": 59,
+      "height": 33,
+      "left": 244,
+      "top": 66
+    },
+    "library": {
+      "x": 284,
+      "y": 0,
+      "width": 23,
+      "height": 32,
+      "left": 246,
+      "top": 148
+    },
+    "Idaho": {
+      "x": 308,
+      "y": 0,
+      "width": 24,
+      "height": 31,
+      "left": 96,
+      "top": 55
+    },
+    "Nevada": {
+      "x": 333,
+      "y": 0,
+      "width": 26,
+      "height": 31,
+      "left": 80,
+      "top": 81
+    },
+    "coin": {
+      "x": 360,
+      "y": 0,
+      "width": 31,
+      "height": 30,
+      "left": 220,
+      "top": 64
+    },
+    "Florida": {
+      "x": 392,
+      "y": 0,
+      "width": 40,
+      "height": 26,
+      "left": 212,
+      "top": 132
+    },
+    "arch": {
+      "x": 433,
+      "y": 0,
+      "width": 57,
+      "height": 26,
+      "left": 244,
+      "top": 94
+    },
+    "Alaska": {
+      "x": 0,
+      "y": 69,
+      "width": 55,
+      "height": 25,
+      "left": 48,
+      "top": 132
+    },
+    "Arizona": {
+      "x": 56,
+      "y": 69,
+      "width": 29,
+      "height": 25,
+      "left": 91,
+      "top": 105
+    },
+    "Minnesota": {
+      "x": 86,
+      "y": 69,
+      "width": 23,
+      "height": 24,
+      "left": 169,
+      "top": 60
+    },
+    "Michigan": {
+      "x": 110,
+      "y": 69,
+      "width": 29,
+      "height": 23,
+      "left": 192,
+      "top": 67
+    },
+    "Illinois": {
+      "x": 140,
+      "y": 69,
+      "width": 17,
+      "height": 23,
+      "left": 190,
+      "top": 87
+    },
+    "New Mexico": {
+      "x": 158,
+      "y": 69,
+      "width": 30,
+      "height": 23,
+      "left": 115,
+      "top": 108
+    },
+    "Utah": {
+      "x": 189,
+      "y": 69,
+      "width": 23,
+      "height": 22,
+      "left": 100,
+      "top": 85
+    },
+    "Alabama": {
+      "x": 213,
+      "y": 69,
+      "width": 17,
+      "height": 21,
+      "left": 207,
+      "top": 116
+    },
+    "Montana": {
+      "x": 231,
+      "y": 69,
+      "width": 40,
+      "height": 21,
+      "left": 107,
+      "top": 56
+    },
+    "Oregon": {
+      "x": 272,
+      "y": 69,
+      "width": 32,
+      "height": 21,
+      "left": 71,
+      "top": 62
+    },
+    "Mississippi": {
+      "x": 305,
+      "y": 69,
+      "width": 16,
+      "height": 20,
+      "left": 193,
+      "top": 117
+    },
+    "Wyoming": {
+      "x": 322,
+      "y": 69,
+      "width": 28,
+      "height": 19,
+      "left": 116,
+      "top": 74
+    },
+    "Colorado": {
+      "x": 351,
+      "y": 69,
+      "width": 29,
+      "height": 19,
+      "left": 120,
+      "top": 91
+    },
+    "Georgia": {
+      "x": 381,
+      "y": 69,
+      "width": 22,
+      "height": 18,
+      "left": 218,
+      "top": 116
+    },
+    "Missouri": {
+      "x": 404,
+      "y": 69,
+      "width": 26,
+      "height": 18,
+      "left": 175,
+      "top": 96
+    },
+    "Wisconsin": {
+      "x": 431,
+      "y": 69,
+      "width": 19,
+      "height": 18,
+      "left": 184,
+      "top": 70
+    },
+    "Maine": {
+      "x": 451,
+      "y": 69,
+      "width": 14,
+      "height": 18,
+      "left": 257,
+      "top": 57
+    },
+    "New York": {
+      "x": 466,
+      "y": 69,
+      "width": 30,
+      "height": 18,
+      "left": 232,
+      "top": 70
+    },
+    "Indiana": {
+      "x": 497,
+      "y": 69,
+      "width": 12,
+      "height": 17,
+      "left": 204,
+      "top": 89
+    },
+    "ballroom": {
+      "x": 0,
+      "y": 95,
+      "width": 43,
+      "height": 16,
+      "left": 206,
+      "top": 94
+    },
+    "Arkansas": {
+      "x": 44,
+      "y": 95,
+      "width": 20,
+      "height": 15,
+      "left": 179,
+      "top": 112
+    },
+    "Louisiana": {
+      "x": 65,
+      "y": 95,
+      "width": 24,
+      "height": 15,
+      "left": 182,
+      "top": 127
+    },
+    "Ohio": {
+      "x": 90,
+      "y": 95,
+      "width": 16,
+      "height": 15,
+      "left": 215,
+      "top": 86
+    },
+    "Oklahoma": {
+      "x": 107,
+      "y": 95,
+      "width": 35,
+      "height": 15,
+      "left": 145,
+      "top": 109
+    },
+    "South Dakota": {
+      "x": 143,
+      "y": 95,
+      "width": 28,
+      "height": 15,
+      "left": 143,
+      "top": 73
+    },
+    "Washington": {
+      "x": 172,
+      "y": 95,
+      "width": 26,
+      "height": 15,
+      "left": 80,
+      "top": 52
+    },
+    "Hawaii": {
+      "x": 199,
+      "y": 95,
+      "width": 25,
+      "height": 14,
+      "left": 109,
+      "top": 143
+    },
+    "Iowa": {
+      "x": 225,
+      "y": 95,
+      "width": 23,
+      "height": 13,
+      "left": 171,
+      "top": 83
+    },
+    "Kansas": {
+      "x": 249,
+      "y": 95,
+      "width": 31,
+      "height": 13,
+      "left": 148,
+      "top": 98
+    },
+    "Nebraska": {
+      "x": 281,
+      "y": 95,
+      "width": 33,
+      "height": 13,
+      "left": 142,
+      "top": 85
+    },
+    "North Dakota": {
+      "x": 315,
+      "y": 95,
+      "width": 26,
+      "height": 13,
+      "left": 145,
+      "top": 61
+    },
+    "Pennsylvania": {
+      "x": 342,
+      "y": 95,
+      "width": 23,
+      "height": 13,
+      "left": 230,
+      "top": 83
+    },
+    "South Carolina": {
+      "x": 366,
+      "y": 95,
+      "width": 21,
+      "height": 13,
+      "left": 227,
+      "top": 114
+    },
+    "West Virginia": {
+      "x": 388,
+      "y": 95,
+      "width": 17,
+      "height": 13,
+      "left": 226,
+      "top": 93
+    },
+    "Virginia": {
+      "x": 406,
+      "y": 95,
+      "width": 29,
+      "height": 13,
+      "left": 226,
+      "top": 96
+    },
+    "Kentucky": {
+      "x": 436,
+      "y": 95,
+      "width": 28,
+      "height": 12,
+      "left": 201,
+      "top": 99
+    },
+    "North Carolina": {
+      "x": 465,
+      "y": 95,
+      "width": 37,
+      "height": 12,
+      "left": 222,
+      "top": 106
+    },
+    "New Hampshire": {
+      "x": 503,
+      "y": 95,
+      "width": 7,
+      "height": 11,
+      "left": 255,
+      "top": 67
+    },
+    "Vermont": {
+      "x": 0,
+      "y": 112,
+      "width": 6,
+      "height": 10,
+      "left": 251,
+      "top": 69
+    },
+    "Tennessee": {
+      "x": 7,
+      "y": 112,
+      "width": 33,
+      "height": 9,
+      "left": 198,
+      "top": 109
+    },
+    "New Jersey": {
+      "x": 41,
+      "y": 112,
+      "width": 5,
+      "height": 9,
+      "left": 251,
+      "top": 85
+    },
+    "canada": {
+      "x": 47,
+      "y": 112,
+      "width": 18,
+      "height": 7,
+      "left": 200,
+      "top": 83
+    },
+    "Massachusetts": {
+      "x": 66,
+      "y": 112,
+      "width": 13,
+      "height": 6,
+      "left": 255,
+      "top": 77
+    },
+    "Connecticut": {
+      "x": 80,
+      "y": 112,
+      "width": 6,
+      "height": 6,
+      "left": 255,
+      "top": 80
+    },
+    "Delaware": {
+      "x": 87,
+      "y": 112,
+      "width": 5,
+      "height": 6,
+      "left": 250,
+      "top": 92
+    },
+    "Maryland": {
+      "x": 93,
+      "y": 112,
+      "width": 18,
+      "height": 6,
+      "left": 237,
+      "top": 93
+    },
+    "Rhode Island": {
+      "x": 112,
+      "y": 112,
+      "width": 3,
+      "height": 3,
+      "left": 261,
+      "top": 80
+    }
   }
 }

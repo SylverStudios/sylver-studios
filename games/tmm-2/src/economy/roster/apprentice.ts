@@ -1,4 +1,4 @@
-import type { Deed, PersonDef } from "../cabinet.ts";
+import type { Deed, PersonDef } from "../cronies.ts";
 
 /** What his children have really been given, or got away with. */
 const BIRTHRIGHTS: ReadonlyArray<Deed> = [
@@ -83,7 +83,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/cohen-out",
+    farewell: "cronies/cohen-out",
     quote: {
       text: "If anyone is looking for a good lawyer, I would strongly suggest that you don’t retain the services of Michael Cohen!",
       date: "2018-08-22",
@@ -148,7 +148,8 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.nytimes.com/2018/08/12/us/politics/omarosa-trump-tape.html",
       ],
     },
-    bark: "hire",
+    bark: "cronies/hers",
+    farewell: "cronies/omarosa-out",
     quote: {
       text: "Wacky Omarosa, who got fired 3 times on the Apprentice, now got fired for the last time. She never made it, never will. She begged me for a job, tears in her eyes, I said Ok.",
       date: "2018-08-13",
@@ -187,8 +188,8 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     shelfLife: Infinity,
     deeds: BIRTHRIGHTS,
     hired: ["THE CHILDREN ARE HERE", "THEY LIKE THE CHAIR. THEY WILL NOT BE GIVING IT BACK."],
-    bark: "cabinet/children",
-    farewell: "cabinet/children",
+    bark: "cronies/children",
+    farewell: "cronies/children",
     ended: {
       text: "In 2024 a judge barred Eric and Don Jr. from running a New York company for two years. They are still here.",
       date: "2024-02-16",
@@ -225,7 +226,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     ],
     turned: ["MARK HAS OTHER SHOWS", "SOME OF THEM ARE NOT ABOUT YOU. FIRE HIM!"],
     fired: "CUT!",
-    bark: "hire",
+    bark: "cronies/burnett",
     ended: {
       text: "Mark never left. In 2025 he was your special envoy to the United Kingdom.",
       date: "2025-02-13",
@@ -270,7 +271,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://abcnews.com/GMA/story?id=2399555",
       ],
     },
-    bark: "hire",
+    bark: "cronies/hers",
     ended: {
       text: "Carolyn had worked for you for 11 years. She said you parted as friends in 2006. The papers said you fired her.",
       date: "2006-09-06",
@@ -450,6 +451,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cronies/rodman-out",
     ended: {
       text: "You fired Dennis twice, both times on television. The second time his team had spelled your wife's name wrong.",
       date: "2013",

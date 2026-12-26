@@ -23,9 +23,9 @@ const NEWSPRINT = 0xe6_e0_cf;
 const TEAR = [2, 4, 3, 5, 2, 3, 5, 4, 1, 3];
 /** What came of it, on green or on red. */
 const ROW = { good: 0xcd_eb_c0, bad: 0xf6_cb_c0, tall: 50, icon: 46 };
-const GREY = 0x6a_60_5a;
-/** At most this many answers, in the colours of the buttons on a case. */
-const COLOURS = [PALETTE.crimson, PALETTE.forest, 0x9a_5a_0a];
+const GRAY = 0x6a_60_5a;
+/** At most this many answers, in the colors of the buttons on a case. */
+const COLORS = [PALETTE.crimson, PALETTE.forest, 0x9a_5a_0a];
 
 /** What is written on it, before he answers. */
 export interface Asked {
@@ -38,7 +38,7 @@ export interface Asked {
   era: EraId;
 }
 
-/** And afterwards: what came of it, and then what really happened, under a heading of its own. */
+/** And afterward: what came of it, and then what really happened, under a heading of its own. */
 export interface Told {
   stamp: string;
   good: boolean;
@@ -63,6 +63,8 @@ const WIDEST = 300;
 /** Where that would be taller than the screen and there is room beside it. */
 const WIDER = 560;
 const MARGIN = 5;
+/** A press that was already on its way when a card came up does not answer it. */
+const DEAF_MS = 600;
 
 /** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
 export class Card {
@@ -93,6 +95,8 @@ export class Card {
   private asked: Asked | null = null;
   private told: Told | null = null;
   private width = WIDEST;
+  /** How long the question has been up. */
+  private askedMs = 0;
 
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
     this.scene = scene;
@@ -110,12 +114,12 @@ export class Card {
     this.text = print("body", PALETTE.ink).setLineSpacing(1);
     this.head = print("label-plain", PALETTE.crimson).setText("WHAT REALLY HAPPENED");
     this.after = print("body", PALETTE.ink).setLineSpacing(1);
-    this.byline = print("label-plain", GREY).setLineSpacing(2);
+    this.byline = print("label-plain", GRAY).setLineSpacing(2);
     this.stampPlate = scene.add.rectangle(0, 0, 10, 26, PAPER, 0.94);
     this.stampText = print("title-plain", PALETTE.crimson).setOrigin(0.5);
     this.stamp = scene.add.container(0, 0, [this.stampPlate, this.stampText]);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive();
-    this.choices = COLOURS.map((colour, i) => new Choice(scene, colour, tips, () => press(i)));
+    this.choices = COLORS.map((color, i) => new Choice(scene, color, tips, () => press(i)));
     this.page = scene.add.container(0, 0, [
       this.paper,
       this.stock,
@@ -140,6 +144,11 @@ export class Card {
     return { x: this.root.x, y: this.root.y };
   }
 
+  /** Whether the question has only just come up. */
+  get deaf(): boolean {
+    return this.askedMs < DEAF_MS;
+  }
+
   /** The screen has another size, or an answer another price. */
   rewrite(asked: Asked): void {
     if (this.asked) {
@@ -152,6 +161,7 @@ export class Card {
     this.turn(() => {
       this.asked = asked;
       this.told = null;
+      this.askedMs = 0;
       this.write();
       this.root
         .setVisible(true)
@@ -198,6 +208,7 @@ export class Card {
   /** What he can pay for changes while he thinks, and so does what it would do for him. */
   update(deltaMs: number, asked: Asked, changes: ReadonlyArray<Change> | null): void {
     this.choices.forEach((choice) => choice.update(deltaMs));
+    this.askedMs += deltaMs;
     const { told } = this;
     if (!this.asked) {
       return;
@@ -403,12 +414,12 @@ export class Card {
 
   /** Comes down beside the picture, or across the card if it is too wide for that. */
   private mark({ stamp, good }: Told, left: number, y: number): void {
-    const colour = good ? PALETTE.forest : PALETTE.crimson;
-    this.stampText.setText(stamp).setTint(colour);
+    const color = good ? PALETTE.forest : PALETTE.crimson;
+    this.stampText.setText(stamp).setTint(color);
     this.stampPlate
       .setSize(this.stampText.width + 18, 26)
       .setOrigin(0.5)
-      .setStrokeStyle(3, colour);
+      .setStrokeStyle(3, color);
     const beside = this.stampPlate.width + 12 <= this.width - left;
     this.stamp.setPosition(Math.round(((beside ? left : 0) + this.width) / 2), y);
   }

@@ -4,6 +4,13 @@ const assets: MechanicAssets = {
   images: ["posting/avatar"],
   sounds: ["posting/type", "posting/ready", "posting/slam", "posting/frenzy", "posting/over"],
   voice: {
+    /** Before he ran for anything. */
+    "posting/tweeted-early": {
+      from: "apprentice",
+      clips: ["best-words", "nobody-ever-seen", "billions-debate", "let-them-talk"],
+      quietMs: 0,
+      rank: "moment",
+    },
     "posting/tweeted": {
       from: "first-term",
       clips: [
@@ -40,7 +47,7 @@ const assets: MechanicAssets = {
     },
     /** In the small hours, when it pays double. */
     "posting/at-night": {
-      from: "first-term",
+      from: "apprentice",
       clips: ["speaking-with-myself", "consultant-is-myself", "very-good-brain"],
       quietMs: 0,
       rank: "moment",

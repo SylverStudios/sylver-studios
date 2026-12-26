@@ -14,7 +14,7 @@ const page = document.querySelector<HTMLElement>("#loading");
 const bar = page?.querySelector<HTMLElement>("i");
 const excuse = page?.querySelector<HTMLElement>("p");
 
-/** From 0 to 1. The bar never goes backwards, whatever the loader finds on the way. */
+/** From 0 to 1. The bar never goes backward, whatever the loader finds on the way. */
 let most = 0;
 export function showProgress(share: number): void {
   most = Math.max(most, share);

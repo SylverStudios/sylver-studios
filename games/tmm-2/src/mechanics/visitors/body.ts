@@ -191,12 +191,12 @@ function windmill(scene: Phaser.Scene): Body {
   for (let i = 0; i < 3; i++) {
     const angle = (i / 3) * Math.PI * 2;
     const [x, y] = [Math.cos(angle), Math.sin(angle)];
-    for (const [colour, half, long] of [
+    for (const [color, half, long] of [
       [INK, 3.5, 40],
       [0xf2_f2_ea, 2.2, 38],
     ] as const) {
       blades
-        .fillStyle(colour)
+        .fillStyle(color)
         .fillTriangle(-y * half, x * half, y * half, -x * half, x * long, y * long);
     }
   }

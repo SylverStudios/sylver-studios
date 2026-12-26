@@ -5,7 +5,7 @@ import { Portrait } from "./portrait.ts";
 import type { Reading } from "./readings.ts";
 
 export const PAPER = 0xf6_f1_e4;
-const GREY = 0x6a_60_5a;
+const GRAY = 0x6a_60_5a;
 const PAD = 8;
 const STRIP = 15;
 /** The widest a picture may be without crowding the words. */
@@ -102,7 +102,7 @@ function lay(
     write(font, PALETTE.ink, text, 1);
     y += 3;
     if (by) {
-      write("label-plain", GREY, by, 2);
+      write("label-plain", GRAY, by, 2);
       y += 3;
     }
   }

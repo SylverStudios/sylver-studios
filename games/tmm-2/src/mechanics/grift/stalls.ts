@@ -76,7 +76,7 @@ export class Stalls {
         .setTexture(`grift/${stall.id}-small`)
         .setPosition(x + SIZE / 2 + shiver, y + SIZE / 2)
         .setTint(dying ? 0xd0_a0_98 : 0xff_ff_ff);
-      const colour = dying ? PALETTE.red : PALETTE.green;
+      const color = dying ? PALETTE.red : PALETTE.green;
       this.plates
         .fillStyle(PALETTE.ink)
         .fillRect(x, y, SIZE, TALL)
@@ -86,7 +86,7 @@ export class Stalls {
         .fillRect(x + 2, y + 2, SIZE - 4, SIZE - 3)
         .fillStyle(PALETTE.ink)
         .fillRect(x + 2, y + SIZE, SIZE - 4, 4)
-        .fillStyle(colour)
+        .fillStyle(color)
         .fillRect(x + 3, y + SIZE + 1, Math.max(1, (SIZE - 6) * stall.hype), 2);
     });
   }

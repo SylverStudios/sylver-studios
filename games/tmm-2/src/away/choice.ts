@@ -39,14 +39,14 @@ export class Choice {
   private readonly key: Phaser.GameObjects.BitmapText;
   private readonly zone: Phaser.GameObjects.Zone;
   private readonly hop = new Spring(1, 520, 15);
-  private readonly colour: number;
+  private readonly color: number;
   private size = { width: 10, height: 10 };
   private ready = true;
   private hovered = false;
 
-  constructor(scene: Phaser.Scene, colour: number, tips: Tips, press: () => void) {
+  constructor(scene: Phaser.Scene, color: number, tips: Tips, press: () => void) {
     this.scene = scene;
-    this.colour = colour;
+    this.color = color;
     this.plate = scene.add.graphics();
     this.says = scene.add.bitmapText(0, 0, "title", "").setLineSpacing(-6);
     this.lines = scene.add.container(0, 0);
@@ -70,21 +70,21 @@ export class Choice {
   /** Writes it and says how tall it came out. Its top left corner goes at a point. */
   place(offer: Offer, x: number, y: number, width: number): number {
     const room = width - PAD * 2;
-    const centred = offer.lines.length === 0;
+    const centered = offer.lines.length === 0;
     this.says.setMaxWidth(room - (HOVERS && offer.key !== "" ? 14 : 0)).setText(offer.says);
     this.key.setText(offer.key);
     const tall = Math.ceil(this.says.height);
     const under = this.print(offer, room);
-    const height = Math.max(LEAST, tall + (centred ? 4 : under + 4));
+    const height = Math.max(LEAST, tall + (centered ? 4 : under + 4));
     this.size = { width, height };
     this.ready = offer.ready;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     this.says.setPosition(
-      centred ? -Math.round(this.says.width / 2) : left + PAD,
-      centred ? -Math.round(tall / 2) - 1 : top - 1,
+      centered ? -Math.round(this.says.width / 2) : left + PAD,
+      centered ? -Math.round(tall / 2) - 1 : top - 1,
     );
     this.lines.setPosition(left + PAD - 2, top + tall - 1);
-    this.key.setPosition(left + width - 5, centred ? -4 : top + 5);
+    this.key.setPosition(left + width - 5, centered ? -4 : top + 5);
     this.zone.setSize(width, height);
     this.root.setPosition(x + Math.round(width / 2), y + Math.round(height / 2)).setScale(1);
     this.draw();
@@ -194,7 +194,7 @@ export class Choice {
       .fillRect(left, top, width, height)
       .fillStyle(ready ? PALETTE.gold : 0x6a_5a_50)
       .fillRect(left + 1, top + 1, width - 2, height - 2)
-      .fillStyle(ready ? this.colour : 0x3a_30_30)
+      .fillStyle(ready ? this.color : 0x3a_30_30)
       .fillRect(left + 2, top + 2, width - 4, height - 5)
       .fillStyle(0xff_ff_ff, ready ? (hovered ? 0.18 : 0) : 0)
       .fillRect(left + 2, top + 2, width - 4, height - 5)

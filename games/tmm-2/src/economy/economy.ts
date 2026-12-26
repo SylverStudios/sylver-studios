@@ -15,13 +15,15 @@ import {
   isAround,
   leavingOf,
   priceIn,
+  PATIENCE,
   PAYOFF,
+  canGo,
   person,
-  ROOM,
+  CHAIRS,
   SECONDS_PER_WITHDRAWAL,
   stayOf,
-} from "./cabinet.ts";
-import type { PersonDef } from "./cabinet.ts";
+} from "./cronies.ts";
+import type { PersonDef } from "./cronies.ts";
 import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import type { Modifier, Slice } from "./mechanic.ts";
@@ -49,7 +51,7 @@ export interface PropertyState {
   upgrades: number;
 }
 
-export interface Member {
+export interface Crony {
   /** Seconds at work since they were hired. */
   served: number;
 }
@@ -60,7 +62,7 @@ export interface Gone {
   how: "fired" | "left";
 }
 
-/** You can fire somebody only while their `chance` is open. Those who are `gone` do not come back in this era. */
+/** Firing somebody pays best while their `chance` is open. Those who are `gone` do not come back in this era. */
 export type Standing = "working" | "chance" | "available" | "gone";
 
 export interface GameState {
@@ -69,11 +71,13 @@ export interface GameState {
   clicks: number;
   mintTier: number;
   /** By person id. Someone you never hired may be missing. */
-  cabinet: Readonly<Record<string, Member>>;
+  cronies: Readonly<Record<string, Crony>>;
   /** Who works for him now, by person id, in the order they were hired. */
   working: ReadonlyArray<string>;
   /** Who has left in this era, the latest last. */
   gone: ReadonlyArray<Gone>;
+  /** Who has stood at the door in vain, and how often, and for how long whoever is there now has. */
+  line: { turns: Readonly<Record<string, number>>; seconds: number };
   properties: Record<PropertyId, PropertyState>;
   /** Names of the states that have turned gold, in order. */
   gilded: ReadonlyArray<string>;
@@ -103,9 +107,10 @@ export function createGame(): GameState {
     lifetimeEarned: 0,
     clicks: 0,
     mintTier: 0,
-    cabinet: {},
+    cronies: {},
     working: [],
     gone: [],
+    line: { turns: {}, seconds: 0 },
     properties: estate(),
     gilded: [],
     effects: [],
@@ -160,8 +165,8 @@ export function nextDenomination(state: GameState): Denomination | null {
   return next && (!next.opens || reached(state.era, next.opens)) ? next : null;
 }
 
-export function member(state: GameState, id: string): Member {
-  return state.cabinet[id] ?? { served: 0 };
+export function cronyOf(state: GameState, id: string): Crony {
+  return state.cronies[id] ?? { served: 0 };
 }
 
 export function standing(state: GameState, id: string): Standing {
@@ -171,7 +176,7 @@ export function standing(state: GameState, id: string): Standing {
       ? "available"
       : "gone";
   }
-  return def.family || member(state, id).served < stayOf(def, state.era) - DRIFT
+  return def.family || cronyOf(state, id).served < stayOf(def, state.era) - DRIFT
     ? "working"
     : "chance";
 }
@@ -179,7 +184,7 @@ export function standing(state: GameState, id: string): Standing {
 /** How long until you can fire somebody or, once you can or if you never can, until they leave. */
 export function secondsLeft(state: GameState, id: string): number {
   const def = person(id);
-  const { served } = member(state, id);
+  const { served } = cronyOf(state, id);
   const stay = stayOf(def, state.era);
   return standing(state, id) === "chance"
     ? Math.max(0, stay + chanceFor(def) - served)
@@ -192,26 +197,66 @@ const SHORTEST_STEP = 0.05;
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
 
-function withMember(state: GameState, id: string, patch: Partial<Member>): GameState {
-  return { ...state, cabinet: { ...state.cabinet, [id]: { ...member(state, id), ...patch } } };
+function withCrony(state: GameState, id: string, patch: Partial<Crony>): GameState {
+  return { ...state, cronies: { ...state.cronies, [id]: { ...cronyOf(state, id), ...patch } } };
 }
 
-/** Everyone of this era who has yet to turn up, cheapest first. */
+const turnsOf = ({ line }: GameState, { id }: PersonDef): number => line.turns[id] ?? 0;
+
+/** Everyone of this era who has yet to be hired: cheapest first, but whoever has stood at the door in vain goes behind the others. */
 const waiting = (state: GameState): Array<PersonDef> =>
   around(state.era)
     .filter(({ id }) => standing(state, id) === "available")
-    .toSorted((a, b) => priceIn(a, state.era) - priceIn(b, state.era));
+    .toSorted(
+      (a, b) =>
+        turnsOf(state, a) - turnsOf(state, b) || priceIn(a, state.era) - priceIn(b, state.era),
+    );
 
-/** Whoever is for hire now, and whoever comes after them. Neither turns up while there is no room. */
+/** Whoever is at the door, and whoever comes after them. */
 export function applicants(state: GameState) {
-  const [offered, next] = waiting(state).slice(0, Math.max(0, ROOM - state.working.length));
+  const [offered, next] = waiting(state);
   return { ...(offered && { offered }), ...(next && { next }) };
 }
 
 /** Those who work for him now. */
-export function staff(state: GameState): Array<PersonDef> {
+export function workingCronies(state: GameState): Array<PersonDef> {
   return state.working.map(person);
 }
+
+/** Whether every chair is taken. An old save may have more people than chairs, and they all stay. */
+export const isFull = (state: GameState): boolean =>
+  workingCronies(state).filter((def) => canGo(def, state.era)).length >= CHAIRS;
+
+/** Whether somebody has to be fired before this one can start. */
+export const needsChair = (state: GameState, id: string): boolean =>
+  canGo(person(id), state.era) && isFull(state);
+
+/** Nobody waits forever where there is no chair for them, or no money while somebody cheaper is waiting. */
+function queue(state: GameState, seconds: number): GameState {
+  const { turns, seconds: stood } = state.line;
+  const [offered, ...others] = waiting(state);
+  const price = offered ? personPrice(state, offered.id) : 0;
+  const inVain =
+    offered !== undefined &&
+    others.length > 0 &&
+    (needsChair(state, offered.id) ||
+      (!has(state, price) && others.some(({ id }) => personPrice(state, id) < price)));
+  if (!inVain) {
+    return stood === 0 ? state : { ...state, line: { turns, seconds: 0 } };
+  }
+  return stood + seconds < PATIENCE - DRIFT
+    ? { ...state, line: { turns, seconds: stood + seconds } }
+    : {
+        ...state,
+        line: { turns: { ...turns, [offered.id]: turnsOf(state, offered) + 1 }, seconds: 0 },
+      };
+}
+
+/** You have asked whoever is at the door to wait while you make up your mind. */
+export const askToWait = (state: GameState): GameState => ({
+  ...state,
+  line: { ...state.line, seconds: 0 },
+});
 
 /** Some people get better with time, in this many steps, so that no single frame matters. */
 const PHASES = 10;
@@ -222,7 +267,7 @@ const grows = ({ job }: PersonDef): boolean => job.kind === "boost" && job.over 
 const phase = (state: GameState, def: PersonDef): number =>
   Math.min(
     PHASES,
-    Math.floor((member(state, def.id).served / stayOf(def, state.era)) * PHASES + DRIFT),
+    Math.floor((cronyOf(state, def.id).served / stayOf(def, state.era)) * PHASES + DRIFT),
   ) / PHASES;
 
 /** What the job is worth, before time makes it any better. */
@@ -239,7 +284,7 @@ export function boost(state: GameState, def: PersonDef): number {
 
 /** What his people divide the price of a property or an upgrade by. */
 export const discount = (state: GameState, item: "property" | "upgrade"): number =>
-  staff(state)
+  workingCronies(state)
     .filter(({ job }) => job.kind === "cuts" && (job.target === "all" || item === "property"))
     .reduce((product, def) => product * boost(state, def), 1);
 
@@ -248,7 +293,7 @@ function multipliers(state: GameState): ReadonlyArray<Modifier> {
   return [
     ...state.effects,
     ...openMechanics(state).flatMap((mechanic) => mechanic.modifiers?.(state) ?? []),
-    ...staff(state).flatMap((def) =>
+    ...workingCronies(state).flatMap((def) =>
       def.job.kind === "boost" ? [{ target: def.job.target, multiplier: boost(state, def) }] : [],
     ),
   ];
@@ -289,7 +334,7 @@ export function clickShare(state: GameState): number {
 export function rates(state: GameState): Rates {
   const face = denomination(state).value;
   const active = multipliers(state);
-  const hands = staff(state).filter(({ job }) => job.kind === "withdraw").length;
+  const hands = workingCronies(state).filter(({ job }) => job.kind === "withdraw").length;
   const withdrawal = hands * face * multiplier(active, "withdrawal");
   const properties = mapProperties(
     (def) => state.properties[def.id].owned * yieldOf(state, def.id, active),
@@ -341,19 +386,21 @@ export const personPrice = ({ era }: GameState, id: string): number => priceIn(p
 
 /** What everybody else at work multiplies a firing by. */
 function applause(state: GameState, id: string): number {
-  return staff(state)
+  return workingCronies(state)
     .filter((def) => def.job.kind === "bursts" && def.id !== id)
     .reduce((product, def) => product * boost(state, def), 1);
 }
 
-/** The burst of cash that firing someone pays, in what you make in a second: the longer they served and the longer you dare to wait, the more it is. */
+/** The burst of cash that firing someone pays, in what you make in a second: the longer they served and the longer you dare to wait, the more it is. Too early, it is not much. */
 export function severance(state: GameState, id: string): number {
-  if (standing(state, id) !== "chance") {
+  const def = person(id);
+  if (!state.working.includes(id) || !canGo(def, state.era)) {
     return 0;
   }
-  const waited = 1 - secondsLeft(state, id) / chanceFor(person(id));
-  const share = PAYOFF.opens + (PAYOFF.closes - PAYOFF.opens) * waited;
-  const served = Math.max(PAYOFF.least, member(state, id).served);
+  const ripe = standing(state, id) === "chance";
+  const waited = ripe ? 1 - secondsLeft(state, id) / chanceFor(def) : 0;
+  const share = ripe ? PAYOFF.opens + (PAYOFF.closes - PAYOFF.opens) * waited : PAYOFF.early;
+  const served = Math.max(ripe ? PAYOFF.least : 0, cronyOf(state, id).served);
   return rates(state).perSecond * served * share * applause(state, id);
 }
 
@@ -399,15 +446,26 @@ export function click(state: GameState): GameState {
   return emit({ ...paid, clicks: state.clicks + 1 }, { type: "click" });
 }
 
-/** Hires whoever is for hire. Null for anybody else, or when the check would bounce. */
-export function hire(state: GameState, id: string): GameState | null {
-  const paid = applicants(state).offered?.id === id ? spend(state, personPrice(state, id)) : null;
+/**
+ * Hires whoever is at the door. Null for anybody else, or when the check would bounce, or while there is
+ * no chair for them. `instead` is fired first, to make room, and what that pays helps to pay for this.
+ */
+export function hire(state: GameState, id: string, instead?: string): GameState | null {
+  const room = instead === undefined ? state : fire(state, instead);
+  if (!room || applicants(state).offered?.id !== id || needsChair(room, id)) {
+    return null;
+  }
+  const paid = spend(room, personPrice(state, id));
   return (
     paid &&
-    emit(withMember({ ...paid, working: [...paid.working, id] }, id, { served: 0 }), {
-      type: "hire",
-      person: id,
-    })
+    emit(
+      withCrony(
+        { ...paid, working: [...paid.working, id], line: { ...paid.line, seconds: 0 } },
+        id,
+        { served: 0 },
+      ),
+      { type: "hire", person: id },
+    )
   );
 }
 
@@ -417,7 +475,7 @@ const announce = (
   who: string,
   what: string,
   { amount = 0, paid = 0 } = {},
-): GameState => emit(state, { type: "mechanic", from: "cabinet", what, amount, who, paid });
+): GameState => emit(state, { type: "mechanic", from: "cronies", what, amount, who, paid });
 
 const leave = (state: GameState, id: string, how: Gone["how"]): GameState => ({
   ...withoutThem(state, id),
@@ -427,12 +485,12 @@ const leave = (state: GameState, id: string, how: Gone["how"]): GameState => ({
 /** Somebody else fires them: they walk out as soon as the clock moves again. */
 export const dismiss = (state: GameState, id: string): GameState =>
   state.working.includes(id)
-    ? withMember(state, id, { served: stayOf(person(id), state.era) + chanceFor(person(id)) })
+    ? withCrony(state, id, { served: stayOf(person(id), state.era) + chanceFor(person(id)) })
     : state;
 
-/** Fires someone and pays out. Null unless the chance is open. */
+/** Fires someone and pays out, whenever you like. Null for those who can never go, and while he has something to decide. */
 export function fire(state: GameState, id: string): GameState | null {
-  if (standing(state, id) !== "chance") {
+  if (!state.working.includes(id) || !canGo(person(id), state.era) || isHeld(state)) {
     return null;
   }
   const paid = severance(state, id);
@@ -533,10 +591,11 @@ export function moveOn(state: GameState): GameState | null {
 function retire(state: GameState): GameState {
   const around = state.working.filter((id) => isAround(person(id), state.era));
   const staying = around.filter((id) => person(id).shelfLife === Infinity);
-  const start = staying.reduce<GameState>((current, id) => withMember(current, id, { served: 0 }), {
+  const start = staying.reduce<GameState>((current, id) => withCrony(current, id, { served: 0 }), {
     ...state,
     working: state.working.filter((id) => staying.includes(id) || !around.includes(id)),
     gone: [],
+    line: { turns: {}, seconds: 0 },
   });
   return state.working
     .filter((id) => !around.includes(id))
@@ -546,9 +605,9 @@ function retire(state: GameState): GameState {
 /** Moves someone at work on by this much. */
 function age(state: GameState, def: PersonDef, seconds: number): GameState {
   const { id, habit } = def;
-  const { served } = member(state, id);
+  const { served } = cronyOf(state, id);
   const now = served + seconds;
-  const aged = withMember(state, id, { served: now });
+  const aged = withCrony(state, id, { served: now });
   const times = habit ? Math.floor(now / habit.every) - Math.floor(served / habit.every) : 0;
   return habit && times > 0
     ? announce(aged, id, habit.what, { amount: habit.amount * times })
@@ -557,7 +616,7 @@ function age(state: GameState, def: PersonDef, seconds: number): GameState {
 
 /** Moves everyone's clock on, and lets go of anyone who has waited long enough to be fired, or never could be. */
 function serve(state: GameState, seconds: number): GameState {
-  const aged = staff(state).reduce((current, def) => age(current, def, seconds), state);
+  const aged = workingCronies(state).reduce((current, def) => age(current, def, seconds), state);
   return state.working
     .filter((id) => secondsLeft(aged, id) <= DRIFT)
     .reduce(
@@ -577,7 +636,7 @@ function nextPhase(state: GameState, def: PersonDef): number {
     return Infinity;
   }
   const next = ((phase(state, def) * PHASES + 1) / PHASES) * stayOf(def, state.era);
-  return Math.max(SHORTEST_STEP, next - member(state, def.id).served);
+  return Math.max(SHORTEST_STEP, next - cronyOf(state, def.id).served);
 }
 
 /**
@@ -596,12 +655,13 @@ export function advance(
     const span = Math.min(
       left,
       ...current.effects.map((effect) => effect.secondsLeft ?? Infinity),
-      ...staff(current).flatMap((def) =>
+      ...workingCronies(current).flatMap((def) =>
         serving ? [secondsLeft(current, def.id), nextPhase(current, def)] : [],
       ),
       ...openMechanics(current).map((mechanic) =>
         Math.max(SHORTEST_STEP, mechanic.nextChange?.(current, watching) ?? Infinity),
       ),
+      serving ? Math.max(SHORTEST_STEP, PATIENCE - current.line.seconds) : Infinity,
     );
     const income = rates(current);
     const paid: GameState = {
@@ -620,7 +680,7 @@ export function advance(
     };
     current = openMechanics(paid).reduce(
       (aged, mechanic) => mechanic.advance?.(aged, span, watching) ?? aged,
-      serving ? serve(paid, span) : paid,
+      serving ? queue(serve(paid, span), span) : paid,
     );
     left -= span;
   }

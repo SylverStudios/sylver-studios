@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { leavingOf, person } from "../economy/cabinet.ts";
+import { leavingOf, person } from "../economy/cronies.ts";
 import { ERAS } from "../economy/eras.ts";
 import type { Rect } from "../layout.ts";
 import type { Stage } from "../stage/stage.ts";
@@ -24,12 +24,14 @@ const NAMES: Readonly<Record<Chapter, string>> = {
   bought: "BOUGHT",
   decided: "DECIDED",
   cronies: "CRONIES",
+  posted: "POSTED",
   news: "NEWS",
 };
 const EMPTY: Readonly<Record<Chapter, string>> = {
   bought: "NOTHING YET. SPEND SOMETHING.",
   decided: "NOBODY HAS ASKED YOU ANYTHING YET.",
   cronies: "NOBODY WORKS FOR YOU YET.",
+  posted: "YOU HAVE NOT POSTED ANYTHING YET.",
   news: "NOTHING HAS CROSSED YOUR DESK YET.",
 };
 
@@ -44,7 +46,7 @@ interface Entry {
   reading: Reading;
   /** The small line under its name. */
   under: string;
-  /** For somebody, whose page has a headline instead. */
+  /** For somebody, whose page has a headline instead, and for a post, which is its own name. */
   name?: string;
 }
 
@@ -80,6 +82,9 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
     if (chapter === "cronies") {
       const { name } = person(last.id.split("/")[1]!);
       return { items, reading: words, under: exit(last.id), name };
+    }
+    if (chapter === "posted") {
+      return { items, reading: words, under: words.kicker, name: words.parts[0]!.text };
     }
     const [, thing = "", which] = last.id.split("/");
     const under =
@@ -180,7 +185,7 @@ export function receipts(stage: Stage): Book {
         paper.fillRect(x, y, 2, 1);
       }
     };
-    /** The pager prints in the colours of the velvet, so it gets a strip of that. */
+    /** The pager prints in the colors of the velvet, so it gets a strip of that. */
     const turn = (now: number, pages: number, to: (page: number) => void): void => {
       add(scene.add.rectangle(edge - 70, top + 1, 74, HEAD, PALETTE.velvet).setOrigin(0));
       pager(scene, card, { right: edge, y: top + 5 }, { page: now, pages }, to);
