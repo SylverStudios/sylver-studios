@@ -334,7 +334,9 @@ export function buffTip(state: GameState, { key, buff, thing, left }: Running): 
   const judge = buff.id === "judge" ? JUDGES.find((each) => each.thing === thing) : undefined;
   return {
     title: buff.name,
-    body: buff.does,
+    body: judge
+      ? `${judge.who} blocked ${judge.what}. It pays you nothing until the time is up.`
+      : buff.does,
     running: {
       icon: BUFFS.indexOf(buff),
       good: isGood(buff),

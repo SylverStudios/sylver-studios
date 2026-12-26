@@ -48,6 +48,8 @@ const judge = object({
   id: string(),
   thing: string(),
   who: string(),
+  /** What was blocked, in a sentence. */
+  what: string(),
   /** In capitals, on the screen. */
   did: string(),
   /** Seconds from buying it until the judge has heard of it. */
@@ -55,6 +57,7 @@ const judge = object({
   seconds: number(),
   /** With this many seconds left somebody lifts it. Missing where nobody has. */
   lifts: optional(number()),
+  /** How it stands in court, in capitals, when it pays again. A block that still holds says so, and as of when. */
   end: string(),
   text: string(),
   ended: string(),

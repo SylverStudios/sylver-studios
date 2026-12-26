@@ -86,7 +86,7 @@
   {
     "id": "judge",
     "name": "BLOCKED",
-    "does": "A judge says that you may not use it. It pays you nothing.",
+    "does": "A judge blocked it. It pays you nothing until the time is up.",
     "target": "one",
     "multiplier": 0
   },

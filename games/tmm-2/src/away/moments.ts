@@ -108,13 +108,14 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
       return { name, words: `${which.toUpperCase()} IS GOLD`, at: "state", which, seconds: SHORT };
     }
     case "blocked": {
-      const { thing, who, did } = judgeOf(which)!;
+      const { thing, who, what, did } = judgeOf(which)!;
       const words = paid > 0 ? `-${tightMoney(paid)} A SECOND` : did;
-      return { name: `${who} blocks it`, words, at: "thing", which: thing, seconds: LONG };
+      return { name: `${who} blocks ${what}`, words, at: "thing", which: thing, seconds: LONG };
     }
     case "ruled": {
-      const { thing, end } = judgeOf(which)!;
-      return { name: thingOf(thing).name, words: end, at: "thing", which: thing, seconds: LONG };
+      const { thing, what, end } = judgeOf(which)!;
+      const name = `${what[0]!.toUpperCase()}${what.slice(1)} pays again`;
+      return { name, words: end, at: "thing", which: thing, seconds: LONG };
     }
     case "achievement": {
       const { name } = ACHIEVEMENTS.find((each) => each.id === which)!;

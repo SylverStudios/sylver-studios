@@ -21,10 +21,19 @@ const GOES_MS = 900;
 /** How far along the airplane its doors are. */
 const DOORS = [58, 119, 361];
 
+/** As far as his face reaches where he stands beside the map. Nothing stops in front of it. */
+const FACE = 172;
+
 interface Where {
   width: number;
   map: Rect;
+  /** He stands beside the map, and not under it as on a phone. */
+  beside: boolean;
 }
+
+/** The middle of the map, or as near to it as something this wide may stand. */
+const middleOf = ({ map, beside }: Where, half: number): number =>
+  Math.max(map.x + map.width / 2, beside ? FACE + half : 0);
 
 /** Somebody or something on its way across the room, with a gift. */
 interface Bearer {
@@ -40,20 +49,25 @@ interface Bearer {
   move?: (progress: number, seconds: number) => void;
   /** What happens when he takes it. */
   taken: () => void;
-  /** Which way it leaves: left is less than nothing. */
-  leaves: -1 | 1;
+  /** Where it goes once he has it. */
+  leaves: "left" | "right" | "up";
+  /** Where it is when nothing on the screen may move. */
+  still?: (where: Where) => Point;
   away?: () => void;
 }
 
 const ease = (share: number): number => 1 - (1 - Math.min(1, Math.max(0, share))) ** 3;
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
-/** Walks in, stands there holding it out, and walks on if nobody takes it. */
+/** Walks in, stands there holding it out, and walks on if nobody takes it. Nobody walks past his face: beside him they come and go on the right. */
 const visit =
   (from: -1 | 1, half: number) =>
-  (progress: number, { width, map }: Where): Point => {
-    const [near, far] = from === -1 ? [-half, width + half] : [width + half, -half];
-    const middle = map.x + map.width / 2;
+  (progress: number, where: Where): Point => {
+    const { width, map, beside } = where;
+    const right = width + half;
+    const near = from === -1 && !beside ? -half : right;
+    const far = from === 1 && !beside ? -half : right;
+    const middle = middleOf(where, half);
     const x =
       progress < 0.3
         ? mix(near, middle, ease(progress / 0.3))
@@ -68,6 +82,7 @@ const view: MakeView = (stage) => {
   const { scene, audio, juice, settings } = stage;
   const calm = (): boolean => settings.reducedMotion;
   let where: Where | null = null;
+  const beside = (): boolean => where?.beside ?? false;
   let bearer: Bearer | null = null;
   let id = "";
   let turn = 0;
@@ -93,9 +108,20 @@ const view: MakeView = (stage) => {
       root,
       gift: null,
       size: { width, height },
-      leaves: -1,
-      at: (progress, { width: room, map }) => ({
-        x: mix(room + width / 2 + 30, -width / 2 - 30, progress),
+      leaves: beside() ? "up" : "left",
+      // Beside him it stops short of his face, and takes off again.
+      at(progress, { width: room, map, beside: stops }) {
+        const from = room + width / 2 + 30;
+        const y = map.y + map.height * 0.42;
+        if (!stops) {
+          return { x: mix(from, -width / 2 - 30, progress), y };
+        }
+        const up = Math.max(0, (progress - 0.8) / 0.2) ** 2;
+        const x = mix(from, Math.max(map.x, FACE) + width / 2, ease(progress / 0.4));
+        return { x: x - up * 40, y: mix(y, -height, up) };
+      },
+      still: ({ map, beside: stops }) => ({
+        x: stops ? Math.max(map.x, FACE) + width / 2 : map.x + map.width / 2,
         y: map.y + map.height * 0.42,
       }),
       move(progress) {
@@ -146,7 +172,7 @@ const view: MakeView = (stage) => {
       root: scene.add.container(0, 0, [her, gift]),
       gift,
       size: { width: 104, height: her.height },
-      leaves: -1,
+      leaves: beside() ? "right" : "left",
       at: visit(-1, 60),
       taken() {
         audio.play("visitors/choir", 0.55);
@@ -163,7 +189,7 @@ const view: MakeView = (stage) => {
       root: scene.add.container(0, 0, [him, load]),
       gift: load,
       size: { width: 150, height: him.height },
-      leaves: 1,
+      leaves: "right",
       at: visit(1, 80),
       move: (progress, seconds) => {
         const rolls = progress < 0.3 || progress > 0.75;
@@ -176,11 +202,11 @@ const view: MakeView = (stage) => {
         juice.hitPause(120);
         juice.shake(0.8);
         juice.ring(last.x - 24, last.y + 30, 80, PALETTE.gold);
-        juice.words(last.x, last.y + 76, "39% IS NOW 15%", {
+        juice.words(last.x, last.y + 84, "39% IS NOW 15%", {
           font: "title",
           tint: PALETTE.gold,
           ms: 2200,
-          rise: 16,
+          rise: 4,
         });
       },
     };
@@ -282,7 +308,9 @@ const view: MakeView = (stage) => {
     }
     scene.tweens.add({
       targets: root,
-      x: leaves < 0 ? -done.size.width : scene.scale.width + done.size.width,
+      ...(leaves === "up"
+        ? { x: root.x - 40, y: -done.size.height }
+        : { x: leaves === "left" ? -done.size.width : scene.scale.width + done.size.width }),
       delay: STAYS_MS,
       duration: GOES_MS,
       ease: "Quad.easeIn",
@@ -291,8 +319,8 @@ const view: MakeView = (stage) => {
   };
 
   return {
-    place({ map, ticker }) {
-      where = { map, width: ticker.width };
+    place({ map, ticker, trump }) {
+      where = { map, width: ticker.width, beside: trump.y < map.y + map.height };
     },
 
     key(key, repeat) {
@@ -334,7 +362,10 @@ const view: MakeView = (stage) => {
       turn += deltaMs / 1000;
       const progress = 1 - left / tributeOf(now).seconds;
       const { x, y } = calm()
-        ? { x: where.map.x + where.map.width / 2, y: where.map.y + where.map.height * 0.46 }
+        ? (bearer.still?.(where) ?? {
+            x: middleOf(where, bearer.size.width / 2),
+            y: where.map.y + where.map.height * 0.46,
+          })
         : bearer.at(progress, where);
       last = { x: Math.round(x), y: Math.round(y) };
       bearer.root.setPosition(last.x, last.y);
