@@ -146,6 +146,8 @@ pub struct Duck {
     pub dye: f32 = 0.0
     /// The duck it is inside or on top of, when `act` is `Held`.
     pub holder: Option<u32> = Option.None
+    /// Swallowed whole, so there is nothing to draw.
+    pub inside: bool = false
     /// The ghost inside it.
     pub haunted_by: Option<u32> = Option.None
     /// A duck it has agreed not to hurt for now.
@@ -210,7 +212,7 @@ pub fn Duck.new(id: u32, kind: Kind, at: math.Vec3, yaw: f32) -> Duck {
 }
 
 /// Buoyancy left at this much air. An empty duck cannot float.
-pub fn Duck.lift(d: Duck) -> f32 { 0.35f32 + 0.65f32 * d.air }
+pub fn Duck.lift(d: Duck) -> f32 { 0.58f32 + 0.42f32 * d.air }
 
 /// Where the duck is `t` of the way through the current step.
 pub fn Duck.pose(d: Duck, t: f32) -> Pose { d.before.blend(d.body.pose, t) }

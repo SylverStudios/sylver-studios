@@ -21,6 +21,14 @@ pub enum Why {
     Incoming
     /// Close to the open drain.
     Circling
+    /// It has just taken offence: the squeak.
+    Offended
+    /// Swallowed, loaded, or possessed by a ghost.
+    Taken
+    /// On the flamingo.
+    Riding
+    /// It has won.
+    Winning
 }
 
 /// One thing a camera could look at.
@@ -40,39 +48,79 @@ pub struct Moment {
     pub last: bool = false
 }
 
+/// How much of a show an attack is, whoever it is aimed at.
+priv fn spectacle(k: Kind) -> f32 {
+    match k {
+        .CountDown | .Goosifer => 0.35
+        .TrojanDuck | .Quackapult => 0.25
+        .SirLoinOfBeak | .Quackatoa | .PolarBill | .Quackuum | .DepthCharles => 0.16
+        .SwanLake | .LongBillSilver | .Southpaw | .Tiny | .Pinprick => 0.12
+        _ => 0.05
+    }
+}
+
 /// Lists one moment for each duck worth looking at, best first: what is interesting now and what is about to be.
 /// Cheap enough to ask at every step. Reads the world and changes nothing.
 pub fn World.moments(w: World, mut out: Vec<Moment>) {
     out.clear()
+    let alive = w.alive()
     for d in w.ducks {
-        if d.act is .Flat && d.progress >= 1.0 { continue }
-        let at = d.body.pose.at
-        let m = Moment { why: .Drifting, duck: d.id, other: d.target, at, worth: 0.1, seconds: 0.0 }
-        match d.act {
-            .Winding => {
-                m.why = .Striking
-                m.seconds = d.left()
-                m.worth = 0.5
-            }
-            .Striking => {
-                m.why = .Fighting
-                m.worth = 0.6
-            }
-            .Deflating | .Flat => {
-                m.why = .Deflating
-                m.worth = 0.8
-            }
-            _ => if !d.wet && at.y > 1.0 {
-                m.why = .Arriving
-                m.worth = 0.4
-            }
-        }
-        if m.why is .Striking | .Fighting && d.target is .Some(id) && w.find(id) is .Some(i) {
-            let other = w.ducks[i]
-            m.at = at.lerp(other.body.pose.at, 0.5)
-            m.worth += (1.0f32 - other.air) * 0.3
-        }
-        out.push(m)
+        if d.netted || (d.act is .Flat && d.progress >= 1.0) { continue }
+        out.push(moment(w, d, alive))
     }
     out.sort_by { a, b => if a.worth > b.worth { Ordering.Less } else if a.worth < b.worth { Ordering.Greater } else { a.duck.cmp(b.duck) } }
+}
+
+priv fn moment(w: World, d: Duck, alive: u64) -> Moment {
+    let at = d.body.pose.at
+    let m = Moment { why: .Drifting, duck: d.id, other: d.target, at, worth: 0.05f32 + d.anger * 0.08 + d.fear * 0.08, seconds: 0.0 }
+    if w.phase is .Winner | .Refill && d.alive() { return Moment { why: .Winning, worth: 1.0, ..m } }
+    if d.act is .Deflating { return Moment { why: .Deflating, worth: 0.9f32 - 0.25f32 * d.progress, ..m } }
+    if d.act is .Flat { return Moment { why: .Deflating, worth: if d.wet { 0.12 } else { 0.4 }, ..m } }
+    if w.phase is .Squeak && w.offended == .Some(d.id) { return Moment { why: .Offended, worth: 1.0, ..m } }
+    if !d.wet && at.y > w.pool.level + 1.2 && d.air == 1.0 && !(d.act is .Held) && d.mind.flung <= 0.0 { return Moment { why: .Arriving, worth: 0.5, ..m } }
+    if d.act is .Held {
+        m.why = .Taken
+        m.other = d.holder
+        m.worth = 0.5
+        return m
+    }
+    if d.act is .Winding | .Striking {
+        let now = d.act is .Striking
+        m.why = if now { .Fighting } else { .Striking }
+        m.seconds = if now { 0.0 } else { d.left() }
+        m.worth = 0.3f32 + spectacle(d.kind) + (if now { 0.08 } else { 0.0 })
+        if d.target is .Some(id) && w.find(id) is .Some(i) {
+            let other = w.ducks[i]
+            m.at = at.lerp(other.body.pose.at, 0.5)
+            m.worth += (1.0f32 - other.air) * 0.25 + w.grudge(d.kind, other.kind) * 0.15
+            if other.kind is .Gerald { m.worth += 0.08 }
+            m.last = alive == 2 && other.air < 0.3
+            if m.last { m.worth += 0.3 }
+        }
+        return m
+    }
+    if d.kind is .CountDown && w.phase is .Brawl | .Plug {
+        let left = CLOCK_SECONDS - d.mind.clock
+        if left < 10.0 { return Moment { why: .Midnight, worth: 0.75f32 - left * 0.03, seconds: std.f32.max(left, 0.0), ..m } }
+    }
+    let coming: f32 = 0.0
+    for t in w.things { if t.target == .Some(d.id) { coming += 1.0 } }
+    if coming > 0.0 {
+        m.why = .Incoming
+        m.worth = 0.25f32 + std.f32.min(coming * 0.05, 0.3)
+    }
+    if d.riding is .Some(_) && m.worth < 0.4 {
+        m.why = .Riding
+        m.worth = 0.4
+    }
+    if d.air < 0.18 && m.worth < 0.45 {
+        m.why = .Failing
+        m.worth = 0.3f32 + (0.18f32 - d.air)
+    }
+    if w.phase is .Plug && w.pool.level < -1.5 && across(at.sub(DRAIN)).length() < 2.2 && m.worth < 0.4 {
+        m.why = .Circling
+        m.worth = 0.4
+    }
+    m
 }

@@ -8,8 +8,8 @@ priv const FIRST_DUCKS: u32 = 9
 priv const MOST_DUCKS: u32 = 16
 priv const MOST_AT_ONCE: u64 = 12
 /// Seconds of brawl after which nobody else arrives, and after which the plug comes out regardless.
-priv const LAST_CALL: f32 = 125.0
-priv const PATIENCE: f32 = 165.0
+priv const LAST_CALL: f32 = 140.0
+priv const PATIENCE: f32 = 190.0
 priv const SQUEAK_SECONDS: f32 = 6.5
 priv const WINNER_SECONDS: f32 = 11.0
 priv const CLEAR_SECONDS: f32 = 17.0

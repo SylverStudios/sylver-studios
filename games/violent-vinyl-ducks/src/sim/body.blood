@@ -74,7 +74,10 @@ pub fn Body.step(mut b: Body, pool: Pool, time: f32, lift: f32, dt: f32) {
         b.push(at, up.add(drag).scale(sunk * share * dt))
     }
     // The weight sits low in the body, so it rolls upright again.
-    let tilt = b.pose.rot.mul_vec3(math.Vec3.Y).cross(math.Vec3.Y)
+    let up = b.pose.rot.mul_vec3(math.Vec3.Y)
+    let tilt = up.cross(math.Vec3.Y)
+    // Right over, the cross product fades to nothing, so it gets some help.
+    if up.y < 0.0 { tilt = (tilt.try_normalize() ?? b.pose.rot.mul_vec3(math.Vec3.Z)).scale(2.0) }
     b.spin = b.spin.add(tilt.scale(7.0f32 * dt)).scale(1.0f32 - 0.7f32 * dt)
     b.pose.at = b.pose.at.add(b.vel.scale(dt))
     b.pose.rot = b.pose.rot.integrate(b.spin, dt).normalize_or_identity()

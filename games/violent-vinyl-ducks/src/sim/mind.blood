@@ -231,7 +231,11 @@ priv fn scheme(mut w: World, i: u64, threat: Option<u64>) {
     let s = d.kind.stats()
     let at = d.body.pose.at
     if d.kind is .Gerald {
-        // No plan. Now and then he wanders over to have a look.
+        // No plan. Now and then he wanders over to have a look, usually at the worst moment.
+        if d.mind.goal_left <= 0.0 && w.rng.unit_f32() < 0.5 {
+            for j in 0..w.ducks.len() { if w.ducks[j].act is .Winding { w.ducks[i].mind.spot = w.ducks[j].body.pose.at } }
+            w.ducks[i].mind.goal_left = 5.0
+        }
         stroll(mut w, i, 0.9)
         return
     }
@@ -255,7 +259,8 @@ priv fn scheme(mut w: World, i: u64, threat: Option<u64>) {
         }
     }
     if d.mind.goal_left <= 0.0 { decide(mut w, i) }
-    if w.ducks[i].act is .Patching { return }
+    if !(w.ducks[i].act is .Idle) { return }
+    if keep_clear(mut w, i) { return }
     match w.ducks[i].mind.goal {
         .Drift => stroll(mut w, i, 0.7)
         .Flee => {
@@ -289,6 +294,11 @@ priv fn decide(mut w: World, i: u64) {
     choose_target(mut w, i)
     if w.ducks[i].target is .None || w.rng.unit_f32() < s.patience * 0.22 {
         w.ducks[i].mind.goal = .Drift
+        // The vain use the time to be looked at.
+        if w.rng.unit_f32() < s.vanity * 0.6 {
+            w.ducks[i].begin(.Gloating, 1.0f32 + s.vanity * 0.6)
+            return
+        }
         choose_spot(mut w, i)
         return
     }
@@ -407,6 +417,7 @@ priv fn hunt(mut w: World, i: u64) {
         hurt(mut w, j, Blow { by: .Some(d.id), cause: .Bump, at: near_side(w, i, j), toward: way, power: 0.07, shove: 3.0, mark: .Dent, size: 0.5 })
         return
     }
+    if d.mind.wait > 0.9 && !(d.haunted_by is .Some(_)) && manner(mut w, i) { return }
     // In, or out, or around.
     let reach_for = std.f32.clamp((far - want) * 1.2, -1.0, 1.0)
     let around = (1.0f32 - reach_for.abs()) * 0.6

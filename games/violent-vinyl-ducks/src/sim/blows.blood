@@ -38,8 +38,8 @@ pub fn Duck.solid(d: Duck) -> bool { d.alive() && !(d.act is .Held) }
 /// Hitting gets harder as the match goes on, so that it ends.
 priv fn harshness(w: World) -> f32 {
     match w.phase {
-        .Brawl => 0.66f32 + std.f32.min(w.phase_time() / 180.0, 1.0) * 0.3
-        .Plug => 1.0f32 + std.f32.min(w.phase_time() / 60.0, 1.0) * 0.8
+        .Brawl => 0.6f32 + std.f32.min(w.phase_time() / 180.0, 1.0) * 0.3
+        .Plug => 0.62f32 + std.f32.min(w.phase_time() / 60.0, 1.0) * 1.0
         _ => 0.0
     }
 }
@@ -99,7 +99,8 @@ priv fn hurt(mut w: World, v: u64, blow: Blow) {
     e.heat = std.f32.clamp(e.heat + blow.heat * (if d.kind is .Quackatoa | .Goosifer && blow.heat > 0.0 { 0.1 } else { 1.0 }), -1.0, 1.0)
     e.jolt = std.f32.max(e.jolt, std.f32.clamp(blow.power * 4.0 + blow.shove * 0.06, 0.0, 1.0))
     e.jolt_toward = blow.toward
-    if blow.shove > 0.0 { e.body.push(blow.at, blow.toward.scale(blow.shove)) }
+    // Mostly through the middle: it rocks, but it rarely goes right over.
+    if blow.shove > 0.0 { e.body.push(e.body.pose.at.lerp(blow.at, 0.3), blow.toward.scale(blow.shove)) }
     // Wood does not leak, and neither does a ghost.
     let holed = blow.mark is .Puncture | .Split
     let mark: Mark = if holed && e.kind is .TrojanDuck | .Poltergoose { .Dent } else { blow.mark }
@@ -146,6 +147,7 @@ priv fn let_go(mut w: World, i: u64) {
 priv fn release(mut w: World, i: u64, vel: math.Vec3) {
     let .Some(h) = w.ducks[i].holder else { return }
     w.ducks[i].holder = .None
+    w.ducks[i].inside = false
     w.ducks[i].body.vel = vel
     if w.ducks[i].act is .Held { w.ducks[i].begin(.Stunned, 0.8) }
     if w.find(h) is .Some(j) { if w.ducks[j].haunted_by == .Some(w.ducks[i].id) { w.ducks[j].haunted_by = .None } }

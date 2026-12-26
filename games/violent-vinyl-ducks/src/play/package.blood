@@ -3,5 +3,5 @@ Package {
     name: "play"
     entry: "play.main"
     caps: [.Env, .Stdio]
-    deps: [Dep { name: "sim", caps: [] }]
+    deps: [Dep { name: "math", source: .Blood, caps: [] }, Dep { name: "sim", caps: [] }]
 }

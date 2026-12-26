@@ -72,6 +72,7 @@ priv fn take(mut w: World, i: u64, j: u64) {
     let_go(mut w, j)
     w.ducks[j].begin(.Held, 6.0)
     w.ducks[j].holder = .Some(w.ducks[i].id)
+    w.ducks[j].inside = w.ducks[i].kind is .Quackuum && !(w.ducks[j].kind is .Poltergoose)
     w.ducks[j].riding = .None
     w.ducks[j].target = .None
     w.events.push(.Taken { duck: w.ducks[j].id, by: w.ducks[i].id })
@@ -232,7 +233,7 @@ priv fn striking(mut w: World, i: u64) {
             w.ducks[i].weapon.aim = way
             w.ducks[i].weapon.amount = 1.0
             if d.mind.landed { return }
-            let tip = at.add(way.scale(1.25))
+            let tip = at.add(way.scale(1.95))
             for j in 0..w.ducks.len() {
                 if j == i || !w.ducks[j].solid() { continue }
                 if across(w.ducks[j].body.pose.at.sub(tip)).length() > w.ducks[j].body.radius + 0.25 { continue }
@@ -359,7 +360,7 @@ priv fn striking(mut w: World, i: u64) {
                 if far > d.body.radius + w.ducks[j].body.radius + 0.12 { continue }
                 if w.ducks[j].size < d.size && !(w.ducks[j].kind is .Gerald) {
                     take(mut w, i, j)
-                    hurt_held(mut w, j, id, 0.06, .Swallowed)
+                    hurt_held(mut w, j, id, 0.10, .Swallowed)
                     w.ducks[i].begin(.Recovering, d.kind.stats().recover)
                     w.ducks[i].mind.timer = 1.0
                     return

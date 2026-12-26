@@ -21,13 +21,15 @@ priv fn story(seed: u64, number: u64) -> str {
     let w = sim.World.new(seed)
     let out = ""
     let steps: u64 = 0
+    let seconds_in: f32 = 0.0
     while w.number.to_u64() <= number && steps < 3_000_000 {
         w.step()
         steps += 1
         if w.number.to_u64() != number { continue }
+        seconds_in += sim.DT
         for e in w.events {
             let line = tell(w, e)
-            if !line.is_empty() { out.push("${pad(plain(std.text.show(w.phase)), 13)} ${pad(tenths(w.phase_time()), 6)}  ${line}\n") }
+            if !line.is_empty() { out.push("${pad(plain(std.text.show(w.phase)), 13)} ${pad(tenths(seconds_in), 6)}  ${line}\n") }
         }
     }
     out
@@ -42,7 +44,7 @@ priv fn tell(w: sim.World, e: sim.Event) -> str {
         .FinalTwo { a, b } => "FINAL TWO: ${name(w, a)} and ${name(w, b)}"
         .Won { duck } => "WINNER: ${name(w, duck)}"
         .Dropped { duck } => "+ ${name(w, duck)}"
-        .Readied { duck, target, .. } => "${name(w, duck)} winds up at ${maybe(w, target)}"
+        .Readied { duck, target, .. } => "${name(w, duck)} winds up at ${maybe(w, target)} (${duck})"
         .Hit { duck, by, cause, .. } => {
             let air = if w.find(duck) is .Some(i) { percent(w.ducks[i].air) } else { 0 }
             "    ${plain(std.text.show(cause))} hits ${name(w, duck)}, by ${maybe(w, by)}: ${air}% left"

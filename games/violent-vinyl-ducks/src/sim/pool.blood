@@ -8,7 +8,7 @@ pub const EMPTY_LEVEL: f32 = -2.6
 
 priv const SHALLOW: f32 = -1.5
 priv const JET_SPEED: f32 = 0.55
-priv const DRAIN_SECONDS: f32 = 45.0
+priv const DRAIN_SECONDS: f32 = 38.0
 priv const REFILL_SECONDS: f32 = 12.0
 
 @derive(Copy)

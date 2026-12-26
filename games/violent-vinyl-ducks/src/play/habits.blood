@@ -1,0 +1,74 @@
+namespace play
+
+/// How one kind spends its time.
+@derive(Copy)
+priv struct Habit {
+    steps: f32 = 0.0
+    acts: [f32; 13] = [0.0f32; 13]
+    /// Lying on its side or upside down.
+    over: f32 = 0.0
+    attacks: f32 = 0.0
+    /// Attacks that hurt someone before the next one began.
+    landed: f32 = 0.0
+    harm: f32 = 0.0
+    waiting: bool = false
+}
+
+priv const ACTS: [sim.Act; 13] = [
+    .Idle, .Winding, .Striking, .Recovering, .Stunned, .Frozen, .Reading, .Talking, .Gloating, .Patching, .Held
+    .Deflating, .Flat
+]
+
+/// Plays matches and prints what share of the fight each kind spends doing what, in percent.
+priv fn habits(count: u64, seed: u64) -> str {
+    let all: Vec<Habit> = Vec.filled<Habit>(sim.KINDS.len(), Habit {})
+    let w = sim.World.new(seed)
+    let busy: Vec<f32> = Vec.filled<f32>(8, 0.0)
+    let total: f32 = 0.0
+    while w.number.to_u64() <= count {
+        w.step()
+        if !(w.phase is .Brawl | .Plug) { continue }
+        let attackers: u64 = 0
+        for d in w.ducks {
+            if !d.alive() { continue }
+            let k = d.kind.index()
+            all[k].steps += 1.0
+            for a in 0..ACTS.len() { if ACTS[a] == d.act { all[k].acts[a] += 1.0 } }
+            if d.body.pose.rot.mul_vec3(math.Vec3.Y).y < 0.3 && !(d.act is .Held) { all[k].over += 1.0 }
+            if d.act is .Winding | .Striking { attackers += 1 }
+        }
+        total += 1.0
+        busy[if attackers > 7 { 7 } else { attackers }] += 1.0
+        for e in w.events {
+            match e {
+                .Readied { duck, .. } => if w.find(duck) is .Some(i) {
+                    all[w.ducks[i].kind.index()].attacks += 1.0
+                    all[w.ducks[i].kind.index()].waiting = true
+                }
+                .Hit { by, power, .. } => if by is .Some(id) && w.find(id) is .Some(i) {
+                    let k = w.ducks[i].kind.index()
+                    all[k].harm += power
+                    if all[k].waiting { all[k].landed += 1.0 }
+                    all[k].waiting = false
+                }
+                _ => {}
+            }
+        }
+    }
+    let out = "duck              attacks/min landed%  over | idle wind strk reco stun froz read talk gloa patc held\n"
+    for i in 0..all.len() {
+        let h = all[i]
+        let n = std.f32.max(h.steps, 1.0)
+        out.push(pad(sim.KINDS[i].title(), 16))
+        out.push(pad(tenths(h.attacks / n * 3600.0), 12))
+        out.push(pad("${(h.landed / std.f32.max(h.attacks, 1.0) * 100.0).to_u64()}", 8))
+        out.push(pad(tenths(h.over / n * 100.0), 7))
+        out.push(" |")
+        for a in 0..11u64 { out.push(pad("${std.f32.round(h.acts[a] / n * 100.0).to_u64()}", 5)) }
+        out.push("\n")
+    }
+    out.push("share of the time with 0, 1, 2... attacks at once:")
+    for b in busy { out.push(" ${std.f32.round(b / total * 100.0).to_u64()}%") }
+    out.push("\n")
+    out
+}

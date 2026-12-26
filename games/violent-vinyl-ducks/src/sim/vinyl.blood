@@ -127,6 +127,7 @@ priv fn held(mut w: World, i: u64) {
     let holder: Option<u64> = if d.holder is .Some(id) { w.find(id) } else { .None }
     let .Some(h) = holder else {
         w.ducks[i].holder = .None
+        w.ducks[i].inside = false
         idle(mut w, i)
         return
     }
@@ -188,7 +189,7 @@ priv fn wear(mut w: World, i: u64) {
     d.slip = std.f32.max(d.slip - DT, 0.0)
     d.mind.sore = std.f32.max(d.mind.sore - DT, 0.0)
     d.mind.flung = std.f32.max(d.mind.flung - DT, 0.0)
-    if fighting && !(d.act is .Held) { d.air -= lost * d.kind.stats().tough * (if w.phase is .Plug { 1.5 } else { 1.0 }) * DT }
+    if fighting && !(d.act is .Held) { d.air -= lost * d.kind.stats().tough * DT }
     w.ducks[i] = d
     if d.heat < -0.92 && d.solid() && !(d.act is .Frozen) && !(d.kind is .ColdDuck | .Poltergoose | .Tiny) {
         let_go(mut w, i)
@@ -207,8 +208,8 @@ priv fn drained(mut w: World, i: u64) {
     let d = w.ducks[i]
     if d.act is .Held { return }
     let far = across(d.body.pose.at.sub(DRAIN)).length()
-    let late = std.f32.max(w.phase_time() - 40.0, 0.0)
-    w.ducks[i].air -= (0.0012f32 + 0.0011f32 * late) * DT
+    let late = std.f32.max(w.phase_time() - 50.0, 0.0)
+    w.ducks[i].air -= 0.0011f32 * late * DT
     if w.pool.level > EMPTY_LEVEL + 0.35 { return }
     let bite = DRAIN_BITE + 0.5f32 * d.body.radius
     if far < bite && w.tick % 30 == 0 {

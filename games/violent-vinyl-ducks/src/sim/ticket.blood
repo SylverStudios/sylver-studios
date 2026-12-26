@@ -75,13 +75,15 @@ priv fn write_grudges(w: World) -> str {
         for to in 0..KINDS.len() {
             let g = std.f32.round(w.grudges[from * KINDS.len() + to] * 9.0)
             if g < 1.0 { continue }
-            out.push_byte('a' + from.to_u8())
-            out.push_byte('a' + to.to_u8())
-            out.push_byte('0' + std.f32.min(g, 9.0).to_u8())
+            push_ascii(mut out, 'a' + from.to_u8())
+            push_ascii(mut out, 'a' + to.to_u8())
+            push_ascii(mut out, '0' + std.f32.min(g, 9.0).to_u8())
         }
     }
     out
 }
+
+priv fn push_ascii(mut out: str, letter: u8) { if letter < 128 { out.push_byte(letter) } }
 
 /// Names the current match, to put in an address. The first match is just its seed. A later one also
 /// says which match it was, the clock, and who resented whom.
