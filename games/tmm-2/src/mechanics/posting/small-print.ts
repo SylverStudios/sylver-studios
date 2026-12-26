@@ -11,7 +11,7 @@ const LETTERS = new Map(
     F: "74644",
     G: "34553",
     H: "55755",
-    I: "72227",
+    I: "44444",
     J: "11152",
     K: "55655",
     L: "44447",
@@ -74,44 +74,65 @@ const ALIKE = new Map(
     "…": ".",
   }),
 );
-export const SMALL_PRINT = { font: "posting-small-print", advance: 4, lead: 6 };
+export const SMALL_PRINT = { font: "posting-small-print", size: 4, lead: 6, space: 3 };
+interface Shape {
+  left: number;
+  wide: number;
+}
+
+/** From its first dot to its last, so that thin letters take less room. */
+function shapeOf(letter: string): Shape {
+  const rows = LETTERS.get(letter) ?? "";
+  const has = (dot: number): boolean =>
+    [0, 1, 2, 3, 4].some((y) => Number(rows[y] ?? 0) & (4 >> dot));
+  const dots = [0, 1, 2].filter(has);
+  const left = dots[0] ?? 0;
+  return { left, wide: (dots.at(-1) ?? 0) - left + 1 };
+}
+/** How far each letter moves the next one along. */
+export const smallAdvance = (letter: string): number =>
+  letter === " " ? SMALL_PRINT.space : shapeOf(inCapitals(letter)).wide + 1;
 
 /** What it is in these letters, which are all capitals. */
 export const inCapitals = (text: string): string =>
   text.toUpperCase().replaceAll(/[^A-Z0-9\s]/g, (sign) => ALIKE.get(sign) ?? sign);
 
 export function drawSmallPrint(scene: Phaser.Scene): void {
-  const { font, advance, lead } = SMALL_PRINT;
+  const { font, size, lead } = SMALL_PRINT;
   if (scene.cache.bitmapFont.exists(font)) {
     return;
   }
   const chars = ` ${[...LETTERS.keys()].join("")}`;
-  const sheet = scene.textures.createCanvas(font, chars.length * advance, lead)!;
+  const sheet = scene.textures.createCanvas(font, chars.length * size, lead)!;
   sheet.context.fillStyle = "#fff";
   for (let i = 0; i < chars.length; i++) {
     const rows = LETTERS.get(chars[i]!) ?? "";
+    const { left } = shapeOf(chars[i]!);
     for (let y = 0; y < rows.length; y++) {
       for (let x = 0; x < 3; x++) {
         if (Number(rows[y]) & (4 >> x)) {
-          sheet.context.fillRect(i * advance + x, y, 1, 1);
+          sheet.context.fillRect(i * size + x - left, y, 1, 1);
         }
       }
     }
   }
   sheet.refresh();
-  scene.cache.bitmapFont.add(
-    font,
-    Phaser.GameObjects.RetroFont.Parse(scene, {
-      image: font,
-      width: advance,
-      height: lead,
-      chars,
-      charsPerRow: chars.length,
-      "offset.x": 0,
-      "offset.y": 0,
-      "spacing.x": 0,
-      "spacing.y": 0,
-      lineSpacing: 0,
-    }),
-  );
+  const print = Phaser.GameObjects.RetroFont.Parse(scene, {
+    image: font,
+    width: size,
+    height: lead,
+    chars,
+    charsPerRow: chars.length,
+    "offset.x": 0,
+    "offset.y": 0,
+    "spacing.x": 0,
+    "spacing.y": 0,
+    lineSpacing: 0,
+  });
+  scene.cache.bitmapFont.add(font, print);
+  const sample = scene.make.bitmapText({ font }, false);
+  for (const [letter, data] of Object.entries(sample.fontData.chars)) {
+    Object.assign(data, { xAdvance: smallAdvance(String.fromCodePoint(Number(letter))) });
+  }
+  sample.destroy();
 }

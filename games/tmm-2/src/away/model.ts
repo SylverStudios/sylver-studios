@@ -42,7 +42,9 @@ import {
   PLAYED,
   QUIET,
   RETURN,
+  MORE,
   SLIP_COST,
+  UPGRADE,
 } from "./balance.ts";
 import { cards, factor, give, MOST, SHORT, without } from "./buffs.ts";
 import type { Given } from "./buffs.ts";
@@ -51,6 +53,7 @@ import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
 import usMap from "../content/us-map.json";
 import type { Thing } from "./facts.ts";
+import { upgradeFor } from "./upgrades.ts";
 
 /** What he said to a dilemma, and which of its outcomes came of it. */
 export type Said = { thing: string; answer: number; outcome: number };
@@ -92,8 +95,8 @@ type Count = {
   after: number;
 };
 
-/** He has bought something, or a stunt is over and has paid. */
-export type News = { n: number; thing: string; what: "bought" | "over" };
+/** He has bought something or put more into it, or a stunt is over and has paid. */
+export type News = { n: number; thing: string; what: "bought" | "more" | "upgraded" | "over" };
 
 type Works = {
   /** Decides how every dilemma comes out. Drawn once for each new game. */
@@ -101,6 +104,10 @@ type Works = {
   done: ReadonlyArray<string>;
   /** By thing, how many seconds a stunt still lasts, or a product still sells. */
   runs: Record<string, number>;
+  /** By thing, how often he has put more into it since he bought it. */
+  more: Record<string, number>;
+  /** The things that he has the upgrade for. */
+  upgraded: ReadonlyArray<string>;
   /** What a thing pays, as a share of what it used to, where that has changed. */
   shares: Record<string, number>;
   /** Things of his with something to decide, in the order in which he bought them. */
@@ -130,6 +137,8 @@ const START: Works = {
   seed: UNDRAWN,
   done: [],
   runs: {},
+  more: {},
+  upgraded: [],
   shares: {},
   waiting: [],
   open: null,
@@ -243,6 +252,22 @@ export const works = defineSlot<Works>(
         ),
         {},
       ),
+      more: optional(
+        pipe(
+          record(string(), whole),
+          transform((more) =>
+            Object.fromEntries(Object.entries(more).filter(([id]) => isThing(id))),
+          ),
+        ),
+        {},
+      ),
+      upgraded: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter((id) => upgradeFor(id) !== undefined)),
+        ),
+        [],
+      ),
       shares: amounts,
       waiting: optional(
         pipe(
@@ -344,9 +369,22 @@ export function forSale(state: GameState, list: ListId): ReadonlyArray<Thing> {
 export const admired = (state: GameState): Thing | null =>
   works.of(state).ending === null ? null : (finaleOf(state.era) ?? null);
 
-/** What a thing costs now, with whoever gets him a discount. */
-export const priceOf = (state: GameState, { price }: Thing): number =>
+/** What a price is now, with whoever gets him a discount. */
+const now = (state: GameState, price: number): number =>
   (price / discount(state, "property")) * factor(state, "prices");
+
+export const priceOf = (state: GameState, { price }: Thing): number => now(state, price);
+
+/** How often he has put money into a thing, the first time included. */
+export const stakeIn = (state: GameState, { id }: Thing): number =>
+  isDone(state, id) ? 1 + (works.of(state).more[id] ?? 0) : 0;
+
+/** What it costs to put more into something he has. */
+export const moreOf = (state: GameState, thing: Thing): number =>
+  now(state, round(thing.price * MORE.first * MORE.grows ** (stakeIn(state, thing) - 1)));
+
+export const upgradePrice = (state: GameState, { price }: Thing): number =>
+  now(state, round(price * UPGRADE.price));
 
 /** While there is something to decide, or the outcome is still on the table, nothing is for sale. */
 export const isHeld = (state: GameState): boolean => works.of(state).open !== null;
@@ -356,6 +394,24 @@ const isForSale = (state: GameState, thing: Thing): boolean =>
 
 export const canBuy = (state: GameState, thing: Thing): boolean =>
   isForSale(state, thing) && canAfford(state, priceOf(state, thing));
+
+/** Whether he can put more into a thing: one that stands, in this era, and is still his. */
+export const takesMore = (state: GameState, thing: Thing): boolean =>
+  thing.kind === "building" &&
+  thing.era === state.era &&
+  works.of(state).won === null &&
+  isDone(state, thing.id) &&
+  shareOf(state, thing.id) > 0;
+
+/** Whether the upgrade for a thing is for sale, because he has put enough into it. */
+export function takesUpgrade(state: GameState, thing: Thing): boolean {
+  const { needs = Infinity } = upgradeFor(thing.id) ?? {};
+  return (
+    takesMore(state, thing) &&
+    !works.of(state).upgraded.includes(thing.id) &&
+    stakeIn(state, thing) >= needs
+  );
+}
 
 const tell = (state: GameState, thing: string, what: News["what"]): GameState => {
   const { news, told } = works.of(state);
@@ -379,11 +435,42 @@ export function buy(state: GameState, thing: Thing): GameState | null {
   return emit(tell(his, thing.id, "bought"), { type: "buy", property: thing.id });
 }
 
+/** Puts more into something he has. It pays as much again as it did at first. */
+export function putIn(state: GameState, thing: Thing): GameState | null {
+  const paid = takesMore(state, thing) ? spend(state, moreOf(state, thing)) : null;
+  if (!paid) {
+    return null;
+  }
+  const { more } = works.of(paid);
+  return tell(
+    works.put(paid, { more: { ...more, [thing.id]: (more[thing.id] ?? 0) + 1 } }),
+    thing.id,
+    "more",
+  );
+}
+
+/** Buys what makes one thing of his pay more, for good. */
+export function upgrade(state: GameState, thing: Thing): GameState | null {
+  const paid = takesUpgrade(state, thing) ? spend(state, upgradePrice(state, thing)) : null;
+  return (
+    paid &&
+    tell(
+      works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
+      thing.id,
+      "upgraded",
+    )
+  );
+}
+
 /** How long a stunt still lasts or a product still sells, from 1 to 0. */
 export const runOf = (state: GameState, { id, seconds }: Thing): number =>
   seconds === 0 ? 0 : (works.of(state).runs[id] ?? 0) / seconds;
 
 const shareOf = (state: GameState, id: string): number => works.of(state).shares[id] ?? 1;
+
+/** What its upgrade multiplies what a thing pays by. */
+const timesOf = (state: GameState, id: string): number =>
+  works.of(state).upgraded.includes(id) ? UPGRADE.times : 1;
 
 /** What one thing brings in a second, before the multipliers that all of them share. */
 export function yieldOf(state: GameState, thing: Thing): number {
@@ -394,7 +481,8 @@ export function yieldOf(state: GameState, thing: Thing): number {
   const sells = kind === "product" ? Math.ceil(runOf(state, thing) * FADES - DRIFT) / FADES : 1;
   const infamous = kind === "product" && era === RETURN.era ? 1 + infamyOf(state) / 100 : 1;
   const sold = kind === "product" ? factor(state, "merchandise") : 1;
-  return income * sells * shareOf(state, id) * infamous * sold * factor(state, "one", id);
+  const each = income * sells * shareOf(state, id) * infamous * sold * factor(state, "one", id);
+  return each * Math.max(1, stakeIn(state, thing)) * timesOf(state, id);
 }
 
 /** How many percent of fame a thing gives him, once it is his. */

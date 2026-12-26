@@ -165,7 +165,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "in-the-mail": () => fire(sweating("rudy-giuliani", "first-term"), "rudy-giuliani"),
     landscaped: () => closeEra(rich("first-term")),
     "boxes-on-the-stage": buys("mar-a-lago"),
-    petfinder: () => lands("gag-order", "exile"),
+    petfinder: () => closeEra(rich("first-term")),
     fundamentals: buys("truth-social"),
     "never-surrender": () =>
       launch({ ...tick(lands("georgia-mugshot", "exile"), 60), lifetimeEarned: 1e30 }, "watches"),

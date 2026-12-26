@@ -21,7 +21,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "Fred's New York",
     sheet: "new-york",
     prices: [0.5, 1.2e5, 3e5],
-    payback: [10.8, 111],
+    payback: [15.8, 262],
     fame: 10,
   },
   {
@@ -29,15 +29,15 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The East Coast",
     sheet: "east-coast",
     prices: [2e5, 2.8e8, 4.5e8],
-    payback: [50, 322],
+    payback: [86, 335],
     fame: 20,
   },
   {
     id: "apprentice",
     map: "America",
     sheet: "america",
-    prices: [3.5e8, 3.5e10, 7e10],
-    payback: [120, 586],
+    prices: [7e8, 5e10, 8.8e10],
+    payback: [380, 1300],
     fame: 20,
   },
   {
@@ -45,15 +45,15 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2016",
     sheet: "electoral-map",
     prices: [9e10, 8e14, 1.6e15],
-    payback: [158, 2200],
+    payback: [261, 2280],
     fame: 30,
   },
   {
     id: "exile",
     map: "The map of 2020",
     sheet: "map-2020",
-    prices: [4e14, 3e18, 7e18],
-    payback: [284, 1585],
+    prices: [4e14, 3e18, 1.3e19],
+    payback: [820, 2950],
     fame: 20,
   },
 ];
@@ -68,6 +68,17 @@ export const ONCE = {
   /** It brings this many times its price in one go, when it is over. */
   stunt: { fame: 0.5, pays: 1.5, seconds: 30 },
 };
+/** What a building pays, in times what is usual for its price, if he did well or badly out of it. */
+export const DEALS = { good: 1.7, poor: 0.6 };
+
+/** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
+export const MORE = { first: 2, grows: 1.5 };
+/** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
+export const UPGRADE = { needs: 3, price: 12, times: 4 };
+
+/** Once he has put more into things this often, nobody has to show him how. */
+export const LEARNED = 3;
+
 /** A product loses what it pays in this many steps. */
 export const FADES = 20;
 

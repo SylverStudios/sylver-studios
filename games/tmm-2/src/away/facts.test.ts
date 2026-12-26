@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PLAYED } from "./balance.ts";
 import { CASES, DILEMMAS, outcomeFor, withYears } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
+import { UPGRADES } from "./upgrades.ts";
 import { inShop, onMap, upClose } from "./pictures.ts";
 
 const picture = (key: string): URL => new URL(`../../public/art/${key}.png`, import.meta.url);
@@ -13,7 +14,8 @@ const CARDS = [...DILEMMAS, ...CASES];
 
 describe("everything he had", () => {
   it("says when, and where that comes from", () => {
-    for (const { id, text, date, source, second_source: second } of THINGS) {
+    const upgrades = UPGRADES.map((each) => ({ ...each, id: each.name }));
+    for (const { id, text, date, source, second_source: second } of [...THINGS, ...upgrades]) {
       expect(text && date, id).toBeTruthy();
       expect(source, id).toMatch(WEB);
       expect(second ?? source, id).toMatch(WEB);
@@ -22,10 +24,19 @@ describe("everything he had", () => {
 
   it("never rests on an encyclopedia anybody can edit", () => {
     const sources = [
-      ...THINGS.flatMap(({ source, second_source: second }) => [source, second ?? ""]),
+      ...[...THINGS, ...UPGRADES].flatMap(({ source, second_source: second }) => [
+        source,
+        second ?? "",
+      ]),
       ...DILEMMAS.flatMap((each) => each.sources),
     ];
     expect(sources.filter((source) => source.includes("wikipedia"))).toEqual([]);
+  });
+
+  it("has at most one upgrade for a thing, and only for what stands", () => {
+    const things = UPGRADES.map(({ thing }) => thing);
+    expect(new Set(things).size).toBe(things.length);
+    expect(things.filter((id) => thingOf(id).kind !== "building")).toEqual([]);
   });
 
   it("has each thing once, and a picture of it", () => {

@@ -21,6 +21,9 @@ interface Wrapped {
   cuts: number;
 }
 
+/** What is left of a word that is broken is no shorter than this. */
+const LEAST = 3;
+
 /** Breaks between words, and inside one only if it is wider than the screen. */
 function wrap(text: string, width: number, advance: Print["advance"]): Wrapped {
   const lines: Array<Line> = [];
@@ -32,7 +35,9 @@ function wrap(text: string, width: number, advance: Print["advance"]): Wrapped {
     if (letter === " ") {
       space = i;
     } else if (used + wide > width && i > from) {
-      const next = space > from ? space + 1 : i;
+      const end = text.indexOf(" ", i) < 0 ? text.length : text.indexOf(" ", i);
+      const within = Math.max(from + 1, Math.min(i, end - LEAST));
+      const next = space > from ? space + 1 : within;
       cuts += space <= from ? 1 : 0;
       lines.push({ text: text.slice(from, next).trimEnd(), from });
       from = next;

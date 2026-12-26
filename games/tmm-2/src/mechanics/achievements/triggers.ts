@@ -11,7 +11,7 @@ import { visitors } from "../visitors/slot.ts";
 import { goldenAge } from "../golden-age/model.ts";
 import { isRunning, launches } from "../grift/model.ts";
 import { heat, penaltyOf } from "../heat/model.ts";
-import { frenzy, posting } from "../posting/model.ts";
+import { frenzy, isBanned, posting } from "../posting/model.ts";
 import { allTime, faced, statistics } from "../statistics/model.ts";
 import { achievements } from "./slot.ts";
 
@@ -130,7 +130,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
 
     landscaped: { when: by("exile") },
     "boxes-on-the-stage": { when: owns("mar-a-lago") },
-    petfinder: { when: (state) => posting.of(state).hushed > 0 },
+    petfinder: { when: isBanned },
     fundamentals: { when: owns("truth-social") },
     "never-surrender": {
       on: (state, event) =>

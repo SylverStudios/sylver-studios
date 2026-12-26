@@ -9,21 +9,19 @@ import type { Rect } from "../../layout.ts";
 import type { Brand } from "./card.ts";
 import { lay, typedSoFar } from "./draft.ts";
 import type { Laid, Print } from "./draft.ts";
+import type { Spot } from "./spot.ts";
 import { icon } from "./icons.ts";
-import { drawSmallPrint, inCapitals, SMALL_PRINT } from "./small-print.ts";
+import { drawSmallPrint, inCapitals, SMALL_PRINT, smallAdvance } from "./small-print.ts";
 
-/** In front of the press and of the table, and behind him. */
-const LAYER = DEPTH.trumpInFront - 0.5;
+/** In front of the press and of the table, and behind him. Where there is hardly any room it is in front of the edge of his hair. */
+const LAYER = { wide: DEPTH.trumpInFront - 0.5, narrow: DEPTH.trumpInFront + 0.45 };
 /** Of the case, and from there to the words. */
 const EDGE = 4;
 /** The same where there is hardly any room. */
 const THIN = 3;
-/** What his hair covers of a narrow one, at the most, where the words are. */
-const HAIR = 2;
 const MARGIN = 2;
 const BUTTON = 15;
-const SMALL_BUTTON = 11;
-const NARROW = 40;
+const SMALL_BUTTON = 13;
 /** A strip over the words for the moon, on the nights when it is out. */
 const STRIP = 8;
 const DARK = 0x14_1a_24;
@@ -68,7 +66,7 @@ export class Phone {
   private readonly hop = new Spring(1, 420, 13);
   private readonly tilt = new Spring(0, 380, 10);
   private readonly calm: () => boolean;
-  private area: Rect = { x: 0, y: 0, width: 46, height: 96 };
+  private area: Spot = { x: 0, y: 0, width: 46, height: 96, narrow: false };
   private laid: { key: string; draft: Laid<Type> } | null = null;
   private time = 0;
 
@@ -84,10 +82,11 @@ export class Phone {
         ...this.measure(font),
       })),
       {
-        ...SMALL_PRINT,
-        size: SMALL_PRINT.advance,
+        font: SMALL_PRINT.font,
+        lead: SMALL_PRINT.lead,
+        size: SMALL_PRINT.size,
         tall: SMALL_PRINT.lead,
-        advance: () => SMALL_PRINT.advance,
+        advance: smallAdvance,
       },
     ];
     this.body = scene.add.graphics();
@@ -96,7 +95,7 @@ export class Phone {
     this.moon = scene.add.image(0, 0, icon("moon")).setTint(PALETTE.gold);
     this.root = scene.add
       .container(0, 0, [this.body, this.draft, this.label, this.heart, this.moon])
-      .setDepth(LAYER);
+      .setDepth(LAYER.wide);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
   }
 
@@ -109,9 +108,10 @@ export class Phone {
     return { x: x + width / 2, y: y + height / 2 };
   }
 
-  place(area: Rect): void {
+  place(area: Spot): void {
     this.area = area;
     this.laid = null;
+    this.root.setDepth(this.narrow ? LAYER.narrow : LAYER.wide);
   }
 
   show(visible: boolean): void {
@@ -143,14 +143,14 @@ export class Phone {
     this.drawBody(face);
     this.write(face);
     const { width, height } = this.area;
-    const inset = this.narrow ? THIN + HAIR + 4 : EDGE + MARGIN + 3;
+    const inset = this.narrow ? THIN + 5 : EDGE + MARGIN + 3;
     this.moon
       .setVisible(night && !frenzy && !banned)
       .setPosition(Math.round(width / 2) - inset, -Math.round(height / 2) + 10);
   }
 
   private get narrow(): boolean {
-    return this.area.width < NARROW;
+    return this.area.narrow;
   }
 
   /** It takes a second line for the exclamation marks where there is no room beside the word. */
@@ -220,7 +220,7 @@ export class Phone {
     if (frenzy) {
       const beat = this.calm() ? 0 : Math.floor(this.time / 150) % 2;
       this.heart
-        .setX(this.narrow ? -HAIR / 2 : 0)
+
         .setScale(Math.floor((width - 6) / 7) - beat)
         .setTint(this.time % 440 < 220 || this.calm() ? 0xff_ff_ff : 0xff_3a_5e);
       return;
@@ -229,7 +229,7 @@ export class Phone {
       return;
     }
     const inside = {
-      width: this.narrow ? width - THIN * 2 - HAIR + 1 : width - (EDGE + MARGIN) * 2 + 2,
+      width: this.narrow ? width - THIN * 2 + 1 : width - (EDGE + MARGIN) * 2 + 2,
       height: height - 9 - this.buttonFor(send) - MARGIN - strip,
     };
     const key = `${brand.name} ${inside.height} ${text}`;
@@ -253,12 +253,9 @@ export class Phone {
     const marks = "!".repeat(send ?? 0);
     const post = narrow && marks !== "" ? `POST\n${marks}` : `POST${marks}`;
     this.label
-      .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.advance : FONT_SIZE.label)
+      .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.size : FONT_SIZE.label)
       .setText(post)
-      .setPosition(
-        narrow ? Math.round(-HAIR / 2) : 0,
-        height / 2 - 5 - this.buttonFor(send) / 2 + Number(narrow),
-      )
+      .setPosition(0, height / 2 - 5 - this.buttonFor(send) / 2 + Number(narrow))
       .setTint(send === null ? 0x6b_76_88 : 0xff_ff_ff);
   }
 
