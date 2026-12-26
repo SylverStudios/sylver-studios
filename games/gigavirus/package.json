@@ -1,0 +1,20 @@
+{
+  "name": "gigavirus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "build:playtest": "vp build --mode playtest",
+    "preview": "vp preview",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
