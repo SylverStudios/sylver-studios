@@ -32,6 +32,8 @@ const TWITTER: Brand = { name: "TWITTER", colour: 0x1d_9b_f0 };
 const TRUTH: Brand = { name: "TRUTH SOCIAL", colour: 0x7a_4d_ff };
 const KEY = "p";
 const LIKE_MS = 130;
+/** A frenzy that loses more seconds than this in one frame was not watched. */
+const LAPSE = 1;
 /** While they count the votes he needs his map. */
 const GLANCE_MS = 2200;
 /** The least a finger can hit, in the pixels of the screen it is on. */
@@ -47,8 +49,8 @@ const view: MakeView = (stage) => {
   const phone = new Phone(scene, calm);
   const glow = new Glow(scene, calm);
   let sinceLike = 0;
-  /** What everything he has earned came to when the frenzy began. */
-  let earnedBefore = stage.state.lifetimeEarned;
+  /** What the frenzy has brought in on top of the usual. Null if it was not seen from the start. */
+  let made: number | null = null;
   let foot = 0;
   let face: Face | null = null;
   audio.layer("frenzy", 0);
@@ -78,7 +80,7 @@ const view: MakeView = (stage) => {
     const more = rates(stage.state).perSecond - before;
     const pays = `+${shortMoney(more).toUpperCase()} A SECOND`;
     const counting = works.of(state).count !== null;
-    earnedBefore = state.lifetimeEarned;
+    made = 0;
     phone.jolt();
     glow.paint(colour, foot);
     trump.shout(1500);
@@ -111,8 +113,11 @@ const view: MakeView = (stage) => {
   };
 
   const finish = (before: GameState): void => {
-    const { pays } = posting.of(before);
-    const made = Math.max(0, stage.state.lifetimeEarned - earnedBefore) * (1 - 1 / pays);
+    if (posting.of(before).left > LAPSE || made === null) {
+      // It ended while he was away, and nobody saw what it brought.
+      made = null;
+      return;
+    }
     audio.play("posting/over", 0.7);
     phone.jolt();
     juice.shake(0.2);
@@ -121,6 +126,7 @@ const view: MakeView = (stage) => {
       rise: -14,
       ms: 2400,
     });
+    made = null;
   };
 
   phone.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -223,7 +229,12 @@ const view: MakeView = (stage) => {
           glow.like({ x: phone.middle.x, y: phone.bounds.y + 30 }, brand().colour);
           sinceLike = 0;
         }
-      } else if (!now && frenzy(before)) {
+      }
+      if (made !== null && frenzy(before) && !isHeld(before)) {
+        const { pays } = posting.of(before);
+        made += Math.max(0, state.lifetimeEarned - before.lifetimeEarned) * (1 - 1 / pays);
+      }
+      if (!now && frenzy(before)) {
         finish(before);
       }
       glow.update(deltaMs, now !== null);

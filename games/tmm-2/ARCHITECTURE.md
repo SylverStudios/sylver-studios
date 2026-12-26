@@ -253,8 +253,9 @@ pnpm ready                                     # at the root: format and lint
 - **The frenzy** is in the slot and not in `effects`, because a card holds it up along with the draft. `running` in `buffs.ts` lists it with the others, and `PLACES` has one place more than cards can fill.
 - **The draft is the progress.** `draft.ts` prints the whole post as large as fits, so a full screen can be sent, and there is no bar. A word is broken only if it is wider than the screen.
 - **Where the phone is** is in `spot.ts`: over his hair, or beside his head and behind him. With hardly any room it stands in front of the edge of his hair, clear of his eye, and uses the letters in `small-print.ts`. Cameras that would be behind it step down (`press.ts`), buffs keep clear of it, and money in the air passes on its right (`keepRightOf`).
-- **The post** lands on the map, leaves by itself, and is in RECEIPTS under POSTED as `post/<number>`.
+- **The post** lands on the map, leaves by itself, and is in RECEIPTS under POSTED as `post/<number>`. It is not one of the moments and has no MORE.
 - **In Exile** Twitter has closed his account. `isBanned` keeps the phone dead until he has Truth Social.
+- **The pacing test** posts as soon as it can (`posts` in `player.ts`), so the prices from The Apprentice on allow for the frenzies.
 
 ### Reading
 
