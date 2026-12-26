@@ -103,8 +103,10 @@ function aboutPerson(
     by: dated(left.date).toUpperCase(),
   };
   switch (what) {
-    case "hired":
-      return about(`${name}, hired`, ...def.hired, welcome);
+    case "hired": {
+      const { parts, ...hired } = about(`${name}, hired`, ...def.hired, welcome);
+      return { ...hired, parts: [...parts, really ?? truth] };
+    }
     case "stiffed":
     case "fired": {
       const { parts, ...fired } = about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later);

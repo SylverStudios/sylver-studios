@@ -7,6 +7,7 @@ import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { dateline } from "../mechanics/visitors/words.ts";
 import { BEFORE_NOON, subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
+import { MOMENT_KINDS } from "./moment-kinds.ts";
 import type { Item } from "./readings.ts";
 import { offers } from "./words.ts";
 
@@ -34,7 +35,8 @@ const WARNING = 14;
 
 /** What the screen says when something happens. */
 export function momentOf(state: GameState, { id }: Item): Moment | null {
-  const [kind = "", which = "", era] = id.split("/");
+  const [name = "", which = "", era] = id.split("/");
+  const kind = MOMENT_KINDS.find((each) => each === name);
   switch (kind) {
     case "thing": {
       const thing = thingOf(which);
@@ -108,7 +110,7 @@ export function momentOf(state: GameState, { id }: Item): Moment | null {
         which,
         seconds: WARNING,
       };
-    default:
+    case undefined:
       return null;
   }
 }

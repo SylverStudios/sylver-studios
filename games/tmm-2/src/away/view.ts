@@ -94,7 +94,7 @@ const view: MakeView = (stage) => {
     );
   const shut = scene.add
     .bitmapText(0, 0, "label", "FIRST THINGS FIRST")
-    .setOrigin(0.5)
+    .setOrigin(1, 0.5)
     .setTint(PALETTE.gold)
     .setDepth(DEPTH.shop + 0.7)
     .setVisible(false);
@@ -104,6 +104,7 @@ const view: MakeView = (stage) => {
     veil.setVisible(locked);
     shut.setVisible(locked);
     if (locked) {
+      shut.copyPosition(stage.shop.corner);
       veil.setInteractive();
     } else {
       veil.disableInteractive();
@@ -232,7 +233,7 @@ const view: MakeView = (stage) => {
       ({ shop } = layout);
       tray.place(layout, trump);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
-      shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
+      shut.copyPosition(stage.shop.corner);
       const table = onTheTable(stage.state);
       if (table && servedMs <= 0) {
         card.rewrite(asked(table));

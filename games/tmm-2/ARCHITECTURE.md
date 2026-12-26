@@ -187,9 +187,13 @@ Stings load on first use.
 
 To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
 
-## Sound on a phone
+## When nobody can hear it
 
 `src/audio/phone.ts` starts the sound again at any press if the phone has stopped it, and stops it while the page is hidden. It also asks Safari to treat the game as media, which an iPhone's silent switch does not mute. That pauses the player's own music, so it lets go when both of the game's switches are off.
+
+The browser stops the clock of the sound whenever the window is not in front, and the game goes on, often with frames and all. A sound started then would wait for the clock, and all of them would play at once when he comes back. So `audio.play` and `audio.speak` start nothing while the sound is off (`src/audio/hearing.ts`), unless he has just pressed something, which is what brings it back. Play every sound through them. After more than a second of silence, effects and lines that were cut off do not carry on.
+
+A hidden page has no frames, and `Session` makes up for the gap in one tick. `session.slept` is true for that tick. Money that was in the air is gone, and the stunts that ended meanwhile are paid together, or only by the letter if there is one.
 
 ## Saves
 
@@ -247,7 +251,8 @@ pnpm ready                                     # at the root: format and lint
 - **A card stands alone.** While a decision card is up every moment and any open story steps out, and comes back when it is put away. A story about the card's own thing closes, because the card tells it.
 - **Nothing is half hidden.** Whatever is open to be read is in front. A moment, RECEIPTS, the names on the map or the arrow that would show from behind it is taken away until it closes, and a moment's timer waits (`isUnder`). A shout that would cross it waits too, and is dropped after six seconds (`banner.ts`). On a phone a shout covers the whole of the nameplate and the dock, and a story that needs more than the map covers whole rows.
 - **Where they go.** `spot.ts` finds the nearest free place on the map, whatever the moment is about, so none touches the news, the dock or his money. It never covers his hands (`reach` in `trump.ts`).
-- **An item** is a name and nothing else: `thing/mar-a-lago`, `fired/fred-trump`, `clipping/pizza/0`. `readings.ts` turns a name into words and a picture, `sheet.ts` prints it, and a save drops names that mean nothing any more. For something new, add its name there and in `moments.ts`, and `tell` it from `receipts.ts`, which hears every event and looks at the state.
+- **An item** is a name and nothing else: `thing/mar-a-lago`, `fired/fred-trump`, `clipping/pizza/0`. `readings.ts` turns a name into words and a picture, `sheet.ts` prints it, and a save drops names that mean nothing any more. For something new, add its name there, in `moment-kinds.ts` and in `moments.ts`, and `tell` it from `receipts.ts`, which hears every event and looks at the state.
+- **MORE** is on a moment only if `readings.ts` has a story for it, and a story says more than its moment did. The browser test presses it on every kind in `moment-kinds.ts`, so a new kind needs a way to come up there.
 - **Once a run.** `seen` keeps the same thing from coming up twice.
 - **RECEIPTS** (`book.ts`) has everything bought, every decision, whoever left and how, and the news, newest first, and lasts from run to run. A decision goes in when its card is put away. A red dot marks what is new, and is never a number. `chapterOf` says which page something belongs on. Pressing a thing on the map opens its story there. A finger gets the nearest thing within 9 pixels.
 - **In the shop** a thing tells its story before it is bought: under a mouse, or under a finger that is held on it, which then buys nothing. HOLD TO READ is printed in the head of the list until somebody has done it once. `story` in `button.ts` is what makes a whole button do this. It opens on the map, off the cronies, and so does what a buff says on a phone.
