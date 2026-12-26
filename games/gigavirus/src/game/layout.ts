@@ -18,6 +18,7 @@ export class Layout {
   ui = 4;
   safe: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   touch = false;
+  private unit: number | null = null;
 
   update(): void {
     const vv = window.visualViewport;
@@ -26,9 +27,18 @@ export class Layout {
     this.cssH = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
     this.w = Math.round(this.cssW * this.dpr);
     this.h = Math.round(this.cssH * this.dpr);
-    this.ui = uiUnit(this.w, this.h);
+    this.ui = this.unit ?? uiUnit(this.w, this.h);
     this.safe = readSafeArea(this.dpr);
     this.touch = this.touch || navigator.maxTouchPoints > 0 || "ontouchstart" in window;
+  }
+
+  /**
+   * Lays menus out at `unit` until called with null. Type at one pixel per font pixel cannot shrink with a menu that
+   * zooms out, so a menu that does not fit is laid out again at the smaller unit instead.
+   */
+  setUnit(unit: number | null): void {
+    this.unit = unit;
+    this.ui = unit ?? uiUnit(this.w, this.h);
   }
 
   get portrait(): boolean {

@@ -17,7 +17,15 @@ import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/met
 import { MenuView } from "../ui/menuView.ts";
 import { tierFrame } from "../ui/tierFrame.ts";
 import { TIER, tierLabel } from "../ui/tiers.ts";
-import { COLORS, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
+import {
+  COLORS,
+  PixelButton,
+  isText,
+  linePitch,
+  nine,
+  pixelText,
+  touchUnits,
+} from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 export type CodexTab = "mutations" | "creatures" | "feats" | "records";
@@ -93,7 +101,10 @@ export class CodexScene extends Phaser.Scene {
       t.destroy();
     }
     const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= Math.max(62, labelW + 6) ? 4 : 2;
-    const tabW = Math.min(80, Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow));
+    const tabW = Math.min(
+      Math.max(80, labelW + 14),
+      Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow),
+    );
     for (const [i, [id, label]] of TABS.entries()) {
       const x = L.w / 2 + ((i % perRow) - (perRow - 1) / 2) * (tabW + 3) * u;
       const y = tabY + Math.floor(i / perRow) * (tabH + 2) * u;
@@ -218,6 +229,18 @@ export class CodexScene extends Phaser.Scene {
       this.body.add(cell.root);
       this.cells.push(cell);
     }
+    let low = 0;
+    for (const cell of this.cells) {
+      this.detail.removeAll(true);
+      cell.show();
+      for (const o of this.detail.list) {
+        if (isText(o)) {
+          low = Math.max(low, o.getBounds().bottom);
+        }
+      }
+    }
+    const need = Math.ceil((low - this.detailBox.y) / u) + 6;
+    this.detailBox.h = Math.max(this.detailBox.h, need);
     this.select(0, false);
   }
 
@@ -662,6 +685,9 @@ export class CodexScene extends Phaser.Scene {
       );
     }
     const rowH = 14;
+    const rank = pixelText(this, 0, 0, "#0", { bold: true });
+    const scoreX = leftX + Math.max(20 * u, 8 * u + rank.width);
+    rank.destroy();
     for (const [i, r] of meta.records.entries()) {
       const yy = y + i * (rowH + 2) * u;
       const bg = this.add
@@ -670,22 +696,27 @@ export class CodexScene extends Phaser.Scene {
       bg.setStrokeStyle(Math.max(1, Math.round(u / 2)), i === 0 ? COLORS.gold : 0x2c_4a_48);
       const strain = strainById(r.strain);
       const mid = yy + (rowH / 2) * u;
+      const score = pixelText(this, scoreX, mid, r.score.toLocaleString("en-US"), {
+        bold: true,
+        originX: 0,
+      });
       const cells = [
         pixelText(this, leftX + 4 * u, mid, `#${i + 1}`, {
           bold: true,
           originX: 0,
           color: i === 0 ? COLORS.gold : COLORS.dim,
         }),
-        pixelText(this, leftX + 20 * u, mid, r.score.toLocaleString("en-US"), {
-          bold: true,
-          originX: 0,
-        }),
+        score,
         pixelText(
           this,
           leftX + colW * u - 4 * u,
           mid,
           `${strain.name.toUpperCase()} ${r.victory ? "WIN" : `S${r.stages + 1}`}${r.resistance > 0 ? ` R${r.resistance}` : ""}`,
-          { originX: 1, color: r.victory ? COLORS.aqua : (strain.colors[1] ?? COLORS.dim) },
+          {
+            originX: 1,
+            color: r.victory ? COLORS.aqua : (strain.colors[1] ?? COLORS.dim),
+            fit: leftX + colW * u - 8 * u - scoreX - score.width,
+          },
         ),
       ];
       this.body.add([bg, ...cells]);
@@ -710,7 +741,8 @@ export class CodexScene extends Phaser.Scene {
       ["DNA EARNED", s.dnaEarned.toLocaleString("en-US")],
       ["ABSORBED", `${s.deaths}`],
     ];
-    const lh = Math.min(11, Math.floor((a.h / u - (ry - a.y) / u) / lines.length));
+    const room = Math.floor((a.h / u - (ry - a.y) / u) / lines.length);
+    const lh = Math.max(linePitch(0), Math.min(linePitch(11), room));
     for (const [i, [k, v]] of lines.entries()) {
       const yy = ry + i * lh * u;
       this.body.add([

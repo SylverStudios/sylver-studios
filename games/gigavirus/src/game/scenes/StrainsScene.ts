@@ -4,7 +4,15 @@ import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, badgeChip, bindPress, nine, pixelText, textScale } from "../ui/widgets.ts";
+import {
+  COLORS,
+  badgeChip,
+  badgeRise,
+  bindPress,
+  nine,
+  pixelText,
+  textScale,
+} from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 interface TextBlock {
@@ -65,10 +73,12 @@ export class StrainsScene extends Phaser.Scene {
     const cols = availW >= 440 ? 4 : 2;
     const rows = Math.ceil(STRAINS.length / cols);
     const gap = 5;
-    const top = header.bottom + 6 * u;
+    const rowGap = Math.max(gap, badgeRise() + 1);
+    const wider = (rows - 1) * (rowGap - gap);
+    const top = header.bottom + Math.max(1, 6 - wider) * u;
     const bottom = L.h - L.safe.bottom - 14 * u;
     const availH = Math.floor((bottom - top) / u);
-    const fitH = Math.floor((availH - (rows - 1) * gap) / rows);
+    const fitH = Math.floor((availH - (rows - 1) * rowGap) / rows);
     const colW = Math.floor((availW - 12 - (cols - 1) * gap) / cols);
     const side = fitH < 130 && Math.min(176, colW) >= 122;
     const cw = Math.min(side ? 176 : 112, colW);
@@ -95,14 +105,14 @@ export class StrainsScene extends Phaser.Scene {
       }
     }
     const shape = { cw, ch, ch0, side, stack, badgeScale };
-    const gridH = (rows * ch + (rows - 1) * gap) * u;
+    const gridH = (rows * ch + (rows - 1) * rowGap) * u;
     const gx = L.w / 2 - ((cols * cw + (cols - 1) * gap) * u) / 2;
     const gy = top + Math.max(0, (bottom - top - gridH) / 2);
     for (const [i, def] of STRAINS.entries()) {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = gx + (col * (cw + gap) + cw / 2) * u;
-      const y = gy + (row * (ch + gap) + ch / 2) * u;
+      const y = gy + (row * (ch + rowGap) + ch / 2) * u;
       const block = blocks[i];
       this.cards.push(this.makeCard(def, i, x, y, shape, block, unlocked[i] ?? false));
     }

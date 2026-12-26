@@ -23,6 +23,21 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { FEATS } from "../src/sim/meta/feats.ts";
+import { GENES, maxLevel } from "../src/sim/meta/genes.ts";
+import { MUTATIONS } from "../src/sim/mutations.ts";
+import { SPECIES } from "../src/sim/species.ts";
+
+const SPECIES_IDS = Object.keys(SPECIES);
+const FEAT_IDS = FEATS.map((f) => f.id);
+const GENE_LEVELS = GENES.map((g) => [g.id, maxLevel(g)]);
+// A long run's build: sixteen mutations at full stacks.
+const LONG_RUN = MUTATIONS.slice(0, 16).flatMap((m) => Array(m.maxStacks).fill(m.id));
+// The unlock whose feat has the longest copy.
+const UNLOCK_FEAT = (() => {
+  const f = [...FEATS].sort((a, b) => b.desc.length - a.desc.length)[0];
+  return [f.unlocks, f.id];
+})();
 
 export const SIZES = {
   "320x480": { w: 320, h: 480, dpr: 2, touch: true, safe: [20, 0, 0, 0] },
@@ -38,6 +53,16 @@ export const SIZES = {
   zoom150: { w: 729, h: 643, dpr: 3, touch: false, safe: [0, 0, 0, 0] },
   "zoom125@1": { w: 874, h: 771, dpr: 1.25, touch: false, safe: [0, 0, 0, 0] },
   "zoom150@1": { w: 729, h: 643, dpr: 1.5, touch: false, safe: [0, 0, 0, 0] },
+  "1280x720": { w: 1280, h: 720, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1536x730": { w: 1536, h: 730, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1366x650": { w: 1366, h: 650, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1366x768": { w: 1366, h: 768, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1440x790": { w: 1440, h: 790, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1440x900": { w: 1440, h: 900, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1728x990": { w: 1728, h: 990, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "320x568": { w: 320, h: 568, dpr: 2, touch: true, safe: [0, 0, 0, 0] },
+  "393x681": { w: 393, h: 681, dpr: 2, touch: true, safe: [0, 0, 0, 0] },
+  "852x393": { w: 852, h: 393, dpr: 2, touch: true, safe: [0, 0, 0, 0] },
 };
 
 const VETERAN = {
@@ -65,6 +90,30 @@ const VETERAN = {
     feats: ["frenzy_fiend", "untouchable"],
     seenUnlocks: [],
     seenSpecies: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+  },
+};
+
+// Everything unlocked, bought and seen.
+const FULL = {
+  ...VETERAN,
+  meta: {
+    ...VETERAN.meta,
+    dna: 1234,
+    resistance: 3,
+    strain: "classic",
+    strains: ["classic", "phage", "spore", "prion"],
+    seenSpecies: SPECIES_IDS,
+    feats: FEAT_IDS,
+    genes: Object.fromEntries(GENE_LEVELS),
+    records: [1_182_340, 640_112, 212_004, 98_310, 4210].map((score, i) => ({
+      score,
+      strain: ["prion", "phage", "spore", "classic", "classic"][i],
+      resistance: 3 - Math.min(i, 3),
+      stages: Math.max(0, 3 - i),
+      victory: i === 0,
+      seed: 1000 + i,
+      dna: 40,
+    })),
   },
 };
 
@@ -97,9 +146,9 @@ const PLAY = `(async () => {
 })()`;
 const PAUSE = `${G}.scene.getScene("Play").autoPause()`;
 
-const SUMMARY = [
+const summary = (outcome) => [
   PLAY,
-  `${G}.scene.getScene("Play").finish("defeat")`,
+  `${G}.scene.getScene("Play").finish("${outcome}")`,
   `(async () => {
       const end = Date.now() + 12000;
       while (Date.now() < end) {
@@ -112,6 +161,50 @@ const SUMMARY = [
       }
     })()`,
 ];
+const SUMMARY = summary("defeat");
+const reveal = (unlock) => [
+  PLAY,
+  `${G}.scene.getScene("Play").finish("defeat")`,
+  `new Promise((r) => setTimeout(r, 5000)).then(() => {
+        const s = ${G}.scene.getScene("Summary");
+        s.revealQueue = [${JSON.stringify(unlock)}];
+        s.nextReveal();
+      })`,
+];
+// Select the cell whose detail text runs lowest.
+const longest = (scene) => `(() => {
+        const s = ${G}.scene.getScene("${scene}");
+        let best = 0;
+        let low = -1;
+        const walk = (o) => {
+          if (o.type === "BitmapText" && o.text !== "FULLY SPLICED") low2 = Math.max(low2, o.getBounds().bottom);
+          for (const c of o.list ?? []) walk(c);
+        };
+        let low2 = 0;
+        for (let i = 0; i < s.cells.length; i++) {
+          s.select(i, false);
+          low2 = 0;
+          walk(s.detail);
+          if (low2 > low) {
+            low = low2;
+            best = i;
+          }
+        }
+        s.select(best, false);
+      })()`;
+// Deal the three offers with the longest copy.
+const LONG_OFFERS = `(() => {
+  const sim = ${G}.scene.getScene("Play").sim;
+  const roll = sim.rollDraft.bind(sim);
+  const seen = new Map();
+  for (let i = 0; i < 60; i++) for (const d of roll()) seen.set(d.id, d);
+  const long = [...seen.values()].sort((a, b) => b.short.length - a.short.length).slice(0, 3);
+  sim.rollDraft = () => long;
+})()`;
+const grant = (ids) => `(() => {
+  const p = ${G}.scene.getScene("Play");
+  for (const id of ${JSON.stringify(ids)}) p.debugGrant(id);
+})()`;
 
 // Each menu: the save it needs and the page-side steps that open it from a settled title.
 export const MENUS = {
@@ -167,13 +260,52 @@ export const MENUS = {
       })()`,
     ],
   },
+  "genebank-full": { save: FULL, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  "title-full": { save: FULL, steps: [] },
+  "strains-fresh": { save: FRESH, steps: [`${G}.scene.getScene("Title").go("Strains")`] },
+  "strains-full": { save: FULL, steps: [`${G}.scene.getScene("Title").go("Strains")`] },
+  "codex-long": {
+    save: FULL,
+    steps: [`${G}.scene.getScene("Title").go("Codex")`, longest("Codex")],
+  },
+  "codex-creatures-long": {
+    save: FULL,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("creatures", true)`,
+      longest("Codex"),
+    ],
+  },
+  "codex-feats-full": {
+    save: FULL,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("feats", true)`,
+    ],
+  },
+  "codex-records-full": {
+    save: FULL,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("records", true)`,
+    ],
+  },
   pause: { save: VETERAN, steps: [PLAY, PAUSE] },
+  "build-long": {
+    save: VETERAN,
+    steps: [PLAY, grant(LONG_RUN), PAUSE, `${G}.scene.getScene("Pause").openBuild()`],
+  },
   build: { save: VETERAN, steps: [PLAY, PAUSE, `${G}.scene.getScene("Pause").openBuild()`] },
   "pause-settings": {
     save: VETERAN,
     steps: [PLAY, PAUSE, `${G}.scene.getScene("Pause").openSettings()`],
   },
   draft: { save: VETERAN, steps: [PLAY, `${G}.scene.getScene("Play").startDraft()`], settle: 2500 },
+  "draft-long": {
+    save: VETERAN,
+    steps: [PLAY, LONG_OFFERS, `${G}.scene.getScene("Play").startDraft()`],
+    settle: 2500,
+  },
   evolution: {
     save: VETERAN,
     steps: [
@@ -187,18 +319,21 @@ export const MENUS = {
     settle: 2500,
   },
   summary: { save: VETERAN, steps: SUMMARY, settle: 1500 },
+  "summary-win": { save: VETERAN, steps: summary("victory"), settle: 1500 },
   "summary-first": { save: FRESH, steps: SUMMARY, settle: 1500 },
   "summary-unlock": {
     save: VETERAN,
-    steps: [
-      PLAY,
-      `${G}.scene.getScene("Play").finish("defeat")`,
-      `new Promise((r) => setTimeout(r, 5000)).then(() => {
-        const s = ${G}.scene.getScene("Summary");
-        s.revealQueue = [{ kind: "strain", strain: "prion" }];
-        s.nextReveal();
-      })`,
-    ],
+    steps: reveal({ kind: "strain", strain: "prion" }),
+    settle: 1500,
+  },
+  "summary-unlock-mutation": {
+    save: VETERAN,
+    steps: reveal({ kind: "mutation", mutation: UNLOCK_FEAT[0], feat: UNLOCK_FEAT[1] }),
+    settle: 1500,
+  },
+  "summary-unlock-resistance": {
+    save: VETERAN,
+    steps: reveal({ kind: "resistance", level: 3 }),
     settle: 1500,
   },
 };
@@ -273,6 +408,8 @@ const PROBE = `((safe) => {
     const items = [];
     const texts = [];
     const pics = [];
+    const panels = [];
+    const icons = [];
     const scales = [];
     let id = 0;
     let ord = 0;
@@ -285,7 +422,7 @@ const PROBE = `((safe) => {
       let inner = owner;
       if (cam && o.getBounds) {
         if (o.input && o.input.enabled) {
-          const s = toScreen(cam, o, ink(o));
+          const s = (o.bg && sized(cam, o)) || toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
             const label = String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32);
             items.push({ id: ++id, label, ord, ...s });
@@ -293,13 +430,23 @@ const PROBE = `((safe) => {
           }
         } else if (o.type === "BitmapText" && o.text) {
           const b = o.getBounds();
-          const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
-          const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
-          texts.push({ label: o.text.slice(0, 32), owner, ord, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+          const tail = /[gjpqy,()]/.test(o.text) ? 0 : 5;
+          const ink = { x: b.x, y: b.y + 3 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
+          const box = o.parentContainer;
+          const chip = !!box && box.list.length === 2 && box.list[0].type === "Graphics";
+          if (chip) Object.assign(ink, { x: b.x - o.scaleX, y: b.y - o.scaleY, right: b.right + o.scaleX, bottom: b.bottom + o.scaleY });
+          texts.push({ chip, k: effective(cam, o), low: tail === 0, label: o.text.slice(0, 32), owner, ord, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
           scales.push({ label: o.text.slice(0, 32), k: effective(cam, o) });
         } else if (art && (o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
           const s = toScreen(cam, o, o.getBounds());
           if (s.w > 0 && s.h > 0 && !(s.w >= W * 0.98 && s.h >= H * 0.98)) pics.push({ label: o.texture.key, ...s });
+        }
+        if (o.type === "NineSlice" && o.texture.key !== "ui.portrait.frame") {
+          panels.push({ label: o.texture.key, ord, edge: 2 * effective(cam, o), ...toScreen(cam, o, o.getBounds()) });
+        }
+        if ((o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
+          const s = toScreen(cam, o, o.getBounds());
+          if (s.w > 0 && s.w < W * 0.3) icons.push({ label: o.texture.key, owner, ord, ...s });
         }
         if ((o.type === "Image" || o.type === "Sprite" || o.type === "NineSlice") && o.blendMode !== 1 && Number.isInteger(o.scaleX) && o.texture) {
           scales.push({ label: o.texture.key, k: effective(cam, o) });
@@ -308,17 +455,17 @@ const PROBE = `((safe) => {
       if (o.list) for (const c of o.list) visit(c, inner);
     };
     for (const o of scene.children.list) visit(o, null);
-    return { items, texts, pics, scales, shade };
+    return { items, texts, pics, panels, icons, scales, shade };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
   // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
-  // box less the 2 font px above the capitals, the 1 px after the last glyph and, without
-  // descenders, the 2 px below the baseline), and edges may touch by up to 2 px.
+  // box less the 3 font px above the capitals, the 1 px after the last glyph and, without
+  // descenders, the 5 px below the baseline), and edges may touch by up to 2 px.
   const T = 2;
   const cross = (a, b) =>
     Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
   // A modal shade (a full-screen dim drawn over the menu) hides what is under it.
-  const overlaps = ({ items: allItems, texts: allTexts, shade }) => {
+  const overlaps = ({ items: allItems, texts: allTexts, panels, icons, shade }) => {
     const items = allItems.filter((x) => x.ord > shade);
     const texts = allTexts.filter((x) => x.ord > shade);
     const found = [];
@@ -326,6 +473,13 @@ const PROBE = `((safe) => {
       for (const b of texts.slice(i + 1)) {
         if (cross(a.ink, b.ink) && !(a.label === b.label && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8)) {
           found.push({ kind: "text", a: a.label, b: b.label });
+        }
+        // Lines above each other keep 3 font px between their capitals.
+        const [up, down] = a.ink.y <= b.ink.y ? [a, b] : [b, a];
+        const gap = down.ink.y - up.ink.y - up.ink.h;
+        const across = Math.min(up.ink.x + up.ink.w, down.ink.x + down.ink.w) - Math.max(up.ink.x, down.ink.x);
+        if (!up.chip && !down.chip && !up.low && across > T && gap > -T && gap < 3 * Math.min(up.k, down.k) - 0.5) {
+          found.push({ kind: "tight", a: a.label, b: b.label + " gap " + gap.toFixed(1) });
         }
       }
       for (const it of items) {
@@ -335,6 +489,21 @@ const PROBE = `((safe) => {
       const k = a.ink;
       if (box && (k.x < box.x - T || k.x + k.w > box.x + box.w + T || k.y + k.h > box.y + box.h + T)) {
         found.push({ kind: "spill", a: a.label, b: a.owner.label });
+      }
+      // The panel or button face under the text's middle: the text stays off its frame.
+      const mx = k.x + k.w / 2;
+      const my = k.y + k.h / 2;
+      const over = (p) => p.ord < a.ord && p.ord > shade && mx > p.x && mx < p.x + p.w && my > p.y && my < p.y + p.h;
+      const face = panels.filter(over).pop();
+      if (face && !a.chip) {
+        const e = face.edge - 0.5;
+        const gap = Math.min(k.x - face.x, face.x + face.w - k.x - k.w, k.y - face.y, face.y + face.h - k.y - k.h);
+        if (gap < e) found.push({ kind: "frame", a: a.label, b: face.label + " gap " + gap.toFixed(1) });
+      }
+      // Text keeps off the icon beside it. A stack count sits on its icon's corner.
+      for (const p of icons) {
+        const mine = (a.owner && a.owner.id) === (p.owner && p.owner.id);
+        if (mine && !(a.chip && a.ord > p.ord) && !/^(mob|body|player)[.]/.test(p.label) && p.ord > shade && !/^x?[0-9]$/.test(a.label) && cross(k, p)) found.push({ kind: "icon", a: a.label, b: p.label });
       }
     });
     return found;
@@ -488,10 +657,10 @@ const sleep = (ms) =>
 
 const say = (line) => process.stdout.write(`${line}\n`);
 
-// Software WebGL is slow at phone and Retina sizes, so frames are spaced out and the game
-// clock and tweens follow wall time (smoothStep off, no tween lag skipping): menus settle on
-// time at a fraction of the CPU.
-const FRAME_MS = 150;
+// Software WebGL is slow at phone and Retina sizes, so past the title nothing is drawn until a
+// screenshot needs it (window.__draw), and the game clock and tweens follow wall time
+// (smoothStep off, no tween lag skipping): menus settle on time at a fraction of the CPU.
+const FRAME_MS = 40;
 
 async function openPage(browser, size, save, extra = "") {
   const { browserContextId } = await browser.send("Target.createBrowserContext");
@@ -538,6 +707,13 @@ async function openPage(browser, size, save, extra = "") {
       const g = window.__gigavirus;
       if (!g || !g.loop) return;
       g.loop.smoothStep = false;
+      if (!g.scene.drawn) {
+        g.scene.drawn = g.scene.render;
+        g.scene.render = (r) => {
+          if (window.__draw !== false) g.scene.drawn(r);
+          g.scene.isProcessing = false;
+        };
+      }
       for (const sc of g.scene.scenes) if (sc.tweens) sc.tweens.maxLag = 1e9;
     }, 10);
     const st = document.createElement("style");
@@ -583,8 +759,11 @@ async function openPage(browser, size, save, extra = "") {
     throw new Error(`timed out waiting for ${expression.slice(0, 80)}`);
   };
   const shot = async (file) => {
+    const f0 = await evaluate(`(window.__draw = true, ${G}.loop.frame)`);
+    await waitFor(`${G}.loop.frame >= ${f0 + 3}`, 30_000);
     const { data } = await s("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(file, Buffer.from(data, "base64"));
+    await evaluate("window.__draw = false");
   };
   const close = async () => {
     browser.listeners.delete(listener);
@@ -626,6 +805,7 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
     if (process.env.FIT_TIMING) {
       say(`  timing ${sizeKey} ${menuKey}: preload ${tPre} ms, title ${Date.now() - t0} ms`);
     }
+    await page.evaluate("window.__draw = false");
     await sleep(1200);
     for (const step of menu.steps) {
       await page.evaluate(`Promise.resolve(${step}).then(() => true)`);

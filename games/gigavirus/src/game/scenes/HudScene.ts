@@ -2083,7 +2083,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
       OPENING.ceiling * run.zoom,
       8 * u,
     );
-    let bigLeast = Math.max(1, Math.round(big.scaleX / 2));
+    // Controls text larger than it needs to be read gives way before the title comes near its size.
+    const least = (): number => {
+      const half = Math.max(1, Math.round(big.scaleX / 2));
+      return sub.scaleX > L.dpr ? Math.max(half, Math.min(big.scaleX, 2 * sub.scaleX)) : half;
+    };
+    let bigLeast = least();
     const input = (): CardInput => ({
       top,
       bottom,
@@ -2099,7 +2104,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
       sub.setMaxWidth(titleRoom());
     }
     const shrinkTitle = (): void => {
-      while (bigLeast > sub.scaleX + 1 && !stageCardFits(input())) {
+      bigLeast = least();
+      while (
+        bigLeast > Math.max(sub.scaleX + 1, sub.scaleX > L.dpr ? 2 * sub.scaleX : 0) &&
+        !stageCardFits(input())
+      ) {
         bigLeast--;
       }
     };

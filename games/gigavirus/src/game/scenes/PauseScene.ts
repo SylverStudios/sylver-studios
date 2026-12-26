@@ -11,7 +11,7 @@ import {
   PixelButton,
   nine,
   pixelText,
-  badgeRise,
+  badgeGap,
   textScale,
   touchUnits,
 } from "../ui/widgets.ts";
@@ -78,7 +78,7 @@ export class PauseScene extends Phaser.Scene {
     const view = new MenuView(this);
     const pw = Math.min(150, L.uiW - 16);
     const rowH = Math.max(18, touchUnits(44));
-    const pitch = rowH + Math.max(3, badgeRise() + 1);
+    const pitch = rowH + badgeGap(rowH, 3);
     const ph = 42 + 4 * pitch + rowH / 2 + 46;
     const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
     const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {

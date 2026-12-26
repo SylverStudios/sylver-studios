@@ -9,6 +9,7 @@ import {
   LINE_HEIGHT,
   TEXT_PITCH,
 } from "./font.ts";
+import { CAP_PX } from "./bodyFloor.ts";
 import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 import { stepFocus } from "./focusStep.ts";
@@ -105,13 +106,31 @@ function chipHeight(s: number): number {
   return (LINE_HEIGHT + 2) * s;
 }
 
-/** How far a badge chip centred on an edge reaches past it, in ui pixels. */
+/** How far a badge chip centered on an edge reaches past it, in ui pixels. */
 export function badgeRise(): number {
   return Math.ceil(chipHeight(textScale(0.75)) / 2 / uiScale());
 }
 
+/** The center of a badge on a button `h` ui pixels high, from the button's center: clear of the label's capitals. */
+function badgeY(h: number, labelY: number, labelScale: number): number {
+  const u = uiScale();
+  const capTop = labelY - (CAP_PX / 2 + 1) * labelScale;
+  return Math.round(Math.min(-(h / 2) * u, capTop - chipHeight(textScale(0.75)) / 2 - u / 2));
+}
+
+/** The gap in ui pixels that keeps the badge of a button `h` high off what is above it, and at least `least`. */
+export function badgeGap(h: number, least: number): number {
+  const top = chipHeight(textScale(0.75)) / 2 - badgeY(h, -uiScale() / 2, textScale());
+  return Math.max(least, Math.ceil(top / uiScale() - h / 2) + 1);
+}
+
 export function textScale(size = 1): number {
   return Math.max(1, Math.round(uiScale() * size * TEXT_PITCH));
+}
+
+/** The pitch of single-line rows in ui pixels: `least`, or more where the text needs it to keep its lines apart. */
+export function linePitch(least: number): number {
+  return Math.max(least, Math.ceil(((CAP_PX + 5) * textScale()) / uiScale()));
 }
 
 export function titleRoom(): number {
@@ -205,8 +224,12 @@ export function isPixelButton(o: Phaser.GameObjects.GameObject): o is PixelButto
   return BUTTONS.has(o);
 }
 
-function isContainer(o: Phaser.GameObjects.GameObject): o is Phaser.GameObjects.Container {
+export function isContainer(o: Phaser.GameObjects.GameObject): o is Phaser.GameObjects.Container {
   return o.type === "Container";
+}
+
+export function isText(o: Phaser.GameObjects.GameObject): o is Phaser.GameObjects.BitmapText {
+  return o.type === "BitmapText";
 }
 
 function hasBounds(
@@ -316,10 +339,16 @@ export class PixelButton extends Phaser.GameObjects.Container {
       bold: true,
       color: this.locked ? 0x7d_91_8d : COLORS.white,
     });
+    if ((options.size ?? 1) > 1) {
+      this.label.y += this.label.scaleY;
+    }
     this.add([this.bg, this.label]);
     this.tag = options.tag ?? "";
+    let badge: Phaser.GameObjects.Container | null = null;
     if (options.badge) {
-      this.add(badgeChip(scene, (w / 2) * u - 3 * u, -(h / 2) * u, options.badge));
+      const y = badgeY(h, this.label.y, this.label.scaleY);
+      badge = badgeChip(scene, (w / 2) * u - 3 * u, y, options.badge);
+      this.add(badge);
     }
     this.onFocus = options.onFocus;
     this.onDeny = options.onDeny;
@@ -329,6 +358,10 @@ export class PixelButton extends Phaser.GameObjects.Container {
       icon.setScale(lockArtScale(services.layout.dpr, h * u - 4 * u, art.fh));
       this.lockIcon = icon;
       this.add(icon);
+      if (badge) {
+        icon.y = u;
+        this.bringToTop(badge);
+      }
     } else if (this.locked) {
       const lock = scene.add.graphics();
       const lx = -this.label.width / 2 - 9 * u;

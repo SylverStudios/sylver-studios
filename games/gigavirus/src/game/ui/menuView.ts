@@ -84,7 +84,7 @@ function sizeFill(o: Fill, w: number, h: number): void {
   }
 }
 
-function coarsePointer(): boolean {
+export function coarsePointer(): boolean {
   return window.matchMedia?.("(pointer: coarse)").matches ?? false;
 }
 

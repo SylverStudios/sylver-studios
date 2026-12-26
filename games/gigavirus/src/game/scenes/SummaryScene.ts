@@ -18,6 +18,7 @@ import {
   MenuNav,
   PixelButton,
   badgeRise,
+  linePitch,
   countUp,
   nine,
   pixelText,
@@ -191,7 +192,7 @@ export class SummaryScene extends Phaser.Scene {
       ["GRAZES", `${r.grazes}`],
       ["POUNCES", `${r.pounces}`],
     ];
-    const rowH = (compact ? 11 : 12) * u;
+    const rowH = linePitch(compact ? 11 : 12) * u;
     const half = left.w / 2 - 4 * u;
     for (const [i, [name, value]] of stats.entries()) {
       const col = i % 2;
@@ -404,7 +405,7 @@ export class SummaryScene extends Phaser.Scene {
     if (d.fromFloor > 0) {
       lines.push(["FIRST LOSS", `+${d.fromFloor}`, d.fromFloor]);
     }
-    const lh = (compact ? 11 : 12) * u;
+    const lh = linePitch(compact ? 11 : 12) * u;
     const start = 2000;
     const step = 260;
     for (const [i, [label, value, amount]] of lines.entries()) {
