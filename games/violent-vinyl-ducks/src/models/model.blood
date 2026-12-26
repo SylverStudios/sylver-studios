@@ -8,6 +8,7 @@ pub enum Joint { Body, Head, Weapon }
 pub struct Part {
     pub joint: Joint
     pub pivot: math.Vec3
+    pub shell_indices: u32 = 0
     pub mesh: Mesh
 }
 

@@ -92,6 +92,7 @@ void main() {
   place(at_world, n_world);
   local = at;
   paint = color;
+  if (color.a > 8.5/255. && color.a < 11.5/255.) paint = vec4(params[0].rgb, color.a-8./255.);
   eyes = expression;
   skin = original;
   marks = wounds;
@@ -231,11 +232,67 @@ priv struct DuckPart {
     joint: models.Joint
     pivot: math.Vec3
     mesh: u32
+    costume: u32 = 0
 }
 
 /// Copies of one mesh among the frame's instances.
 @derive(Copy)
 priv struct Batch { mesh: u32, first: u64, count: u32 }
+
+priv const CLOSE_HULL: u32 = 180
+priv const CLOSE_FACE: u32 = 181
+priv const CLOSE_BILL: u32 = 182
+priv const CLOSE_TUFT: u32 = 183
+
+priv fn close_subject(world: sim.World, view: View, height: f32) -> Option<sim.Kind> {
+    let pixels = height / (2.0f32 * std.f32.tan(view.fov * 0.5))
+    let threshold = std.f32.max(196.0, height * 0.30)
+    let forward = view.target.sub(view.eye).normalize_or_zero()
+    let best: f32 = 0.0
+    let hero: Option<sim.Kind> = .None
+    for d in world.ducks {
+        let delta = d.body.pose.at.sub(view.eye)
+        let depth = delta.dot(forward)
+        if depth < 0.1 || 1.25 * d.size * pixels < threshold * depth { continue }
+        let off_axis = delta.sub(forward.scale(depth)).length()
+        if off_axis * pixels > height * depth * 0.58 { continue }
+        let score = d.size / (depth + 3.0 * off_axis)
+        if score > best {
+            best = score
+            hero = .Some(d.kind)
+        }
+    }
+    hero
+}
+
+priv fn draw_close(mut f: Frame, b: Batch, part: DuckPart) {
+    let rgb = models.shell(part.kind,part.joint).color
+    let tint = v((rgb >> 16).to_f32(), ((rgb >> 8) & 255).to_f32(), (rgb & 255).to_f32()).scale(1.0f32 / 255.0)
+    f.params([tint.extend(1.0)])
+    if part.joint is .Body {
+        f.draw_many(CLOSE_HULL,DUCK_LAYOUT,b.first,1)
+    } else {
+        f.draw_many(CLOSE_FACE,DUCK_LAYOUT,b.first,1)
+        if models.has_bill(part.kind) { f.draw_many(CLOSE_BILL,DUCK_LAYOUT,b.first,1) }
+        if models.has_cowlick(part.kind) { f.draw_many(CLOSE_TUFT,DUCK_LAYOUT,b.first,1) }
+    }
+    if part.costume > 0 { draw_tail(mut f,b.mesh,DUCK_LAYOUT,b.first,part.costume) }
+}
+
+priv fn draw_toys(mut f: Frame, batches: [Batch], parts: [DuckPart], close: Option<sim.Kind>, program: u32) {
+    f.program(program)
+    for b in batches {
+        if b.count == 0 { continue }
+        if b.count == 1 && close is .Some(kind) && b.mesh >= FIRST_DUCK_MESH && b.mesh < FIRST_DUCK_MESH + parts.len().to_u32() {
+            let part = parts[(b.mesh-FIRST_DUCK_MESH).to_u64()]
+            if part.kind == kind && !(part.joint is .Weapon) {
+                draw_close(mut f,b,part)
+                continue
+            }
+        }
+        f.draw_many(b.mesh,DUCK_LAYOUT,b.first,b.count)
+    }
+}
 
 priv fn wound(w: sim.Wound) -> math.Vec2 {
     let code: f32 = match w.mark {

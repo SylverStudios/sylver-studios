@@ -101,6 +101,10 @@ pub fn Frame.draw_many(mut f: Frame, mesh: u32, layout: u32, first: u64, count: 
     if count > 0 { op(mut f, DRAW, [mesh, layout, first.to_u32(), count]) }
 }
 
+priv fn draw_tail(mut f: Frame, mesh: u32, layout: u32, first: u64, skip: u32) {
+    op(mut f, DRAW, [mesh, layout, first.to_u32(), 1, skip])
+}
+
 pub fn Frame.instance4(mut f: Frame, v: math.Vec4) {
     f.instances.push(v.x)
     f.instances.push(v.y)

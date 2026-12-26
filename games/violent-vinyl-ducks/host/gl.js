@@ -254,7 +254,14 @@ export class Gpu {
             gl.bindBuffer(gl.ARRAY_BUFFER, this.instances);
             this.point(this.layouts.get(words[a + 1]), words[a + 2] * 4);
           }
-          gl.drawElementsInstanced(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0, words[a + 3]);
+          const skip = a + 4 < end ? words[a + 4] : 0;
+          gl.drawElementsInstanced(
+            gl.TRIANGLES,
+            mesh.count - skip,
+            gl.UNSIGNED_INT,
+            skip * 4,
+            words[a + 3],
+          );
           break;
         }
         case UNIFORMS:

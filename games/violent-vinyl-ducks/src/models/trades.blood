@@ -158,7 +158,7 @@ priv fn cushion(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
     h.bow(p(0.194,0.505,0.153),0.81,CREAM)
     for i in 0..15u32 {
         let q = ry(i.to_f32()*2.4).mul(rx(0.28+0.07*i.to_f32()))
-        let a = q.mul_vec3(p(0.0,0.181,0.0))
+        let a = p(0.0,-0.053,0.0)
         let tip = q.mul_vec3(p(0.0,0.608+0.113*std.f32.sin(i.to_f32()*3.91),0.0))
         w.rod(a,tip,0.015,STEEL)
         w.dot(tip,0.058,match i%4 { 0 => PINK, 1 => GOLD, 2 => ICE, _ => CREAM })

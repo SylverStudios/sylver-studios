@@ -100,15 +100,16 @@ pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
             r.batches.push(Batch { mesh: part.mesh, first, count: 1 })
         }
     }
+    let close: Option<sim.Kind> = if !all && !l.props && l.index.to_u64() < models.KINDS.len() {
+        .Some(models.KINDS[l.index.to_u64()])
+    } else { .None }
     r.frame.target(SHADOW_TARGET, math.Vec4.ONE)
     r.frame.raster(Raster {})
-    r.frame.program(DUCK_SHADOW_PROGRAM)
-    for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    draw_toys(mut r.frame, r.batches, r.parts, close, DUCK_SHADOW_PROGRAM)
     r.frame.resolve(SHADOW_TARGET)
     r.frame.target(SCENE_TARGET, l.backdrop.extend(1.0))
     r.frame.texture(0, SHADOW_TARGET, .Shadow)
-    r.frame.program(DUCK_PROGRAM)
-    for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    draw_toys(mut r.frame, r.batches, r.parts, close, DUCK_PROGRAM)
     r.frame.resolve(SCENE_TARGET)
     r.frame.texture(1, SCENE_TARGET, .Color)
     r.frame.target(0, math.Vec4.ZERO)

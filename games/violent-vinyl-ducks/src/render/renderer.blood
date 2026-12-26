@@ -34,12 +34,17 @@ pub fn Renderer.meshes(mut r: Renderer) -> Vec<Upload> {
     for kind in models.KINDS {
         let models.Model { parts } = models.build(kind)
         for part in move parts {
-            let models.Part { joint, pivot, mesh } = move part
-            r.parts.push(DuckPart { kind, joint, pivot, mesh: id })
+            let models.Part { joint, pivot, shell_indices, mesh } = move part
+            let costume = if mesh.indices.len() > shell_indices.to_u64() { shell_indices } else { 0u32 }
+            r.parts.push(DuckPart { kind, joint, pivot, mesh: id, costume })
             all.push(Upload { id, mesh: move mesh })
             id += 1
         }
     }
+    all.push(Upload { id: CLOSE_HULL, mesh: models.detail(.Hull) })
+    all.push(Upload { id: CLOSE_FACE, mesh: models.detail(.Face) })
+    all.push(Upload { id: CLOSE_BILL, mesh: models.detail(.Bill) })
+    all.push(Upload { id: CLOSE_TUFT, mesh: models.detail(.Cowlick) })
     upload_props(mut all)
     all
 }
@@ -145,8 +150,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.program(PLUG_PROGRAM)
     r.frame.draw(PLUG_MESH)
     r.frame.raster(solid)
-    r.frame.program(DUCK_PROGRAM)
-    for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    draw_toys(mut r.frame, r.batches, r.parts, close_subject(world, view, h), DUCK_PROGRAM)
     draw_drops(r.drops, mut r.frame, right, up, true)
     r.frame.resolve(SCENE_TARGET)
     r.frame.texture(1, SCENE_TARGET, .Color)

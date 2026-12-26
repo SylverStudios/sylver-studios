@@ -58,6 +58,10 @@ test "every loose toy has an outward mesh" {
     check_mesh(handle(false))
 }
 
+test "the four shared closeups face outwards" {
+    for piece in [Closeup.Hull,.Face,.Bill,.Cowlick] { check_mesh(detail(piece)) }
+}
+
 test "each attack poses the weapon through the strike and goes flat on defeat" {
     for kind in KINDS {
         let d = sim.Duck.new(0,kind,math.Vec3.ZERO,0.0)
