@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { Mount, Router, UiSchema } from "effect/ui";
+import { Effect, Schema } from "effect";
+import { Command, Mount, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Header, type Section } from "./components/Header.ts";
 import { prose } from "./components/Prose.ts";
@@ -39,6 +39,23 @@ const Loading =
     h.p
       .class("prose")
       .children(result._tag === "Failure" ? "This page could not be loaded. Try again." : "");
+
+/**
+ * Loads the page afresh if the site has been deployed since this script was fetched.
+ *
+ * A deploy takes this script's address away, along with the chunks it names and any picture a
+ * game has moved. A tab left open across one would go on asking for those and be told they do not
+ * exist. So at each change of page the tab asks after its own script, and if that is gone it
+ * loads the page it has arrived at from the server, which brings the new script with it.
+ */
+const KeepCurrent = Command.make("KeepCurrent", {}, () =>
+  Effect.tryPromise(() => fetch(import.meta.url, { method: "HEAD", cache: "no-store" })).pipe(
+    Effect.map((answer) => {
+      if (answer.status === 404) location.reload();
+    }),
+    Effect.ignore,
+  ),
+);
 
 /** The pages with the pool in front show cards. Every other page is a white panel over it. */
 const era = (route: AppRoute) =>
@@ -87,7 +104,8 @@ export const App = Html.component({
   init: ($) => ({ route: $.props.route, live: false, turns: {} }),
   update: {
     // Every change of page is a move from one to the other: travel.ts makes it.
-    ChangedRoute: ($, { route }) => $.evolve({ route }).viewTransition(),
+    ChangedRoute: ($, { route }) =>
+      $.evolve({ route }).viewTransition().run(KeepCurrent.make().pipe(Command.asNoop)),
     StartedPool: ($) => $.evolve({ live: true }),
     StoppedPool: ($) => $.evolve({ live: false }),
     TurnedCard: ($, { slug, by }) =>

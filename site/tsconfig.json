@@ -23,5 +23,5 @@
       "effect/ui/html/HtmlServerViteDocument"
     ]
   },
-  "include": ["src", "build", "vite.config.ts"]
+  "include": ["src", "build", "check", "vite.config.ts"]
 }
