@@ -195,6 +195,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cabinet/tony-out",
     ended: {
       text: "Tony got half of the advance and half of the royalties for The Art of the Deal. In 2016 he said that he had put lipstick on a pig.",
       date: "2016-07-25",
@@ -242,7 +243,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.theguardian.com/us-news/2020/aug/16/robert-trump-brother-of-president-donald-trump-dies-aged-71",
       ],
     },
-    bark: "hire",
+    bark: "cabinet/robert",
     ended: {
       text: "Robert walked out over the Taj Mahal in 1990. The family's biographer says he never worked for you again.",
       date: "1990-04",

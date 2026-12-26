@@ -540,9 +540,10 @@ const view: MakeView = (stage) => {
     done.label?.setVisible(false);
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
-    // What it says about it goes over his head, or over his shoes where there is no room for that.
+    // What it says about it goes over the head of who brought it, or over the shoes where there is no room for that.
     const covers = id === "jet" || id === "rug";
-    const over = covers ? 0 : (done.size.height / 2) * (beside() ? -1 : 1);
+    const high = beside() && id !== "nobel";
+    const over = covers ? 0 : (done.size.height / 2) * (high ? -1 : 1);
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
       y: last.y + over,

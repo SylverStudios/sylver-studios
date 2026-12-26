@@ -3,9 +3,11 @@ import { expect, test } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
 import { ALL_LINES, CHATTER, poolOf, Voice, VOICE_CLIPS } from "./voice.ts";
 import type { Situation } from "./voice.ts";
+import { SPOKEN } from "../away/spoken.ts";
+import cabinet from "../mechanics/cabinet/assets.ts";
 
-/** About Ghislaine Maxwell, and kept for a story of its own. Nobody else may be sent off with it. */
-const KEPT = ["wish-her-well"];
+/** About Ghislaine Maxwell and James Comey, and kept for stories of their own. Nobody else may be sent off with them. */
+const KEPT = ["wish-her-well", "showboat"];
 
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
 /** The sources of what he says in mechanics that are not in the game, which a player need not download. */
@@ -13,21 +15,31 @@ const WAITING = ["golden-age", "grift", "posting"].map(
   (id) => new URL(`../mechanics/${id}/voice-sources.json`, import.meta.url),
 );
 
+function listed(file: URL): Array<Record<string, string>> {
+  const { clips }: { clips: Array<Record<string, string>> } = JSON.parse(
+    readFileSync(file, "utf8"),
+  );
+  return clips;
+}
+
 test("every line has a recording, and every recording has a source", () => {
   const files = readdirSync(FOLDER).filter((file) => file.endsWith(".mp3"));
   const shipped = readdirSync(FOLDER)
     .filter((file) => /^sources.*\.json$/.test(file))
     .map((file) => new URL(file, FOLDER));
-  const clips = [...shipped, ...WAITING].flatMap((file) => {
-    const list: { clips: Array<Record<string, string>> } = JSON.parse(readFileSync(file, "utf8"));
-    return list.clips;
-  });
+  const clips = [...shipped, ...WAITING].flatMap(listed);
   const wanted = new Set([...VOICE_CLIPS, ...KEPT].map((clip) => `${clip}.mp3`));
   expect(new Set(files)).toEqual(wanted);
   expect(new Set(clips.map(({ file }) => file))).toEqual(wanted);
   for (const { file, transcript, recordedDate, sourceUrl } of clips) {
     expect(transcript && recordedDate && sourceUrl, file).toMatch(/^https:/);
   }
+  const captioned = new Set(shipped.flatMap(listed).map(({ file }) => file));
+  const said = [
+    ...Object.values(SPOKEN).map(({ clip }) => clip),
+    ...Object.values(cabinet.voice!).flatMap(({ clips: his = [] }) => his),
+  ];
+  expect(said.filter((clip) => !captioned.has(`${clip}.mp3`))).toEqual([]);
 });
 
 const quiet = (now = 0): Situation => ({ now, era: "golden-age", talking: null });

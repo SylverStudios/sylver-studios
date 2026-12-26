@@ -3,24 +3,6 @@
   "speaker": "Donald J. Trump",
   "clips": [
     {
-      "file": "nobody-ever-seen.mp3",
-      "transcript": "Nobody's ever seen anything like it.",
-      "duration": 1.93,
-      "tier": "core",
-      "use": ["milestone", "random-event"],
-      "eras": ["any"],
-      "background": [],
-      "event": "Campaign rally, Wichita, Kansas",
-      "recordedDate": "2026-10-19",
-      "dateIsApproximate": false,
-      "sourceTitle": "FULL EVENT: President Trump Holds Action-Packed Wichita, Kansas Rally - 10/19/26",
-      "sourceChannel": "Right Side Broadcasting Network",
-      "sourceUrl": "https://www.youtube.com/watch?v=J47lREZ2oX8",
-      "sourceStart": 829.43,
-      "sourceEnd": 831.36,
-      "publicDomain": false
-    },
-    {
       "file": "cant-stand-winning.mp3",
       "transcript": "We can't stand winning so much.",
       "duration": 2.47,
@@ -54,24 +36,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=gitYtuF61iI",
       "sourceStart": 1393.95,
       "sourceEnd": 1395.67,
-      "publicDomain": false
-    },
-    {
-      "file": "winning-like-nobody.mp3",
-      "transcript": "We're winning like nobody's ever won before.",
-      "duration": 2.33,
-      "tier": "extra",
-      "use": ["frenzy", "milestone"],
-      "eras": ["second-term", "golden-age"],
-      "background": [],
-      "event": "Campaign rally, Wichita, Kansas",
-      "recordedDate": "2026-10-19",
-      "dateIsApproximate": false,
-      "sourceTitle": "FULL EVENT: President Trump Holds Action-Packed Wichita, Kansas Rally - 10/19/26",
-      "sourceChannel": "Right Side Broadcasting Network",
-      "sourceUrl": "https://www.youtube.com/watch?v=J47lREZ2oX8",
-      "sourceStart": 4472.74,
-      "sourceEnd": 4475.07,
       "publicDomain": false
     },
     {
@@ -126,24 +90,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=mPaA4V-2cVo",
       "sourceStart": 125.31,
       "sourceEnd": 126.25,
-      "publicDomain": false
-    },
-    {
-      "file": "rigged-trial.mp3",
-      "transcript": "This was a rigged, disgraceful trial.",
-      "duration": 3.24,
-      "tier": "extra",
-      "use": ["heat"],
-      "eras": ["mar-a-lago-exile"],
-      "background": [],
-      "event": "Remarks after conviction, Manhattan criminal court",
-      "recordedDate": "2024-05-30",
-      "dateIsApproximate": false,
-      "sourceTitle": "\"Rigged, disgraceful trial\" | Donald Trump speaks after jury finds him guilty on 34 counts",
-      "sourceChannel": "WDRB+WAVE",
-      "sourceUrl": "https://www.youtube.com/watch?v=EEK9mJ_CYxg",
-      "sourceStart": 41.08,
-      "sourceEnd": 44.32,
       "publicDomain": false
     }
   ]

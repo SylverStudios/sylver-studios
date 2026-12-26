@@ -1,6 +1,6 @@
 [
   {
-    "version": "0.14.0",
+    "version": "0.15.0",
     "date": "2026-12-26",
     "lines": [
       "The sixth and last era is here: the Second term, from the day you are sworn in again to a red hat.",
@@ -9,6 +9,15 @@
       "Judges block things you own for a while. The card says who, and how it really stands in court.",
       "Ten new decisions, 43 new things to buy, four people to hire and 15 upgrades. Tariffs go up to where they really went.",
       "A game that had finished goes on into the new era."
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "date": "2026-12-26",
+    "lines": [
+      "He says something real about nearly everything you buy, out loud, and you can read along.",
+      "He has something real to say about many of the ways a decision turns out.",
+      "When one of your cronies goes, he says what he really said about them, if there is a recording of it."
     ]
   },
   {

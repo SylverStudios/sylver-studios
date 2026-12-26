@@ -1,0 +1,714 @@
+{
+  "thing/shore-haven": {
+    "clip": "small-office-brooklyn",
+    "era": "trust-fund-kid"
+  },
+  "thing/beach-haven": {
+    "clip": "wasnt-a-great-business",
+    "era": "trust-fund-kid"
+  },
+  "thing/grymes-hill": {
+    "clip": "playing-with-blocks",
+    "era": "trust-fund-kid"
+  },
+  "thing/patio-gardens": {
+    "clip": "least-racist",
+    "era": "trust-fund-kid"
+  },
+  "thing/trump-village": {
+    "clip": "father-tough-guy",
+    "era": "trust-fund-kid"
+  },
+  "thing/sunnyside-towers": {
+    "clip": "wish-200-million",
+    "era": "trust-fund-kid"
+  },
+  "thing/rail-yards": {
+    "clip": "magnificent-marinas",
+    "era": "trust-fund-kid"
+  },
+  "thing/wilshire-hall": {
+    "clip": "sued-many-people",
+    "era": "trust-fund-kid"
+  },
+  "thing/commodore": {
+    "clip": "great-deals",
+    "era": "trust-fund-kid"
+  },
+  "thing/kendall-hall": {
+    "clip": "big-leagues",
+    "era": "trust-fund-kid"
+  },
+  "thing/convention-center": {
+    "clip": "convention-center-west-side",
+    "era": "trust-fund-kid"
+  },
+  "thing/westminster-hall": {
+    "clip": "not-our-territory",
+    "era": "trust-fund-kid"
+  },
+  "thing/bonwit-teller": {
+    "clip": "tiffany-corner",
+    "era": "trust-fund-kid"
+  },
+  "thing/nautilus-hall": {
+    "clip": "happy-man",
+    "era": "trust-fund-kid"
+  },
+  "thing/demolition": {
+    "clip": "nk-construction",
+    "era": "trust-fund-kid"
+  },
+  "thing/park-briar": {
+    "clip": "nk-taxes",
+    "era": "trust-fund-kid"
+  },
+  "thing/tysens-park-3": {
+    "clip": "nobody-knows-worth",
+    "era": "trust-fund-kid"
+  },
+  "thing/grand-hyatt": {
+    "clip": "spectacular-hotel",
+    "era": "trust-fund-kid"
+  },
+  "thing/central-park-south": {
+    "clip": "nothing-bothers-me",
+    "era": "trust-fund-kid"
+  },
+  "thing/trump-tower": {
+    "clip": "first-class-all-the-way",
+    "era": "trust-fund-kid"
+  },
+  "thing/harrahs-trump-plaza": {
+    "clip": "nothing-to-do-with-ego",
+    "era": "casinos"
+  },
+  "thing/mar-a-lago": {
+    "clip": "saved-this-house",
+    "era": "casinos"
+  },
+  "thing/trumps-castle": {
+    "clip": "nobody-competes",
+    "era": "casinos"
+  },
+  "thing/wollman-rink": {
+    "clip": "under-budget-rink",
+    "era": "casinos"
+  },
+  "thing/plaza-hotel": {
+    "clip": "total-trophy",
+    "era": "casinos"
+  },
+  "thing/trump-princess": {
+    "clip": "jewel-of-boating",
+    "era": "casinos"
+  },
+  "thing/trump-the-game": {
+    "clip": "my-new-game",
+    "era": "casinos"
+  },
+  "thing/penthouse-site": {
+    "clip": "eminent-domain-good",
+    "era": "casinos"
+  },
+  "thing/tour-de-trump": {
+    "clip": "bike-race-tremendous",
+    "era": "casinos"
+  },
+  "thing/trump-shuttle": {
+    "clip": "hell-of-a-battle",
+    "era": "casinos"
+  },
+  "thing/trump-regency": {
+    "clip": "best-casinos",
+    "era": "casinos"
+  },
+  "thing/taj-mahal": {
+    "clip": "buildings-use-press",
+    "era": "casinos"
+  },
+  "thing/empire-state": {
+    "clip": "own-this-town",
+    "era": "casinos"
+  },
+  "thing/40-wall-street": {
+    "clip": "trump-building-at-40",
+    "era": "casinos"
+  },
+  "thing/miss-universe": {
+    "clip": "somebody-had-to-buy-it",
+    "era": "casinos"
+  },
+  "thing/worlds-fair": {
+    "clip": "setting-all-the-records",
+    "era": "casinos"
+  },
+  "thing/gm-building": {
+    "clip": "buildings-all-over",
+    "era": "casinos"
+  },
+  "thing/trump-world-tower": {
+    "clip": "new-building-un",
+    "era": "casinos"
+  },
+  "thing/the-apprentice": {
+    "clip": "network-long-shot",
+    "era": "casinos"
+  },
+  "thing/maison": {
+    "clip": "sold-a-house-russia",
+    "era": "apprentice"
+  },
+  "thing/trump-university": {
+    "clip": "teach-success",
+    "era": "apprentice"
+  },
+  "thing/bedminster": {
+    "clip": "bedminster-pga",
+    "era": "apprentice"
+  },
+  "thing/trump-vodka": {
+    "clip": "dont-drink-vodka",
+    "era": "apprentice"
+  },
+  "thing/palos-verdes": {
+    "clip": "number-one-california",
+    "era": "apprentice"
+  },
+  "thing/walk-of-fame": {
+    "clip": "special-moment",
+    "era": "apprentice"
+  },
+  "thing/wrestlemania": {
+    "clip": "thank-vince-mcmahon",
+    "era": "apprentice"
+  },
+  "thing/chicago": {
+    "clip": "in-love-with-the-building",
+    "era": "apprentice"
+  },
+  "thing/trump-steaks": {
+    "clip": "best-steaks",
+    "era": "apprentice"
+  },
+  "thing/lowes-island": {
+    "clip": "potomac-river",
+    "era": "apprentice"
+  },
+  "thing/westchester": {
+    "clip": "westchester-foreclosure",
+    "era": "apprentice"
+  },
+  "thing/winery": {
+    "clip": "finest-wine",
+    "era": "apprentice"
+  },
+  "thing/jupiter": {
+    "clip": "owned-100-percent",
+    "era": "apprentice"
+  },
+  "thing/portrait": {
+    "clip": "very-beautiful-face",
+    "era": "apprentice"
+  },
+  "thing/doral": {
+    "clip": "bought-doral",
+    "era": "apprentice"
+  },
+  "thing/ferry-point": {
+    "clip": "bronx-futile-work",
+    "era": "apprentice"
+  },
+  "thing/escalator": {
+    "clip": "wow-group-of-people",
+    "era": "apprentice"
+  },
+  "thing/dc-hotel": {
+    "clip": "hotel-best-in-washington",
+    "era": "first-term"
+  },
+  "thing/convention": {
+    "clip": "nobody-knows-system",
+    "era": "first-term"
+  },
+  "thing/carrier": {
+    "clip": "carrier-euphemism",
+    "era": "first-term"
+  },
+  "thing/mr-brexit": {
+    "clip": "nigel-what-a-job",
+    "era": "first-term"
+  },
+  "thing/club-fee": {
+    "clip": "chocolate-cake",
+    "era": "first-term"
+  },
+  "thing/inauguration": {
+    "clip": "god-looking-down",
+    "era": "first-term"
+  },
+  "thing/eight-samples": {
+    "clip": "cant-climb-some",
+    "era": "first-term"
+  },
+  "thing/keystone": {
+    "clip": "pipe-made-in-usa",
+    "era": "first-term"
+  },
+  "thing/huntington": {
+    "clip": "very-large-announcement",
+    "era": "first-term"
+  },
+  "thing/cottage": {
+    "clip": "no-time-for-golf",
+    "era": "first-term"
+  },
+  "thing/foxconn": {
+    "clip": "much-more-than-13000",
+    "era": "first-term"
+  },
+  "thing/tax-cut": {
+    "clip": "cost-me-a-fortune",
+    "era": "first-term"
+  },
+  "thing/erie": {
+    "clip": "thrilled-in-erie",
+    "era": "first-term"
+  },
+  "thing/stopover": {
+    "clip": "took-over-airports",
+    "era": "first-term"
+  },
+  "thing/burgers": {
+    "clip": "thousand-hamburgers",
+    "era": "first-term"
+  },
+  "thing/sage-grouse": {
+    "clip": "nk-environment",
+    "era": "first-term"
+  },
+  "thing/sharpie-map": {
+    "clip": "alabama-original-forecast",
+    "era": "first-term"
+  },
+  "thing/farm-money": {
+    "clip": "i-like-farmers",
+    "era": "first-term"
+  },
+  "thing/lexington": {
+    "clip": "bad-message-kentucky",
+    "era": "first-term"
+  },
+  "thing/g7": {
+    "clip": "g7-in-miami",
+    "era": "first-term"
+  },
+  "thing/battle-creek": {
+    "clip": "dont-feel-impeached",
+    "era": "first-term"
+  },
+  "thing/yuma-wall": {
+    "clip": "cant-get-over-it",
+    "era": "first-term"
+  },
+  "thing/rushmore": {
+    "clip": "never-be-desecrated",
+    "era": "first-term"
+  },
+  "thing/private-wall": {
+    "clip": "inferior-wall",
+    "era": "first-term"
+  },
+  "thing/wilmington": {
+    "clip": "send-it-in-go-vote",
+    "era": "first-term"
+  },
+  "thing/rome": {
+    "clip": "shouldnt-even-be-here",
+    "era": "first-term"
+  },
+  "thing/election-2020": {
+    "clip": "only-way-we-lose",
+    "era": "first-term"
+  },
+  "thing/fund": {
+    "clip": "dont-like-the-fees",
+    "era": "exile"
+  },
+  "thing/offical-card": {
+    "clip": "best-words",
+    "era": "exile"
+  },
+  "thing/cullman": {
+    "clip": "take-the-vaccines",
+    "era": "exile"
+  },
+  "thing/history-tour": {
+    "clip": "do-you-miss-me",
+    "era": "exile"
+  },
+  "thing/truth-social": {
+    "clip": "hot-as-a-pistol",
+    "era": "exile"
+  },
+  "thing/selma": {
+    "clip": "honest-human-being",
+    "era": "exile"
+  },
+  "thing/greenwood": {
+    "clip": "jd-mandel",
+    "era": "exile"
+  },
+  "thing/casper": {
+    "clip": "liz-youre-fired",
+    "era": "exile"
+  },
+  "thing/anchorage": {
+    "clip": "legendary-sarah-palin",
+    "era": "exile"
+  },
+  "thing/saudi-golf": {
+    "clip": "gold-rush",
+    "era": "exile"
+  },
+  "thing/trading-cards": {
+    "clip": "great-christmas-gift",
+    "era": "exile"
+  },
+  "thing/club-champion": {
+    "clip": "club-championships",
+    "era": "exile"
+  },
+  "thing/pickens": {
+    "clip": "work-on-these-people",
+    "era": "exile"
+  },
+  "thing/rapid-city": {
+    "clip": "kristi-noem",
+    "era": "exile"
+  },
+  "thing/the-suit": {
+    "clip": "knockout-suit",
+    "era": "exile"
+  },
+  "thing/mason-city": {
+    "clip": "glass-of-water",
+    "era": "exile"
+  },
+  "thing/sneakers": {
+    "clip": "sneakerheads",
+    "era": "exile"
+  },
+  "thing/idaho": {
+    "clip": "idaho-potatoes",
+    "era": "exile"
+  },
+  "thing/super-tuesday": {
+    "clip": "super-tuesday-reason",
+    "era": "exile"
+  },
+  "thing/the-party": {
+    "clip": "tell-lara",
+    "era": "exile"
+  },
+  "thing/oil-dinner": {
+    "clip": "drill-super-tuesday",
+    "era": "exile"
+  },
+  "thing/runner-up": {
+    "clip": "second-place",
+    "era": "exile"
+  },
+  "thing/commandments": {
+    "clip": "thou-shalt-not-steal",
+    "era": "exile"
+  },
+  "thing/jeddah": {
+    "clip": "friends-in-saudi",
+    "era": "exile"
+  },
+  "thing/bitcoin": {
+    "clip": "bitcoin-to-the-moon",
+    "era": "exile"
+  },
+  "thing/bozeman": {
+    "clip": "biggest-stomach",
+    "era": "exile"
+  },
+  "thing/watch": {
+    "clip": "watch-number-one",
+    "era": "exile"
+  },
+  "thing/bible": {
+    "clip": "need-a-bible",
+    "era": "exile"
+  },
+  "thing/playlist": {
+    "clip": "listen-to-music",
+    "era": "exile"
+  },
+  "thing/election-2024": {
+    "clip": "best-campaign",
+    "era": "exile"
+  },
+  "outcome/wilshire-hall/1/0": {
+    "clip": "settled-with-zero",
+    "era": "trust-fund-kid"
+  },
+  "outcome/bonwit-teller/1/0": {
+    "clip": "art-not-worth-much",
+    "era": "trust-fund-kid"
+  },
+  "outcome/bonwit-teller/1/1": {
+    "clip": "value-human-life",
+    "era": "trust-fund-kid"
+  },
+  "outcome/central-park-south/1/0": {
+    "clip": "well-see-mike",
+    "era": "trust-fund-kid"
+  },
+  "outcome/trumps-castle/2/0": {
+    "clip": "laws-of-this-country",
+    "era": "casinos"
+  },
+  "outcome/taj-mahal/1/0": {
+    "clip": "never-bankrupt-b",
+    "era": "casinos"
+  },
+  "outcome/taj-mahal/1/1": {
+    "clip": "never-bankrupt-b",
+    "era": "casinos"
+  },
+  "outcome/taj-mahal/2/0": {
+    "clip": "laws-of-this-country",
+    "era": "casinos"
+  },
+  "outcome/taj-mahal/2/1": {
+    "clip": "great-assets",
+    "era": "casinos"
+  },
+  "outcome/plaza-hotel/0/0": {
+    "clip": "paid-too-much",
+    "era": "casinos"
+  },
+  "outcome/plaza-hotel/1/0": {
+    "clip": "never-bankrupt-b",
+    "era": "casinos"
+  },
+  "outcome/plaza-hotel/1/1": {
+    "clip": "never-bankrupt-b",
+    "era": "casinos"
+  },
+  "outcome/trump-shuttle/0/0": {
+    "clip": "safety-ball-game",
+    "era": "casinos"
+  },
+  "outcome/trump-shuttle/1/0": {
+    "clip": "sold-the-airline",
+    "era": "casinos"
+  },
+  "outcome/nj-generals/1/0": {
+    "clip": "only-got-a-dollar",
+    "era": "casinos"
+  },
+  "outcome/westchester/1/0": {
+    "clip": "known-as-a-settler",
+    "era": "apprentice"
+  },
+  "outcome/baja/1/0": {
+    "clip": "known-as-a-settler",
+    "era": "apprentice"
+  },
+  "outcome/doral/1/0": {
+    "clip": "dont-settle",
+    "era": "apprentice"
+  },
+  "outcome/doral/1/1": {
+    "clip": "dont-settle",
+    "era": "apprentice"
+  },
+  "outcome/trump-university/1/0": {
+    "clip": "trump-u-start-up",
+    "era": "apprentice"
+  },
+  "outcome/trump-university/1/1": {
+    "clip": "hand-picked",
+    "era": "apprentice"
+  },
+  "outcome/chicago/1/0": {
+    "clip": "got-this-one-built",
+    "era": "apprentice"
+  },
+  "outcome/private-wall/1/0": {
+    "clip": "not-associated",
+    "era": "first-term"
+  },
+  "outcome/g7/1/0": {
+    "clip": "greatest-g7-ever",
+    "era": "first-term"
+  },
+  "outcome/g7/1/1": {
+    "clip": "five-minute-drive",
+    "era": "first-term"
+  },
+  "outcome/keystone/1/0": {
+    "clip": "get-pipeline-built",
+    "era": "first-term"
+  },
+  "outcome/tax-cut/1/0": {
+    "clip": "not-good-for-me",
+    "era": "first-term"
+  },
+  "outcome/sharpie-map/1/0": {
+    "clip": "original-chart",
+    "era": "first-term"
+  },
+  "outcome/sharpie-map/1/1": {
+    "clip": "i-dont-know-sharpie",
+    "era": "first-term"
+  },
+  "outcome/election-2020/0/0": {
+    "clip": "frankly-we-won",
+    "era": "first-term"
+  },
+  "outcome/election-2020/1/0": {
+    "clip": "fraud-on-public",
+    "era": "first-term"
+  },
+  "outcome/club-champion/1/0": {
+    "clip": "club-championships",
+    "era": "exile"
+  },
+  "outcome/pickens/1/0": {
+    "clip": "half-and-half",
+    "era": "exile"
+  },
+  "outcome/ticker/1/0": {
+    "clip": "not-selling",
+    "era": "exile"
+  },
+  "outcome/ticker/1/1": {
+    "clip": "not-selling",
+    "era": "exile"
+  },
+  "outcome/election-2024/0/0": {
+    "clip": "political-victory",
+    "era": "exile"
+  },
+  "outcome/election-2024/1/0": {
+    "clip": "political-victory",
+    "era": "exile"
+  },
+  "outcome/election-2024/2/0": {
+    "clip": "political-victory",
+    "era": "exile"
+  },
+  "outcome/case-boxes/1/0": {
+    "clip": "boxes-hoax",
+    "era": "exile"
+  },
+  "outcome/case-tuesday/0/0": {
+    "clip": "only-crime",
+    "era": "exile"
+  },
+  "outcome/case-tuesday/1/0": {
+    "clip": "only-crime",
+    "era": "exile"
+  },
+  "outcome/case-bathroom/0/0": {
+    "clip": "shirts-and-shoes",
+    "era": "exile"
+  },
+  "outcome/case-bathroom/1/0": {
+    "clip": "as-president-declassified",
+    "era": "exile"
+  },
+  "outcome/case-bathroom/1/1": {
+    "clip": "by-thinking-about-it",
+    "era": "exile"
+  },
+  "outcome/case-mug-shot/1/0": {
+    "clip": "mug-shot-was-big",
+    "era": "exile"
+  },
+  "outcome/case-apartment/1/0": {
+    "clip": "fine-355-million",
+    "era": "exile"
+  },
+  "outcome/case-apartment/1/1": {
+    "clip": "no-fraud",
+    "era": "exile"
+  },
+  "outcome/case-34-counts/0/0": {
+    "clip": "very-innocent-man",
+    "era": "exile"
+  },
+  "outcome/case-34-counts/1/0": {
+    "clip": "rigged-trial",
+    "era": "exile"
+  },
+  "outcome/full-page/1/0": {
+    "clip": "both-sides-of-that",
+    "era": "casinos"
+  },
+  "outcome/40-wall-street/1/0": {
+    "clip": "and-now-its-the-tallest",
+    "era": "casinos"
+  },
+  "outcome/charlottesville/1/0": {
+    "clip": "largest-wineries",
+    "era": "first-term"
+  },
+  "outcome/case-187/1/0": {
+    "clip": "go-home-love-you",
+    "era": "first-term"
+  },
+  "thing/fight-shoes": {
+    "clip": "get-my-shoes",
+    "era": "exile"
+  },
+  "outcome/the-tape/1/0": {
+    "clip": "locker-room-talk",
+    "era": "first-term"
+  },
+  "outcome/the-briefings/1/0": {
+    "clip": "like-a-miracle",
+    "era": "first-term"
+  },
+  "outcome/the-briefings/1/1": {
+    "clip": "play-it-down",
+    "era": "first-term"
+  },
+  "outcome/case-georgia/1/0": {
+    "clip": "find-votes",
+    "era": "first-term"
+  },
+  "outcome/case-liberation/0/0": {
+    "clip": "tariff-beautiful-word",
+    "era": "second-term"
+  },
+  "outcome/case-free-plane/0/0": {
+    "clip": "stupid-person-plane",
+    "era": "second-term"
+  },
+  "outcome/case-group-chat/0/0": {
+    "clip": "dont-know-signal",
+    "era": "second-term"
+  },
+  "outcome/case-elon/0/0": {
+    "clip": "elon-very-disappointed",
+    "era": "second-term"
+  },
+  "outcome/case-tariff-ruling/0/0": {
+    "clip": "ashamed-of-court",
+    "era": "second-term"
+  },
+  "outcome/case-dividend/0/0": {
+    "clip": "two-dolls",
+    "era": "second-term"
+  },
+  "outcome/ballroom/0/0": {
+    "clip": "beautiful-sound",
+    "era": "second-term"
+  }
+}

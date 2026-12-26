@@ -50,6 +50,7 @@ import { fightCost, nextFight, pickFight } from "./second-term/model.ts";
 import { secondTerm } from "./second-term/slot.ts";
 import secondTermView from "./second-term/view.ts";
 import { furniture } from "./second-term/room.ts";
+import { spokenOn } from "./spoken.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -502,7 +503,10 @@ export class AwayScene extends GameScene {
     this.audio.play("buy-property", 0.6);
     if (offer.how === "new") {
       this.audio.play("whoosh", 0.35);
-      this.audio.speak("buy");
+      const line = spokenOn(`thing/${offer.thing.id}`);
+      if (line) {
+        this.audio.speak(line);
+      }
     }
     return true;
   }

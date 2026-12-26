@@ -27,12 +27,16 @@ export class Recordings {
   private queue: Array<string> = [];
   private lanes = 0;
 
-  /** Fetches what an era can need, in the background, starting with the curtain that ends it. */
+  /** Fetches what an era can need, in the background, starting with the curtain that ends it and what only this era needs. */
   open(era: EraId): void {
     const next = ERAS[ERAS.findIndex(({ id }) => id === era) + 1]?.id;
     const curtain = next ? (ALL_LINES.get(`era-${next}`)?.clips ?? []) : [];
     const pools = [...ALL_LINES]
-      .filter(([moment, { from }]) => comesUp(moment) && (!from || reached(era, from)))
+      .filter(
+        ([moment, { from, only }]) =>
+          comesUp(moment) && (!from || (only ? era === from : reached(era, from))),
+      )
+      .sort(([, one], [, other]) => Number(other.only ?? false) - Number(one.only ?? false))
       .flatMap(([, lines]) => poolOf(lines, era));
     for (const clip of [...curtain, ...pools]) {
       if (!this.asked.has(clip)) {

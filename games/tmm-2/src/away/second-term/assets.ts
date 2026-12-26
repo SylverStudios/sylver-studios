@@ -5,6 +5,7 @@ const says = (...clips: ReadonlyArray<string>) => ({
   clips,
   quietMs: 0,
   rank: "moment" as const,
+  prompt: true,
 });
 
 const assets: MechanicAssets = {

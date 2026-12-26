@@ -21,24 +21,6 @@
       "publicDomain": false
     },
     {
-      "file": "my-name-is-on-it.mp3",
-      "transcript": "People will be very happy to get a big, fat, beautiful check, and my name is on it.",
-      "duration": 4.22,
-      "tier": "core",
-      "use": ["milestone", "buy"],
-      "eras": ["golden-age", "first-term"],
-      "background": [],
-      "event": "Coronavirus briefing, White House Rose Garden",
-      "recordedDate": "2020-04-15",
-      "dateIsApproximate": false,
-      "sourceTitle": "Donald Trump: Americans Will Be Happy to Get 'Big Fat Beautiful Checks' with My Name On It",
-      "sourceChannel": "Breitbart News",
-      "sourceUrl": "https://www.youtube.com/watch?v=I7LUiSs1oq0",
-      "sourceStart": 17.52,
-      "sourceEnd": 21.74,
-      "publicDomain": false
-    },
-    {
       "file": "24-karat-gold.mp3",
       "transcript": "We added a lot of 24-karat gold.",
       "duration": 2.46,
