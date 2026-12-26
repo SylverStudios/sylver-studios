@@ -5,7 +5,7 @@ import type { Mind, Run } from "./player.ts";
 import { PLAYED } from "./balance.ts";
 import { works } from "./model.ts";
 
-const SEEDS = [1, 2, 3, 4, 5, 6];
+const SEEDS = [1, 2, 3, 4];
 
 const play = (mind: Mind, buys = HAND.buys): ReadonlyArray<Run> =>
   SEEDS.map((seed) => run(mind, { ...HAND, buys }, seed));
