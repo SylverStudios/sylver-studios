@@ -79,8 +79,12 @@ export const without = (state: GameState, key: string): GameState => ({
   effects: state.effects.filter(({ id }) => id !== key),
 });
 
-export function give(state: GameState, thing: string, { id, seconds }: Given): GameState {
-  const { target, multiplier } = buffOf(id);
-  const key = [KIND, thing, id, seconds].join("/");
-  return addEffect(state, { id: key, target, multiplier, secondsLeft: seconds });
+/** What the save calls one that came from a thing, a card or a gift. */
+export const keyOf = (thing: string, { id, seconds }: Given): string =>
+  [KIND, thing, id, seconds].join("/");
+
+export function give(state: GameState, thing: string, given: Given): GameState {
+  const { target, multiplier } = buffOf(given.id);
+  const { seconds } = given;
+  return addEffect(state, { id: keyOf(thing, given), target, multiplier, secondsLeft: seconds });
 }

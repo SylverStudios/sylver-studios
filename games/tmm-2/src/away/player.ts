@@ -42,6 +42,8 @@ import {
 import { moreOffers, multiplier, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { isThing, thingOf, thingsOf } from "./facts.ts";
+import { fightCost, nextFight, pickFight, take as accept } from "./second-term/model.ts";
+import { isOffered } from "./second-term/slot.ts";
 import type { Thing } from "./facts.ts";
 
 /** How somebody makes up his mind: the higher an answer scores, the sooner he gives it. */
@@ -147,6 +149,8 @@ const onShow = (state: GameState): ReadonlyArray<Offer> => [
 export const isBusy = (state: GameState): boolean =>
   isHeld(state) ||
   visitors.of(state).now !== null ||
+  isOffered(state) ||
+  (nextFight(state) !== null && has(state, fightCost(state))) ||
   onShow(state).some(({ price }) => canAfford(state, price)) ||
   canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
   PEOPLE.some(({ id }) => standing(state, id) === "chance" || hire(state, id) !== null);
@@ -300,6 +304,8 @@ export function run(
       state = click(state);
     }
     state = catches(state);
+    state = accept(state) ?? state;
+    state = pickFight(state) ?? state;
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
       state = shop(state, habits);

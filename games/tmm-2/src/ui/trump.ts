@@ -11,6 +11,8 @@ const SUNK = 12;
 /** From the middle of him to the edge of his hand, and from the top of his picture to his hair. */
 const HAND = 118;
 const HAIR = 8;
+/** How far into his hair a crown sinks. */
+const BRIM = 20;
 /** How much further than that they go when he hops or throws them. */
 const HOP = { up: 20, out: 9 };
 /** The widest his hands go while he talks and holds them near. */
@@ -51,6 +53,8 @@ export class Trump {
   private readonly squash = new Spring(0, 520, 13);
   private readonly lean = new Spring(0, 340, 12);
   private readonly hop = new Spring(0, 460, 18);
+  /** What he has on his head. */
+  private readonly crown: Phaser.GameObjects.Image;
   /** The middle of him, and his mark on the floor. */
   feet = { x: 0, y: 0 };
   /** Which side of him has room beside it: 1 is right, and -1 is left. */
@@ -106,6 +110,8 @@ export class Trump {
     for (const part of [this.head, this.hands]) {
       part.setDepth(DEPTH.trumpInFront + 0.4);
     }
+    this.crown = scene.add.image(0, 0, "trump").setVisible(false);
+    this.crown.setDepth(DEPTH.counter + 0.5);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
     this.pose("idle");
   }
@@ -145,6 +151,21 @@ export class Trump {
     const { x, y } = this.feet;
     const reach = this.near ? HANDS.near : HANDS.wide;
     return { x: x - reach, y: y - HANDS.up, width: reach * 2, height: HANDS.up };
+  }
+
+  /** The top of his hair, where a crown goes. */
+  get hair(): Point {
+    return { x: this.feet.x, y: this.feet.y - this.sprite.height + HAIR };
+  }
+
+  /** Puts something on his head, or takes it off. */
+  wear(art: string | null): void {
+    this.crown.setVisible(art !== null);
+    if (art !== null && this.crown.texture.key !== art) {
+      this.crown.setTexture(art);
+      const { height } = this.crown;
+      this.crown.setOrigin(0.5, (this.sprite.height - HAIR - BRIM + height) / height);
+    }
   }
 
   /** Comes up from under the counter like a man on a stage lift. */
@@ -249,7 +270,7 @@ export class Trump {
     const lift = Math.min(0, this.hop.update(deltaMs));
     const y = this.feet.y + lift + Math.max(0, this.below.update(deltaMs));
     const tilt = this.lean.update(deltaMs) * 0.5;
-    for (const part of [this.sprite, this.body, this.head, this.hands]) {
+    for (const part of [this.sprite, this.body, this.head, this.hands, this.crown]) {
       part
         .setPosition(this.feet.x, y)
         .setScale(1 - squash * 0.8, 1 + squash)

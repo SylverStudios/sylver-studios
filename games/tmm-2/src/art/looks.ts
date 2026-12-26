@@ -3,6 +3,7 @@ import { BOARDROOM } from "./rooms/apprentice.ts";
 import { CASINO_FLOOR } from "./rooms/casinos.ts";
 import { MAR_A_LAGO } from "./rooms/exile.ts";
 import { OVAL_OFFICE } from "./rooms/first-term.ts";
+import { GOLD_OFFICE } from "./rooms/second-term.ts";
 import { FREDS_OFFICE } from "./rooms.ts";
 import type { Parts } from "./rooms.ts";
 
@@ -201,7 +202,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   },
   /** The same office gilded. The panels are white marble and crimson, to stand off from the gold. */
   "second-term": {
-    room: { top: 80, low: 92, tint: 0xd8_cc_c8 },
+    room: { parts: GOLD_OFFICE, tint: 0xff_ff_ff },
     land: {
       ramp: ["#2c5a3a", "#468a54", "#74b070", "#b0d49a"],
       border: "#ffe27a",
@@ -210,9 +211,8 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
     card: {
       stock: { kind: "marble", veil: "#fffaf4", share: 0.45 },
       rim: GOLD,
-      thick: 4,
+      thick: 3,
       band: "#a8121e",
-      scrolls: true,
     },
     inks: { title: 0x4a_1a_12, price: 0xa8_12_1e, good: 0x14_60_2a },
     plate: { fill: 0x5a_0c_1c, trim: 0xff_d5_4a, text: 0xff_e8_8a, dim: 0xff_c8_b0 },
