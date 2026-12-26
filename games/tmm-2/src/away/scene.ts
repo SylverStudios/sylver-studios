@@ -1,4 +1,5 @@
 import { PALETTE } from "../art/art.ts";
+import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
@@ -38,6 +39,7 @@ import {
 import { inShop, preloadAway } from "./pictures.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
+import { openEras } from "./switch-eras.ts";
 import { Press } from "./press.ts";
 import { lesson, moreOffers, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
@@ -122,6 +124,19 @@ export class AwayScene extends GameScene {
   protected override openSession(): Session {
     return new AwaySession(SAVE);
   }
+
+  protected override readonly switchEras = PLAYTEST
+    ? (): void =>
+        openEras(this.session, {
+          chosen: (era) => {
+            if (era !== "trust-fund-kid") {
+              this.audio.prepare(TRANSITIONS[era].voice);
+            }
+          },
+          jumped: () => this.arrive(),
+          returned: () => this.scene.restart(),
+        })
+    : null;
 
   protected override makeMap(): TableMap {
     this.yard = new EraMap(this, this.look);
