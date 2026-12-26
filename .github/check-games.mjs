@@ -54,6 +54,10 @@ function check(folder) {
         game.controls.every((control) => CONTROLS.has(control)),
       `needs controls from ${[...CONTROLS].join(", ")}`,
     ],
+    [
+      game.stage === undefined || game.stage === "alpha",
+      "needs alpha as its stage, or no stage at all",
+    ],
     [html !== null, "did not build dist/index.html"],
     [!rooted, `is tied to one address by ${rooted?.trim()}`],
   ];
