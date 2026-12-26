@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs what builds the game, on Linux (x86-64, arm64) and macOS (Apple silicon): Blood, and the
 # Clang and wasm-ld it needs. Everything goes in one folder under ~/.cache, shared by every checkout,
-# and nothing needs root. Run it again after changing a version; it does nothing if all is there.
+# and nothing needs root. Run it again after changing a version; it only fetches what is missing.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -37,8 +37,15 @@ esac
 
 # scripts/toolchain.mjs works out the same folder.
 root=${VVD_TOOLCHAIN:-${XDG_CACHE_HOME:-$HOME/.cache}/violent-vinyl-ducks}/blood-$blood-llvm-$llvm
+
+# Blood keeps the packages we depend on in its own cache, and does not fetch them by itself.
+packages() {
+  (cd "$here/../src" && "$root/blood/blood" pkg fetch)
+}
+
 if [ -e "$root/ready" ]; then
   echo "Already installed in $root"
+  packages
   exit
 fi
 
@@ -84,5 +91,6 @@ for script in "$root"/llvm/*/sysroot/usr/lib64/libc.so "$root"/llvm/*/sysroot/us
   fi
 done
 
+packages
 touch "$root/ready"
 echo "Installed in $root"
