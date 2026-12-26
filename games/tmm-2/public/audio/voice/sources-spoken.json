@@ -68,8 +68,8 @@
     },
     {
       "file": "best-casinos.mp3",
-      "transcript": "I have the best casinos.",
-      "duration": 1.28,
+      "transcript": "I have the best casinos in the world.",
+      "duration": 2.09,
       "use": ["thing/trump-regency"],
       "background": [],
       "event": "Saturday Night with Connie Chung",
@@ -79,7 +79,7 @@
       "sourceChannel": "Roll Call Factbase Videos",
       "sourceUrl": "https://www.youtube.com/watch?v=S5-dn0-BGXY",
       "sourceStart": 92.09,
-      "sourceEnd": 93.37,
+      "sourceEnd": 94.18,
       "publicDomain": false
     },
     {
@@ -1045,7 +1045,7 @@
     {
       "file": "nobody-competes.mp3",
       "transcript": "We're number one. Nobody competes with it.",
-      "duration": 1.84,
+      "duration": 1.63,
       "use": ["thing/trumps-castle"],
       "background": [],
       "event": "60 Minutes",
@@ -1054,7 +1054,7 @@
       "sourceTitle": "Interview: Donald Trump Interviewed on 60 Minutes - November 17, 1985",
       "sourceChannel": "Roll Call Factbase Videos",
       "sourceUrl": "https://www.youtube.com/watch?v=9TB05QPOLkY",
-      "sourceStart": 253.26,
+      "sourceStart": 253.47,
       "sourceEnd": 255.1,
       "publicDomain": false
     },
@@ -1220,7 +1220,7 @@
     },
     {
       "file": "only-got-a-dollar.mp3",
-      "transcript": "So we won the case, and we only got a dollar.",
+      "transcript": "We won the case, and we only got a dollar.",
       "duration": 2.1,
       "use": ["outcome/nj-generals/1/0"],
       "background": [],
@@ -1400,8 +1400,8 @@
     },
     {
       "file": "saved-this-house.mp3",
-      "transcript": "I've saved this house, this great house.",
-      "duration": 1.58,
+      "transcript": "Saved this house, this great house.",
+      "duration": 1.45,
       "use": ["thing/mar-a-lago"],
       "background": ["crowd-or-room-noise"],
       "event": "WPLG Eyewitness News, Mar-a-Lago",
@@ -1410,7 +1410,7 @@
       "sourceTitle": "Donald Trump and Marla Trump Interview at Mar-a-Lago (October 16, 1994)",
       "sourceChannel": "Foggy Melson's Breakdown",
       "sourceUrl": "https://www.youtube.com/watch?v=_6OUKgT3RIk",
-      "sourceStart": 69.95,
+      "sourceStart": 70.08,
       "sourceEnd": 71.53,
       "publicDomain": false
     },
@@ -1769,7 +1769,7 @@
     {
       "file": "trump-building-at-40.mp3",
       "transcript": "We call it the Trump Building at 40.",
-      "duration": 1.2,
+      "duration": 1.27,
       "use": ["thing/40-wall-street"],
       "background": [],
       "event": "Panel on minority business, New York",
@@ -1779,7 +1779,7 @@
       "sourceChannel": "Roll Call Factbase Videos",
       "sourceUrl": "https://www.youtube.com/watch?v=L1P9pcbaezU",
       "sourceStart": 310.18,
-      "sourceEnd": 311.38,
+      "sourceEnd": 311.45,
       "publicDomain": false
     },
     {

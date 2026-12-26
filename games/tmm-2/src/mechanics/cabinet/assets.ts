@@ -12,11 +12,12 @@ const says = (from: EraId, ...clips: ReadonlyArray<string>) => ({
 const assets: MechanicAssets = {
   sounds: ["cabinet/cell", "cabinet/collapse", "cabinet/sendoff"],
   voice: {
-    "cabinet/children": {
-      from: "apprentice",
-      clips: ["very-proud-of-family", "beautiful-thing", "dating-ivanka"],
-      quietMs: 8000,
-    },
+    "cabinet/children": says(
+      "apprentice",
+      "very-proud-of-family",
+      "beautiful-thing",
+      "dating-ivanka",
+    ),
     "cabinet/hers": says("trust-fund-kid", "best-people"),
     "cabinet/roy": says("trust-fund-kid", "roy-tough-guy"),
     "cabinet/roy-out": says("trust-fund-kid", "thats-enough"),
