@@ -5,7 +5,7 @@ import test from "node:test";
 import { blood, game } from "../scripts/toolchain.mjs";
 
 const SEED = 42;
-const STEPS = 16200;
+const STEPS = 16_200;
 
 test("WebAssembly plays the same match as the native build", async () => {
   const module = await WebAssembly.compile(readFileSync(join(game, "dist/game.wasm")));
