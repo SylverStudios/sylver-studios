@@ -1097,6 +1097,9 @@ test("each player has one row for three buttons, with the named combos behind a 
     );
     for (const { box, entries } of opened) {
       assert.ok(inside(box, layout.width, layout.height), `${who}, ${size.name}: list fits`);
+      for (const button of [layout.list, layout.pause]) {
+        assert.ok(!overlaps(box, button), `${who}, ${size.name}: list covers a button`);
+      }
       for (const [i, entry] of entries.entries()) {
         for (const next of entries.slice(i + 1)) {
           assert.ok(!overlaps(entry, next), `${who}, ${size.name}: entries overlap`);

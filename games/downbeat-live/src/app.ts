@@ -818,8 +818,16 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   function combos(shown: View) {
     const against = layout.orientation === "portrait" && !layout.duo ? "top" : "middle";
+    // The players share the room short of the pause and list buttons, which stay on top.
+    const { fight, list } = layout;
+    const right = Math.min(fight.x + fight.w, list.x - 2);
+    const w = Math.floor((right - fight.x) / shown.players.length);
     return rooms(shown.players).map((room, i) =>
-      placeList(entriesOf(shown.kit, shown.players[i]), room, against),
+      placeList(
+        entriesOf(shown.kit, shown.players[i]),
+        { ...room, x: fight.x + i * w, w },
+        against,
+      ),
     );
   }
 
