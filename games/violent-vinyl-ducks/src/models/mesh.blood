@@ -29,6 +29,7 @@ pub struct Paint {
     pub metal: f32 = 0.0
     /// Light the surface gives off itself.
     pub glow: f32 = 0.0
+    pub print: u32 = 255
 }
 
 pub fn Paint.vinyl(color: u32) -> Paint { Paint { color, gloss: 0.85, through: 0.6 } }
@@ -36,7 +37,7 @@ pub fn Paint.vinyl(color: u32) -> Paint { Paint { color, gloss: 0.85, through: 0
 priv fn unit_byte(x: f32) -> u32 { (std.f32.clamp(x, 0.0, 1.0) * 255.0 + 0.5).to_u32() }
 
 pub fn Paint.color_bytes(p: Paint) -> u32 {
-    ((p.color >> 16) & 255) | (p.color & 0xFF00) | ((p.color & 255) << 16) | 0xFF000000
+    ((p.color >> 16) & 255) | (p.color & 0xFF00) | ((p.color & 255) << 16) | (p.print << 24)
 }
 
 pub fn Paint.material_bytes(p: Paint) -> u32 {

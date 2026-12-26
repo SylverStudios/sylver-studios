@@ -1,0 +1,85 @@
+namespace models
+
+priv const NECK: math.Vec3 = math.Vec3 { x: 0.0, y: 0.23, z: 0.205 }
+priv const SKULL: math.Vec3 = math.Vec3 { x: 0.0, y: 0.233, z: 0.055 }
+priv const YELLOW: Paint = Paint { color: 0xFFCB08, gloss: 0.9, through: 0.72 }
+
+priv fn Mesh.hull(mut m: Mesh, skin: Paint) {
+    m.oval(p(0.0, -0.01, -0.025), p(0.454, 0.362, 0.58), math.Quat.IDENTITY, Paint { print: 2, ..skin }, 32)
+    for v in mut m.vertices {
+        let t = std.f32.max(0.0, -v.at.z - 0.20) * 2.47
+        let slope = t * t * t
+        v.at.y += 0.355 * slope * t
+        v.at.z -= 0.085 * slope
+        v.normal.z = (v.normal.z + 3.50 * slope * v.normal.y) / (1.0 + 0.63 * t * t)
+        v.normal = v.normal.normalize_or_zero()
+    }
+    for side in SIDES {
+        let turn = ry(0.23 * side).mul(rx(0.21))
+        m.oval(p(0.385 * side, 0.092, -0.079), p(0.122, 0.184, 0.312), turn, Paint { print: 3, ..skin }, 20)
+        for j in 0..2u32 {
+            let i = j.to_f32()
+            m.oval(p(side * (0.394 - i * 0.017), 0.122 + i * 0.072, -0.229), p(0.078, 0.065, 0.176),
+                ry(0.36 * side).mul(rx(0.29 + i * 0.13)), skin, 12)
+        }
+    }
+    let cork = p(0.0, 0.315, -0.213)
+    let up = p(0.0, 0.946, -0.325)
+    m.spindle(cork.sub(up.scale(0.018)), cork.add(up.scale(0.01)), 0.081, 0.067, CREAM, 20)
+    m.rod(cork, cork.add(up.scale(0.049)), 0.039, pvc(0xEF661C))
+    m.rod(cork.add(up.scale(0.04)), cork.add(up.scale(0.06)), 0.044, CREAM)
+    m.block(p(0.044, 0.357, -0.23), p(0.035, 0.008, 0.02), rx(-0.33), CREAM)
+    m.rod(cork.add(up.scale(0.06)), cork.add(up.scale(0.061)), 0.015, INK)
+}
+
+priv fn Mesh.lip(mut m: Mesh, y: f32, width: f32, height: f32, depth: f32, paint: Paint) {
+    let first = m.vertices.len()
+    m.oval(p(0.0, y, 0.395), p(width, height, depth), math.Quat.IDENTITY, paint, 24)
+    for i in first..m.vertices.len() {
+        let v = m.vertices[i]
+        let x = v.at.x / width
+        let z = (v.at.z - 0.395) / depth
+        m.vertices[i].at.y += 0.049 * x * x + 0.018 * z * z - z * 0.008
+        m.vertices[i].normal = p(v.normal.x - 0.098 * x / width * v.normal.y, v.normal.y,
+            v.normal.z - (0.036 * z - 0.008) / depth * v.normal.y).normalize_or_zero()
+    }
+}
+
+priv fn Mesh.bill(mut m: Mesh) {
+    m.lip(0.116, 0.159, 0.045, 0.141, pvc(0xFC5210))
+    m.lip(0.147, 0.172, 0.030, 0.15, Paint { color: 0x761631, gloss: 0.35 })
+    m.lip(0.18, 0.182, 0.051, 0.161, pvc(0xFF7310))
+    for s in SIDES {
+        m.oval(p(s * 0.054, 0.231, 0.416), p(0.013, 0.005, 0.019), ry(-s * 0.24), Paint { color: 0xAC380B }, 10)
+    }
+}
+
+priv fn Mesh.face(mut m: Mesh, skin: Paint) {
+    m.oval(SKULL, p(0.338, 0.329, 0.331), math.Quat.IDENTITY, Paint { print: 1, ..skin }, 36)
+    for v in mut m.vertices {
+        let t = (v.at.y - SKULL.y) / 0.329
+        let cheek = 1.0 - 0.088 * t
+        v.at.x *= cheek
+        v.at.z = SKULL.z + (v.at.z - SKULL.z) * cheek
+        v.normal.y = v.normal.y * cheek + 0.09 * (1.0 - t * t)
+        v.normal = v.normal.normalize_or_zero()
+    }
+}
+
+priv fn Mesh.cowlick(mut m: Mesh, skin: Paint) {
+    m.oval(p(-0.038, 0.554, 0.018), p(0.069, 0.063, 0.136), ry(0.23).mul(rx(0.58)), skin, 14)
+    m.oval(p(0.047, 0.547, 0.037), p(0.056, 0.051, 0.111), ry(-0.35).mul(rx(0.35)), skin, 12)
+}
+
+priv fn duck() -> Model {
+    let body = Mesh {}
+    let head = Mesh {}
+    body.hull(YELLOW)
+    head.face(YELLOW)
+    head.bill()
+    head.cowlick(YELLOW)
+    let parts: Vec<Part> = []
+    parts.push(Part { joint: .Body, pivot: math.Vec3.ZERO, mesh: move body })
+    parts.push(Part { joint: .Head, pivot: NECK, mesh: move head })
+    Model { parts: move parts }
+}

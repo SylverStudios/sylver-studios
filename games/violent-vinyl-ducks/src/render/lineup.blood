@@ -1,0 +1,83 @@
+namespace render
+
+@derive(Copy)
+pub struct Lineup {
+    pub index: i32 = -1
+    pub yaw: f32 = 0.72
+    pub pitch: f32 = 0.24
+    pub seconds: f32 = 0.0
+    pub attack: bool = false
+    pub air: f32 = 1.0
+    pub heat: f32 = 0.0
+    pub silhouette: bool = false
+    pub center: math.Vec2 = math.Vec2.ZERO
+    pub zoom: f32 = 1.0
+    pub backdrop: math.Vec3 = math.Vec3 { x: 0.35, y: 0.71, z: 0.71 }
+}
+
+pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
+    let w = width.to_f32()
+    let h = height.to_f32()
+    let ratio = w / h
+    let all = l.index < 0
+    let across: u64 = if ratio < 0.85 { 4 } else if ratio > 2.2 { 8 } else { 6 }
+    let rows = 24 / across
+    let half = if all { std.f32.max(1.12 * rows.to_f32(), 1.15 * across.to_f32() / ratio) } else { 1.02f32 }
+    let y = half / l.zoom
+    let x = y * ratio
+    let proj = math.Mat4.orthographic_rh_no(-x, x, -y, y, 0.1, 80.0)
+    proj.w_axis.x = l.center.x
+    proj.w_axis.y = l.center.y
+    let eye = math.Vec3.new(0.0, 0.0, 28.0)
+    let vp = proj.mul(math.Mat4.look_at_rh(eye, math.Vec3.ZERO, math.Vec3.Y))
+    let light = Light.at(0.0)
+    let toward = math.Vec3.new(-0.51, 0.69, 0.51).normalize_or_zero()
+    let from_sun = math.Mat4.look_at_rh(toward.scale(38.0), math.Vec3.ZERO, math.Vec3.Y)
+    let size = if all { 11.0f32 } else { 1.8f32 }
+    r.frame.clear()
+    r.frame.uniforms(Uniforms {
+        view_proj: vp
+        inverse_view_proj: vp.try_inverse() ?? math.Mat4.IDENTITY
+        sun_view_proj: math.Mat4.orthographic_rh_no(-size, size, -size, size, 0.1, 80.0).mul(from_sun)
+        eye: eye.extend(l.seconds)
+        sun: toward.extend(0.0)
+        sun_color: light.sun.extend(0.0)
+        sky_high: light.high.extend(0.0)
+        sky_low: light.low.extend(0.0)
+        water: math.Vec4.new(-40.0, 0.0, 0.0, 1.0)
+        drain: math.Vec4.ZERO
+        screen: math.Vec4.new(w, h, 1.0f32 / w, 1.0f32 / h)
+    })
+    r.batches.clear()
+    let rot = math.Quat.from_rotation_x(l.pitch).mul(math.Quat.from_rotation_y(-l.yaw))
+    for i in 0..models.KINDS.len() {
+        if !all && i.to_i32() != l.index { continue }
+        let col = if all { (i % across).to_f32() - (across.to_f32() - 1.0) * 0.5 } else { 0.0 }
+        let row = if all { (rows.to_f32() - 1.0) * 0.5 - (i / across).to_f32() } else { 0.0 }
+        let pos = math.Vec3.new(2.30 * col, 2.24 * row - 0.30, 0.0)
+        let d = sim.Duck.new(i.to_u32(), models.KINDS[i], pos, 0.0)
+        d.air = l.air
+        d.heat = l.heat
+        for part in r.parts {
+            if part.kind != d.kind { continue }
+            let first = r.frame.instances.len()
+            instance(mut r.frame, part, d, pos, rot, l.seconds, l.silhouette)
+            r.batches.push(Batch { mesh: part.mesh, first, count: 1 })
+        }
+    }
+    r.frame.target(SHADOW_TARGET, math.Vec4.ONE)
+    r.frame.raster(Raster {})
+    r.frame.program(DUCK_SHADOW_PROGRAM)
+    for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    r.frame.resolve(SHADOW_TARGET)
+    r.frame.target(SCENE_TARGET, l.backdrop.extend(1.0))
+    r.frame.texture(0, SHADOW_TARGET, .Depth)
+    r.frame.program(DUCK_PROGRAM)
+    for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    r.frame.resolve(SCENE_TARGET)
+    r.frame.texture(1, SCENE_TARGET, .Color)
+    r.frame.target(0, math.Vec4.ZERO)
+    r.frame.raster(Raster { depth_write: false, depth_test: false, cull: false })
+    r.frame.program(FINISH_PROGRAM)
+    r.frame.draw(SCREEN_MESH)
+}

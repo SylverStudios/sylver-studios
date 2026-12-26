@@ -17,11 +17,16 @@ priv const MOST_OWED: f32 = 0.1
 pub fn Game.new(options: Options, width: u32, height: u32) -> Game {
     let g = Game { world: sim.World.with_cast(options.seed, options.cast), width, height, options }
     g.show.camera.at = options.camera
+    if options.lineup { return g }
     g.show.open(g.world)
     g
 }
 
 pub fn Game.step(mut g: Game) {
+    if g.options.lineup {
+        g.options.display.seconds += sim.DT
+        return
+    }
     if g.options.plug is .Some(seconds) {
         if g.world.tick == (seconds / sim.DT).to_u64() { g.world.pull_plug() }
     }
@@ -33,6 +38,11 @@ pub fn Game.step(mut g: Game) {
 
 /// Lets time pass and prepares the picture.
 pub fn Game.advance(mut g: Game, seconds: f32) {
+    if g.options.lineup {
+        g.options.display.seconds += seconds
+        g.renderer.lineup(g.options.display, g.width, g.height)
+        return
+    }
     let dt = std.f32.clamp(seconds, 0.0, MOST_OWED)
     g.owed += dt
     while g.owed >= sim.DT {

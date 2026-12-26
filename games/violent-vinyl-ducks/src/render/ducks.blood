@@ -11,7 +11,7 @@ layout(location = 5) in vec4 world_y;
 layout(location = 6) in vec4 world_z;
 layout(location = 7) in vec4 joint_turn;
 layout(location = 8) in vec4 joint_at;
-layout(location = 9) in vec4 tint;
+layout(location = 9) in vec4 expression;
 layout(location = 10) in vec4 vinyl; // air, heat, spare, a number unlike the other ducks'
 
 vec3 turned(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -44,11 +44,15 @@ out vec3 at_world;
 out vec3 n_world;
 out vec4 paint;
 out vec4 stuff;
+out vec3 local;
+flat out vec4 eyes;
 void main() {
   at_world = at;
   n_world = normal;
   place(at_world, n_world);
-  paint = color * tint;
+  local = at;
+  paint = color;
+  eyes = expression;
   stuff = material;
   stuff.x *= mix(0.55, 1.0, vinyl.x);
   gl_Position = view_proj * vec4(at_world, 1.0);
@@ -60,8 +64,56 @@ in vec3 at_world;
 in vec3 n_world;
 in vec4 paint;
 in vec4 stuff;
+in vec3 local;
+flat in vec4 eyes;
+
+float disc(vec2 uv, vec2 r, float aa) {
+  return 1.0 - smoothstep(1.0 - aa, 1.0 + aa, length(uv / r));
+}
+
+vec3 tampo(vec3 c, float px) {
+  float side = sign(local.x);
+  vec2 uv = vec2(abs(local.x) - .20, local.y - .295);
+  float aa = clamp(px * 11.0, .008, .48);
+  vec2 cheek = uv - vec2(.058,-.103);
+  c = mix(c, vec3(1.,.179,.092), .72 * disc(cheek, vec2(.045,.025), aa));
+  for (int i=-1;i<=1;i++) {
+    vec2 freckle = cheek - vec2(float(i)*.018, .008 - abs(float(i))*.007);
+    c = mix(c, vec3(1.,.75,.44), disc(freckle, vec2(.004), min(aa*8.,.95)));
+  }
+  float open = 1.0 + eyes.y * .29;
+  uv /= vec2(open, open * max(.075,1.0-eyes.z));
+  uv.x += .034 * uv.y;
+  float rim = disc(uv,vec2(.06,.079),aa);
+  vec2 iris = uv - vec2(-.006 + side * eyes.x * .012, -.003);
+  vec3 ink = mix(vec3(.006,.003,.015),vec3(.09,.03,.019),smoothstep(.012,.065,-iris.y));
+  vec2 spark = iris * vec2(side,1.);
+  ink += vec3(2.7) * disc(spark-vec2(-.015,.027),vec2(.014,.017),min(.9,aa*4.));
+  ink += vec3(1.6,1.9,2.) * disc(spark-vec2(.014,-.022),vec2(.006,.007),min(.9,aa*8.));
+  vec3 eyeInk = mix(vec3(1.,.95,.84),ink,disc(iris,vec2(.05,.066),aa));
+  c = mix(c,mix(vec3(.009,.004,.014),eyeInk,disc(uv,vec2(.055,.073),aa)),rim);
+  return c;
+}
+
 void main() {
-  color_out = vec4(shade(linear(paint.rgb), stuff, normalize(n_world), at_world), 1.0);
+  if (eyes.w < 0.) { color_out = vec4(.018,.012,.034,1.); return; }
+  vec3 c = linear(paint.rgb);
+  float tag = floor(paint.a * 255. + .5);
+  float px = max(.0001,length(fwidth(local))*.5);
+  if (tag == 1. && local.z > .094) c = tampo(c,px);
+  if (tag <= 2.) {
+    float seam = abs(local.x);
+    c *= 1.0 - .24 * (1.0-smoothstep(.0008,.002 + px,seam)) * min(1.,.004/px);
+    c += .09 * (1.-smoothstep(.0008,.0014 + px,abs(seam-.003))) * min(1.,.003/px);
+  }
+  vec3 n = normalize(n_world);
+  vec3 v = normalize(eye.xyz - at_world);
+  vec3 r = reflect(-v,n);
+  vec3 col = shade(c, stuff, n, at_world);
+  float softbox = smoothstep(.52,.63,r.y) * (1.-smoothstep(.77,.85,r.y)) * smoothstep(.14,.45,abs(r.x));
+  col += sky_low.rgb * softbox * stuff.x * .15;
+  col += c * stuff.y * sun_color.rgb * .35 * pow(1.-clamp(dot(n,v),0.,1.),2.);
+  color_out = vec4(col, 1.0);
 }
 "#
 
@@ -79,16 +131,6 @@ out vec4 color_out;
 void main() { color_out = vec4(1.0); }
 "#
 
-/// Stand-in colours, so the placeholder ducks can be told apart.
-priv const TINTS: [math.Vec4; 6] = [
-    math.Vec4 { x: 1.0, y: 1.0, z: 1.0, w: 1.0 }
-    math.Vec4 { x: 1.0, y: 0.62, z: 0.75, w: 1.0 }
-    math.Vec4 { x: 0.55, y: 1.0, z: 0.9, w: 1.0 }
-    math.Vec4 { x: 1.0, y: 0.80, z: 0.55, w: 1.0 }
-    math.Vec4 { x: 0.80, y: 0.75, z: 1.0, w: 1.0 }
-    math.Vec4 { x: 0.85, y: 1.0, z: 0.5, w: 1.0 }
-]
-
 @derive(Copy)
 priv struct DuckPart {
     kind: sim.Kind
@@ -101,6 +143,23 @@ priv struct DuckPart {
 @derive(Copy)
 priv struct Batch { mesh: u32, first: u64, count: u32 }
 
+priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: math.Quat, time: f32, silhouette: bool) {
+    let m = rot.to_mat3()
+    m.x_axis = m.x_axis.scale(d.size)
+    m.y_axis = m.y_axis.scale(d.size)
+    m.z_axis = m.z_axis.scale(d.size)
+    let turn = part.joint.rotation(d)
+    let seed = d.id.to_f32() * 1.7
+    let blink = std.f32.max(0.0, 1.0 - 14.0 * (std.f32.rem_euclid(time + seed, 4.3) - 3.9).abs())
+    f.instance4(math.Vec4.new(m.x_axis.x, m.y_axis.x, m.z_axis.x, at.x))
+    f.instance4(math.Vec4.new(m.x_axis.y, m.y_axis.y, m.z_axis.y, at.y))
+    f.instance4(math.Vec4.new(m.x_axis.z, m.y_axis.z, m.z_axis.z, at.z))
+    f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
+    f.instance4(part.pivot.extend(1.0))
+    f.instance4(math.Vec4.new(d.look, 0.0, blink, if silhouette { -1.0 } else { 0.0 }))
+    f.instance4(math.Vec4.new(d.air, d.heat, 0.0, seed))
+}
+
 /// Writes where every duck is, and lists the draws that show them.
 priv fn place_ducks(mut f: Frame, mut batches: Vec<Batch>, parts: [DuckPart], world: sim.World, blend: f32) {
     batches.clear()
@@ -110,18 +169,7 @@ priv fn place_ducks(mut f: Frame, mut batches: Vec<Batch>, parts: [DuckPart], wo
         for d in world.ducks {
             if d.kind != part.kind { continue }
             let pose = d.pose(blend)
-            let m = pose.rot.to_mat3()
-            let x = m.x_axis.scale(d.size)
-            let y = m.y_axis.scale(d.size)
-            let z = m.z_axis.scale(d.size)
-            let turn = part.joint.rotation(d)
-            f.instance4(math.Vec4.new(x.x, y.x, z.x, pose.at.x))
-            f.instance4(math.Vec4.new(x.y, y.y, z.y, pose.at.y))
-            f.instance4(math.Vec4.new(x.z, y.z, z.z, pose.at.z))
-            f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
-            f.instance4(part.pivot.extend(1.0))
-            f.instance4(TINTS[d.id.to_u64() % TINTS.len()])
-            f.instance4(math.Vec4.new(d.air, d.heat, 0.0, d.id.to_f32() * 1.7))
+            instance(mut f, part, d, pose.at, pose.rot, world.time(), false)
             count += 1
         }
         batches.push(Batch { mesh: part.mesh, first, count })

@@ -11,6 +11,8 @@ pub struct Options {
     pub air: Option<f32> = Option.None
     /// The only kinds to let in: see `sim.World.with_cast`.
     pub cast: u32 = 0
+    pub lineup: bool = false
+    pub display: render.Lineup = render.Lineup {}
 }
 
 /// Turns any text into a number, so a seed can be a name.
@@ -25,6 +27,9 @@ priv fn number_from(text: str) -> u64 {
 pub fn Options.parse(query: str, chance: u64) -> Options {
     let o = Options { seed: chance }
     for pair in query.split("&") {
+        if pair == "lineup" || pair.starts_with("lineup=") { o.lineup = true }
+        if pair == "attack" { o.display.attack = true }
+        if pair == "silhouette" { o.display.silhouette = true }
         let at = pair.find("=") ?? continue
         let name: view str = pair[..at]
         let text: view str = pair[at + 1..]
@@ -36,6 +41,12 @@ pub fn Options.parse(query: str, chance: u64) -> Options {
             }
         }
         let number = (std.num.parse_f64(text) ?? continue).to_f32()
+        if name == "lineup" { o.display.index = std.f32.clamp(number, -1.0, 23.0).to_i32() }
+        if name == "yaw" { o.display.yaw = number }
+        if name == "pitch" { o.display.pitch = number }
+        if name == "air" { o.display.air = std.f32.clamp(number, 0.0, 1.0) }
+        if name == "heat" { o.display.heat = std.f32.clamp(number, -1.0, 1.0) }
+        if name == "zoom" { o.display.zoom = std.f32.clamp(number, 0.1, 5.0) }
         if name == "hour" { o.camera.hour = number }
         if name == "yaw" { o.camera.yaw = number }
         if name == "pitch" { o.camera.pitch = number }
