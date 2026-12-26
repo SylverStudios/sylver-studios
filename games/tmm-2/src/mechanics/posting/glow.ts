@@ -26,13 +26,13 @@ export class Glow {
   }
 
   /** Down to the news. */
-  paint(colour: number, height: number): void {
+  paint(color: number, height: number): void {
     const { width } = this.scene.scale;
     this.rim.clear();
     for (let i = 0; i < STEPS; i++) {
       const inset = (i * RIM) / STEPS;
       const thick = RIM / STEPS;
-      this.rim.fillStyle(colour, 0.85 - i * 0.16);
+      this.rim.fillStyle(color, 0.85 - i * 0.16);
       this.rim.fillRect(inset, inset, width - inset * 2, thick);
       this.rim.fillRect(inset, height - inset - thick, width - inset * 2, thick);
       this.rim.fillRect(inset, inset + thick, thick, height - (inset + thick) * 2);
@@ -48,7 +48,7 @@ export class Glow {
   }
 
   /** One more person who agrees with him. */
-  like(from: Point, colour: number): void {
+  like(from: Point, color: number): void {
     if (this.calm()) {
       return;
     }
@@ -64,7 +64,7 @@ export class Glow {
     const sign = image;
     sign
       .setTexture(icon(heart ? "heart" : "repost"))
-      .setTint(heart ? 0xff_3a_5e : colour)
+      .setTint(heart ? 0xff_3a_5e : color)
       .setPosition(from.x + (Math.random() - 0.5) * 26, from.y)
       .setScale(Math.random() < 0.3 ? 3 : 2)
       .setAlpha(1)

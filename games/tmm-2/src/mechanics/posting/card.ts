@@ -18,7 +18,7 @@ const PLATE = 18;
 const SLAM_MS = 130;
 export const STAY_MS = 5200;
 const PAPER = 0xff_ff_ff;
-const GREY = 0x5b_64_70;
+const GRAY = 0x5b_64_70;
 /** From a shout to small print. The tallest a shout may be is `most`. */
 const PRINTS: ReadonlyArray<{ font: FontKey; times: number; leading: number; most?: number }> = [
   { font: "title-plain", times: 2, leading: -8, most: 96 },
@@ -33,7 +33,7 @@ interface Size {
 
 export interface Brand {
   name: string;
-  colour: number;
+  color: number;
 }
 
 export interface Landing {
@@ -85,14 +85,14 @@ export class Card {
     this.bar = scene.add.graphics();
     const face = scene.add.image(PAD, PAD, "posting/avatar").setOrigin(0);
     const name = print("title-plain", PALETTE.ink).setText("Donald J. Trump").setPosition(48, 6);
-    const handle = print("label-plain", GREY).setText("@realDonaldTrump").setPosition(48, 27);
+    const handle = print("label-plain", GRAY).setText("@realDonaldTrump").setPosition(48, 27);
     this.check = scene.add.image(name.x + name.width + 9, 19, icon("check"));
-    this.brand = print("label-plain", GREY).setOrigin(1, 0);
+    this.brand = print("label-plain", GRAY).setOrigin(1, 0);
     this.text = print("title-plain", PALETTE.ink).setPosition(PAD, HEADER);
-    this.when = print("label-plain", GREY);
+    this.when = print("label-plain", GRAY);
     this.counts = (["repost", "heart"] as const).map((sign) => ({
       sign: scene.add.image(0, 0, icon(sign)).setOrigin(0),
-      number: print("label-plain", GREY),
+      number: print("label-plain", GRAY),
     }));
     this.paysPlate = scene.add
       .rectangle(0, 0, 10, PLATE, PALETTE.crimson)
@@ -251,9 +251,9 @@ export class Card {
     const tallest = this.rect.height - HEADER - GAP - FOOTER - PLATE / 2 - 5;
     this.brand
       .setText(brand.name)
-      .setTint(brand.colour)
+      .setTint(brand.color)
       .setPosition(width - PAD, 9);
-    this.check.setTint(brand.colour);
+    this.check.setTint(brand.color);
     for (const { font, times, leading, most = Infinity } of PRINTS) {
       this.text
         .setFont(font, FONT_SIZE[font] * times)
@@ -274,7 +274,7 @@ export class Card {
       number.setPosition(right - number.width, bottom + 2);
       sign
         .setVisible(shown)
-        .setTint(brand.colour)
+        .setTint(brand.color)
         .setPosition(number.x - sign.width - 3, bottom + 3);
       right = sign.x - 8;
     }
@@ -295,11 +295,11 @@ export class Card {
       .fillRect(-2, -2, width + 4, paper + 4)
       .fillStyle(PAPER)
       .fillRect(0, 0, width, paper)
-      .fillStyle(brand.colour)
+      .fillStyle(brand.color)
       .fillRect(0, 0, width, 3)
       .fillStyle(0xd8_de_e4)
       .fillRect(PAD, bottom - 1, room, 1)
-      .fillStyle(brand.colour)
+      .fillStyle(brand.color)
       .fillRect(PAD - 1, PAD - 1, FACE + 2, FACE + 2);
     return { width, height };
   }

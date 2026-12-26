@@ -28,8 +28,8 @@ import type { Face } from "./phone.ts";
 import { phoneSpot } from "./spot.ts";
 import { clockTime, phoneTip } from "./words.ts";
 
-const TWITTER: Brand = { name: "TWITTER", colour: 0x1d_9b_f0 };
-const TRUTH: Brand = { name: "TRUTH SOCIAL", colour: 0x7a_4d_ff };
+const TWITTER: Brand = { name: "TWITTER", color: 0x1d_9b_f0 };
+const TRUTH: Brand = { name: "TRUTH SOCIAL", color: 0x7a_4d_ff };
 const KEY = "p";
 const LIKE_MS = 130;
 /** A frenzy that loses more seconds than this in one frame was not watched. */
@@ -75,14 +75,14 @@ const view: MakeView = (stage) => {
       phone.tap(1);
       return;
     }
-    const { colour } = brand();
+    const { color } = brand();
     const night = isNight(now.getHours());
     const more = rates(stage.state).perSecond - before;
     const pays = `+${shortMoney(more).toUpperCase()} A SECOND`;
     const counting = works.of(state).count !== null;
     made = 0;
     phone.jolt();
-    glow.paint(colour, foot);
+    glow.paint(color, foot);
     trump.shout(1500);
     const landing = {
       post: next,
@@ -95,9 +95,9 @@ const view: MakeView = (stage) => {
       audio.play("posting/slam", 1);
       audio.play("posting/frenzy", 0.55);
       juice.hitPause(130);
-      juice.flash(colour, 0.75, 360);
+      juice.flash(color, 0.75, 360);
       juice.shake(0.8 + loud * 0.07);
-      juice.ring(x, y, 190, colour);
+      juice.ring(x, y, 190, color);
       juice.burst(x, y, {
         frame: state.mintTier,
         count: 46,
@@ -173,7 +173,7 @@ const view: MakeView = (stage) => {
       audio.play("posting/ready", 0.5, 1 + marks(state) * 0.12);
       phone.jolt();
       const { x, y } = phone.middle;
-      juice.ring(x, y, 60, brand().colour);
+      juice.ring(x, y, 60, brand().color);
     }
   };
 
@@ -194,7 +194,7 @@ const view: MakeView = (stage) => {
       const beside = y < map.y;
       total.x = beside ? x + width + 70 : map.x + map.width / 2;
       total.y = beside ? y + 6 : map.y + 26;
-      glow.paint(brand().colour, foot);
+      glow.paint(brand().color, foot);
     },
 
     dress(look) {
@@ -226,7 +226,7 @@ const view: MakeView = (stage) => {
       if (now && !isHeld(state)) {
         sinceLike += deltaMs;
         if (state.clicks > before.clicks || sinceLike > LIKE_MS) {
-          glow.like({ x: phone.middle.x, y: phone.bounds.y + 30 }, brand().colour);
+          glow.like({ x: phone.middle.x, y: phone.bounds.y + 30 }, brand().color);
           sinceLike = 0;
         }
       }

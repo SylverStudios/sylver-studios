@@ -8,7 +8,7 @@ export const posting = defineSlot(
   "posting",
   { typed: 0, posts: 0, nightPosts: 0, seen: [], hushed: 0, pays: 1, left: 0 },
   object({
-    /** Letters typed towards the next post. */
+    /** Letters typed toward the next post. */
     typed: optional(pipe(number(), integer(), minValue(0)), 0),
     posts: count,
     nightPosts: count,

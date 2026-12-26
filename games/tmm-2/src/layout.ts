@@ -48,6 +48,8 @@ const PLATE = 18;
 const LAND = { least: 124, all: 156, most: 210 };
 /** What he and the shop want before any more of the table shows. */
 const STAGE = 225;
+/** On a view this wide or wider a pixel is smaller, so what a finger can hit takes more of them. */
+const FINE = { from: 310, more: 15 };
 /** As wide as he is with his hands held in front of him. */
 const HANDS = 158;
 
@@ -82,7 +84,7 @@ export function layout(width: number, height: number): Layout {
   }
   // What he presses most is where his thumbs are: the shop on the left, himself on the right.
   const top = CASH + PLATE;
-  const spare = body - top - CABINET - 3 - STAGE;
+  const spare = body - top - CABINET - 3 - STAGE - (width < FINE.from ? 0 : FINE.more);
   const land = Math.min(
     LAND.most,
     Math.max(LAND.least, spare <= LAND.all ? spare : LAND.all + Math.round((spare - LAND.all) / 3)),

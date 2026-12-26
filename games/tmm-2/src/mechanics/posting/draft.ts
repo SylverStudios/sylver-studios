@@ -8,6 +8,8 @@ export interface Print {
   /** How far each letter moves the next one along. */
   advance: (letter: string) => number;
   lead: number;
+  /** How far under the top of a line its letters reach, which may be further than the next line is. */
+  foot: number;
 }
 
 export interface Laid<P extends Print> {
@@ -20,6 +22,10 @@ interface Wrapped {
   /** How many words it broke. */
   cuts: number;
 }
+
+/** How many lines of it there is room for. */
+const rowsIn = (height: number, { lead, foot }: Print): number =>
+  Math.floor((height - foot) / lead) + 1;
 
 /** What is left of a word that is broken is no shorter than this. */
 const LEAST = 3;
@@ -63,7 +69,7 @@ export function lay<P extends Print>(
   prints: ReadonlyArray<P>,
 ): Laid<P> {
   const all = prints.map((print) => ({ print, ...wrap(text, width, print.advance) }));
-  const fits = all.filter(({ print, lines }) => lines.length * print.lead <= height);
+  const fits = all.filter(({ print, lines }) => lines.length <= rowsIn(height, print));
   const fewest = Math.min(...fits.map(({ cuts }) => cuts));
   return fits.find(({ cuts }) => cuts === fewest) ?? all.at(-1)!;
 }
@@ -77,5 +83,5 @@ export function typedSoFar<P extends Print>(
   return lines
     .filter(({ from }, i) => i === 0 || from < letters)
     .map(({ text, from }) => text.slice(0, Math.max(0, letters - from)))
-    .slice(-Math.floor(height / print.lead));
+    .slice(-rowsIn(height, print));
 }

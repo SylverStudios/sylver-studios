@@ -33,7 +33,10 @@ const FACES: ReadonlyArray<{ font: FontKey; lead: number }> = [
 /** The lines of a short post stand this much further apart, to fill the screen. */
 const LOOSEST = 1.4;
 /** What Phaser reads from a font but leaves out of its types. */
-const LETTERS = record(string(), object({ xAdvance: number() }));
+const LETTERS = record(
+  string(),
+  object({ xAdvance: number(), yOffset: number(), height: number() }),
+);
 type Type = Print & { font: string; size: number; tall: number };
 
 export interface Face {
@@ -86,6 +89,7 @@ export class Phone {
         lead: SMALL_PRINT.lead,
         size: SMALL_PRINT.size,
         tall: SMALL_PRINT.lead,
+        foot: SMALL_PRINT.lead,
         advance: smallAdvance,
       },
     ];
@@ -163,8 +167,8 @@ export class Phone {
     const left = -width / 2;
     const top = -height / 2;
     const lit = this.time % 440 < 220 || this.calm();
-    const box = (colour: number, x: number, y: number, w: number, h: number): void => {
-      this.body.fillStyle(colour).fillRect(left + x, top + y, w, h);
+    const box = (color: number, x: number, y: number, w: number, h: number): void => {
+      this.body.fillStyle(color).fillRect(left + x, top + y, w, h);
     };
     this.body.clear();
     box(PALETTE.ink, 1, 0, width - 2, height);
@@ -186,8 +190,8 @@ export class Phone {
       return;
     }
     const hot = send !== null || frenzy;
-    box(hot && lit ? brand.colour : DARK, side, 5, w, h);
-    box(brand.colour, side, 5, w, 1);
+    box(hot && lit ? brand.color : DARK, side, 5, w, h);
+    box(brand.color, side, 5, w, 1);
     if (frenzy) {
       return;
     }
@@ -237,7 +241,10 @@ export class Phone {
       const draft = lay(text, inside, this.types);
       this.laid = { key, draft };
       const { print, lines } = draft;
-      const lead = Math.min(print.lead * LOOSEST, inside.height / lines.length);
+      const lead = Math.min(
+        print.lead * LOOSEST,
+        (inside.height - print.foot) / Math.max(1, lines.length - 1),
+      );
       this.draft
         .setFont(print.font, print.size)
         .setLineSpacing(Math.max(print.lead, Math.floor(lead)) - print.tall);
@@ -265,11 +272,13 @@ export class Phone {
     );
   }
 
-  private measure(font: FontKey): Pick<Type, "tall" | "advance"> {
+  private measure(font: FontKey): Pick<Type, "tall" | "foot" | "advance"> {
     const { chars, lineHeight } = this.draft.setFont(font, FONT_SIZE[font]).fontData;
     const wide = parse(LETTERS, chars);
+    const capital = wide["M".codePointAt(0)!]!;
     return {
       tall: lineHeight,
+      foot: capital.yOffset + capital.height,
       advance: (letter) => wide[letter.codePointAt(0)!]?.xAdvance ?? 0,
     };
   }
