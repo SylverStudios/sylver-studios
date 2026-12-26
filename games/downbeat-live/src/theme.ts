@@ -1,4 +1,4 @@
-import type { BarType, Key, KitId, Mode, Partner } from "./contract.ts";
+import type { BarType, ComboId, Key, KitId, Mode, Partner, Seat } from "./contract.ts";
 import type { IconName } from "./art.ts";
 
 export const INK = 0x12_0d_1f;
@@ -28,10 +28,45 @@ export const TYPE_COLOR: Record<BarType, number> = {
   solo: LIGHT,
 };
 
-/** The picture for each input, per weapon. */
-export const PICTURES: Record<KitId, Record<Key, IconName>> = {
-  shield: { guard: "shield", light: "sword", heavy: "axe" },
-  mace: { guard: "crossed", light: "maceLow", heavy: "maceHigh" },
+/** Whose side is whose, with two people or a healer: gold is the tank, mint the healer. */
+export const SEAT_COLOR: Record<Seat, number> = { tank: GOLD, healer: MINT };
+export const SEAT_ICON: Record<Seat, IconName> = { tank: "tank", healer: "mend" };
+export const COMBO_COLOR: Record<ComboId, number> = {
+  offence: EMBER,
+  defence: TEAL,
+  solo: LIGHT,
+  mend: LEAF,
+  ward: MINT,
+  dome: LIGHT,
 };
-/** The desktop keys, shown on the pads. */
-export const KEY_NAME: Record<Key, string> = { guard: "F", light: "J", heavy: "K" };
+/** A teammate's bar in the strip, by what they are doing. */
+export const COMBO_SIGN: Record<ComboId, IconName> = {
+  offence: "offence",
+  defence: "stack",
+  solo: "solo",
+  mend: "heal",
+  ward: "stack",
+  dome: "dome",
+};
+
+const HEALER: Record<Key, IconName> = { guard: "charm", light: "mend", heavy: "ward" };
+/** The picture for each input: the tank's by weapon, the healer's her own. */
+export const PICTURES: Record<KitId, Record<Seat, Record<Key, IconName>>> = {
+  shield: { tank: { guard: "shield", light: "sword", heavy: "axe" }, healer: HEALER },
+  mace: { tank: { guard: "crossed", light: "maceLow", heavy: "maceHigh" }, healer: HEALER },
+};
+export type Letter = "f" | "d" | "s" | "j" | "k" | "l";
+export const LETTER_ICON: Record<Letter, IconName> = {
+  f: "keyF",
+  d: "keyD",
+  s: "keyS",
+  j: "keyJ",
+  k: "keyK",
+  l: "keyL",
+};
+/** Alone, either character is on F J K. Two share the home row, each hold under a first finger. */
+export const SOLO_KEYS: Record<Key, Letter> = { guard: "f", light: "j", heavy: "k" };
+export const DUO_KEYS: Record<Seat, Record<Key, Letter>> = {
+  tank: { guard: "f", light: "d", heavy: "s" },
+  healer: { guard: "j", light: "k", heavy: "l" },
+};

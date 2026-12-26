@@ -1,12 +1,12 @@
 import { RenderTexture, Sprite, TextureSource, WebGLRenderer, Container } from "pixi.js";
 import "pixi.js/unsafe-eval";
 import { CALIBRATE_TAPS, createCalibration, median } from "./calibrate.ts";
-import type { BossId, CoreEvent, Form, Key, KitId, Stage, View } from "./contract.ts";
+import type { BossId, CoreEvent, Form, Key, KitId, Seat, Stage, View } from "./contract.ts";
 import { createRun } from "./core.ts";
 import type { Run, RunOptions } from "./core.ts";
 import { RULES, TEMPOS } from "./data/rules.ts";
 import { createPercussion, prepare } from "./percussion/percussion.js";
-import { Lane, openCrash } from "./lane.ts";
+import { heldBy, Lane, openCrash, sideOf } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import { computeLayout } from "./layout.ts";
 import { Pads } from "./pads.ts";
@@ -19,14 +19,33 @@ import { createSound } from "./sound.ts";
 import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
 import { OPENINGS } from "./data/combos.ts";
-import { BONE, DUSK, EMBER, GOLD, HAZE, INK, LIGHT, MINT, RED, WHITE } from "./theme.ts";
+import {
+  BONE,
+  DUO_KEYS,
+  DUSK,
+  EMBER,
+  GOLD,
+  HAZE,
+  INK,
+  LIGHT,
+  MINT,
+  RED,
+  SEAT_COLOR,
+  SOLO_KEYS,
+  WHITE,
+} from "./theme.ts";
 import { createMenus } from "./ui.ts";
 
 export type Screen = "menu" | "play" | "paused" | "ready" | "result" | "calibrate";
 /** lesson = the first minute. */
 export type Mode = "fight" | "lesson";
 
+/** Who is at the keys: one character, or two people with one each. */
+export type Who = Seat | "both";
+export const playersOf = (who: Who): Array<Seat> => (who === "both" ? ["tank", "healer"] : [who]);
+
 export interface Choice {
+  who: Who;
   kit: KitId;
   boss: BossId;
   tempo: number;
@@ -40,13 +59,20 @@ export interface Summary {
   misses: number;
   /** Median timing error in ms, positive when late. Null with too few notes to tell. */
   drift: number | null;
+  players: Array<Seat>;
 }
 interface Lesson {
-  /** An offence combo was finished, then a stack was built, then it stopped a crash. */
-  offence: boolean;
+  /** An offence or Mend combo was finished, then a stack or ward built, then it stopped a crash. */
+  first: boolean;
   stacked: boolean;
   blocked: number | null;
 }
+const newLesson = (): Record<Seat, Lesson> => ({
+  tank: { first: false, stacked: false, blocked: null },
+  healer: { first: false, stacked: false, blocked: null },
+});
+/** Each character's two everyday combos, and the earned one. */
+const EVERYDAY = { tank: ["offence", "defence"], healer: ["mend", "ward"] } as const;
 export interface TestOptions extends Partial<Choice> {
   seed?: number;
   practice?: boolean;
@@ -60,8 +86,8 @@ const LAG_MS = 250;
 const KNOWN = 3;
 const PICKUP = 2;
 const MAX_STEP = 100;
-const KEYS = { f: "guard", j: "light", k: "heavy" } as const;
-const isInput = (name: string): name is keyof typeof KEYS => Object.hasOwn(KEYS, name);
+const ALL_KEYS: Array<Key> = ["guard", "light", "heavy"];
+const CALIBRATE_KEYS = new Set([" ", "f", "d", "s", "j", "k", "l"]);
 /** Time to see the boss fall, or the party, before the result covers it. */
 const CURTAIN_MS = 2200;
 /** Beats between the block that ends the lesson and the way into the fight. */
@@ -95,11 +121,23 @@ function stamp(event: Event) {
     : now;
 }
 
-/** Every combo finished a few times, the solo once: the list is no longer needed. */
-function knows() {
-  const { offence, defence, solo } = recall().finished;
-  return offence >= KNOWN && defence >= KNOWN && solo >= 1;
+/** Every combo finished a few times, the earned one once: the list is no longer needed. */
+function knows(players: Array<Seat>) {
+  const { finished } = recall();
+  return players.every(
+    (seat) =>
+      EVERYDAY[seat].every((id) => finished[id] >= KNOWN) &&
+      finished[seat === "tank" ? "solo" : "dome"] >= 1,
+  );
 }
+
+const learned = (players: Array<Seat>) =>
+  players.every((seat) => (seat === "tank" ? recall().learned : recall().mended));
+const rememberLearned = (players: Array<Seat>) =>
+  remember({
+    ...(players.includes("tank") && { learned: true }),
+    ...(players.includes("healer") && { mended: true }),
+  });
 
 export async function createApp(canvas: HTMLCanvasElement) {
   TextureSource.defaultOptions.scaleMode = "nearest";
@@ -117,6 +155,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = matchMedia("(pointer: coarse)");
   const probe = document.querySelector("#safe")!;
+  let choice: Choice = { who: "tank", kit: "shield", boss: "gate", tempo: TEMPOS[0], form: 24 };
   const root = new Container();
   const world = new Sprite();
   const overlay = new Painter();
@@ -128,6 +167,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       width: innerWidth,
       height: innerHeight,
       dpr: devicePixelRatio || 1,
+      duo: choice.who === "both",
       touch: coarse.matches || navigator.maxTouchPoints > 0,
       safe: {
         top: Number.parseFloat(paddingTop),
@@ -145,11 +185,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
   transport.setOffset(recall().offset);
   const sound = createSound(transport, { createPercussion, prepare });
   const calibration = createCalibration(transport, sound);
-  const lane = new Lane(overlay, layout);
-  const pads = new Pads(overlay, layout);
+  const lanes = {
+    tank: new Lane(overlay, layout, "tank"),
+    healer: new Lane(overlay, layout, "healer"),
+  };
+  const pads = {
+    tank: new Pads(overlay, layout, "tank"),
+    healer: new Pads(overlay, layout, "healer"),
+  };
+  /** The layout as one character sees it: with two, the healer's side is on the right. */
+  const sideFor = (seat: Seat) =>
+    seat === "healer" && layout.duo ? { ...layout, ...layout.duo } : layout;
 
   let screen: Screen = "menu";
-  let choice: Choice = { kit: "shield", boss: "gate", tempo: TEMPOS[0], form: 24 };
   let mode: Mode = "fight";
   let options: RunOptions = { practice: true };
   let run: Run = createRun(options);
@@ -170,16 +218,16 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let last = performance.now();
   let turn = 0;
   let inputs: Array<Input> = [];
-  let coach: Coach | null = null;
+  let coaches: Partial<Record<Seat, Coach>> = {};
   /** The lesson is learned by doing it: finish a combo, build a stack, let it stop a crash. */
-  let lesson: Lesson = { offence: false, stacked: false, blocked: null };
+  let lessons = newLesson();
   /** Crashes that still get the words in a fight: one if no stack was ever built, one after a hit. */
   let reminders = 0;
   let reminded = false;
-  let practised = knows();
-  let words = "";
+  let practised = false;
+  let words: Partial<Record<Seat, string>> = {};
   /** Fingers and keys holding each input down, so two of them lift once. */
-  const holding = new Map<string, Key>();
+  const holding = new Map<string, { seat: Seat; key: Key }>();
   let replay: { clip: Clip; tape: Tape; cursor: number; beat: number } | null = null;
   /** When each crash could first be seen, by the 1 it lands on. For playtests. */
   let cues = new Map<number, { lane: number; windup: number | null; ward: number | null }>();
@@ -199,10 +247,20 @@ export async function createApp(canvas: HTMLCanvasElement) {
     target = RenderTexture.create({ width: layout.width, height: layout.height });
     world.texture = target;
     stage?.resize(layout);
-    lane.resize(layout);
-    pads.resize(layout);
+    for (const seat of ["tank", "healer"] as const) {
+      lanes[seat].resize(sideFor(seat));
+      pads[seat].resize(sideFor(seat));
+      pads[seat].keys = layout.duo ? DUO_KEYS[seat] : SOLO_KEYS;
+    }
     menus.layout(layout);
   }
+
+  const clearMarks = () => {
+    for (const seat of ["tank", "healer"] as const) {
+      lanes[seat].reset();
+      pads[seat].reset();
+    }
+  };
 
   async function mount({ kit, boss }: Choice) {
     const wanted = `${kit} ${boss}`;
@@ -238,22 +296,26 @@ export async function createApp(canvas: HTMLCanvasElement) {
     return { ...view, beat: now / view.beatMs - 1e6, phase: "count" };
   }
 
+  /** The run behind the menu. */
+  const sample = () =>
+    createRun({ ...choice, players: playersOf(choice.who), bpm: choice.tempo, practice: true });
+
   function idle() {
     sound.stop();
     manual = false;
     resumeAt = null;
-    run = createRun({ ...choice, bpm: choice.tempo, practice: true });
+    run = sample();
     view = run.view();
     replay = null;
     eventCursor = 0;
-    lane.reset();
-    pads.reset();
+    clearMarks();
     stage?.reset(pulse(last));
     show("menu");
   }
 
   function prepareRun(change: Partial<RunOptions>) {
-    options = { ...choice, bpm: choice.tempo, ...change };
+    const players = playersOf(choice.who);
+    options = { ...choice, players, bpm: choice.tempo, ...change };
     if (mode === "lesson") {
       // Slow, whatever the menu says.
       options = { ...options, lesson: true, practice: true, bpm: TEMPOS[0] };
@@ -265,19 +327,21 @@ export async function createApp(canvas: HTMLCanvasElement) {
     eventCursor = 0;
     offsets = [];
     inputs = [];
-    coach = null;
-    lesson = { offence: false, stacked: false, blocked: null };
-    reminders = mode === "fight" && !recall().guarded ? 1 : 0;
+    coaches = {};
+    lessons = newLesson();
+    const { guarded, warded } = recall();
+    const unsure = players.some((seat) => !(seat === "tank" ? guarded : warded));
+    reminders = mode === "fight" && unsure ? 1 : 0;
     reminded = false;
+    practised = knows(players);
     holding.clear();
-    words = "";
+    words = {};
     replay = null;
     cues = new Map();
     resumeAt = null;
     ended = null;
     menus.mode(mode);
-    lane.reset();
-    pads.reset();
+    clearMarks();
     stage?.reset(view);
   }
 
@@ -333,71 +397,84 @@ export async function createApp(canvas: HTMLCanvasElement) {
     show("play");
   }
 
-  /** What to point at now, and the few words that go with it. */
-  function teach() {
+  /** What to point at now for one character, and the few words that go with it. */
+  function teach(seat: Seat) {
     const crash = openCrash(view);
-    const open = view.bars.find(({ chosen, start }) => !chosen && start > view.beat - 0.25);
+    const bars = view.bars.map((bar) => sideOf(bar, seat));
+    const open = bars.find(({ chosen, start }) => !chosen && start > view.beat - 0.25);
     const short = crash ? crash.size > view.stacks.now : false;
-    coach = null;
-    words = "";
+    const held = heldBy(view, seat);
+    const hold = seat === "tank" ? "Hold guard" : "Hold";
+    const lesson = lessons[seat];
+    delete coaches[seat];
+    delete words[seat];
     if (mode === "lesson") {
       if (lesson.blocked === null && open) {
-        if (!lesson.offence) {
-          coach = { beat: open.start, keys: ["light"] };
-          words = "Light on 1";
+        if (!lesson.first) {
+          coaches[seat] = { beat: open.start, keys: ["light"] };
+          words[seat] = "Light on 1";
         } else if (!lesson.stacked) {
-          coach = { beat: open.start, keys: ["guard"] };
-          words = "Hold guard";
+          coaches[seat] = { beat: open.start, keys: ["guard"] };
+          words[seat] = hold;
         }
       }
-      const bar = view.bars.find(({ index }) => index === view.bar);
-      if (!lesson.stacked && bar?.chosen && bar.combo === "defence") {
-        words = view.held ? "Tap light" : "Hold guard";
+      const bar = bars.find(({ index }) => index === view.bar);
+      const shielding = bar?.combo === "defence" || bar?.combo === "ward";
+      if (lesson.blocked === null && !lesson.stacked && bar?.chosen && shielding) {
+        words[seat] = held ? "Tap light" : hold;
       }
-    } else if (
-      reminders > 0 &&
-      !view.held &&
-      crash &&
-      short &&
-      open &&
-      crash.beat - open.start <= 8
-    ) {
-      coach = { beat: open.start, keys: ["guard"] };
-      words = "Hold guard";
+    } else if (reminders > 0 && !held && crash && short && open && crash.beat - open.start <= 8) {
+      coaches[seat] = { beat: open.start, keys: ["guard"] };
+      words[seat] = hold;
     }
-    menus.say(words);
   }
 
-  /** Follows what the player has shown they can do. */
+  /** Follows what the players have shown they can do. */
   function learn(event: CoreEvent) {
-    if (event.type === "hit" && event.actor === "tank" && event.key === "heavy") {
-      lesson.offence = true;
-    } else if (event.type === "stack" && event.why === "earned") {
-      lesson.stacked = true;
+    const seat = view.players.find((each) => each === event.actor);
+    if (event.type === "hit" && seat === "tank" && event.key === "heavy") {
+      lessons.tank.first = true;
+    } else if (event.type === "hit" && seat === "healer" && event.step === 2.5) {
+      const bar = view.bars.find(({ index }) => index === event.bar);
+      lessons.healer.first ||= bar?.healer?.combo === "mend";
+    } else if (event.type === "stack" && event.why === "earned" && seat) {
+      lessons[seat].stacked = true;
       reminders = 0;
       if (!manual) {
-        remember({ guarded: true });
+        remember(seat === "tank" ? { guarded: true } : { warded: true });
       }
-    } else if (event.type === "clean" && !manual) {
+    } else if (event.type === "clean" && seat && !manual) {
       const { finished } = recall();
       remember({ finished: { ...finished, [event.combo]: finished[event.combo] + 1 } });
-      practised = knows();
-    } else if (event.type === "block" && event.actor === "tank") {
-      // A block ends the first minute only once the offence combo has been played too.
-      if (lesson.offence) {
-        lesson.blocked ??= event.beat;
+      practised = knows(view.players);
+    } else if (event.type === "block") {
+      // A block ends the first minute only once the first combo has been played too.
+      const by: Array<string> = event.by ?? [event.actor];
+      for (const each of view.players.filter((player) => by.includes(player))) {
+        if (lessons[each].first) {
+          lessons[each].blocked ??= event.beat;
+        }
       }
-    } else if (event.type === "stack" && event.why !== "earned" && event.now === 0) {
-      lesson.stacked = false;
+    } else if (event.type === "stack" && event.why !== "earned") {
+      for (const each of view.players) {
+        lessons[each].stacked &&= view.stacks.by.includes(each);
+      }
     } else if (event.type === "impact" && mode === "fight") {
       reminders = reminded ? 0 : 1;
       reminded = true;
     }
   }
 
+  /** The beat everyone had done their part of the first minute by, or null. */
+  function done() {
+    const blocked = view.players.map((seat) => lessons[seat].blocked);
+    const beats = blocked.filter((beat) => beat !== null);
+    return beats.length < blocked.length ? null : Math.max(...beats);
+  }
+
   function graduate() {
     turn++;
-    remember({ learned: true });
+    rememberLearned(view.players);
     sound.stop();
     stage?.reset(pulse(last));
     show("ready");
@@ -418,6 +495,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       hits: view.hits,
       misses: view.misses,
       drift,
+      players: view.players,
     });
     show("result");
   }
@@ -429,24 +507,35 @@ export async function createApp(canvas: HTMLCanvasElement) {
         offsets.push(event.offset * view.beatMs);
       }
       learn(event);
-      stage?.event(event, view);
-      lane.event(event);
-      pads.event(event);
+      reach(event, view);
       if (!manual) {
         sound.event(event, view);
       }
     }
   }
 
-  function press(key: Key, beat: number, down = true) {
+  /** Shows an event on the stage and on every person's own lane and pads. */
+  function reach(event: CoreEvent, seen: View) {
+    // The stage acts out the tank's hands. Of the healer's it only needs what she lands or misses.
+    const own = event.type === "armed" || event.type === "stray" || event.type === "guard";
+    if (!(event.actor === "healer" && (own || event.type === "combo"))) {
+      stage?.event(event, seen);
+    }
+    for (const seat of seen.players) {
+      lanes[seat].event(event);
+      pads[seat].event(event);
+    }
+  }
+
+  function press(seat: Seat, key: Key, beat: number, down = true) {
     const now = view.beat;
     let accepted = true;
     if (down) {
-      accepted = run.press(key, beat);
+      accepted = run.press(key, beat, seat);
     } else {
-      run.release(key, beat);
+      run.release(key, beat, seat);
     }
-    inputs.push({ beat, now, key, down, accepted });
+    inputs.push({ beat, now, key, down, accepted, seat });
     view = run.view();
     drain();
     return accepted;
@@ -454,25 +543,30 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   /** A finger or key came up. The input is released when the last one holding it has. */
   function lift(source: string, at: number) {
-    const key = holding.get(source);
-    if (!key) {
+    const lifted = holding.get(source);
+    if (!lifted) {
       return;
     }
     holding.delete(source);
-    if (screen === "play" && !manual && ended === null && ![...holding.values()].includes(key)) {
-      press(key, transport.heard(at), false);
+    const still = [...holding.values()].some(
+      ({ seat, key }) => seat === lifted.seat && key === lifted.key,
+    );
+    if (screen === "play" && !manual && ended === null && !still) {
+      press(lifted.seat, lifted.key, transport.heard(at), false);
     }
   }
 
   /** Pause, a lost window or a new screen: no hand counts as down any more. */
   function letGo() {
     holding.clear();
-    if (view.held) {
-      press("guard", view.beat, false);
+    for (const seat of view.players) {
+      if (heldBy(view, seat)) {
+        press(seat, "guard", view.beat, false);
+      }
     }
   }
 
-  function strike(key: Key, at: number, source: string) {
+  function strike(seat: Seat, key: Key, at: number, source: string) {
     if (screen === "calibrate") {
       if (calibration.tap(at) >= CALIBRATE_TAPS) {
         transport.setOffset(calibration.result());
@@ -488,16 +582,16 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     if (ended !== null) {
-      pads.touch(key);
+      pads[seat].touch(key);
       return;
     }
     const rolling = resumeAt !== null && beat < resumeAt - RULES.windows.early;
-    holding.set(source, key);
+    holding.set(source, { seat, key });
     if (!manual) {
       if (rolling) {
-        pads.touch(key);
+        pads[seat].touch(key);
       } else {
-        press(key, beat);
+        press(seat, key, beat);
       }
     }
   }
@@ -520,11 +614,12 @@ export async function createApp(canvas: HTMLCanvasElement) {
   }
 
   /** The few words, over the hit line where the eyes are and clear of the bars above the lane. */
-  function prompt(said: string) {
-    const { hitX, y } = layout.lane;
+  function prompt(seat: Seat, said: string) {
+    const { hitX, y } = sideFor(seat).lane;
     const texture = textTexture(said.toUpperCase(), "#f7efd8");
     const left = hitX - 11;
-    const top = y - (layout.orientation === "portrait" ? layout.cards.h + 35 : 28);
+    const tall = layout.orientation === "portrait" && !layout.duo;
+    const top = y - (tall ? layout.cards.h + 35 : 28);
     overlay.rect(left, top, texture.width * 2 + 6, 21, INK, 0.92);
     overlay.image(texture, left + 3 + texture.width, top + 11, { scale: 2 });
   }
@@ -576,7 +671,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   /**
    * The coming crash, big, over the boss: a mark for each pip, teal where a stack will take it, what
-   * that adds up to, and a block for each bar left to answer it.
+   * that adds up to, and a block for each bar left to answer it. With a person as healer the marks say
+   * whose: gold shields are the tank's, mint seals her wards, and a gold outline is one he means to
+   * take.
    */
   function threat(shown: View) {
     if (!stage || (shown.practice && mode !== "lesson")) {
@@ -589,11 +686,12 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     const { fight, orientation } = layout;
-    const tall = orientation === "portrait";
+    const tall = orientation === "portrait" && !layout.duo;
     // A short screen has less open wall beside the boss.
     const size = tall && fight.h < 180 ? 2 : 3;
     const apart = size * 7 + 3;
-    const short = crash.dome ? 0 : Math.max(0, crash.size - shown.stacks.now);
+    const domed = crash.dome || Boolean(shown.healer?.dome.up);
+    const short = domed ? 0 : Math.max(0, crash.size - shown.stacks.now);
     const bars = Math.max(1, Math.ceil((crash.beat - Math.max(0, shown.beat)) / 4));
     const urgent = bars <= 1 && short > 0;
     const beating = ((shown.beat % 1) + 1) % 1 < 0.5;
@@ -609,18 +707,13 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const row = top + 3 + (size * 7) / 2;
     for (let i = 0; i < crash.size; i++) {
       const x = middle + (i - (crash.size - 1) / 2) * apart;
-      const stopped = crash.dome || i < shown.stacks.now;
-      overlay.image(iconTexture(stopped ? "stack" : "pip"), x, row, {
-        scale: size,
-        tint: crash.dome ? MINT : WHITE,
-        alpha: crash.dome ? 0.45 : 1,
-      });
+      pip(shown, i, domed, x, row, size);
     }
-    if (crash.dome) {
+    if (domed) {
       overlay.image(iconTexture("dome"), middle, row, { scale: size + 1, tint: MINT });
     }
-    const word = crash.dome ? "DOME" : short ? `NEED ${short}` : "BLOCKED";
-    const color = crash.dome ? "#9fffe0" : short ? "#ff6a6a" : "#9fffe0";
+    const word = domed ? "DOME" : short ? `NEED ${short}` : "BLOCKED";
+    const color = domed ? "#9fffe0" : short ? "#ff6a6a" : "#9fffe0";
     overlay.image(textTexture(word, color), middle, top + size * 7 + 11);
     const count = Math.min(bars, 4);
     for (let i = 0; i < count; i++) {
@@ -629,10 +722,70 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
-  /** The weapon's combos, small, with the one being played lit. */
+  /** One pip of the coming crash: who has it, if anyone. */
+  function pip(shown: View, i: number, domed: boolean, x: number, y: number, size: number) {
+    const stopped = i < shown.stacks.now;
+    const shared = Boolean(shown.healer);
+    if (domed) {
+      overlay.image(iconTexture("stack"), x, y, { scale: size, tint: MINT, alpha: 0.45 });
+    } else if (stopped && shared) {
+      const by = shown.stacks.by[i];
+      const mark = iconTexture(by === "tank" ? "kite" : "seal");
+      overlay.image(mark, x, y, { scale: size, tint: SEAT_COLOR[by] });
+    } else if (stopped) {
+      overlay.image(iconTexture("stack"), x, y, { scale: size });
+    } else {
+      overlay.image(iconTexture("pip"), x, y, { scale: size });
+      // The bot tank has this one, if he does not fumble it.
+      if (i < shown.stacks.now + shown.claim) {
+        overlay.image(iconTexture("kite"), x, y, {
+          scale: size,
+          tint: SEAT_COLOR.tank,
+          alpha: 0.5,
+        });
+        overlay.frame(x - 4 * size, y - 4 * size, 8 * size, 8 * size, SEAT_COLOR.tank);
+      }
+    }
+  }
+
+  /** A mark over each person's own character, and a ring round a healer who is holding. */
+  function seats(shown: View, beat: number) {
+    if (!stage || !shown.healer) {
+      return;
+    }
+    for (const seat of shown.players) {
+      const at = stage.anchor(seat);
+      const bob = (((beat % 1) + 1) % 1 < 0.5 ? 0 : 1) - 34;
+      for (let i = 0; i < 4; i++) {
+        overlay.rect(at.x - 4 + i, at.y + bob + i - 1, 9 - i * 2, 3, INK);
+      }
+      for (let i = 0; i < 4; i++) {
+        overlay.rect(at.x - 3 + i, at.y + bob + i, 7 - i * 2, 1, SEAT_COLOR[seat]);
+      }
+    }
+    if (shown.healer.held) {
+      const at = stage.anchor("healer");
+      // A ring of bells' light turning round her while the ward is held.
+      for (let i = 0; i < 16; i++) {
+        const angle = ((i + beat) / 16) * Math.PI * 2;
+        const x = Math.round(at.x + Math.cos(angle) * 17);
+        const y = Math.round(at.y - 3 + Math.sin(angle) * 21);
+        overlay.rect(x - 1, y - 1, 3, 3, INK, 0.7);
+        overlay.rect(x, y, 2, 2, MINT);
+      }
+    }
+  }
+
+  /** One person's combos, small, with the one being played lit. Two people have no room for them. */
   function combos(shown: View) {
     const { cards, orientation } = layout;
-    const bar = shown.bars.find(({ index }) => index === shown.bar);
+    if (layout.duo) {
+      return;
+    }
+    const [seat] = shown.players;
+    const whole = shown.bars.find(({ index }) => index === shown.bar);
+    const bar = whole && sideOf(whole, seat);
+    const earned = seat === "tank" ? shown.solo : shown.healer!.dome;
     const tall = orientation === "portrait";
     // A row on a tall screen; on a wide one a column, filled from the bottom.
     let x = cards.x + 2;
@@ -641,12 +794,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
       overlay.rect(0, cards.y, layout.width, cards.h, INK);
     }
     // Once each has been finished a few times, only the one in hand stays.
-    const playing = bar?.combo ?? "offence";
-    const listed = practised ? [playing] : tall ? OPENINGS : OPENINGS.toReversed();
+    const playing = bar?.combo ?? OPENINGS[seat][0];
+    const openings = OPENINGS[seat];
+    const listed = practised ? [playing] : tall ? openings : openings.toReversed();
     for (const id of listed) {
       const texture = cardTexture(shown.kit, id);
       const lit = bar?.chosen && bar.combo === id && shown.beat >= 0;
-      const ready = id !== "solo" || shown.solo.ready || shown.solo.playing;
+      const ready =
+        id !== openings[2] || earned.ready || (seat === "tank" && Boolean(shown.solo.playing));
       const left = tall ? x : cards.x + Math.round((cards.w - texture.width) / 2);
       const top = bottom - texture.height;
       overlay.rect(left, top, texture.width + 1, texture.height, INK, 0.72);
@@ -671,20 +826,27 @@ export async function createApp(canvas: HTMLCanvasElement) {
     overlay.begin();
     if (screen === "play" || screen === "paused") {
       witness(shown);
-      const counting = mode === "lesson" && !lesson.offence && shown.beat < 4;
+      seats(shown, beat);
       threat(shown);
       combos(shown);
-      lane.draw(shown, beat, { coach, counting });
-      pads.draw(shown, beat, coach);
-      if (words) {
-        prompt(words);
+      for (const seat of shown.players) {
+        const coach = coaches[seat] ?? null;
+        const counting = mode === "lesson" && !lessons[seat].first && shown.beat < 4;
+        lanes[seat].draw(shown, beat, { coach, counting });
+        pads[seat].draw(shown, beat, coach);
+        const said = words[seat];
+        if (said) {
+          prompt(seat, said);
+        }
       }
       song(shown, beat);
     } else if (replay) {
       threat(shown);
       song(shown, beat);
-      lane.draw(shown, beat, { coach: replay.clip.coach });
-      pads.draw(shown, beat, replay.clip.coach);
+      for (const seat of shown.players) {
+        lanes[seat].draw(shown, beat, { coach: replay.clip.coach });
+        pads[seat].draw(shown, beat, replay.clip.coach);
+      }
       const { lane: strip } = layout;
       if (performance.now() % 1000 < 650) {
         overlay.rect(strip.x + strip.w - 24, strip.y + 5, 22, 14, INK, 0.9);
@@ -702,11 +864,17 @@ export async function createApp(canvas: HTMLCanvasElement) {
     renderer.render(root);
   }
 
+  function age(dt: number) {
+    for (const seat of ["tank", "healer"] as const) {
+      lanes[seat].age(dt);
+      pads[seat].age(dt);
+    }
+  }
+
   function paint(shown: View, beat: number, dt: number) {
     const over = shown.phase === "won" || shown.phase === "lost";
     stage?.update(over ? { ...shown, beat } : shown, dt);
-    lane.age(dt);
-    pads.age(dt);
+    age(dt);
     draw(shown, beat);
   }
 
@@ -715,8 +883,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     tape.advance(clip.from);
     const { run: again } = tape;
     replay = { clip, tape, cursor: again.events.length, beat: clip.from };
-    lane.reset();
-    pads.reset();
+    clearMarks();
     stage?.reset(again.view());
   }
 
@@ -731,10 +898,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     tape.advance(beat);
     const shown = tape.run.view();
     for (; show.cursor < tape.run.events.length; show.cursor++) {
-      const event = tape.run.events[show.cursor];
-      stage?.event(event, shown);
-      lane.event(event);
-      pads.event(event);
+      reach(tape.run.events[show.cursor], shown);
     }
     paint(shown, beat, dt);
   }
@@ -744,7 +908,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
     run.advance(beat);
     view = run.view();
     drain();
-    teach();
+    for (const seat of view.players) {
+      teach(seat);
+    }
+    menus.say(
+      view.players
+        .map((seat) => words[seat] ?? "")
+        .join(" ")
+        .trim(),
+    );
   }
 
   /** Fewer effects for the rest of the visit when the phone cannot hold 60 frames a second. */
@@ -781,7 +953,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
       } else if (resumeAt === null) {
         advance(heard);
         paint(view, view.beat, dt);
-        if (lesson.blocked !== null && mode === "lesson" && heard > lesson.blocked + APPLAUSE) {
+        const blocked = done();
+        if (blocked !== null && mode === "lesson" && heard > blocked + APPLAUSE) {
           graduate();
         } else if (view.phase === "won" || view.phase === "lost") {
           ended = view.beat;
@@ -829,12 +1002,16 @@ export async function createApp(canvas: HTMLCanvasElement) {
     choice: () => choice,
     choose(change) {
       choice = { ...choice, ...change };
+      if (change.who) {
+        fit();
+      }
       idle();
       void mount(choice);
     },
     play,
     resume,
-    learned: () => recall().learned,
+    learned: () => learned(playersOf(choice.who)),
+    skip: () => rememberLearned(playersOf(choice.who)),
     again: () => play(mode),
     home: idle,
     muted: () => sound.muted,
@@ -857,12 +1034,12 @@ export async function createApp(canvas: HTMLCanvasElement) {
       calibration.begin();
       show("calibrate");
     },
-    async audition(key) {
+    async audition(key, seat = "tank") {
       await transport.unlock();
-      sound.load(createRun({ ...choice, bpm: choice.tempo, practice: true }).view(), 1);
-      sound.audition(key);
+      sound.load(sample().view(), 1);
+      sound.audition(key, seat);
     },
-    tap: (at) => strike("light", at, "tap"),
+    tap: (at) => strike("tank", "light", at, "tap"),
   });
 
   canvas.addEventListener("pointerdown", (event) => {
@@ -877,11 +1054,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
       pause();
       return;
     }
-    const key = pads.at(x, y);
-    if (key) {
-      // The finger stays ours if it slides off, so its lift is never lost.
-      canvas.setPointerCapture(event.pointerId);
-      strike(key, stamp(event), `pointer ${event.pointerId}`);
+    for (const seat of view.players) {
+      const key = pads[seat].at(x, y);
+      if (key) {
+        // The finger stays ours if it slides off, so its lift is never lost.
+        canvas.setPointerCapture(event.pointerId);
+        strike(seat, key, stamp(event), `pointer ${event.pointerId}`);
+        return;
+      }
     }
   });
   // Up, cancelled by the system or capture taken away: all of them are the finger leaving.
@@ -901,13 +1081,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     const name = event.key.toLowerCase();
-    const key = isInput(name) ? KEYS[name] : null;
-    if (screen === "calibrate" && (name === " " || key)) {
+    if (screen === "calibrate" && CALIBRATE_KEYS.has(name)) {
       event.preventDefault();
-      strike("light", stamp(event), `key ${name}`);
-    } else if (screen === "play" && key) {
-      event.preventDefault();
-      strike(key, stamp(event), `key ${name}`);
+      strike("tank", "light", stamp(event), `key ${name}`);
+      return;
+    }
+    for (const seat of view.players) {
+      const keys = layout.duo ? DUO_KEYS[seat] : SOLO_KEYS;
+      const key = ALL_KEYS.find((each) => keys[each] === name);
+      if (screen === "play" && key) {
+        event.preventDefault();
+        strike(seat, key, stamp(event), `key ${name}`);
+        return;
+      }
     }
   });
   window.addEventListener("keyup", (event) => lift(`key ${event.key.toLowerCase()}`, stamp(event)));
@@ -957,8 +1143,12 @@ export async function createApp(canvas: HTMLCanvasElement) {
       turn++;
       sound.stop();
       const { seed = 42, practice, lesson: learn = false, manual: byHand = true } = test;
-      const { kit, boss, tempo, form } = { ...choice, ...test };
-      choice = { kit, boss, tempo, form };
+      const { who, kit, boss, tempo, form } = { ...choice, ...test };
+      const moved = who !== choice.who;
+      choice = { who, kit, boss, tempo, form };
+      if (moved) {
+        fit();
+      }
       manual = byHand;
       await mount(choice);
       mode = learn ? "lesson" : "fight";
@@ -978,8 +1168,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         const dt = Math.min(16, rest);
         advance(view.beat + dt / view.beatMs);
         stage?.update(view, dt);
-        lane.age(dt);
-        pads.age(dt);
+        age(dt);
       }
       draw(view, view.beat);
       if (view.phase === "won" || view.phase === "lost") {
@@ -987,19 +1176,20 @@ export async function createApp(canvas: HTMLCanvasElement) {
       }
       return playtest.state();
     },
-    press(key: string) {
+    press(key: string, seat: Seat = view.players[0]) {
       const name = key.toLowerCase();
       if (!isKey(name) || screen !== "play") {
         return false;
       }
-      const accepted = press(name, manual ? view.beat : transport.heard(performance.now()));
+      const beat = manual ? view.beat : transport.heard(performance.now());
+      const accepted = press(seat, name, beat);
       paint(view, view.beat, 0);
       return accepted;
     },
-    release(key: string) {
+    release(key: string, seat: Seat = view.players[0]) {
       const name = key.toLowerCase();
       if (isKey(name) && screen === "play") {
-        press(name, manual ? view.beat : transport.heard(performance.now()), false);
+        press(seat, name, manual ? view.beat : transport.heard(performance.now()), false);
         paint(view, view.beat, 0);
       }
     },

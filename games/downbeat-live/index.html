@@ -16,7 +16,7 @@
     <div id="safe" aria-hidden="true"></div>
     <canvas
       id="game"
-      aria-label="Downbeat fight. Hold F to guard. J is light and K is heavy."
+      aria-label="Downbeat fight. Hold F, J is light and K is heavy. With two players the tank holds F with D light and S heavy, and the healer holds J with K light and L heavy."
     ></canvas>
 
     <section data-screen="menu">
@@ -32,7 +32,18 @@
       </div>
       <div id="combos" role="group" aria-label="Combos"></div>
       <div class="sheet">
-        <div class="group" role="group" aria-label="Weapon">
+        <div class="group half" role="group" aria-label="Who plays">
+          <button type="button" data-who="tank" aria-label="Tank">
+            <i data-icon="tank"></i>
+          </button>
+          <button type="button" data-who="healer" aria-label="Healer">
+            <i data-icon="mend"></i>
+          </button>
+          <button type="button" data-who="both" aria-label="Two players on one keyboard">
+            <i data-icon="tank"></i><i data-icon="mend"></i>
+          </button>
+        </div>
+        <div class="group half" role="group" aria-label="Weapon">
           <button type="button" data-kit="shield" aria-label="Sword and shield">
             <i data-icon="sword"></i><i data-icon="shield"></i>
           </button>
@@ -112,7 +123,9 @@
     <section data-screen="result" role="dialog" aria-label="Result" hidden>
       <div class="card">
         <h2 id="verdict"></h2>
-        <p id="cause" class="row" role="img" hidden><i id="blow"></i><i id="answer"></i></p>
+        <p id="cause" class="row" role="img" hidden>
+          <i id="blow"></i><i id="answer"></i><i id="answer-two" hidden></i>
+        </p>
         <p class="row tally">
           <i data-icon="drum"></i><b id="hits"></b><i data-text="X" data-color="#ff8561"></i
           ><b id="misses"></b>
