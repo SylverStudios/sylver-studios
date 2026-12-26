@@ -1,7 +1,5 @@
 {
- "version": 1,
- "format": "mp3",
- "about": "Play an event by name: pick one of files at random (avoid the last one used), set gain to volume, and set playback pitch to a random value within plus or minus pitch semitones. loopStart and loopEnd are seconds inside the file; audio repeats either side of them, so loop only between those points. All five looping music tracks are the same 24 bars, so any two can be crossfaded at the same position. peakAt is the loudest moment, in seconds, for lining a sound up with an impact. Voice files carry their caption.",
+ "about": "events: see the README. groups: lines to choose from for a moment that has several. details: seconds; peakAt is a sound's loudest moment, for lining it up with a hit. The five looping music tracks are the same 24 bars, so any two can be crossfaded at the same position.",
  "music": {
   "bpm": 100,
   "beatsPerBar": 4,
@@ -9,2680 +7,2870 @@
   "key": "D minor",
   "loopSeconds": 57.6
  },
+ "groups": {
+  "narrator.opening": [
+   "narrator.opening.1",
+   "narrator.opening.2",
+   "narrator.opening.3",
+   "narrator.opening.4",
+   "narrator.opening.5",
+   "narrator.opening.6",
+   "narrator.opening.7",
+   "narrator.opening.8"
+  ],
+  "narrator.arrival": [
+   "narrator.arrival.1",
+   "narrator.arrival.2",
+   "narrator.arrival.3",
+   "narrator.arrival.4",
+   "narrator.arrival.5"
+  ],
+  "narrator.squeak": [
+   "narrator.squeak.1",
+   "narrator.squeak.2",
+   "narrator.squeak.3",
+   "narrator.squeak.4",
+   "narrator.squeak.5",
+   "narrator.squeak.6"
+  ],
+  "narrator.hit": [
+   "narrator.hit.1",
+   "narrator.hit.2",
+   "narrator.hit.3",
+   "narrator.hit.4",
+   "narrator.hit.5",
+   "narrator.hit.6",
+   "narrator.hit.7",
+   "narrator.hit.8",
+   "narrator.hit.9",
+   "narrator.hit.10",
+   "narrator.hit.11",
+   "narrator.hit.12"
+  ],
+  "narrator.puncture": [
+   "narrator.puncture.1",
+   "narrator.puncture.2",
+   "narrator.puncture.3",
+   "narrator.puncture.4",
+   "narrator.puncture.5",
+   "narrator.puncture.6",
+   "narrator.puncture.7"
+  ],
+  "narrator.defeat": [
+   "narrator.defeat.1",
+   "narrator.defeat.2",
+   "narrator.defeat.3",
+   "narrator.defeat.4",
+   "narrator.defeat.5",
+   "narrator.defeat.6",
+   "narrator.defeat.7",
+   "narrator.defeat.8"
+  ],
+  "narrator.quiet": [
+   "narrator.quiet.1",
+   "narrator.quiet.2",
+   "narrator.quiet.3",
+   "narrator.quiet.4",
+   "narrator.quiet.5",
+   "narrator.quiet.6",
+   "narrator.quiet.7",
+   "narrator.quiet.8",
+   "narrator.quiet.9",
+   "narrator.quiet.10"
+  ],
+  "narrator.patch": [
+   "narrator.patch.1",
+   "narrator.patch.2",
+   "narrator.patch.3"
+  ],
+  "narrator.grudge": [
+   "narrator.grudge.1",
+   "narrator.grudge.2",
+   "narrator.grudge.3"
+  ],
+  "narrator.alliance": [
+   "narrator.alliance.1",
+   "narrator.alliance.2"
+  ],
+  "narrator.event.cat_paw": [
+   "narrator.event.cat_paw.1",
+   "narrator.event.cat_paw.2"
+  ],
+  "narrator.event.beach_ball": [
+   "narrator.event.beach_ball.1",
+   "narrator.event.beach_ball.2"
+  ],
+  "narrator.event.wave_machine": [
+   "narrator.event.wave_machine.1",
+   "narrator.event.wave_machine.2"
+  ],
+  "narrator.event.flamingo": [
+   "narrator.event.flamingo.1",
+   "narrator.event.flamingo.2"
+  ],
+  "narrator.event.pool_robot": [
+   "narrator.event.pool_robot.1",
+   "narrator.event.pool_robot.2"
+  ],
+  "narrator.event.cannonball": [
+   "narrator.event.cannonball.1",
+   "narrator.event.cannonball.2"
+  ],
+  "narrator.plug": [
+   "narrator.plug.1",
+   "narrator.plug.2",
+   "narrator.plug.3",
+   "narrator.plug.4",
+   "narrator.plug.5"
+  ],
+  "narrator.final_two": [
+   "narrator.final_two.1",
+   "narrator.final_two.2",
+   "narrator.final_two.3"
+  ],
+  "narrator.winner": [
+   "narrator.winner.1",
+   "narrator.winner.2",
+   "narrator.winner.3",
+   "narrator.winner.4",
+   "narrator.winner.5",
+   "narrator.winner.6",
+   "narrator.winner.7"
+  ],
+  "narrator.refill": [
+   "narrator.refill.1",
+   "narrator.refill.2",
+   "narrator.refill.3"
+  ],
+  "narrator.light.sunset": [
+   "narrator.light.sunset.1",
+   "narrator.light.sunset.2"
+  ],
+  "narrator.light.night": [
+   "narrator.light.night.1",
+   "narrator.light.night.2"
+  ],
+  "narrator.light.morning": [
+   "narrator.light.morning.1",
+   "narrator.light.morning.2"
+  ]
+ },
  "events": {
   "music.day.opening": {
-   "kind": "music",
+   "files": [
+    "music/music.day.opening.mp3"
+   ],
    "volume": 0.8,
    "loop": true,
    "loopStart": 0.2,
-   "loopEnd": 57.8,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "music/music.day.opening.mp3",
-     "duration": 58.0
-    }
-   ]
+   "loopEnd": 57.8
   },
   "music.day.brawl": {
-   "kind": "music",
+   "files": [
+    "music/music.day.brawl.mp3"
+   ],
    "volume": 0.8,
    "loop": true,
    "loopStart": 0.2,
-   "loopEnd": 57.8,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "music/music.day.brawl.mp3",
-     "duration": 58.0
-    }
-   ]
+   "loopEnd": 57.8
   },
   "music.day.sudden_death": {
-   "kind": "music",
+   "files": [
+    "music/music.day.sudden_death.mp3"
+   ],
    "volume": 0.85,
    "loop": true,
    "loopStart": 0.2,
-   "loopEnd": 57.8,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "music/music.day.sudden_death.mp3",
-     "duration": 58.0
-    }
-   ]
+   "loopEnd": 57.8
   },
   "music.night.opening": {
-   "kind": "music",
+   "files": [
+    "music/music.night.opening.mp3"
+   ],
    "volume": 0.8,
    "loop": true,
    "loopStart": 0.2,
-   "loopEnd": 57.8,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "music/music.night.opening.mp3",
-     "duration": 58.0
-    }
-   ]
+   "loopEnd": 57.8
   },
   "music.night.brawl": {
-   "kind": "music",
+   "files": [
+    "music/music.night.brawl.mp3"
+   ],
    "volume": 0.8,
    "loop": true,
    "loopStart": 0.2,
-   "loopEnd": 57.8,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "music/music.night.brawl.mp3",
-     "duration": 58.0
-    }
-   ]
+   "loopEnd": 57.8
   },
   "music.winner": {
-   "kind": "music",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "music/music.winner.mp3",
-     "duration": 10.55
-    }
-   ]
+    "music/music.winner.mp3"
+   ],
+   "volume": 0.85
   },
   "brawl.squeak": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/brawl.squeak.1.mp3",
-     "duration": 2.645,
-     "peakAt": 1.24
-    },
-    {
-     "src": "sfx/brawl.squeak.2.mp3",
-     "duration": 2.915,
-     "peakAt": 1.82
-    },
-    {
-     "src": "sfx/brawl.squeak.3.mp3",
-     "duration": 2.99,
-     "peakAt": 2.69
-    }
-   ]
+    "sfx/brawl.squeak.1.mp3",
+    "sfx/brawl.squeak.2.mp3",
+    "sfx/brawl.squeak.3.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.029
   },
   "vinyl.bump_taut": {
-   "kind": "sfx",
-   "volume": 0.6,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/vinyl.bump_taut.1.mp3",
-     "duration": 0.715,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/vinyl.bump_taut.2.mp3",
-     "duration": 0.595,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/vinyl.bump_taut.3.mp3",
-     "duration": 0.575,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/vinyl.bump_taut.4.mp3",
-     "duration": 0.345,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/vinyl.bump_taut.1.mp3",
+    "sfx/vinyl.bump_taut.2.mp3",
+    "sfx/vinyl.bump_taut.3.mp3",
+    "sfx/vinyl.bump_taut.4.mp3"
+   ],
+   "volume": 0.6,
+   "pitch": 0.122
   },
   "vinyl.bump_saggy": {
-   "kind": "sfx",
-   "volume": 0.6,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/vinyl.bump_saggy.1.mp3",
-     "duration": 0.205,
-     "peakAt": 0.01
-    },
-    {
-     "src": "sfx/vinyl.bump_saggy.2.mp3",
-     "duration": 0.18,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/vinyl.bump_saggy.3.mp3",
-     "duration": 0.175,
-     "peakAt": 0.04
-    }
-   ]
+    "sfx/vinyl.bump_saggy.1.mp3",
+    "sfx/vinyl.bump_saggy.2.mp3",
+    "sfx/vinyl.bump_saggy.3.mp3"
+   ],
+   "volume": 0.6,
+   "pitch": 0.122
   },
   "vinyl.squeak": {
-   "kind": "sfx",
-   "volume": 0.45,
-   "loop": false,
-   "pitch": 2.5,
    "files": [
-    {
-     "src": "sfx/vinyl.squeak.1.mp3",
-     "duration": 0.235,
-     "peakAt": 0.1
-    },
-    {
-     "src": "sfx/vinyl.squeak.2.mp3",
-     "duration": 0.36,
-     "peakAt": 0.16
-    },
-    {
-     "src": "sfx/vinyl.squeak.3.mp3",
-     "duration": 0.255,
-     "peakAt": 0.14
-    },
-    {
-     "src": "sfx/vinyl.squeak.4.mp3",
-     "duration": 0.375,
-     "peakAt": 0.22
-    }
-   ]
+    "sfx/vinyl.squeak.1.mp3",
+    "sfx/vinyl.squeak.2.mp3",
+    "sfx/vinyl.squeak.3.mp3",
+    "sfx/vinyl.squeak.4.mp3"
+   ],
+   "volume": 0.45,
+   "pitch": 0.155
   },
   "vinyl.rub": {
-   "kind": "sfx",
-   "volume": 0.5,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/vinyl.rub.1.mp3",
-     "duration": 0.915,
-     "peakAt": 0.78
-    },
-    {
-     "src": "sfx/vinyl.rub.2.mp3",
-     "duration": 0.875,
-     "peakAt": 0.56
-    },
-    {
-     "src": "sfx/vinyl.rub.3.mp3",
-     "duration": 0.93,
-     "peakAt": 0.66
-    },
-    {
-     "src": "sfx/vinyl.rub.4.mp3",
-     "duration": 1.425,
-     "peakAt": 0.39
-    }
-   ]
+    "sfx/vinyl.rub.1.mp3",
+    "sfx/vinyl.rub.2.mp3",
+    "sfx/vinyl.rub.3.mp3",
+    "sfx/vinyl.rub.4.mp3"
+   ],
+   "volume": 0.5,
+   "pitch": 0.122
   },
   "vinyl.dent_pop": {
-   "kind": "sfx",
-   "volume": 0.65,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/vinyl.dent_pop.1.mp3",
-     "duration": 0.735,
-     "peakAt": 0.01
-    },
-    {
-     "src": "sfx/vinyl.dent_pop.2.mp3",
-     "duration": 0.37,
-     "peakAt": 0.01
-    },
-    {
-     "src": "sfx/vinyl.dent_pop.3.mp3",
-     "duration": 0.845,
-     "peakAt": 0.01
-    }
-   ]
+    "sfx/vinyl.dent_pop.1.mp3",
+    "sfx/vinyl.dent_pop.2.mp3",
+    "sfx/vinyl.dent_pop.3.mp3"
+   ],
+   "volume": 0.65,
+   "pitch": 0.122
   },
   "vinyl.seam_split": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/vinyl.seam_split.1.mp3",
-     "duration": 1.02,
-     "peakAt": 0.52
-    },
-    {
-     "src": "sfx/vinyl.seam_split.2.mp3",
-     "duration": 0.985,
-     "peakAt": 0.14
-    },
-    {
-     "src": "sfx/vinyl.seam_split.3.mp3",
-     "duration": 1.13,
-     "peakAt": 0.59
-    }
-   ]
+    "sfx/vinyl.seam_split.1.mp3",
+    "sfx/vinyl.seam_split.2.mp3",
+    "sfx/vinyl.seam_split.3.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.059
   },
   "vinyl.patch": {
-   "kind": "sfx",
-   "volume": 0.65,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/vinyl.patch.1.mp3",
-     "duration": 0.25,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/vinyl.patch.2.mp3",
-     "duration": 0.535,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/vinyl.patch.3.mp3",
-     "duration": 0.31,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/vinyl.patch.1.mp3",
+    "sfx/vinyl.patch.2.mp3",
+    "sfx/vinyl.patch.3.mp3"
+   ],
+   "volume": 0.65,
+   "pitch": 0.059
   },
   "splash.small": {
-   "kind": "sfx",
-   "volume": 0.35,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/splash.small.1.mp3",
-     "duration": 0.88,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/splash.small.2.mp3",
-     "duration": 0.82,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/splash.small.3.mp3",
-     "duration": 0.565,
-     "peakAt": 0.09
-    }
-   ]
+    "sfx/splash.small.1.mp3",
+    "sfx/splash.small.2.mp3",
+    "sfx/splash.small.3.mp3"
+   ],
+   "volume": 0.35,
+   "pitch": 0.122
   },
   "splash.medium": {
-   "kind": "sfx",
-   "volume": 0.5,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/splash.medium.1.mp3",
-     "duration": 1.36,
-     "peakAt": 0.05
-    },
-    {
-     "src": "sfx/splash.medium.2.mp3",
-     "duration": 1.345,
-     "peakAt": 0.05
-    },
-    {
-     "src": "sfx/splash.medium.3.mp3",
-     "duration": 1.305,
-     "peakAt": 0.0
-    },
-    {
-     "src": "sfx/splash.medium.4.mp3",
-     "duration": 1.345,
-     "peakAt": 0.0
-    }
-   ]
+    "sfx/splash.medium.1.mp3",
+    "sfx/splash.medium.2.mp3",
+    "sfx/splash.medium.3.mp3",
+    "sfx/splash.medium.4.mp3"
+   ],
+   "volume": 0.5,
+   "pitch": 0.122
   },
   "splash.large": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/splash.large.1.mp3",
-     "duration": 1.715,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/splash.large.2.mp3",
-     "duration": 1.48,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/splash.large.3.mp3",
-     "duration": 1.76,
-     "peakAt": 0.24
-    }
-   ]
+    "sfx/splash.large.1.mp3",
+    "sfx/splash.large.2.mp3",
+    "sfx/splash.large.3.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "splash.huge": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.7,
    "files": [
-    {
-     "src": "sfx/splash.huge.1.mp3",
-     "duration": 2.955,
-     "peakAt": 0.17
-    },
-    {
-     "src": "sfx/splash.huge.2.mp3",
-     "duration": 2.985,
-     "peakAt": 0.15
-    }
-   ]
+    "sfx/splash.huge.1.mp3",
+    "sfx/splash.huge.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.041
   },
   "duck.puncture": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/duck.puncture.1.mp3",
-     "duration": 0.295,
-     "peakAt": 0.02
-    },
-    {
-     "src": "sfx/duck.puncture.2.mp3",
-     "duration": 1.22,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/duck.puncture.3.mp3",
-     "duration": 0.525,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/duck.puncture.4.mp3",
-     "duration": 0.605,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/duck.puncture.1.mp3",
+    "sfx/duck.puncture.2.mp3",
+    "sfx/duck.puncture.3.mp3",
+    "sfx/duck.puncture.4.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.091
   },
   "duck.leak": {
-   "kind": "sfx",
+   "files": [
+    "sfx/duck.leak.1.mp3"
+   ],
    "volume": 0.35,
+   "pitch": 0.122,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 3.7,
-   "pitch": 2,
-   "files": [
-    {
-     "src": "sfx/duck.leak.1.mp3",
-     "duration": 3.8
-    }
-   ]
+   "loopEnd": 3.7
   },
   "duck.deflate": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/duck.deflate.1.mp3",
-     "duration": 2.42,
-     "peakAt": 1.78
-    },
-    {
-     "src": "sfx/duck.deflate.2.mp3",
-     "duration": 2.59,
-     "peakAt": 2.37
-    },
-    {
-     "src": "sfx/duck.deflate.3.mp3",
-     "duration": 2.525,
-     "peakAt": 2.31
-    },
-    {
-     "src": "sfx/duck.deflate.4.mp3",
-     "duration": 2.625,
-     "peakAt": 1.21
-    }
-   ]
+    "sfx/duck.deflate.1.mp3",
+    "sfx/duck.deflate.2.mp3",
+    "sfx/duck.deflate.3.mp3",
+    "sfx/duck.deflate.4.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.122
   },
   "duck.landing": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/duck.landing.1.mp3",
-     "duration": 0.675,
-     "peakAt": 0.0
-    },
-    {
-     "src": "sfx/duck.landing.2.mp3",
-     "duration": 0.565,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/duck.landing.3.mp3",
-     "duration": 0.35,
-     "peakAt": 0.04
-    }
-   ]
+    "sfx/duck.landing.1.mp3",
+    "sfx/duck.landing.2.mp3",
+    "sfx/duck.landing.3.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.091
   },
   "duck.bubbles": {
-   "kind": "sfx",
-   "volume": 0.5,
-   "loop": false,
-   "pitch": 2,
    "files": [
-    {
-     "src": "sfx/duck.bubbles.1.mp3",
-     "duration": 1.165,
-     "peakAt": 0.74
-    },
-    {
-     "src": "sfx/duck.bubbles.2.mp3",
-     "duration": 1.63,
-     "peakAt": 0.23
-    },
-    {
-     "src": "sfx/duck.bubbles.3.mp3",
-     "duration": 1.67,
-     "peakAt": 0.35
-    }
-   ]
+    "sfx/duck.bubbles.1.mp3",
+    "sfx/duck.bubbles.2.mp3",
+    "sfx/duck.bubbles.3.mp3"
+   ],
+   "volume": 0.5,
+   "pitch": 0.122
   },
   "duck.pop": {
-   "kind": "sfx",
-   "volume": 0.95,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.pop.1.mp3",
-     "duration": 0.335,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/duck.pop.2.mp3",
-     "duration": 0.3,
-     "peakAt": 0.0
-    },
-    {
-     "src": "sfx/duck.pop.3.mp3",
-     "duration": 0.28,
-     "peakAt": 0.04
-    }
-   ]
+    "sfx/duck.pop.1.mp3",
+    "sfx/duck.pop.2.mp3",
+    "sfx/duck.pop.3.mp3"
+   ],
+   "volume": 0.95,
+   "pitch": 0.059
   },
   "quack.calm": {
-   "kind": "sfx",
-   "volume": 0.45,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/quack.calm.1.mp3",
-     "duration": 0.485,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/quack.calm.2.mp3",
-     "duration": 0.8,
-     "peakAt": 0.07
-    },
-    {
-     "src": "sfx/quack.calm.3.mp3",
-     "duration": 0.515,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/quack.calm.4.mp3",
-     "duration": 0.695,
-     "peakAt": 0.09
-    }
-   ]
+    "sfx/quack.calm.1.mp3",
+    "sfx/quack.calm.2.mp3",
+    "sfx/quack.calm.3.mp3",
+    "sfx/quack.calm.4.mp3"
+   ],
+   "volume": 0.45,
+   "pitch": 0.091
   },
   "quack.offended": {
-   "kind": "sfx",
-   "volume": 0.65,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/quack.offended.1.mp3",
-     "duration": 0.535,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/quack.offended.2.mp3",
-     "duration": 0.31,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/quack.offended.3.mp3",
-     "duration": 0.335,
-     "peakAt": 0.17
-    },
-    {
-     "src": "sfx/quack.offended.4.mp3",
-     "duration": 0.39,
-     "peakAt": 0.14
-    }
-   ]
+    "sfx/quack.offended.1.mp3",
+    "sfx/quack.offended.2.mp3",
+    "sfx/quack.offended.3.mp3",
+    "sfx/quack.offended.4.mp3"
+   ],
+   "volume": 0.65,
+   "pitch": 0.091
   },
   "quack.alarmed": {
-   "kind": "sfx",
-   "volume": 0.7,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/quack.alarmed.1.mp3",
-     "duration": 1.305,
-     "peakAt": 0.12
-    },
-    {
-     "src": "sfx/quack.alarmed.2.mp3",
-     "duration": 1.02,
-     "peakAt": 0.62
-    },
-    {
-     "src": "sfx/quack.alarmed.3.mp3",
-     "duration": 1.04,
-     "peakAt": 0.12
-    },
-    {
-     "src": "sfx/quack.alarmed.4.mp3",
-     "duration": 1.32,
-     "peakAt": 0.29
-    }
-   ]
+    "sfx/quack.alarmed.1.mp3",
+    "sfx/quack.alarmed.2.mp3",
+    "sfx/quack.alarmed.3.mp3",
+    "sfx/quack.alarmed.4.mp3"
+   ],
+   "volume": 0.7,
+   "pitch": 0.091
   },
   "quack.triumphant": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/quack.triumphant.1.mp3",
-     "duration": 0.625,
-     "peakAt": 0.22
-    },
-    {
-     "src": "sfx/quack.triumphant.2.mp3",
-     "duration": 1.275,
-     "peakAt": 0.64
-    },
-    {
-     "src": "sfx/quack.triumphant.3.mp3",
-     "duration": 0.875,
-     "peakAt": 0.73
-    },
-    {
-     "src": "sfx/quack.triumphant.4.mp3",
-     "duration": 1.175,
-     "peakAt": 0.38
-    }
-   ]
+    "sfx/quack.triumphant.1.mp3",
+    "sfx/quack.triumphant.2.mp3",
+    "sfx/quack.triumphant.3.mp3",
+    "sfx/quack.triumphant.4.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.059
   },
   "duck.gerald.attack": {
-   "kind": "sfx",
-   "volume": 0.5,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/duck.gerald.attack.1.mp3",
-     "duration": 0.315,
-     "peakAt": 0.07
-    },
-    {
-     "src": "sfx/duck.gerald.attack.2.mp3",
-     "duration": 0.585,
-     "peakAt": 0.05
-    },
-    {
-     "src": "sfx/duck.gerald.attack.3.mp3",
-     "duration": 0.29,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/duck.gerald.attack.1.mp3",
+    "sfx/duck.gerald.attack.2.mp3",
+    "sfx/duck.gerald.attack.3.mp3"
+   ],
+   "volume": 0.5,
+   "pitch": 0.091
   },
   "duck.sir_loin_of_beak.attack": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.sir_loin_of_beak.attack.1.mp3",
-     "duration": 1.04,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/duck.sir_loin_of_beak.attack.2.mp3",
-     "duration": 0.595,
-     "peakAt": 0.07
-    }
-   ]
+    "sfx/duck.sir_loin_of_beak.attack.1.mp3",
+    "sfx/duck.sir_loin_of_beak.attack.2.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.059
   },
   "duck.southpaw.attack": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.southpaw.attack.1.mp3",
-     "duration": 1.015,
-     "peakAt": 0.01
-    },
-    {
-     "src": "sfx/duck.southpaw.attack.2.mp3",
-     "duration": 0.73,
-     "peakAt": 0.0
-    },
-    {
-     "src": "sfx/duck.southpaw.attack.3.mp3",
-     "duration": 0.495,
-     "peakAt": 0.01
-    }
-   ]
+    "sfx/duck.southpaw.attack.1.mp3",
+    "sfx/duck.southpaw.attack.2.mp3",
+    "sfx/duck.southpaw.attack.3.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.059
   },
   "duck.buzzbill.attack": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.buzzbill.attack.1.mp3",
-     "duration": 2.48,
-     "peakAt": 0.39
-    },
-    {
-     "src": "sfx/duck.buzzbill.attack.2.mp3",
-     "duration": 2.4,
-     "peakAt": 0.9
-    },
-    {
-     "src": "sfx/duck.buzzbill.attack.3.mp3",
-     "duration": 2.245,
-     "peakAt": 0.15
-    }
-   ]
+    "sfx/duck.buzzbill.attack.1.mp3",
+    "sfx/duck.buzzbill.attack.2.mp3",
+    "sfx/duck.buzzbill.attack.3.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "duck.mother_superior.attack": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.mother_superior.attack.1.mp3",
-     "duration": 1.785,
-     "peakAt": 0.42
-    },
-    {
-     "src": "sfx/duck.mother_superior.attack.2.mp3",
-     "duration": 1.82,
-     "peakAt": 0.1
-    }
-   ]
+    "sfx/duck.mother_superior.attack.1.mp3",
+    "sfx/duck.mother_superior.attack.2.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "duck.quackatoa.rumble": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.quackatoa.rumble.1.mp3",
-     "duration": 2.545,
-     "peakAt": 1.43
-    }
-   ]
+    "sfx/duck.quackatoa.rumble.1.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "duck.quackatoa.attack": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.quackatoa.attack.1.mp3",
-     "duration": 1.455,
-     "peakAt": 0.33
-    },
-    {
-     "src": "sfx/duck.quackatoa.attack.2.mp3",
-     "duration": 1.445,
-     "peakAt": 0.2
-    },
-    {
-     "src": "sfx/duck.quackatoa.attack.3.mp3",
-     "duration": 1.45,
-     "peakAt": 0.0
-    }
-   ]
+    "sfx/duck.quackatoa.attack.1.mp3",
+    "sfx/duck.quackatoa.attack.2.mp3",
+    "sfx/duck.quackatoa.attack.3.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.059
   },
   "duck.depth_charles.attack": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.depth_charles.attack.1.mp3",
-     "duration": 2.625,
-     "peakAt": 0.08
-    },
-    {
-     "src": "sfx/duck.depth_charles.attack.2.mp3",
-     "duration": 2.565,
-     "peakAt": 0.02
-    }
-   ]
+    "sfx/duck.depth_charles.attack.1.mp3",
+    "sfx/duck.depth_charles.attack.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.059
   },
   "duck.count_down.tick": {
-   "kind": "sfx",
+   "files": [
+    "sfx/duck.count_down.tick.1.mp3"
+   ],
    "volume": 0.5,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 2.1,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "sfx/duck.count_down.tick.1.mp3",
-     "duration": 2.2
-    }
-   ]
+   "loopEnd": 2.1
   },
   "duck.count_down.attack": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/duck.count_down.attack.1.mp3",
-     "duration": 2.22,
-     "peakAt": 0.1
-    },
-    {
-     "src": "sfx/duck.count_down.attack.2.mp3",
-     "duration": 2.49,
-     "peakAt": 0.11
-    }
-   ]
+    "sfx/duck.count_down.attack.1.mp3",
+    "sfx/duck.count_down.attack.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.029
   },
   "duck.mallard_reaction.attack": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.mallard_reaction.attack.1.mp3",
-     "duration": 1.805,
-     "peakAt": 0.05
-    },
-    {
-     "src": "sfx/duck.mallard_reaction.attack.2.mp3",
-     "duration": 1.86,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/duck.mallard_reaction.attack.1.mp3",
+    "sfx/duck.mallard_reaction.attack.2.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "duck.bill_due.attack": {
-   "kind": "sfx",
-   "volume": 0.7,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.bill_due.attack.1.mp3",
-     "duration": 0.765,
-     "peakAt": 0.06
-    },
-    {
-     "src": "sfx/duck.bill_due.attack.2.mp3",
-     "duration": 1.005,
-     "peakAt": 0.07
-    }
-   ]
+    "sfx/duck.bill_due.attack.1.mp3",
+    "sfx/duck.bill_due.attack.2.mp3"
+   ],
+   "volume": 0.7,
+   "pitch": 0.059
   },
   "duck.swan_lake.attack": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.swan_lake.attack.1.mp3",
-     "duration": 1.58,
-     "peakAt": 1.08
-    },
-    {
-     "src": "sfx/duck.swan_lake.attack.2.mp3",
-     "duration": 1.505,
-     "peakAt": 1.04
-    }
-   ]
+    "sfx/duck.swan_lake.attack.1.mp3",
+    "sfx/duck.swan_lake.attack.2.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.059
   },
   "duck.long_bill_silver.attack": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.long_bill_silver.attack.1.mp3",
-     "duration": 1.935,
-     "peakAt": 0.32
-    },
-    {
-     "src": "sfx/duck.long_bill_silver.attack.2.mp3",
-     "duration": 1.6,
-     "peakAt": 0.05
-    }
-   ]
+    "sfx/duck.long_bill_silver.attack.1.mp3",
+    "sfx/duck.long_bill_silver.attack.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.059
   },
   "duck.quackuum.inhale": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.quackuum.inhale.1.mp3",
-     "duration": 1.845,
-     "peakAt": 1.77
-    }
-   ]
+    "sfx/duck.quackuum.inhale.1.mp3"
+   ],
+   "volume": 0.8,
+   "pitch": 0.059
   },
   "duck.quackuum.attack": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.quackuum.attack.1.mp3",
-     "duration": 0.505,
-     "peakAt": 0.04
-    },
-    {
-     "src": "sfx/duck.quackuum.attack.2.mp3",
-     "duration": 0.345,
-     "peakAt": 0.07
-    }
-   ]
+    "sfx/duck.quackuum.attack.1.mp3",
+    "sfx/duck.quackuum.attack.2.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.059
   },
   "duck.sunny_side.attack": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.sunny_side.attack.1.mp3",
-     "duration": 1.92,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/duck.sunny_side.attack.2.mp3",
-     "duration": 1.845,
-     "peakAt": 0.09
-    }
-   ]
+    "sfx/duck.sunny_side.attack.1.mp3",
+    "sfx/duck.sunny_side.attack.2.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.059
   },
   "duck.pinprick.attack": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1.5,
    "files": [
-    {
-     "src": "sfx/duck.pinprick.attack.1.mp3",
-     "duration": 0.985,
-     "peakAt": 0.49
-    },
-    {
-     "src": "sfx/duck.pinprick.attack.2.mp3",
-     "duration": 1.19,
-     "peakAt": 0.61
-    }
-   ]
+    "sfx/duck.pinprick.attack.1.mp3",
+    "sfx/duck.pinprick.attack.2.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.091
   },
   "duck.cold_duck.attack": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.cold_duck.attack.1.mp3",
-     "duration": 1.44,
-     "peakAt": 0.61
-    },
-    {
-     "src": "sfx/duck.cold_duck.attack.2.mp3",
-     "duration": 1.32,
-     "peakAt": 0.7
-    }
-   ]
+    "sfx/duck.cold_duck.attack.1.mp3",
+    "sfx/duck.cold_duck.attack.2.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.059
   },
   "duck.cold_duck.shatter": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.cold_duck.shatter.1.mp3",
-     "duration": 0.595,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/duck.cold_duck.shatter.2.mp3",
-     "duration": 0.6,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/duck.cold_duck.shatter.1.mp3",
+    "sfx/duck.cold_duck.shatter.2.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.059
   },
   "duck.poltergoose.attack": {
-   "kind": "sfx",
-   "volume": 0.75,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.poltergoose.attack.1.mp3",
-     "duration": 2.015,
-     "peakAt": 0.87
-    },
-    {
-     "src": "sfx/duck.poltergoose.attack.2.mp3",
-     "duration": 1.755,
-     "peakAt": 0.95
-    }
-   ]
+    "sfx/duck.poltergoose.attack.1.mp3",
+    "sfx/duck.poltergoose.attack.2.mp3"
+   ],
+   "volume": 0.75,
+   "pitch": 0.059
   },
   "duck.polar_bill.attack": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.polar_bill.attack.1.mp3",
-     "duration": 2.125,
-     "peakAt": 1.43
-    },
-    {
-     "src": "sfx/duck.polar_bill.attack.2.mp3",
-     "duration": 2.42,
-     "peakAt": 1.67
-    }
-   ]
+    "sfx/duck.polar_bill.attack.1.mp3",
+    "sfx/duck.polar_bill.attack.2.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.059
   },
   "duck.trojan_duck.attack": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.trojan_duck.attack.1.mp3",
-     "duration": 0.875,
-     "peakAt": 0.5
-    },
-    {
-     "src": "sfx/duck.trojan_duck.attack.2.mp3",
-     "duration": 1.08,
-     "peakAt": 0.52
-    }
-   ]
+    "sfx/duck.trojan_duck.attack.1.mp3",
+    "sfx/duck.trojan_duck.attack.2.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.059
   },
   "duck.quackapult.attack": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.quackapult.attack.1.mp3",
-     "duration": 1.355,
-     "peakAt": 0.16
-    },
-    {
-     "src": "sfx/duck.quackapult.attack.2.mp3",
-     "duration": 1.255,
-     "peakAt": 0.25
-    }
-   ]
+    "sfx/duck.quackapult.attack.1.mp3",
+    "sfx/duck.quackapult.attack.2.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.059
   },
   "duck.dr_feelgoose.attack": {
-   "kind": "sfx",
-   "volume": 0.55,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "sfx/duck.dr_feelgoose.attack.1.mp3",
-     "duration": 2.005,
-     "peakAt": 0.0
-    },
-    {
-     "src": "sfx/duck.dr_feelgoose.attack.2.mp3",
-     "duration": 2.505,
-     "peakAt": 0.11
-    }
-   ]
+    "sfx/duck.dr_feelgoose.attack.1.mp3",
+    "sfx/duck.dr_feelgoose.attack.2.mp3"
+   ],
+   "volume": 0.55
   },
   "duck.bath_bomb.attack": {
-   "kind": "sfx",
-   "volume": 0.7,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/duck.bath_bomb.attack.1.mp3",
-     "duration": 2.885,
-     "peakAt": 0.15
-    },
-    {
-     "src": "sfx/duck.bath_bomb.attack.2.mp3",
-     "duration": 0.62,
-     "peakAt": 0.22
-    }
-   ]
+    "sfx/duck.bath_bomb.attack.1.mp3",
+    "sfx/duck.bath_bomb.attack.2.mp3"
+   ],
+   "volume": 0.7,
+   "pitch": 0.059
   },
   "duck.tiny.attack": {
-   "kind": "sfx",
-   "volume": 0.95,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/duck.tiny.attack.1.mp3",
-     "duration": 2.85,
-     "peakAt": 1.2
-    },
-    {
-     "src": "sfx/duck.tiny.attack.2.mp3",
-     "duration": 2.875,
-     "peakAt": 1.12
-    }
-   ]
+    "sfx/duck.tiny.attack.1.mp3",
+    "sfx/duck.tiny.attack.2.mp3"
+   ],
+   "volume": 0.95,
+   "pitch": 0.029
   },
   "duck.goosifer.attack": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.3,
    "files": [
-    {
-     "src": "sfx/duck.goosifer.attack.1.mp3",
-     "duration": 3.41,
-     "peakAt": 1.84
-    },
-    {
-     "src": "sfx/duck.goosifer.attack.2.mp3",
-     "duration": 3.245,
-     "peakAt": 0.14
-    }
-   ]
+    "sfx/duck.goosifer.attack.1.mp3",
+    "sfx/duck.goosifer.attack.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.017
   },
   "event.cat_paw": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/event.cat_paw.1.mp3",
-     "duration": 1.28,
-     "peakAt": 0.19
-    },
-    {
-     "src": "sfx/event.cat_paw.2.mp3",
-     "duration": 0.975,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/event.cat_paw.3.mp3",
-     "duration": 1.21,
-     "peakAt": 0.04
-    }
-   ]
+    "sfx/event.cat_paw.1.mp3",
+    "sfx/event.cat_paw.2.mp3",
+    "sfx/event.cat_paw.3.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.059
   },
   "event.beach_ball": {
-   "kind": "sfx",
-   "volume": 0.9,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/event.beach_ball.1.mp3",
-     "duration": 1.165,
-     "peakAt": 0.03
-    },
-    {
-     "src": "sfx/event.beach_ball.2.mp3",
-     "duration": 1.37,
-     "peakAt": 0.03
-    }
-   ]
+    "sfx/event.beach_ball.1.mp3",
+    "sfx/event.beach_ball.2.mp3"
+   ],
+   "volume": 0.9,
+   "pitch": 0.059
   },
   "event.wave_machine": {
-   "kind": "sfx",
-   "volume": 0.8,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "sfx/event.wave_machine.1.mp3",
-     "duration": 5.87,
-     "peakAt": 0.92
-    }
-   ]
+    "sfx/event.wave_machine.1.mp3"
+   ],
+   "volume": 0.8
   },
   "event.flamingo": {
-   "kind": "sfx",
-   "volume": 0.65,
-   "loop": false,
-   "pitch": 1,
    "files": [
-    {
-     "src": "sfx/event.flamingo.1.mp3",
-     "duration": 1.2,
-     "peakAt": 0.3
-    },
-    {
-     "src": "sfx/event.flamingo.2.mp3",
-     "duration": 1.18,
-     "peakAt": 0.43
-    }
-   ]
+    "sfx/event.flamingo.1.mp3",
+    "sfx/event.flamingo.2.mp3"
+   ],
+   "volume": 0.65,
+   "pitch": 0.059
   },
   "event.pool_robot": {
-   "kind": "sfx",
-   "volume": 0.6,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/event.pool_robot.1.mp3",
-     "duration": 3.52,
-     "peakAt": 2.47
-    },
-    {
-     "src": "sfx/event.pool_robot.2.mp3",
-     "duration": 3.705,
-     "peakAt": 3.42
-    }
-   ]
+    "sfx/event.pool_robot.1.mp3",
+    "sfx/event.pool_robot.2.mp3"
+   ],
+   "volume": 0.6,
+   "pitch": 0.029
   },
   "event.cannonball": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/event.cannonball.1.mp3",
-     "duration": 2.515,
-     "peakAt": 0.06
-    },
-    {
-     "src": "sfx/event.cannonball.2.mp3",
-     "duration": 2.53,
-     "peakAt": 1.01
-    }
-   ]
+    "sfx/event.cannonball.1.mp3",
+    "sfx/event.cannonball.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.029
   },
   "pool.plug": {
-   "kind": "sfx",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/pool.plug.1.mp3",
-     "duration": 1.81,
-     "peakAt": 1.39
-    },
-    {
-     "src": "sfx/pool.plug.2.mp3",
-     "duration": 0.91,
-     "peakAt": 0.05
-    }
-   ]
+    "sfx/pool.plug.1.mp3",
+    "sfx/pool.plug.2.mp3"
+   ],
+   "volume": 1,
+   "pitch": 0.029
   },
   "pool.whirlpool": {
-   "kind": "sfx",
+   "files": [
+    "sfx/pool.whirlpool.1.mp3"
+   ],
    "volume": 0.5,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 11.1,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "sfx/pool.whirlpool.1.mp3",
-     "duration": 11.2
-    }
-   ]
+   "loopEnd": 11.1
   },
   "pool.draining": {
-   "kind": "sfx",
+   "files": [
+    "sfx/pool.draining.1.mp3"
+   ],
    "volume": 0.55,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 7.4,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "sfx/pool.draining.1.mp3",
-     "duration": 7.5
-    }
-   ]
+   "loopEnd": 7.4
   },
   "pool.last_gurgle": {
-   "kind": "sfx",
-   "volume": 0.85,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/pool.last_gurgle.1.mp3",
-     "duration": 3.69,
-     "peakAt": 2.43
-    },
-    {
-     "src": "sfx/pool.last_gurgle.2.mp3",
-     "duration": 3.925,
-     "peakAt": 1.98
-    }
-   ]
+    "sfx/pool.last_gurgle.1.mp3",
+    "sfx/pool.last_gurgle.2.mp3"
+   ],
+   "volume": 0.85,
+   "pitch": 0.029
   },
   "pool.refill": {
-   "kind": "sfx",
-   "volume": 0.6,
-   "loop": false,
-   "pitch": 0.5,
    "files": [
-    {
-     "src": "sfx/pool.refill.1.mp3",
-     "duration": 7.99,
-     "peakAt": 4.41
-    },
-    {
-     "src": "sfx/pool.refill.2.mp3",
-     "duration": 8.0,
-     "peakAt": 4.73
-    }
-   ]
+    "sfx/pool.refill.1.mp3",
+    "sfx/pool.refill.2.mp3"
+   ],
+   "volume": 0.6,
+   "pitch": 0.029
   },
   "ambience.pool.day": {
-   "kind": "ambience",
+   "files": [
+    "ambience/ambience.pool.day.1.mp3"
+   ],
    "volume": 0.35,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 22.1,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "ambience/ambience.pool.day.1.mp3",
-     "duration": 22.2
-    }
-   ]
+   "loopEnd": 22.1
   },
   "ambience.pool.night": {
-   "kind": "ambience",
+   "files": [
+    "ambience/ambience.pool.night.1.mp3"
+   ],
    "volume": 0.35,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 22.1,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "ambience/ambience.pool.night.1.mp3",
-     "duration": 22.2
-    }
-   ]
+   "loopEnd": 22.1
   },
   "ambience.underwater": {
-   "kind": "ambience",
+   "files": [
+    "ambience/ambience.underwater.1.mp3"
+   ],
    "volume": 0.4,
    "loop": true,
    "loopStart": 0.1,
-   "loopEnd": 10.6,
-   "pitch": 0,
-   "files": [
-    {
-     "src": "ambience/ambience.underwater.1.mp3",
-     "duration": 10.7
-    }
-   ]
+   "loopEnd": 10.6
   },
-  "narrator.opening": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.1": {
    "files": [
-    {
-     "src": "voice/narrator.opening.1.mp3",
-     "duration": 4.21,
-     "caption": "Welcome. Find a comfortable position. Nobody else here will."
-    },
-    {
-     "src": "voice/narrator.opening.2.mp3",
-     "duration": 4.595,
-     "caption": "Breathe in. The water is warm, and nothing bad has happened yet."
-    },
-    {
-     "src": "voice/narrator.opening.3.mp3",
-     "duration": 4.94,
-     "caption": "Let your shoulders soften. Let the pool hold whatever arrives."
-    },
-    {
-     "src": "voice/narrator.opening.4.mp3",
-     "duration": 4.335,
-     "caption": "This is a safe space. It says so on the sign, near the drain."
-    },
-    {
-     "src": "voice/narrator.opening.5.mp3",
-     "duration": 3.485,
-     "caption": "There is nothing to do here, and nothing you could do anyway."
-    },
-    {
-     "src": "voice/narrator.opening.6.mp3",
-     "duration": 4.19,
-     "caption": "Listen to the water. It has forgiven everything it has seen."
-    },
-    {
-     "src": "voice/narrator.opening.7.mp3",
-     "duration": 5.22,
-     "caption": "Set an intention for today. Mine is to keep my voice exactly like this."
-    },
-    {
-     "src": "voice/narrator.opening.8.mp3",
-     "duration": 5.155,
-     "caption": "Begin by noticing the stillness. Remember it. You will want it later."
-    }
-   ]
+    "voice/narrator.opening.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Welcome. Find a comfortable position. Nobody else here will."
   },
-  "narrator.arrival": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.2": {
    "files": [
-    {
-     "src": "voice/narrator.arrival.1.mp3",
-     "duration": 4.93,
-     "caption": "Someone new has joined us. Make space in your heart, and also in the pool."
-    },
-    {
-     "src": "voice/narrator.arrival.2.mp3",
-     "duration": 4.27,
-     "caption": "A gentle splash. Another soul, fully inflated."
-    },
-    {
-     "src": "voice/narrator.arrival.3.mp3",
-     "duration": 4.495,
-     "caption": "Welcome, friend. The water does not judge. The others might."
-    },
-    {
-     "src": "voice/narrator.arrival.4.mp3",
-     "duration": 5.485,
-     "caption": "Notice how each arrival makes the circle a little wider, and a little more tense."
-    },
-    {
-     "src": "voice/narrator.arrival.5.mp3",
-     "duration": 4.26,
-     "caption": "Here comes another. All are welcome. Few will remain."
-    }
-   ]
+    "voice/narrator.opening.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Breathe in. The water is warm, and nothing bad has happened yet."
   },
-  "narrator.squeak": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.3": {
    "files": [
-    {
-     "src": "voice/narrator.squeak.1.mp3",
-     "duration": 3.005,
-     "caption": "What a long, honest sound that was."
-    },
-    {
-     "src": "voice/narrator.squeak.2.mp3",
-     "duration": 2.185,
-     "caption": "Somebody has expressed a boundary."
-    },
-    {
-     "src": "voice/narrator.squeak.3.mp3",
-     "duration": 3.915,
-     "caption": "Notice that squeak. Notice everyone else noticing it."
-    },
-    {
-     "src": "voice/narrator.squeak.4.mp3",
-     "duration": 3.47,
-     "caption": "And there it is. The moment before the moment."
-    },
-    {
-     "src": "voice/narrator.squeak.5.mp3",
-     "duration": 4.515,
-     "caption": "That was the sound of a feeling leaving the body. Many more will follow."
-    },
-    {
-     "src": "voice/narrator.squeak.6.mp3",
-     "duration": 2.905,
-     "caption": "We have now finished the quiet part of our practice."
-    }
-   ]
+    "voice/narrator.opening.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let your shoulders soften. Let the pool hold whatever arrives."
   },
-  "narrator.hit": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.4": {
    "files": [
-    {
-     "src": "voice/narrator.hit.1.mp3",
-     "duration": 2.635,
-     "caption": "Receive the blow. Thank the blow."
-    },
-    {
-     "src": "voice/narrator.hit.2.mp3",
-     "duration": 3.765,
-     "caption": "That was contact. Contact is a form of closeness."
-    },
-    {
-     "src": "voice/narrator.hit.3.mp3",
-     "duration": 3.915,
-     "caption": "Feel the impact travel through you, and out the other side."
-    },
-    {
-     "src": "voice/narrator.hit.4.mp3",
-     "duration": 2.39,
-     "caption": "A firm touch, freely given."
-    },
-    {
-     "src": "voice/narrator.hit.5.mp3",
-     "duration": 4.14,
-     "caption": "We do not say violence. We say vigorous sharing."
-    },
-    {
-     "src": "voice/narrator.hit.6.mp3",
-     "duration": 4.525,
-     "caption": "Notice where you are holding tension. Notice who is hitting it."
-    },
-    {
-     "src": "voice/narrator.hit.7.mp3",
-     "duration": 3.205,
-     "caption": "Every dent is a place where the light sits differently."
-    },
-    {
-     "src": "voice/narrator.hit.8.mp3",
-     "duration": 3.285,
-     "caption": "Breathe in. Breathe out. Duck."
-    },
-    {
-     "src": "voice/narrator.hit.9.mp3",
-     "duration": 3.685,
-     "caption": "Somewhere, a boundary was crossed at considerable speed."
-    },
-    {
-     "src": "voice/narrator.hit.10.mp3",
-     "duration": 2.665,
-     "caption": "Let that one land. It certainly did."
-    },
-    {
-     "src": "voice/narrator.hit.11.mp3",
-     "duration": 3.445,
-     "caption": "Ouch is only a word. Let it float by."
-    },
-    {
-     "src": "voice/narrator.hit.12.mp3",
-     "duration": 6.275,
-     "caption": "Meet each strike with curiosity. What was that? Where did it come from? Is it coming back?"
-    }
-   ]
+    "voice/narrator.opening.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "This is a safe space. It says so on the sign, near the drain."
   },
-  "narrator.puncture": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.5": {
    "files": [
-    {
-     "src": "voice/narrator.puncture.1.mp3",
-     "duration": 3.96,
-     "caption": "A small opening. Let the air go where it needs to go."
-    },
-    {
-     "src": "voice/narrator.puncture.2.mp3",
-     "duration": 5.205,
-     "caption": "Notice the hiss. The hiss is only the breath, leaving without you."
-    },
-    {
-     "src": "voice/narrator.puncture.3.mp3",
-     "duration": 4.645,
-     "caption": "We are all slowly leaking. Some of us more slowly than others."
-    },
-    {
-     "src": "voice/narrator.puncture.4.mp3",
-     "duration": 2.075,
-     "caption": "That is what we call a release."
-    },
-    {
-     "src": "voice/narrator.puncture.5.mp3",
-     "duration": 5.37,
-     "caption": "Breathe out. And out. And, I'm afraid, out."
-    },
-    {
-     "src": "voice/narrator.puncture.6.mp3",
-     "duration": 3.775,
-     "caption": "A tiny hole, and through it, the whole sky."
-    },
-    {
-     "src": "voice/narrator.puncture.7.mp3",
-     "duration": 3.85,
-     "caption": "You do not need all that air. You were only holding on to it."
-    }
-   ]
+    "voice/narrator.opening.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "There is nothing to do here, and nothing you could do anyway."
   },
-  "narrator.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.6": {
    "files": [
-    {
-     "src": "voice/narrator.defeat.1.mp3",
-     "duration": 4.47,
-     "caption": "And let go. Completely. Over the palm trees."
-    },
-    {
-     "src": "voice/narrator.defeat.2.mp3",
-     "duration": 2.565,
-     "caption": "What goes up must come down flat."
-    },
-    {
-     "src": "voice/narrator.defeat.3.mp3",
-     "duration": 4.115,
-     "caption": "See how freely they travel, now that nothing is holding them together."
-    },
-    {
-     "src": "voice/narrator.defeat.4.mp3",
-     "duration": 2.62,
-     "caption": "They have become one with the bottom of the pool."
-    },
-    {
-     "src": "voice/narrator.defeat.5.mp3",
-     "duration": 3.665,
-     "caption": "Nothing is ever lost. It is just very thin now."
-    },
-    {
-     "src": "voice/narrator.defeat.6.mp3",
-     "duration": 4.56,
-     "caption": "A beautiful example of surrender. Please do not try it at home."
-    },
-    {
-     "src": "voice/narrator.defeat.7.mp3",
-     "duration": 4.065,
-     "caption": "They have released all of their air, and most of their dignity."
-    },
-    {
-     "src": "voice/narrator.defeat.8.mp3",
-     "duration": 2.49,
-     "caption": "Send them love. Send them glue."
-    }
-   ]
+    "voice/narrator.opening.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "Listen to the water. It has forgiven everything it has seen."
   },
-  "narrator.quiet": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.7": {
    "files": [
-    {
-     "src": "voice/narrator.quiet.1.mp3",
-     "duration": 4.655,
-     "caption": "Rest here. Someone is thinking about revenge, but quietly."
-    },
-    {
-     "src": "voice/narrator.quiet.2.mp3",
-     "duration": 4.235,
-     "caption": "Nothing is happening. Isn't it lovely? Don't get used to it."
-    },
-    {
-     "src": "voice/narrator.quiet.3.mp3",
-     "duration": 3.635,
-     "caption": "Listen. That is the sound of nobody being hit."
-    },
-    {
-     "src": "voice/narrator.quiet.4.mp3",
-     "duration": 6.4,
-     "caption": "Notice the sunlight, wherever it is. Notice your breath. Notice who is behind you."
-    },
-    {
-     "src": "voice/narrator.quiet.5.mp3",
-     "duration": 4.21,
-     "caption": "The water moves in a slow circle. So does resentment."
-    },
-    {
-     "src": "voice/narrator.quiet.6.mp3",
-     "duration": 3.365,
-     "caption": "Let this peace fill you. It is on loan."
-    },
-    {
-     "src": "voice/narrator.quiet.7.mp3",
-     "duration": 3.66,
-     "caption": "If your mind wanders, gently bring it back to the ducks."
-    },
-    {
-     "src": "voice/narrator.quiet.8.mp3",
-     "duration": 3.7,
-     "caption": "Some silences are empty. This one is loading."
-    },
-    {
-     "src": "voice/narrator.quiet.9.mp3",
-     "duration": 4.28,
-     "caption": "Be here now. Everyone else is, and they are armed."
-    },
-    {
-     "src": "voice/narrator.quiet.10.mp3",
-     "duration": 2.55,
-     "caption": "I find it helps not to have a favourite."
-    }
-   ]
+    "voice/narrator.opening.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "Set an intention for today. Mine is to keep my voice exactly like this."
   },
-  "narrator.patch": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.opening.8": {
    "files": [
-    {
-     "src": "voice/narrator.patch.1.mp3",
-     "duration": 3.825,
-     "caption": "Healing is possible. It is also adhesive."
-    },
-    {
-     "src": "voice/narrator.patch.2.mp3",
-     "duration": 3.325,
-     "caption": "A patch is just a scar with a positive attitude."
-    },
-    {
-     "src": "voice/narrator.patch.3.mp3",
-     "duration": 3.45,
-     "caption": "There. As good as slightly worse than new."
-    }
-   ]
+    "voice/narrator.opening.8.mp3"
+   ],
+   "volume": 1,
+   "caption": "Begin by noticing the stillness. Remember it. You will want it later."
   },
-  "narrator.grudge": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.arrival.1": {
    "files": [
-    {
-     "src": "voice/narrator.grudge.1.mp3",
-     "duration": 4.045,
-     "caption": "Forgiveness is a gift. This one has been returned to the shop."
-    },
-    {
-     "src": "voice/narrator.grudge.2.mp3",
-     "duration": 4.13,
-     "caption": "Some memories float. That one has been circling for a while."
-    },
-    {
-     "src": "voice/narrator.grudge.3.mp3",
-     "duration": 4.795,
-     "caption": "Let go of the past. Or, as we see here, chase it round the pool."
-    }
-   ]
+    "voice/narrator.arrival.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Someone new has joined us. Make space in your heart, and also in the pool."
   },
-  "narrator.alliance": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.arrival.2": {
    "files": [
-    {
-     "src": "voice/narrator.alliance.1.mp3",
-     "duration": 4.55,
-     "caption": "Two of them have found each other. How tender. How temporary."
-    },
-    {
-     "src": "voice/narrator.alliance.2.mp3",
-     "duration": 2.76,
-     "caption": "Friendship is agreeing on who to hit first."
-    }
-   ]
+    "voice/narrator.arrival.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "A gentle splash. Another soul, fully inflated."
   },
-  "narrator.event.cat_paw": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.arrival.3": {
    "files": [
-    {
-     "src": "voice/narrator.event.cat_paw.1.mp3",
-     "duration": 4.335,
-     "caption": "A visitor from above. It is soft, and it means harm."
-    },
-    {
-     "src": "voice/narrator.event.cat_paw.2.mp3",
-     "duration": 4.305,
-     "caption": "The universe has a paw. It is not interested in fairness."
-    }
-   ]
+    "voice/narrator.arrival.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Welcome, friend. The water does not judge. The others might."
   },
-  "narrator.event.beach_ball": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.arrival.4": {
    "files": [
-    {
-     "src": "voice/narrator.event.beach_ball.1.mp3",
-     "duration": 4.965,
-     "caption": "Observe the ball. The ball is very large. Accept the ball."
-    },
-    {
-     "src": "voice/narrator.event.beach_ball.2.mp3",
-     "duration": 4.85,
-     "caption": "Something round has entered our practice, and there is no longer room for much else."
-    }
-   ]
+    "voice/narrator.arrival.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice how each arrival makes the circle a little wider, and a little more tense."
   },
-  "narrator.event.wave_machine": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.arrival.5": {
    "files": [
-    {
-     "src": "voice/narrator.event.wave_machine.1.mp3",
-     "duration": 3.6,
-     "caption": "Feelings come in waves. So does the pool, now."
-    },
-    {
-     "src": "voice/narrator.event.wave_machine.2.mp3",
-     "duration": 4.19,
-     "caption": "Ride the wave. Or be ridden by it. Both are valid."
-    }
-   ]
+    "voice/narrator.arrival.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "Here comes another. All are welcome. Few will remain."
   },
-  "narrator.event.flamingo": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.1": {
    "files": [
-    {
-     "src": "voice/narrator.event.flamingo.1.mp3",
-     "duration": 3.88,
-     "caption": "A lost flamingo. We have all been that flamingo."
-    },
-    {
-     "src": "voice/narrator.event.flamingo.2.mp3",
-     "duration": 4.41,
-     "caption": "Someone has found something to hold on to. Everyone else would like it too."
-    }
-   ]
+    "voice/narrator.squeak.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "What a long, honest sound that was."
   },
-  "narrator.event.pool_robot": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.2": {
    "files": [
-    {
-     "src": "voice/narrator.event.pool_robot.1.mp3",
-     "duration": 4.67,
-     "caption": "The robot has come to clean. It has not decided what counts as dirt."
-    },
-    {
-     "src": "voice/narrator.event.pool_robot.2.mp3",
-     "duration": 4.865,
-     "caption": "Greet the little machine. It wants only to tidy, and it cannot be reasoned with."
-    }
-   ]
+    "voice/narrator.squeak.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Somebody has expressed a boundary."
   },
-  "narrator.event.cannonball": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.3": {
    "files": [
-    {
-     "src": "voice/narrator.event.cannonball.1.mp3",
-     "duration": 4.295,
-     "caption": "A guest has joined us from a great height. We will not learn their name."
-    },
-    {
-     "src": "voice/narrator.event.cannonball.2.mp3",
-     "duration": 4.01,
-     "caption": "Let the splash wash over you. It is not optional."
-    }
-   ]
+    "voice/narrator.squeak.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice that squeak. Notice everyone else noticing it."
   },
-  "narrator.plug": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.4": {
    "files": [
-    {
-     "src": "voice/narrator.plug.1.mp3",
-     "duration": 5.06,
-     "caption": "The plug has been removed. Let the water leave. Let everything leave."
-    },
-    {
-     "src": "voice/narrator.plug.2.mp3",
-     "duration": 4.99,
-     "caption": "Feel yourself being drawn towards your centre. The centre is a drain."
-    },
-    {
-     "src": "voice/narrator.plug.3.mp3",
-     "duration": 3.285,
-     "caption": "We are now going round in circles, with purpose."
-    },
-    {
-     "src": "voice/narrator.plug.4.mp3",
-     "duration": 2.735,
-     "caption": "This is the part of the practice where we go down."
-    },
-    {
-     "src": "voice/narrator.plug.5.mp3",
-     "duration": 6.19,
-     "caption": "Imagine all your worries spiralling away. Now imagine you are the worry."
-    }
-   ]
+    "voice/narrator.squeak.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "And there it is. The moment before the moment."
   },
-  "narrator.final_two": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.5": {
    "files": [
-    {
-     "src": "voice/narrator.final_two.1.mp3",
-     "duration": 3.46,
-     "caption": "Two remain. In a way, two is a crowd."
-    },
-    {
-     "src": "voice/narrator.final_two.2.mp3",
-     "duration": 3.83,
-     "caption": "Only two now. Look into each other's painted eyes."
-    },
-    {
-     "src": "voice/narrator.final_two.3.mp3",
-     "duration": 3.57,
-     "caption": "The circle has grown small, wet, and personal."
-    }
-   ]
+    "voice/narrator.squeak.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "That was the sound of a feeling leaving the body. Many more will follow."
   },
-  "narrator.winner": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.squeak.6": {
    "files": [
-    {
-     "src": "voice/narrator.winner.1.mp3",
-     "duration": 4.175,
-     "caption": "And there is only one. Notice how little it seems to mean."
-    },
-    {
-     "src": "voice/narrator.winner.2.mp3",
-     "duration": 3.555,
-     "caption": "The winner feels nothing. We can all learn from that."
-    },
-    {
-     "src": "voice/narrator.winner.3.mp3",
-     "duration": 3.71,
-     "caption": "Congratulations. You are alone now. Well done."
-    },
-    {
-     "src": "voice/narrator.winner.4.mp3",
-     "duration": 3.83,
-     "caption": "Victory. It looks a lot like sitting on wet tiles."
-    },
-    {
-     "src": "voice/narrator.winner.5.mp3",
-     "duration": 3.76,
-     "caption": "Hold this feeling. Somebody will be along to take it from you."
-    },
-    {
-     "src": "voice/narrator.winner.6.mp3",
-     "duration": 4.895,
-     "caption": "One duck remains. The journey was the prize. There is no prize."
-    },
-    {
-     "src": "voice/narrator.winner.7.mp3",
-     "duration": 3.665,
-     "caption": "Stillness has returned. It took everyone else leaving."
-    }
-   ]
+    "voice/narrator.squeak.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "We have now finished the quiet part of our practice."
   },
-  "narrator.refill": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.hit.1": {
    "files": [
-    {
-     "src": "voice/narrator.refill.1.mp3",
-     "duration": 4.53,
-     "caption": "The water returns. It has no memory of this, and neither do you."
-    },
-    {
-     "src": "voice/narrator.refill.2.mp3",
-     "duration": 4.26,
-     "caption": "Let yourself be filled again, slowly, from a hose."
-    },
-    {
-     "src": "voice/narrator.refill.3.mp3",
-     "duration": 5.24,
-     "caption": "And so we begin again. We always begin again. I have asked."
-    }
-   ]
+    "voice/narrator.hit.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Receive the blow. Thank the blow."
   },
-  "narrator.light.sunset": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.hit.2": {
    "files": [
-    {
-     "src": "voice/narrator.light.sunset.1.mp3",
-     "duration": 2.865,
-     "caption": "The sun is going down. It has seen enough."
-    },
-    {
-     "src": "voice/narrator.light.sunset.2.mp3",
-     "duration": 4.43,
-     "caption": "Golden light, on everyone, equally, whatever they did."
-    }
-   ]
+    "voice/narrator.hit.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "That was contact. Contact is a form of closeness."
   },
-  "narrator.light.night": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.hit.3": {
    "files": [
-    {
-     "src": "voice/narrator.light.night.1.mp3",
-     "duration": 4.865,
-     "caption": "Night now. The lanterns are lit. The grudges glow by themselves."
-    },
-    {
-     "src": "voice/narrator.light.night.2.mp3",
-     "duration": 4.695,
-     "caption": "Let the darkness be a blanket. Do not ask what is moving under it."
-    }
-   ]
+    "voice/narrator.hit.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Feel the impact travel through you, and out the other side."
   },
-  "narrator.light.morning": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
+  "narrator.hit.4": {
    "files": [
-    {
-     "src": "voice/narrator.light.morning.1.mp3",
-     "duration": 4.645,
-     "caption": "A new day. Everything is forgiven. Nothing is fixed."
-    },
-    {
-     "src": "voice/narrator.light.morning.2.mp3",
-     "duration": 5.175,
-     "caption": "Morning. The birds are singing. They were not here last night, and we won't tell them."
-    }
-   ]
+    "voice/narrator.hit.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "A firm touch, freely given."
+  },
+  "narrator.hit.5": {
+   "files": [
+    "voice/narrator.hit.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "We do not say violence. We say vigorous sharing."
+  },
+  "narrator.hit.6": {
+   "files": [
+    "voice/narrator.hit.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice where you are holding tension. Notice who is hitting it."
+  },
+  "narrator.hit.7": {
+   "files": [
+    "voice/narrator.hit.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "Every dent is a place where the light sits differently."
+  },
+  "narrator.hit.8": {
+   "files": [
+    "voice/narrator.hit.8.mp3"
+   ],
+   "volume": 1,
+   "caption": "Breathe in. Breathe out. Duck."
+  },
+  "narrator.hit.9": {
+   "files": [
+    "voice/narrator.hit.9.mp3"
+   ],
+   "volume": 1,
+   "caption": "Somewhere, a boundary was crossed at considerable speed."
+  },
+  "narrator.hit.10": {
+   "files": [
+    "voice/narrator.hit.10.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let that one land. It certainly did."
+  },
+  "narrator.hit.11": {
+   "files": [
+    "voice/narrator.hit.11.mp3"
+   ],
+   "volume": 1,
+   "caption": "Ouch is only a word. Let it float by."
+  },
+  "narrator.hit.12": {
+   "files": [
+    "voice/narrator.hit.12.mp3"
+   ],
+   "volume": 1,
+   "caption": "Meet each strike with curiosity. What was that? Where did it come from? Is it coming back?"
+  },
+  "narrator.puncture.1": {
+   "files": [
+    "voice/narrator.puncture.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A small opening. Let the air go where it needs to go."
+  },
+  "narrator.puncture.2": {
+   "files": [
+    "voice/narrator.puncture.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice the hiss. The hiss is only the breath, leaving without you."
+  },
+  "narrator.puncture.3": {
+   "files": [
+    "voice/narrator.puncture.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "We are all slowly leaking. Some of us more slowly than others."
+  },
+  "narrator.puncture.4": {
+   "files": [
+    "voice/narrator.puncture.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "That is what we call a release."
+  },
+  "narrator.puncture.5": {
+   "files": [
+    "voice/narrator.puncture.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "Breathe out. And out. And, I'm afraid, out."
+  },
+  "narrator.puncture.6": {
+   "files": [
+    "voice/narrator.puncture.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "A tiny hole, and through it, the whole sky."
+  },
+  "narrator.puncture.7": {
+   "files": [
+    "voice/narrator.puncture.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "You do not need all that air. You were only holding on to it."
+  },
+  "narrator.defeat.1": {
+   "files": [
+    "voice/narrator.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "And let go. Completely. Over the palm trees."
+  },
+  "narrator.defeat.2": {
+   "files": [
+    "voice/narrator.defeat.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "What goes up must come down flat."
+  },
+  "narrator.defeat.3": {
+   "files": [
+    "voice/narrator.defeat.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "See how freely they travel, now that nothing is holding them together."
+  },
+  "narrator.defeat.4": {
+   "files": [
+    "voice/narrator.defeat.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "They have become one with the bottom of the pool."
+  },
+  "narrator.defeat.5": {
+   "files": [
+    "voice/narrator.defeat.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "Nothing is ever lost. It is just very thin now."
+  },
+  "narrator.defeat.6": {
+   "files": [
+    "voice/narrator.defeat.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "A beautiful example of surrender. Please do not try it at home."
+  },
+  "narrator.defeat.7": {
+   "files": [
+    "voice/narrator.defeat.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "They have released all of their air, and most of their dignity."
+  },
+  "narrator.defeat.8": {
+   "files": [
+    "voice/narrator.defeat.8.mp3"
+   ],
+   "volume": 1,
+   "caption": "Send them love. Send them glue."
+  },
+  "narrator.quiet.1": {
+   "files": [
+    "voice/narrator.quiet.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Rest here. Someone is thinking about revenge, but quietly."
+  },
+  "narrator.quiet.2": {
+   "files": [
+    "voice/narrator.quiet.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Nothing is happening. Isn't it lovely? Don't get used to it."
+  },
+  "narrator.quiet.3": {
+   "files": [
+    "voice/narrator.quiet.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Listen. That is the sound of nobody being hit."
+  },
+  "narrator.quiet.4": {
+   "files": [
+    "voice/narrator.quiet.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice the sunlight, wherever it is. Notice your breath. Notice who is behind you."
+  },
+  "narrator.quiet.5": {
+   "files": [
+    "voice/narrator.quiet.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "The water moves in a slow circle. So does resentment."
+  },
+  "narrator.quiet.6": {
+   "files": [
+    "voice/narrator.quiet.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let this peace fill you. It is on loan."
+  },
+  "narrator.quiet.7": {
+   "files": [
+    "voice/narrator.quiet.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "If your mind wanders, gently bring it back to the ducks."
+  },
+  "narrator.quiet.8": {
+   "files": [
+    "voice/narrator.quiet.8.mp3"
+   ],
+   "volume": 1,
+   "caption": "Some silences are empty. This one is loading."
+  },
+  "narrator.quiet.9": {
+   "files": [
+    "voice/narrator.quiet.9.mp3"
+   ],
+   "volume": 1,
+   "caption": "Be here now. Everyone else is, and they are armed."
+  },
+  "narrator.quiet.10": {
+   "files": [
+    "voice/narrator.quiet.10.mp3"
+   ],
+   "volume": 1,
+   "caption": "I find it helps not to have a favourite."
+  },
+  "narrator.patch.1": {
+   "files": [
+    "voice/narrator.patch.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Healing is possible. It is also adhesive."
+  },
+  "narrator.patch.2": {
+   "files": [
+    "voice/narrator.patch.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "A patch is just a scar with a positive attitude."
+  },
+  "narrator.patch.3": {
+   "files": [
+    "voice/narrator.patch.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "There. As good as slightly worse than new."
+  },
+  "narrator.grudge.1": {
+   "files": [
+    "voice/narrator.grudge.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Forgiveness is a gift. This one has been returned to the shop."
+  },
+  "narrator.grudge.2": {
+   "files": [
+    "voice/narrator.grudge.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Some memories float. That one has been circling for a while."
+  },
+  "narrator.grudge.3": {
+   "files": [
+    "voice/narrator.grudge.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let go of the past. Or, as we see here, chase it round the pool."
+  },
+  "narrator.alliance.1": {
+   "files": [
+    "voice/narrator.alliance.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Two of them have found each other. How tender. How temporary."
+  },
+  "narrator.alliance.2": {
+   "files": [
+    "voice/narrator.alliance.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Friendship is agreeing on who to hit first."
+  },
+  "narrator.event.cat_paw.1": {
+   "files": [
+    "voice/narrator.event.cat_paw.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A visitor from above. It is soft, and it means harm."
+  },
+  "narrator.event.cat_paw.2": {
+   "files": [
+    "voice/narrator.event.cat_paw.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "The universe has a paw. It is not interested in fairness."
+  },
+  "narrator.event.beach_ball.1": {
+   "files": [
+    "voice/narrator.event.beach_ball.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Observe the ball. The ball is very large. Accept the ball."
+  },
+  "narrator.event.beach_ball.2": {
+   "files": [
+    "voice/narrator.event.beach_ball.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Something round has entered our practice, and there is no longer room for much else."
+  },
+  "narrator.event.wave_machine.1": {
+   "files": [
+    "voice/narrator.event.wave_machine.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Feelings come in waves. So does the pool, now."
+  },
+  "narrator.event.wave_machine.2": {
+   "files": [
+    "voice/narrator.event.wave_machine.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Ride the wave. Or be ridden by it. Both are valid."
+  },
+  "narrator.event.flamingo.1": {
+   "files": [
+    "voice/narrator.event.flamingo.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A lost flamingo. We have all been that flamingo."
+  },
+  "narrator.event.flamingo.2": {
+   "files": [
+    "voice/narrator.event.flamingo.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Someone has found something to hold on to. Everyone else would like it too."
+  },
+  "narrator.event.pool_robot.1": {
+   "files": [
+    "voice/narrator.event.pool_robot.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The robot has come to clean. It has not decided what counts as dirt."
+  },
+  "narrator.event.pool_robot.2": {
+   "files": [
+    "voice/narrator.event.pool_robot.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Greet the little machine. It wants only to tidy, and it cannot be reasoned with."
+  },
+  "narrator.event.cannonball.1": {
+   "files": [
+    "voice/narrator.event.cannonball.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A guest has joined us from a great height. We will not learn their name."
+  },
+  "narrator.event.cannonball.2": {
+   "files": [
+    "voice/narrator.event.cannonball.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let the splash wash over you. It is not optional."
+  },
+  "narrator.plug.1": {
+   "files": [
+    "voice/narrator.plug.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The plug has been removed. Let the water leave. Let everything leave."
+  },
+  "narrator.plug.2": {
+   "files": [
+    "voice/narrator.plug.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Feel yourself being drawn towards your centre. The centre is a drain."
+  },
+  "narrator.plug.3": {
+   "files": [
+    "voice/narrator.plug.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "We are now going round in circles, with purpose."
+  },
+  "narrator.plug.4": {
+   "files": [
+    "voice/narrator.plug.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "This is the part of the practice where we go down."
+  },
+  "narrator.plug.5": {
+   "files": [
+    "voice/narrator.plug.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "Imagine all your worries spiralling away. Now imagine you are the worry."
+  },
+  "narrator.final_two.1": {
+   "files": [
+    "voice/narrator.final_two.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Two remain. In a way, two is a crowd."
+  },
+  "narrator.final_two.2": {
+   "files": [
+    "voice/narrator.final_two.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Only two now. Look into each other's painted eyes."
+  },
+  "narrator.final_two.3": {
+   "files": [
+    "voice/narrator.final_two.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "The circle has grown small, wet, and personal."
+  },
+  "narrator.winner.1": {
+   "files": [
+    "voice/narrator.winner.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "And there is only one. Notice how little it seems to mean."
+  },
+  "narrator.winner.2": {
+   "files": [
+    "voice/narrator.winner.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "The winner feels nothing. We can all learn from that."
+  },
+  "narrator.winner.3": {
+   "files": [
+    "voice/narrator.winner.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "Congratulations. You are alone now. Well done."
+  },
+  "narrator.winner.4": {
+   "files": [
+    "voice/narrator.winner.4.mp3"
+   ],
+   "volume": 1,
+   "caption": "Victory. It looks a lot like sitting on wet tiles."
+  },
+  "narrator.winner.5": {
+   "files": [
+    "voice/narrator.winner.5.mp3"
+   ],
+   "volume": 1,
+   "caption": "Hold this feeling. Somebody will be along to take it from you."
+  },
+  "narrator.winner.6": {
+   "files": [
+    "voice/narrator.winner.6.mp3"
+   ],
+   "volume": 1,
+   "caption": "One duck remains. The journey was the prize. There is no prize."
+  },
+  "narrator.winner.7": {
+   "files": [
+    "voice/narrator.winner.7.mp3"
+   ],
+   "volume": 1,
+   "caption": "Stillness has returned. It took everyone else leaving."
+  },
+  "narrator.refill.1": {
+   "files": [
+    "voice/narrator.refill.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The water returns. It has no memory of this, and neither do you."
+  },
+  "narrator.refill.2": {
+   "files": [
+    "voice/narrator.refill.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let yourself be filled again, slowly, from a hose."
+  },
+  "narrator.refill.3": {
+   "files": [
+    "voice/narrator.refill.3.mp3"
+   ],
+   "volume": 1,
+   "caption": "And so we begin again. We always begin again. I have asked."
+  },
+  "narrator.light.sunset.1": {
+   "files": [
+    "voice/narrator.light.sunset.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The sun is going down. It has seen enough."
+  },
+  "narrator.light.sunset.2": {
+   "files": [
+    "voice/narrator.light.sunset.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Golden light, on everyone, equally, whatever they did."
+  },
+  "narrator.light.night.1": {
+   "files": [
+    "voice/narrator.light.night.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Night now. The lanterns are lit. The grudges glow by themselves."
+  },
+  "narrator.light.night.2": {
+   "files": [
+    "voice/narrator.light.night.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Let the darkness be a blanket. Do not ask what is moving under it."
+  },
+  "narrator.light.morning.1": {
+   "files": [
+    "voice/narrator.light.morning.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A new day. Everything is forgiven. Nothing is fixed."
+  },
+  "narrator.light.morning.2": {
+   "files": [
+    "voice/narrator.light.morning.2.mp3"
+   ],
+   "volume": 1,
+   "caption": "Morning. The birds are singing. They were not here last night, and we won't tell them."
   },
   "narrator.duck.gerald.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.gerald.arrive.1.mp3",
-     "duration": 5.405,
-     "caption": "This is Gerald. He has no weapon and no plan. Aspire to this."
-    }
-   ]
+    "voice/narrator.duck.gerald.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "This is Gerald. He has no weapon and no plan. Aspire to this."
   },
   "narrator.duck.gerald.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.gerald.defeat.1.mp3",
-     "duration": 4.67,
-     "caption": "Gerald has gone. He never knew what he was doing here. Do any of us?"
-    }
-   ]
+    "voice/narrator.duck.gerald.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Gerald has gone. He never knew what he was doing here. Do any of us?"
   },
   "narrator.duck.sir_loin_of_beak.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.sir_loin_of_beak.arrive.1.mp3",
-     "duration": 5.165,
-     "caption": "A knight approaches. He commits fully to things, chiefly directions."
-    }
-   ]
+    "voice/narrator.duck.sir_loin_of_beak.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A knight approaches. He commits fully to things, chiefly directions."
   },
   "narrator.duck.sir_loin_of_beak.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.sir_loin_of_beak.defeat.1.mp3",
-     "duration": 5.025,
-     "caption": "The knight has fallen. He could always go forward. He could never go back."
-    }
-   ]
+    "voice/narrator.duck.sir_loin_of_beak.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The knight has fallen. He could always go forward. He could never go back."
   },
   "narrator.duck.southpaw.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.southpaw.arrive.1.mp3",
-     "duration": 5.075,
-     "caption": "Here is Southpaw. He brings a glove, and an equal and opposite regret."
-    }
-   ]
+    "voice/narrator.duck.southpaw.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Here is Southpaw. He brings a glove, and an equal and opposite regret."
   },
   "narrator.duck.southpaw.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.southpaw.defeat.1.mp3",
-     "duration": 4.545,
-     "caption": "Southpaw leaves us. He was, in the end, mostly recoil."
-    }
-   ]
+    "voice/narrator.duck.southpaw.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Southpaw leaves us. He was, in the end, mostly recoil."
   },
   "narrator.duck.buzzbill.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.buzzbill.arrive.1.mp3",
-     "duration": 3.185,
-     "caption": "Notice the saw. Let the saw pass."
-    }
-   ]
+    "voice/narrator.duck.buzzbill.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Notice the saw. Let the saw pass."
   },
   "narrator.duck.buzzbill.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.buzzbill.defeat.1.mp3",
-     "duration": 5.165,
-     "caption": "The saw is quiet now. Thank the saw. Do not touch the saw."
-    }
-   ]
+    "voice/narrator.duck.buzzbill.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The saw is quiet now. Thank the saw. Do not touch the saw."
   },
   "narrator.duck.mother_superior.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.mother_superior.arrive.1.mp3",
-     "duration": 5.74,
-     "caption": "Mother Superior has arrived with her little ones. They are full of love, and it has a target."
-    }
-   ]
+    "voice/narrator.duck.mother_superior.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Mother Superior has arrived with her little ones. They are full of love, and it has a target."
   },
   "narrator.duck.mother_superior.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.mother_superior.defeat.1.mp3",
-     "duration": 4.865,
-     "caption": "Mother Superior has gone to her reward. The ducklings are taking it personally."
-    }
-   ]
+    "voice/narrator.duck.mother_superior.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Mother Superior has gone to her reward. The ducklings are taking it personally."
   },
   "narrator.duck.quackatoa.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackatoa.arrive.1.mp3",
-     "duration": 4.705,
-     "caption": "Some of us carry a mountain inside. This one has let it out of the top."
-    }
-   ]
+    "voice/narrator.duck.quackatoa.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Some of us carry a mountain inside. This one has let it out of the top."
   },
   "narrator.duck.quackatoa.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackatoa.defeat.1.mp3",
-     "duration": 5.59,
-     "caption": "The volcano is extinct. It got everything off its chest, and onto everyone else."
-    }
-   ]
+    "voice/narrator.duck.quackatoa.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The volcano is extinct. It got everything off its chest, and onto everyone else."
   },
   "narrator.duck.depth_charles.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.depth_charles.arrive.1.mp3",
-     "duration": 3.83,
-     "caption": "The Admiral invites you to go deeper. He will be helping."
-    }
-   ]
+    "voice/narrator.duck.depth_charles.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The Admiral invites you to go deeper. He will be helping."
   },
   "narrator.duck.depth_charles.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.depth_charles.defeat.1.mp3",
-     "duration": 3.765,
-     "caption": "Charles has gone down with his ship. He was the ship."
-    }
-   ]
+    "voice/narrator.duck.depth_charles.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Charles has gone down with his ship. He was the ship."
   },
   "narrator.duck.count_down.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.count_down.arrive.1.mp3",
-     "duration": 5.845,
-     "caption": "The Count has a clock in his chest. Try to live in the moment. There are several left."
-    }
-   ]
+    "voice/narrator.duck.count_down.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The Count has a clock in his chest. Try to live in the moment. There are several left."
   },
   "narrator.duck.count_down.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.count_down.defeat.1.mp3",
-     "duration": 3.56,
-     "caption": "His time came. He had been very open about when."
-    }
-   ]
+    "voice/narrator.duck.count_down.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "His time came. He had been very open about when."
   },
   "narrator.duck.mallard_reaction.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.mallard_reaction.arrive.1.mp3",
-     "duration": 6.095,
-     "caption": "A chef joins us. Feel a gentle warmth on your back. Move away from the warmth."
-    }
-   ]
+    "voice/narrator.duck.mallard_reaction.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A chef joins us. Feel a gentle warmth on your back. Move away from the warmth."
   },
   "narrator.duck.mallard_reaction.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.mallard_reaction.defeat.1.mp3",
-     "duration": 3.73,
-     "caption": "The kitchen is closed. Our compliments to whoever closed it."
-    }
-   ]
+    "voice/narrator.duck.mallard_reaction.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The kitchen is closed. Our compliments to whoever closed it."
   },
   "narrator.duck.bill_due.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.bill_due.arrive.1.mp3",
-     "duration": 5.66,
-     "caption": "Here is Bill, with some paperwork. Read it slowly. That is how he gets you."
-    }
-   ]
+    "voice/narrator.duck.bill_due.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Here is Bill, with some paperwork. Read it slowly. That is how he gets you."
   },
   "narrator.duck.bill_due.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.bill_due.defeat.1.mp3",
-     "duration": 3.925,
-     "caption": "Bill's account has been settled. Please keep this moment for your records."
-    }
-   ]
+    "voice/narrator.duck.bill_due.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Bill's account has been settled. Please keep this moment for your records."
   },
   "narrator.duck.swan_lake.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.swan_lake.arrive.1.mp3",
-     "duration": 4.97,
-     "caption": "See how she turns. Admire her from where you are. No, further."
-    }
-   ]
+    "voice/narrator.duck.swan_lake.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "See how she turns. Admire her from where you are. No, further."
   },
   "narrator.duck.swan_lake.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.swan_lake.defeat.1.mp3",
-     "duration": 6.145,
-     "caption": "The dance is over. She held the final position beautifully, then she held no air."
-    }
-   ]
+    "voice/narrator.duck.swan_lake.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The dance is over. She held the final position beautifully, then she held no air."
   },
   "narrator.duck.long_bill_silver.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.long_bill_silver.arrive.1.mp3",
-     "duration": 4.775,
-     "caption": "A pirate drifts in, open on both sides. So are his cannons."
-    }
-   ]
+    "voice/narrator.duck.long_bill_silver.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A pirate drifts in, open on both sides. So are his cannons."
   },
   "narrator.duck.long_bill_silver.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.long_bill_silver.defeat.1.mp3",
-     "duration": 5.14,
-     "caption": "The old pirate has been sunk. He leaves behind no treasure, only holes."
-    }
-   ]
+    "voice/narrator.duck.long_bill_silver.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The old pirate has been sunk. He leaves behind no treasure, only holes."
   },
   "narrator.duck.quackuum.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackuum.arrive.1.mp3",
-     "duration": 6.875,
-     "caption": "Quackuum breathes in. Deeply. Perhaps too deeply. Has anyone seen the small ones?"
-    }
-   ]
+    "voice/narrator.duck.quackuum.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Quackuum breathes in. Deeply. Perhaps too deeply. Has anyone seen the small ones?"
   },
   "narrator.duck.quackuum.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackuum.defeat.1.mp3",
-     "duration": 4.395,
-     "caption": "He took in so much, and at last he had to let it all go."
-    }
-   ]
+    "voice/narrator.duck.quackuum.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "He took in so much, and at last he had to let it all go."
   },
   "narrator.duck.sunny_side.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.sunny_side.arrive.1.mp3",
-     "duration": 5.2,
-     "caption": "Sunny Side has brought a lens, and would like you to feel seen. Very seen."
-    }
-   ]
+    "voice/narrator.duck.sunny_side.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Sunny Side has brought a lens, and would like you to feel seen. Very seen."
   },
   "narrator.duck.sunny_side.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.sunny_side.defeat.1.mp3",
-     "duration": 4.39,
-     "caption": "The light has moved on. So, abruptly, has Sunny Side."
-    }
-   ]
+    "voice/narrator.duck.sunny_side.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The light has moved on. So, abruptly, has Sunny Side."
   },
   "narrator.duck.pinprick.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.pinprick.arrive.1.mp3",
-     "duration": 3.87,
-     "caption": "Pinprick only wants a hug. Send your love from over there."
-    }
-   ]
+    "voice/narrator.duck.pinprick.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Pinprick only wants a hug. Send your love from over there."
   },
   "narrator.duck.pinprick.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.pinprick.defeat.1.mp3",
-     "duration": 4.48,
-     "caption": "Pinprick is flat. He was held at last, by the pool floor."
-    }
-   ]
+    "voice/narrator.duck.pinprick.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Pinprick is flat. He was held at last, by the pool floor."
   },
   "narrator.duck.cold_duck.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.cold_duck.arrive.1.mp3",
-     "duration": 5.98,
-     "caption": "A coolness enters the room. Let your feelings harden. Let everything harden."
-    }
-   ]
+    "voice/narrator.duck.cold_duck.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "A coolness enters the room. Let your feelings harden. Let everything harden."
   },
   "narrator.duck.cold_duck.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.cold_duck.defeat.1.mp3",
-     "duration": 3.365,
-     "caption": "Cold Duck has thawed, in the most final way."
-    }
-   ]
+    "voice/narrator.duck.cold_duck.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Cold Duck has thawed, in the most final way."
   },
   "narrator.duck.poltergoose.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.poltergoose.arrive.1.mp3",
-     "duration": 4.54,
-     "caption": "Someone is with us who was not invited, and is not entirely here."
-    }
-   ]
+    "voice/narrator.duck.poltergoose.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Someone is with us who was not invited, and is not entirely here."
   },
   "narrator.duck.poltergoose.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.poltergoose.defeat.1.mp3",
-     "duration": 4.61,
-     "caption": "The ghost has passed on. Again. It is getting quite good at it."
-    }
-   ]
+    "voice/narrator.duck.poltergoose.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The ghost has passed on. Again. It is getting quite good at it."
   },
   "narrator.duck.polar_bill.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.polar_bill.arrive.1.mp3",
-     "duration": 4.385,
-     "caption": "Polar Bill is a very attractive person. That is the whole problem."
-    }
-   ]
+    "voice/narrator.duck.polar_bill.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Polar Bill is a very attractive person. That is the whole problem."
   },
   "narrator.duck.polar_bill.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.polar_bill.defeat.1.mp3",
-     "duration": 4.76,
-     "caption": "Everything he ever wanted came to him, at speed, blades first."
-    }
-   ]
+    "voice/narrator.duck.polar_bill.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Everything he ever wanted came to him, at speed, blades first."
   },
   "narrator.duck.trojan_duck.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.trojan_duck.arrive.1.mp3",
-     "duration": 3.79,
-     "caption": "What a thoughtful gift. Let us bring it right into the middle."
-    }
-   ]
+    "voice/narrator.duck.trojan_duck.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "What a thoughtful gift. Let us bring it right into the middle."
   },
   "narrator.duck.trojan_duck.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.trojan_duck.defeat.1.mp3",
-     "duration": 3.755,
-     "caption": "The gift has been opened. Next time, perhaps a card."
-    }
-   ]
+    "voice/narrator.duck.trojan_duck.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The gift has been opened. Next time, perhaps a card."
   },
   "narrator.duck.quackapult.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackapult.arrive.1.mp3",
-     "duration": 4.775,
-     "caption": "Quackapult believes in lifting others up. And then in not catching them."
-    }
-   ]
+    "voice/narrator.duck.quackapult.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Quackapult believes in lifting others up. And then in not catching them."
   },
   "narrator.duck.quackapult.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.quackapult.defeat.1.mp3",
-     "duration": 3.8,
-     "caption": "He let go of so many. Now it is his turn."
-    }
-   ]
+    "voice/narrator.duck.quackapult.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "He let go of so many. Now it is his turn."
   },
   "narrator.duck.dr_feelgoose.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.dr_feelgoose.arrive.1.mp3",
-     "duration": 3.995,
-     "caption": "The doctor is here. Put down your blades, and tell her about your mother."
-    }
-   ]
+    "voice/narrator.duck.dr_feelgoose.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The doctor is here. Put down your blades, and tell her about your mother."
   },
   "narrator.duck.dr_feelgoose.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.dr_feelgoose.defeat.1.mp3",
-     "duration": 4.84,
-     "caption": "The doctor has left the practice. All appointments are cancelled. Resume hitting."
-    }
-   ]
+    "voice/narrator.duck.dr_feelgoose.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The doctor has left the practice. All appointments are cancelled. Resume hitting."
   },
   "narrator.duck.bath_bomb.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.bath_bomb.arrive.1.mp3",
-     "duration": 6.71,
-     "caption": "Something fragrant has entered the water. Relax. It is dissolving, and so is the peace."
-    }
-   ]
+    "voice/narrator.duck.bath_bomb.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Something fragrant has entered the water. Relax. It is dissolving, and so is the peace."
   },
   "narrator.duck.bath_bomb.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.bath_bomb.defeat.1.mp3",
-     "duration": 4.45,
-     "caption": "Bath Bomb has gone. In a sense, we are all sitting in Bath Bomb."
-    }
-   ]
+    "voice/narrator.duck.bath_bomb.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Bath Bomb has gone. In a sense, we are all sitting in Bath Bomb."
   },
   "narrator.duck.tiny.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.tiny.arrive.1.mp3",
-     "duration": 6.125,
-     "caption": "This is Tiny. The water is rising because of Tiny. Tiny is having a nice day."
-    }
-   ]
+    "voice/narrator.duck.tiny.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "This is Tiny. The water is rising because of Tiny. Tiny is having a nice day."
   },
   "narrator.duck.tiny.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.tiny.defeat.1.mp3",
-     "duration": 3.645,
-     "caption": "Tiny is down. Tiny did not notice this either."
-    }
-   ]
+    "voice/narrator.duck.tiny.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "Tiny is down. Tiny did not notice this either."
   },
   "narrator.duck.goosifer.arrive": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.goosifer.arrive.1.mp3",
-     "duration": 5.37,
-     "caption": "The sky has changed. This is fine. Do not make eye contact with the goose."
-    }
-   ]
+    "voice/narrator.duck.goosifer.arrive.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The sky has changed. This is fine. Do not make eye contact with the goose."
   },
   "narrator.duck.goosifer.defeat": {
-   "kind": "voice",
-   "volume": 1,
-   "loop": false,
-   "pitch": 0,
    "files": [
-    {
-     "src": "voice/narrator.duck.goosifer.defeat.1.mp3",
-     "duration": 4.36,
-     "caption": "The great darkness has been let down gently, through a small valve."
-    }
-   ]
+    "voice/narrator.duck.goosifer.defeat.1.mp3"
+   ],
+   "volume": 1,
+   "caption": "The great darkness has been let down gently, through a small valve."
+  },
+  "bump": {
+   "files": [
+    "sfx/vinyl.bump_taut.1.mp3",
+    "sfx/vinyl.bump_taut.2.mp3",
+    "sfx/vinyl.bump_taut.3.mp3",
+    "sfx/vinyl.bump_taut.4.mp3"
+   ],
+   "volume": 0.6,
+   "pitch": 0.122
+  }
+ },
+ "details": {
+  "music/music.day.opening.mp3": {
+   "duration": 58.0
+  },
+  "music/music.day.brawl.mp3": {
+   "duration": 58.0
+  },
+  "music/music.day.sudden_death.mp3": {
+   "duration": 58.0
+  },
+  "music/music.night.opening.mp3": {
+   "duration": 58.0
+  },
+  "music/music.night.brawl.mp3": {
+   "duration": 58.0
+  },
+  "music/music.winner.mp3": {
+   "duration": 10.55
+  },
+  "sfx/brawl.squeak.1.mp3": {
+   "duration": 2.645,
+   "peakAt": 1.24
+  },
+  "sfx/brawl.squeak.2.mp3": {
+   "duration": 2.915,
+   "peakAt": 1.82
+  },
+  "sfx/brawl.squeak.3.mp3": {
+   "duration": 2.99,
+   "peakAt": 2.69
+  },
+  "sfx/vinyl.bump_taut.1.mp3": {
+   "duration": 0.715,
+   "peakAt": 0.02
+  },
+  "sfx/vinyl.bump_taut.2.mp3": {
+   "duration": 0.595,
+   "peakAt": 0.02
+  },
+  "sfx/vinyl.bump_taut.3.mp3": {
+   "duration": 0.575,
+   "peakAt": 0.02
+  },
+  "sfx/vinyl.bump_taut.4.mp3": {
+   "duration": 0.345,
+   "peakAt": 0.03
+  },
+  "sfx/vinyl.bump_saggy.1.mp3": {
+   "duration": 0.205,
+   "peakAt": 0.01
+  },
+  "sfx/vinyl.bump_saggy.2.mp3": {
+   "duration": 0.18,
+   "peakAt": 0.04
+  },
+  "sfx/vinyl.bump_saggy.3.mp3": {
+   "duration": 0.175,
+   "peakAt": 0.04
+  },
+  "sfx/vinyl.squeak.1.mp3": {
+   "duration": 0.235,
+   "peakAt": 0.1
+  },
+  "sfx/vinyl.squeak.2.mp3": {
+   "duration": 0.36,
+   "peakAt": 0.16
+  },
+  "sfx/vinyl.squeak.3.mp3": {
+   "duration": 0.255,
+   "peakAt": 0.14
+  },
+  "sfx/vinyl.squeak.4.mp3": {
+   "duration": 0.375,
+   "peakAt": 0.22
+  },
+  "sfx/vinyl.rub.1.mp3": {
+   "duration": 0.915,
+   "peakAt": 0.78
+  },
+  "sfx/vinyl.rub.2.mp3": {
+   "duration": 0.875,
+   "peakAt": 0.56
+  },
+  "sfx/vinyl.rub.3.mp3": {
+   "duration": 0.93,
+   "peakAt": 0.66
+  },
+  "sfx/vinyl.rub.4.mp3": {
+   "duration": 1.425,
+   "peakAt": 0.39
+  },
+  "sfx/vinyl.dent_pop.1.mp3": {
+   "duration": 0.735,
+   "peakAt": 0.01
+  },
+  "sfx/vinyl.dent_pop.2.mp3": {
+   "duration": 0.37,
+   "peakAt": 0.01
+  },
+  "sfx/vinyl.dent_pop.3.mp3": {
+   "duration": 0.845,
+   "peakAt": 0.01
+  },
+  "sfx/vinyl.seam_split.1.mp3": {
+   "duration": 1.02,
+   "peakAt": 0.52
+  },
+  "sfx/vinyl.seam_split.2.mp3": {
+   "duration": 0.985,
+   "peakAt": 0.14
+  },
+  "sfx/vinyl.seam_split.3.mp3": {
+   "duration": 1.13,
+   "peakAt": 0.59
+  },
+  "sfx/vinyl.patch.1.mp3": {
+   "duration": 0.25,
+   "peakAt": 0.02
+  },
+  "sfx/vinyl.patch.2.mp3": {
+   "duration": 0.535,
+   "peakAt": 0.03
+  },
+  "sfx/vinyl.patch.3.mp3": {
+   "duration": 0.31,
+   "peakAt": 0.03
+  },
+  "sfx/splash.small.1.mp3": {
+   "duration": 0.88,
+   "peakAt": 0.04
+  },
+  "sfx/splash.small.2.mp3": {
+   "duration": 0.82,
+   "peakAt": 0.02
+  },
+  "sfx/splash.small.3.mp3": {
+   "duration": 0.565,
+   "peakAt": 0.09
+  },
+  "sfx/splash.medium.1.mp3": {
+   "duration": 1.36,
+   "peakAt": 0.05
+  },
+  "sfx/splash.medium.2.mp3": {
+   "duration": 1.345,
+   "peakAt": 0.05
+  },
+  "sfx/splash.medium.3.mp3": {
+   "duration": 1.305,
+   "peakAt": 0.0
+  },
+  "sfx/splash.medium.4.mp3": {
+   "duration": 1.345,
+   "peakAt": 0.0
+  },
+  "sfx/splash.large.1.mp3": {
+   "duration": 1.715,
+   "peakAt": 0.15
+  },
+  "sfx/splash.large.2.mp3": {
+   "duration": 1.48,
+   "peakAt": 0.04
+  },
+  "sfx/splash.large.3.mp3": {
+   "duration": 1.76,
+   "peakAt": 0.24
+  },
+  "sfx/splash.huge.1.mp3": {
+   "duration": 2.955,
+   "peakAt": 0.17
+  },
+  "sfx/splash.huge.2.mp3": {
+   "duration": 2.985,
+   "peakAt": 0.15
+  },
+  "sfx/duck.puncture.1.mp3": {
+   "duration": 0.295,
+   "peakAt": 0.02
+  },
+  "sfx/duck.puncture.2.mp3": {
+   "duration": 1.22,
+   "peakAt": 0.04
+  },
+  "sfx/duck.puncture.3.mp3": {
+   "duration": 0.525,
+   "peakAt": 0.03
+  },
+  "sfx/duck.puncture.4.mp3": {
+   "duration": 0.605,
+   "peakAt": 0.03
+  },
+  "sfx/duck.leak.1.mp3": {
+   "duration": 3.8
+  },
+  "sfx/duck.deflate.1.mp3": {
+   "duration": 2.42,
+   "peakAt": 1.78
+  },
+  "sfx/duck.deflate.2.mp3": {
+   "duration": 2.59,
+   "peakAt": 2.37
+  },
+  "sfx/duck.deflate.3.mp3": {
+   "duration": 2.525,
+   "peakAt": 2.31
+  },
+  "sfx/duck.deflate.4.mp3": {
+   "duration": 2.625,
+   "peakAt": 1.21
+  },
+  "sfx/duck.landing.1.mp3": {
+   "duration": 0.675,
+   "peakAt": 0.0
+  },
+  "sfx/duck.landing.2.mp3": {
+   "duration": 0.565,
+   "peakAt": 0.04
+  },
+  "sfx/duck.landing.3.mp3": {
+   "duration": 0.35,
+   "peakAt": 0.04
+  },
+  "sfx/duck.bubbles.1.mp3": {
+   "duration": 1.165,
+   "peakAt": 0.74
+  },
+  "sfx/duck.bubbles.2.mp3": {
+   "duration": 1.63,
+   "peakAt": 0.23
+  },
+  "sfx/duck.bubbles.3.mp3": {
+   "duration": 1.67,
+   "peakAt": 0.35
+  },
+  "sfx/duck.pop.1.mp3": {
+   "duration": 0.335,
+   "peakAt": 0.03
+  },
+  "sfx/duck.pop.2.mp3": {
+   "duration": 0.3,
+   "peakAt": 0.0
+  },
+  "sfx/duck.pop.3.mp3": {
+   "duration": 0.28,
+   "peakAt": 0.04
+  },
+  "sfx/quack.calm.1.mp3": {
+   "duration": 0.485,
+   "peakAt": 0.15
+  },
+  "sfx/quack.calm.2.mp3": {
+   "duration": 0.8,
+   "peakAt": 0.07
+  },
+  "sfx/quack.calm.3.mp3": {
+   "duration": 0.515,
+   "peakAt": 0.15
+  },
+  "sfx/quack.calm.4.mp3": {
+   "duration": 0.695,
+   "peakAt": 0.09
+  },
+  "sfx/quack.offended.1.mp3": {
+   "duration": 0.535,
+   "peakAt": 0.15
+  },
+  "sfx/quack.offended.2.mp3": {
+   "duration": 0.31,
+   "peakAt": 0.15
+  },
+  "sfx/quack.offended.3.mp3": {
+   "duration": 0.335,
+   "peakAt": 0.17
+  },
+  "sfx/quack.offended.4.mp3": {
+   "duration": 0.39,
+   "peakAt": 0.14
+  },
+  "sfx/quack.alarmed.1.mp3": {
+   "duration": 1.305,
+   "peakAt": 0.12
+  },
+  "sfx/quack.alarmed.2.mp3": {
+   "duration": 1.02,
+   "peakAt": 0.62
+  },
+  "sfx/quack.alarmed.3.mp3": {
+   "duration": 1.04,
+   "peakAt": 0.12
+  },
+  "sfx/quack.alarmed.4.mp3": {
+   "duration": 1.32,
+   "peakAt": 0.29
+  },
+  "sfx/quack.triumphant.1.mp3": {
+   "duration": 0.625,
+   "peakAt": 0.22
+  },
+  "sfx/quack.triumphant.2.mp3": {
+   "duration": 1.275,
+   "peakAt": 0.64
+  },
+  "sfx/quack.triumphant.3.mp3": {
+   "duration": 0.875,
+   "peakAt": 0.73
+  },
+  "sfx/quack.triumphant.4.mp3": {
+   "duration": 1.175,
+   "peakAt": 0.38
+  },
+  "sfx/duck.gerald.attack.1.mp3": {
+   "duration": 0.315,
+   "peakAt": 0.07
+  },
+  "sfx/duck.gerald.attack.2.mp3": {
+   "duration": 0.585,
+   "peakAt": 0.05
+  },
+  "sfx/duck.gerald.attack.3.mp3": {
+   "duration": 0.29,
+   "peakAt": 0.03
+  },
+  "sfx/duck.sir_loin_of_beak.attack.1.mp3": {
+   "duration": 1.04,
+   "peakAt": 0.03
+  },
+  "sfx/duck.sir_loin_of_beak.attack.2.mp3": {
+   "duration": 0.595,
+   "peakAt": 0.07
+  },
+  "sfx/duck.southpaw.attack.1.mp3": {
+   "duration": 1.015,
+   "peakAt": 0.01
+  },
+  "sfx/duck.southpaw.attack.2.mp3": {
+   "duration": 0.73,
+   "peakAt": 0.0
+  },
+  "sfx/duck.southpaw.attack.3.mp3": {
+   "duration": 0.495,
+   "peakAt": 0.01
+  },
+  "sfx/duck.buzzbill.attack.1.mp3": {
+   "duration": 2.48,
+   "peakAt": 0.39
+  },
+  "sfx/duck.buzzbill.attack.2.mp3": {
+   "duration": 2.4,
+   "peakAt": 0.9
+  },
+  "sfx/duck.buzzbill.attack.3.mp3": {
+   "duration": 2.245,
+   "peakAt": 0.15
+  },
+  "sfx/duck.mother_superior.attack.1.mp3": {
+   "duration": 1.785,
+   "peakAt": 0.42
+  },
+  "sfx/duck.mother_superior.attack.2.mp3": {
+   "duration": 1.82,
+   "peakAt": 0.1
+  },
+  "sfx/duck.quackatoa.rumble.1.mp3": {
+   "duration": 2.545,
+   "peakAt": 1.43
+  },
+  "sfx/duck.quackatoa.attack.1.mp3": {
+   "duration": 1.455,
+   "peakAt": 0.33
+  },
+  "sfx/duck.quackatoa.attack.2.mp3": {
+   "duration": 1.445,
+   "peakAt": 0.2
+  },
+  "sfx/duck.quackatoa.attack.3.mp3": {
+   "duration": 1.45,
+   "peakAt": 0.0
+  },
+  "sfx/duck.depth_charles.attack.1.mp3": {
+   "duration": 2.625,
+   "peakAt": 0.08
+  },
+  "sfx/duck.depth_charles.attack.2.mp3": {
+   "duration": 2.565,
+   "peakAt": 0.02
+  },
+  "sfx/duck.count_down.tick.1.mp3": {
+   "duration": 2.2
+  },
+  "sfx/duck.count_down.attack.1.mp3": {
+   "duration": 2.22,
+   "peakAt": 0.1
+  },
+  "sfx/duck.count_down.attack.2.mp3": {
+   "duration": 2.49,
+   "peakAt": 0.11
+  },
+  "sfx/duck.mallard_reaction.attack.1.mp3": {
+   "duration": 1.805,
+   "peakAt": 0.05
+  },
+  "sfx/duck.mallard_reaction.attack.2.mp3": {
+   "duration": 1.86,
+   "peakAt": 0.03
+  },
+  "sfx/duck.bill_due.attack.1.mp3": {
+   "duration": 0.765,
+   "peakAt": 0.06
+  },
+  "sfx/duck.bill_due.attack.2.mp3": {
+   "duration": 1.005,
+   "peakAt": 0.07
+  },
+  "sfx/duck.swan_lake.attack.1.mp3": {
+   "duration": 1.58,
+   "peakAt": 1.08
+  },
+  "sfx/duck.swan_lake.attack.2.mp3": {
+   "duration": 1.505,
+   "peakAt": 1.04
+  },
+  "sfx/duck.long_bill_silver.attack.1.mp3": {
+   "duration": 1.935,
+   "peakAt": 0.32
+  },
+  "sfx/duck.long_bill_silver.attack.2.mp3": {
+   "duration": 1.6,
+   "peakAt": 0.05
+  },
+  "sfx/duck.quackuum.inhale.1.mp3": {
+   "duration": 1.845,
+   "peakAt": 1.77
+  },
+  "sfx/duck.quackuum.attack.1.mp3": {
+   "duration": 0.505,
+   "peakAt": 0.04
+  },
+  "sfx/duck.quackuum.attack.2.mp3": {
+   "duration": 0.345,
+   "peakAt": 0.07
+  },
+  "sfx/duck.sunny_side.attack.1.mp3": {
+   "duration": 1.92,
+   "peakAt": 0.15
+  },
+  "sfx/duck.sunny_side.attack.2.mp3": {
+   "duration": 1.845,
+   "peakAt": 0.09
+  },
+  "sfx/duck.pinprick.attack.1.mp3": {
+   "duration": 0.985,
+   "peakAt": 0.49
+  },
+  "sfx/duck.pinprick.attack.2.mp3": {
+   "duration": 1.19,
+   "peakAt": 0.61
+  },
+  "sfx/duck.cold_duck.attack.1.mp3": {
+   "duration": 1.44,
+   "peakAt": 0.61
+  },
+  "sfx/duck.cold_duck.attack.2.mp3": {
+   "duration": 1.32,
+   "peakAt": 0.7
+  },
+  "sfx/duck.cold_duck.shatter.1.mp3": {
+   "duration": 0.595,
+   "peakAt": 0.03
+  },
+  "sfx/duck.cold_duck.shatter.2.mp3": {
+   "duration": 0.6,
+   "peakAt": 0.03
+  },
+  "sfx/duck.poltergoose.attack.1.mp3": {
+   "duration": 2.015,
+   "peakAt": 0.87
+  },
+  "sfx/duck.poltergoose.attack.2.mp3": {
+   "duration": 1.755,
+   "peakAt": 0.95
+  },
+  "sfx/duck.polar_bill.attack.1.mp3": {
+   "duration": 2.125,
+   "peakAt": 1.43
+  },
+  "sfx/duck.polar_bill.attack.2.mp3": {
+   "duration": 2.42,
+   "peakAt": 1.67
+  },
+  "sfx/duck.trojan_duck.attack.1.mp3": {
+   "duration": 0.875,
+   "peakAt": 0.5
+  },
+  "sfx/duck.trojan_duck.attack.2.mp3": {
+   "duration": 1.08,
+   "peakAt": 0.52
+  },
+  "sfx/duck.quackapult.attack.1.mp3": {
+   "duration": 1.355,
+   "peakAt": 0.16
+  },
+  "sfx/duck.quackapult.attack.2.mp3": {
+   "duration": 1.255,
+   "peakAt": 0.25
+  },
+  "sfx/duck.dr_feelgoose.attack.1.mp3": {
+   "duration": 2.005,
+   "peakAt": 0.0
+  },
+  "sfx/duck.dr_feelgoose.attack.2.mp3": {
+   "duration": 2.505,
+   "peakAt": 0.11
+  },
+  "sfx/duck.bath_bomb.attack.1.mp3": {
+   "duration": 2.885,
+   "peakAt": 0.15
+  },
+  "sfx/duck.bath_bomb.attack.2.mp3": {
+   "duration": 0.62,
+   "peakAt": 0.22
+  },
+  "sfx/duck.tiny.attack.1.mp3": {
+   "duration": 2.85,
+   "peakAt": 1.2
+  },
+  "sfx/duck.tiny.attack.2.mp3": {
+   "duration": 2.875,
+   "peakAt": 1.12
+  },
+  "sfx/duck.goosifer.attack.1.mp3": {
+   "duration": 3.41,
+   "peakAt": 1.84
+  },
+  "sfx/duck.goosifer.attack.2.mp3": {
+   "duration": 3.245,
+   "peakAt": 0.14
+  },
+  "sfx/event.cat_paw.1.mp3": {
+   "duration": 1.28,
+   "peakAt": 0.19
+  },
+  "sfx/event.cat_paw.2.mp3": {
+   "duration": 0.975,
+   "peakAt": 0.03
+  },
+  "sfx/event.cat_paw.3.mp3": {
+   "duration": 1.21,
+   "peakAt": 0.04
+  },
+  "sfx/event.beach_ball.1.mp3": {
+   "duration": 1.165,
+   "peakAt": 0.03
+  },
+  "sfx/event.beach_ball.2.mp3": {
+   "duration": 1.37,
+   "peakAt": 0.03
+  },
+  "sfx/event.wave_machine.1.mp3": {
+   "duration": 5.87,
+   "peakAt": 0.92
+  },
+  "sfx/event.flamingo.1.mp3": {
+   "duration": 1.2,
+   "peakAt": 0.3
+  },
+  "sfx/event.flamingo.2.mp3": {
+   "duration": 1.18,
+   "peakAt": 0.43
+  },
+  "sfx/event.pool_robot.1.mp3": {
+   "duration": 3.52,
+   "peakAt": 2.47
+  },
+  "sfx/event.pool_robot.2.mp3": {
+   "duration": 3.705,
+   "peakAt": 3.42
+  },
+  "sfx/event.cannonball.1.mp3": {
+   "duration": 2.515,
+   "peakAt": 0.06
+  },
+  "sfx/event.cannonball.2.mp3": {
+   "duration": 2.53,
+   "peakAt": 1.01
+  },
+  "sfx/pool.plug.1.mp3": {
+   "duration": 1.81,
+   "peakAt": 1.39
+  },
+  "sfx/pool.plug.2.mp3": {
+   "duration": 0.91,
+   "peakAt": 0.05
+  },
+  "sfx/pool.whirlpool.1.mp3": {
+   "duration": 11.2
+  },
+  "sfx/pool.draining.1.mp3": {
+   "duration": 7.5
+  },
+  "sfx/pool.last_gurgle.1.mp3": {
+   "duration": 3.69,
+   "peakAt": 2.43
+  },
+  "sfx/pool.last_gurgle.2.mp3": {
+   "duration": 3.925,
+   "peakAt": 1.98
+  },
+  "sfx/pool.refill.1.mp3": {
+   "duration": 7.99,
+   "peakAt": 4.41
+  },
+  "sfx/pool.refill.2.mp3": {
+   "duration": 8.0,
+   "peakAt": 4.73
+  },
+  "ambience/ambience.pool.day.1.mp3": {
+   "duration": 22.2
+  },
+  "ambience/ambience.pool.night.1.mp3": {
+   "duration": 22.2
+  },
+  "ambience/ambience.underwater.1.mp3": {
+   "duration": 10.7
+  },
+  "voice/narrator.opening.1.mp3": {
+   "duration": 4.21
+  },
+  "voice/narrator.opening.2.mp3": {
+   "duration": 4.595
+  },
+  "voice/narrator.opening.3.mp3": {
+   "duration": 4.94
+  },
+  "voice/narrator.opening.4.mp3": {
+   "duration": 4.335
+  },
+  "voice/narrator.opening.5.mp3": {
+   "duration": 3.485
+  },
+  "voice/narrator.opening.6.mp3": {
+   "duration": 4.19
+  },
+  "voice/narrator.opening.7.mp3": {
+   "duration": 5.22
+  },
+  "voice/narrator.opening.8.mp3": {
+   "duration": 5.155
+  },
+  "voice/narrator.arrival.1.mp3": {
+   "duration": 4.93
+  },
+  "voice/narrator.arrival.2.mp3": {
+   "duration": 4.27
+  },
+  "voice/narrator.arrival.3.mp3": {
+   "duration": 4.495
+  },
+  "voice/narrator.arrival.4.mp3": {
+   "duration": 5.485
+  },
+  "voice/narrator.arrival.5.mp3": {
+   "duration": 4.26
+  },
+  "voice/narrator.squeak.1.mp3": {
+   "duration": 3.005
+  },
+  "voice/narrator.squeak.2.mp3": {
+   "duration": 2.185
+  },
+  "voice/narrator.squeak.3.mp3": {
+   "duration": 3.915
+  },
+  "voice/narrator.squeak.4.mp3": {
+   "duration": 3.47
+  },
+  "voice/narrator.squeak.5.mp3": {
+   "duration": 4.515
+  },
+  "voice/narrator.squeak.6.mp3": {
+   "duration": 2.905
+  },
+  "voice/narrator.hit.1.mp3": {
+   "duration": 2.635
+  },
+  "voice/narrator.hit.2.mp3": {
+   "duration": 3.765
+  },
+  "voice/narrator.hit.3.mp3": {
+   "duration": 3.915
+  },
+  "voice/narrator.hit.4.mp3": {
+   "duration": 2.39
+  },
+  "voice/narrator.hit.5.mp3": {
+   "duration": 4.14
+  },
+  "voice/narrator.hit.6.mp3": {
+   "duration": 4.525
+  },
+  "voice/narrator.hit.7.mp3": {
+   "duration": 3.205
+  },
+  "voice/narrator.hit.8.mp3": {
+   "duration": 3.285
+  },
+  "voice/narrator.hit.9.mp3": {
+   "duration": 3.685
+  },
+  "voice/narrator.hit.10.mp3": {
+   "duration": 2.665
+  },
+  "voice/narrator.hit.11.mp3": {
+   "duration": 3.445
+  },
+  "voice/narrator.hit.12.mp3": {
+   "duration": 6.275
+  },
+  "voice/narrator.puncture.1.mp3": {
+   "duration": 3.96
+  },
+  "voice/narrator.puncture.2.mp3": {
+   "duration": 5.205
+  },
+  "voice/narrator.puncture.3.mp3": {
+   "duration": 4.645
+  },
+  "voice/narrator.puncture.4.mp3": {
+   "duration": 2.075
+  },
+  "voice/narrator.puncture.5.mp3": {
+   "duration": 5.37
+  },
+  "voice/narrator.puncture.6.mp3": {
+   "duration": 3.775
+  },
+  "voice/narrator.puncture.7.mp3": {
+   "duration": 3.85
+  },
+  "voice/narrator.defeat.1.mp3": {
+   "duration": 4.47
+  },
+  "voice/narrator.defeat.2.mp3": {
+   "duration": 2.565
+  },
+  "voice/narrator.defeat.3.mp3": {
+   "duration": 4.115
+  },
+  "voice/narrator.defeat.4.mp3": {
+   "duration": 2.62
+  },
+  "voice/narrator.defeat.5.mp3": {
+   "duration": 3.665
+  },
+  "voice/narrator.defeat.6.mp3": {
+   "duration": 4.56
+  },
+  "voice/narrator.defeat.7.mp3": {
+   "duration": 4.065
+  },
+  "voice/narrator.defeat.8.mp3": {
+   "duration": 2.49
+  },
+  "voice/narrator.quiet.1.mp3": {
+   "duration": 4.655
+  },
+  "voice/narrator.quiet.2.mp3": {
+   "duration": 4.235
+  },
+  "voice/narrator.quiet.3.mp3": {
+   "duration": 3.635
+  },
+  "voice/narrator.quiet.4.mp3": {
+   "duration": 6.4
+  },
+  "voice/narrator.quiet.5.mp3": {
+   "duration": 4.21
+  },
+  "voice/narrator.quiet.6.mp3": {
+   "duration": 3.365
+  },
+  "voice/narrator.quiet.7.mp3": {
+   "duration": 3.66
+  },
+  "voice/narrator.quiet.8.mp3": {
+   "duration": 3.7
+  },
+  "voice/narrator.quiet.9.mp3": {
+   "duration": 4.28
+  },
+  "voice/narrator.quiet.10.mp3": {
+   "duration": 2.55
+  },
+  "voice/narrator.patch.1.mp3": {
+   "duration": 3.825
+  },
+  "voice/narrator.patch.2.mp3": {
+   "duration": 3.325
+  },
+  "voice/narrator.patch.3.mp3": {
+   "duration": 3.45
+  },
+  "voice/narrator.grudge.1.mp3": {
+   "duration": 4.045
+  },
+  "voice/narrator.grudge.2.mp3": {
+   "duration": 4.13
+  },
+  "voice/narrator.grudge.3.mp3": {
+   "duration": 4.795
+  },
+  "voice/narrator.alliance.1.mp3": {
+   "duration": 4.55
+  },
+  "voice/narrator.alliance.2.mp3": {
+   "duration": 2.76
+  },
+  "voice/narrator.event.cat_paw.1.mp3": {
+   "duration": 4.335
+  },
+  "voice/narrator.event.cat_paw.2.mp3": {
+   "duration": 4.305
+  },
+  "voice/narrator.event.beach_ball.1.mp3": {
+   "duration": 4.965
+  },
+  "voice/narrator.event.beach_ball.2.mp3": {
+   "duration": 4.85
+  },
+  "voice/narrator.event.wave_machine.1.mp3": {
+   "duration": 3.6
+  },
+  "voice/narrator.event.wave_machine.2.mp3": {
+   "duration": 4.19
+  },
+  "voice/narrator.event.flamingo.1.mp3": {
+   "duration": 3.88
+  },
+  "voice/narrator.event.flamingo.2.mp3": {
+   "duration": 4.41
+  },
+  "voice/narrator.event.pool_robot.1.mp3": {
+   "duration": 4.67
+  },
+  "voice/narrator.event.pool_robot.2.mp3": {
+   "duration": 4.865
+  },
+  "voice/narrator.event.cannonball.1.mp3": {
+   "duration": 4.295
+  },
+  "voice/narrator.event.cannonball.2.mp3": {
+   "duration": 4.01
+  },
+  "voice/narrator.plug.1.mp3": {
+   "duration": 5.06
+  },
+  "voice/narrator.plug.2.mp3": {
+   "duration": 4.99
+  },
+  "voice/narrator.plug.3.mp3": {
+   "duration": 3.285
+  },
+  "voice/narrator.plug.4.mp3": {
+   "duration": 2.735
+  },
+  "voice/narrator.plug.5.mp3": {
+   "duration": 6.19
+  },
+  "voice/narrator.final_two.1.mp3": {
+   "duration": 3.46
+  },
+  "voice/narrator.final_two.2.mp3": {
+   "duration": 3.83
+  },
+  "voice/narrator.final_two.3.mp3": {
+   "duration": 3.57
+  },
+  "voice/narrator.winner.1.mp3": {
+   "duration": 4.175
+  },
+  "voice/narrator.winner.2.mp3": {
+   "duration": 3.555
+  },
+  "voice/narrator.winner.3.mp3": {
+   "duration": 3.71
+  },
+  "voice/narrator.winner.4.mp3": {
+   "duration": 3.83
+  },
+  "voice/narrator.winner.5.mp3": {
+   "duration": 3.76
+  },
+  "voice/narrator.winner.6.mp3": {
+   "duration": 4.895
+  },
+  "voice/narrator.winner.7.mp3": {
+   "duration": 3.665
+  },
+  "voice/narrator.refill.1.mp3": {
+   "duration": 4.53
+  },
+  "voice/narrator.refill.2.mp3": {
+   "duration": 4.26
+  },
+  "voice/narrator.refill.3.mp3": {
+   "duration": 5.24
+  },
+  "voice/narrator.light.sunset.1.mp3": {
+   "duration": 2.865
+  },
+  "voice/narrator.light.sunset.2.mp3": {
+   "duration": 4.43
+  },
+  "voice/narrator.light.night.1.mp3": {
+   "duration": 4.865
+  },
+  "voice/narrator.light.night.2.mp3": {
+   "duration": 4.695
+  },
+  "voice/narrator.light.morning.1.mp3": {
+   "duration": 4.645
+  },
+  "voice/narrator.light.morning.2.mp3": {
+   "duration": 5.175
+  },
+  "voice/narrator.duck.gerald.arrive.1.mp3": {
+   "duration": 5.405
+  },
+  "voice/narrator.duck.gerald.defeat.1.mp3": {
+   "duration": 4.67
+  },
+  "voice/narrator.duck.sir_loin_of_beak.arrive.1.mp3": {
+   "duration": 5.165
+  },
+  "voice/narrator.duck.sir_loin_of_beak.defeat.1.mp3": {
+   "duration": 5.025
+  },
+  "voice/narrator.duck.southpaw.arrive.1.mp3": {
+   "duration": 5.075
+  },
+  "voice/narrator.duck.southpaw.defeat.1.mp3": {
+   "duration": 4.545
+  },
+  "voice/narrator.duck.buzzbill.arrive.1.mp3": {
+   "duration": 3.185
+  },
+  "voice/narrator.duck.buzzbill.defeat.1.mp3": {
+   "duration": 5.165
+  },
+  "voice/narrator.duck.mother_superior.arrive.1.mp3": {
+   "duration": 5.74
+  },
+  "voice/narrator.duck.mother_superior.defeat.1.mp3": {
+   "duration": 4.865
+  },
+  "voice/narrator.duck.quackatoa.arrive.1.mp3": {
+   "duration": 4.705
+  },
+  "voice/narrator.duck.quackatoa.defeat.1.mp3": {
+   "duration": 5.59
+  },
+  "voice/narrator.duck.depth_charles.arrive.1.mp3": {
+   "duration": 3.83
+  },
+  "voice/narrator.duck.depth_charles.defeat.1.mp3": {
+   "duration": 3.765
+  },
+  "voice/narrator.duck.count_down.arrive.1.mp3": {
+   "duration": 5.845
+  },
+  "voice/narrator.duck.count_down.defeat.1.mp3": {
+   "duration": 3.56
+  },
+  "voice/narrator.duck.mallard_reaction.arrive.1.mp3": {
+   "duration": 6.095
+  },
+  "voice/narrator.duck.mallard_reaction.defeat.1.mp3": {
+   "duration": 3.73
+  },
+  "voice/narrator.duck.bill_due.arrive.1.mp3": {
+   "duration": 5.66
+  },
+  "voice/narrator.duck.bill_due.defeat.1.mp3": {
+   "duration": 3.925
+  },
+  "voice/narrator.duck.swan_lake.arrive.1.mp3": {
+   "duration": 4.97
+  },
+  "voice/narrator.duck.swan_lake.defeat.1.mp3": {
+   "duration": 6.145
+  },
+  "voice/narrator.duck.long_bill_silver.arrive.1.mp3": {
+   "duration": 4.775
+  },
+  "voice/narrator.duck.long_bill_silver.defeat.1.mp3": {
+   "duration": 5.14
+  },
+  "voice/narrator.duck.quackuum.arrive.1.mp3": {
+   "duration": 6.875
+  },
+  "voice/narrator.duck.quackuum.defeat.1.mp3": {
+   "duration": 4.395
+  },
+  "voice/narrator.duck.sunny_side.arrive.1.mp3": {
+   "duration": 5.2
+  },
+  "voice/narrator.duck.sunny_side.defeat.1.mp3": {
+   "duration": 4.39
+  },
+  "voice/narrator.duck.pinprick.arrive.1.mp3": {
+   "duration": 3.87
+  },
+  "voice/narrator.duck.pinprick.defeat.1.mp3": {
+   "duration": 4.48
+  },
+  "voice/narrator.duck.cold_duck.arrive.1.mp3": {
+   "duration": 5.98
+  },
+  "voice/narrator.duck.cold_duck.defeat.1.mp3": {
+   "duration": 3.365
+  },
+  "voice/narrator.duck.poltergoose.arrive.1.mp3": {
+   "duration": 4.54
+  },
+  "voice/narrator.duck.poltergoose.defeat.1.mp3": {
+   "duration": 4.61
+  },
+  "voice/narrator.duck.polar_bill.arrive.1.mp3": {
+   "duration": 4.385
+  },
+  "voice/narrator.duck.polar_bill.defeat.1.mp3": {
+   "duration": 4.76
+  },
+  "voice/narrator.duck.trojan_duck.arrive.1.mp3": {
+   "duration": 3.79
+  },
+  "voice/narrator.duck.trojan_duck.defeat.1.mp3": {
+   "duration": 3.755
+  },
+  "voice/narrator.duck.quackapult.arrive.1.mp3": {
+   "duration": 4.775
+  },
+  "voice/narrator.duck.quackapult.defeat.1.mp3": {
+   "duration": 3.8
+  },
+  "voice/narrator.duck.dr_feelgoose.arrive.1.mp3": {
+   "duration": 3.995
+  },
+  "voice/narrator.duck.dr_feelgoose.defeat.1.mp3": {
+   "duration": 4.84
+  },
+  "voice/narrator.duck.bath_bomb.arrive.1.mp3": {
+   "duration": 6.71
+  },
+  "voice/narrator.duck.bath_bomb.defeat.1.mp3": {
+   "duration": 4.45
+  },
+  "voice/narrator.duck.tiny.arrive.1.mp3": {
+   "duration": 6.125
+  },
+  "voice/narrator.duck.tiny.defeat.1.mp3": {
+   "duration": 3.645
+  },
+  "voice/narrator.duck.goosifer.arrive.1.mp3": {
+   "duration": 5.37
+  },
+  "voice/narrator.duck.goosifer.defeat.1.mp3": {
+   "duration": 4.36
   }
  }
 }
