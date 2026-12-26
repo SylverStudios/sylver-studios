@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
-import { PROPERTIES } from "../economy/balance.ts";
-import { calledBy } from "../economy/cabinet.ts";
-import { keyList } from "./keys.ts";
+import { calledBy } from "../economy/cronies.ts";
+import { keyList, SHOP_KEYS } from "./keys.ts";
 
 describe("the list of keys", () => {
   it("never gives one key two jobs", () => {
     for (const { id } of ERAS) {
       const { does, people } = keyList(id);
-      const builds = Object.values(PROPERTIES).map(({ hotkey }) => hotkey.toUpperCase());
-      const keys = [...builds, ...[...does, ...people].map(([key]) => key)];
+      const shop = Object.values(SHOP_KEYS).flatMap((keys) => keys.filter((key) => key !== ""));
+      const keys = [...shop, ...[...does, ...people].map(([key]) => key)];
       expect(new Set(keys).size, id).toBe(keys.length);
     }
   });

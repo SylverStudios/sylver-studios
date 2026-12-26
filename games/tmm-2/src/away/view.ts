@@ -1,7 +1,8 @@
 import { PALETTE } from "../art/art.ts";
-import { ALL_LINES } from "../audio/voice.ts";
+import { transcriptOf } from "../audio/transcripts.ts";
 import { has } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { reached } from "../economy/eras.ts";
 import { tightMoney } from "../economy/format.ts";
 import type { Point } from "../juice/juice.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -10,19 +11,27 @@ import { UNDRAWN } from "../mechanics/visitors/slot.ts";
 import type { MakeView } from "../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Asked, Told } from "./card.ts";
-import { isCase, withYears, subjectOf } from "./dilemmas.ts";
+import { withYears, subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
 import { thingOf } from "./facts.ts";
 import { answer, costOf, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "./readings.ts";
+import { SPOKEN, spokenOn } from "./spoken.ts";
 import { Tray } from "./buff-tray.ts";
 import { aboutOf, changes, entails } from "./words.ts";
 
 const LAST_PAGE_MS = 2600;
-/** Long enough to see that he has been served, before he is asked about it. */
-const SERVED_MS = 2000;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
+
+const outcomeName = ({ thing, said }: OnTable): string =>
+  `outcome/${thing}/${said?.answer}/${said?.outcome}`;
+
+/** What he says out loud goes under what is written. */
+const withWords = (text: string, about: string): string => {
+  const words = transcriptOf(SPOKEN[about]?.clip ?? "");
+  return words ? `${text}\n“${words}”` : text;
+};
 
 const verdict = (state: GameState, table: OnTable): Told => {
   const { stamp = "", good = true, result = "" } = table.outcome ?? {};
@@ -34,7 +43,7 @@ const verdict = (state: GameState, table: OnTable): Told => {
   return {
     stamp: withYears(dilemma, stamp),
     good,
-    result: withYears(dilemma, result),
+    result: withWords(withYears(dilemma, result), outcomeName(table)),
     said,
     changes: changes(state),
     after,
@@ -72,16 +81,16 @@ const view: MakeView = (stage) => {
       stage.act(putAway);
       return;
     }
+    if (sheet.deaf) {
+      return;
+    }
     const chosen = card.dilemma.answers[which];
     if (chosen && !stage.act((state) => answer(state, which))) {
       audio.play("denied", 0.45);
     }
   };
 
-  /** The case that has come, and how long until its card does. */
-  let serving = "";
-  let servedMs = 0;
-  const card = new Card(scene, stage.floor, stage.tips, press);
+  const sheet = new Card(scene, stage.floor, stage.tips, press);
   const tray = new Tray(scene, stage.tips, () => stage.state);
 
   const veil = scene.add
@@ -118,7 +127,7 @@ const view: MakeView = (stage) => {
       picture: pictureOf(subjectOf(thing).art),
       about: aboutOf(subjectOf(thing)),
       heading,
-      text: withYears(dilemma, text),
+      text: withWords(withYears(dilemma, text), `thing/${thing}`),
       era: stage.look,
       offers: answers.map((each, i) => {
         const ready = has(state, costOf(state, each));
@@ -133,7 +142,7 @@ const view: MakeView = (stage) => {
   };
 
   const open = (table: OnTable, quietly: boolean): void => {
-    card.ask(asked(table), quietly || calm());
+    sheet.ask(asked(table), quietly || calm());
     if (!quietly) {
       audio.duck(2500);
       audio.play("heat/trial", 0.6);
@@ -142,7 +151,7 @@ const view: MakeView = (stage) => {
   };
 
   const conclude = (table: OnTable, quietly: boolean): void => {
-    card.tell(asked(table), verdict(stage.state, table), quietly || calm(), () => {
+    sheet.tell(asked(table), verdict(stage.state, table), quietly || calm(), () => {
       const { outcome } = table;
       if (quietly || !outcome) {
         return;
@@ -150,18 +159,19 @@ const view: MakeView = (stage) => {
       const { good, effects } = outcome;
       const dollars = table.said?.cash ?? 0;
       const { till } = stage;
-      const { x, y } = card.middle;
+      const { x, y } = sheet.middle;
       if (effects.bankrupt) {
         audio.play("bankruptcy/stamp", 0.8);
         audio.duck(4000);
-        audio.speak("bankruptcy/declared");
       } else {
         audio.play("heat/gavel", 0.9);
       }
-      const moment = `card/${table.thing}` as const;
-      if (outcome.really && ALL_LINES.has(moment)) {
+      const line = spokenOn(outcomeName(table));
+      if (line) {
         audio.duck(4000);
-        audio.speak(moment);
+        audio.speak(line);
+      } else if (effects.bankrupt) {
+        audio.speak("bankruptcy/declared");
       }
       juice.shake(good ? 0.4 : 0.8);
       juice.ring(x, y, 150, good ? PALETTE.green : PALETTE.red);
@@ -200,27 +210,16 @@ const view: MakeView = (stage) => {
   };
 
   /** Shows whatever is on the table now, if it is not what was there a frame ago. */
-  const deal = (quietly: boolean, deltaMs = 0): void => {
+  const deal = (quietly: boolean): void => {
     const table = onTheTable(stage.state);
     const now = table ? `${table.thing} ${table.said ? "told" : "asked"}` : "";
     if (now === up) {
       return;
     }
     lock(table !== null);
-    if (!quietly && table && !table.said && isCase(table.thing)) {
-      if (serving !== now) {
-        serving = now;
-        servedMs = SERVED_MS;
-      }
-      servedMs -= deltaMs;
-      if (servedMs > 0) {
-        return;
-      }
-    }
-    servedMs = 0;
     up = now;
     if (!table) {
-      card.close();
+      sheet.close();
     } else if (table.said) {
       conclude(table, quietly);
     } else {
@@ -235,8 +234,8 @@ const view: MakeView = (stage) => {
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
       shut.copyPosition(stage.shop.corner);
       const table = onTheTable(stage.state);
-      if (table && servedMs <= 0) {
-        card.rewrite(asked(table));
+      if (table) {
+        sheet.rewrite(asked(table));
       }
       if (lastPage?.open) {
         lastPage.show();
@@ -248,11 +247,16 @@ const view: MakeView = (stage) => {
       const { state } = stage;
       const slice = works.of(state);
       since += deltaMs;
-      deal(false, deltaMs);
-      tray.update(deltaMs, state, card.middle, calm());
+      deal(false);
+      const { landed } = stage;
+      const post = landed
+        ? { x: landed.x + landed.width / 2, y: landed.y + landed.height / 2 }
+        : sheet.middle;
+      const phone = reached(stage.look, "apprentice");
+      tray.update(deltaMs, state, { card: sheet.middle, post, phone }, calm());
       const table = onTheTable(state);
-      if (table && servedMs <= 0) {
-        card.update(deltaMs, asked(table), table.said ? changes(state) : null);
+      if (table) {
+        sheet.update(deltaMs, asked(table), table.said ? changes(state) : null);
       }
       if (slice.won !== null && !lastPage) {
         lastPage = new LastPage(stage);
@@ -276,9 +280,6 @@ const view: MakeView = (stage) => {
       const table = onTheTable(stage.state);
       if (!table || key === " " || key === "?") {
         return false;
-      }
-      if (servedMs > 0) {
-        return true;
       }
       if (table.said) {
         if (key === "enter" && !repeat) {

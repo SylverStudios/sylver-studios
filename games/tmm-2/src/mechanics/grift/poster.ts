@@ -11,7 +11,7 @@ const PAD = 9;
 const HEADER = 15;
 const PICTURE = 66;
 const PAPER = 0xff_f4_dc;
-const GREY = 0x7a_64_58;
+const GRAY = 0x7a_64_58;
 const STAY_MS = 5200;
 
 interface Size {
@@ -71,7 +71,7 @@ export class Poster {
     this.price = print("title-plain", PALETTE.crimson);
     this.caption = print("label-plain", PALETTE.forest);
     this.text = print("title-plain", PALETTE.ink).setLineSpacing(-6);
-    this.note = print("label-plain", GREY);
+    this.note = print("label-plain", GRAY);
     this.stampPlate = scene.add
       .rectangle(0, 0, 10, 17, PAPER, 0.94)
       .setStrokeStyle(2, PALETTE.crimson);

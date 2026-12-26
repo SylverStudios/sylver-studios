@@ -1,4 +1,4 @@
-import { person, stayOf } from "../../economy/cabinet.ts";
+import { person, stayOf } from "../../economy/cronies.ts";
 import { existsSync } from "node:fs";
 import { describe, expect, it, test } from "vite-plus/test";
 import mapData from "../../content/us-map.json";
@@ -52,7 +52,7 @@ const tick = (state: GameState, seconds = 0.1): GameState => advance(state, seco
 /** Somebody at work, `past` seconds after the chance to fire them has come. */
 const sweating = (id: string, era: EraId, past = 0, from = rich(era)): GameState => ({
   ...from,
-  cabinet: { [id]: { served: stayOf(person(id), era) + past } },
+  cronies: { [id]: { served: stayOf(person(id), era) + past } },
   working: [id],
 });
 const leaves = (id: string, era: EraId) => () => tick(sweating(id, era), 30);
@@ -165,7 +165,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "in-the-mail": () => fire(sweating("rudy-giuliani", "first-term"), "rudy-giuliani"),
     landscaped: () => closeEra(rich("first-term")),
     "boxes-on-the-stage": buys("mar-a-lago"),
-    petfinder: () => lands("gag-order", "exile"),
+    petfinder: () => closeEra(rich("first-term")),
     fundamentals: buys("truth-social"),
     "never-surrender": () =>
       launch({ ...tick(lands("georgia-mugshot", "exile"), 60), lifetimeEarned: 1e30 }, "watches"),

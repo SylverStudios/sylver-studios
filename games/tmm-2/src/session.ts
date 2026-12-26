@@ -201,8 +201,8 @@ export class Session {
     this.state = click(this.state);
   }
 
-  hire(id: string): boolean {
-    return this.commit(hire(this.state, id));
+  hire(id: string, instead?: string): boolean {
+    return this.commit(hire(this.state, id, instead));
   }
 
   fire(id: string): boolean {

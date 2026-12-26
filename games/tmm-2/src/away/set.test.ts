@@ -8,7 +8,9 @@ const PLAYS = [
   "away",
   "scenes",
   "ui",
-  ...["achievements", "cabinet", "statistics", "visitors"].map((id) => `mechanics/${id}`),
+  ...["achievements", "cronies", "posting", "statistics", "visitors"].map(
+    (id) => `mechanics/${id}`,
+  ),
 ];
 
 /** One that is not loaded is only silent, so nothing else would say. */

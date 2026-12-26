@@ -15,7 +15,7 @@ import {
 } from "valibot";
 import { PROPERTIES } from "../../economy/balance.ts";
 import type { PropertyId } from "../../economy/balance.ts";
-import { addEffect, earn, rates, spend } from "../../economy/economy.ts";
+import { earn, rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -23,7 +23,7 @@ import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { grift } from "../grift/model.ts";
-import { hush } from "../posting/model.ts";
+import { frenzy, hush, posting } from "../posting/model.ts";
 import cases from "./cases.json";
 
 export interface Fact {
@@ -503,11 +503,10 @@ function garnish(state: GameState, withheld: number): GameState {
 
 /** The base puts more money behind a post the more trouble he is in. */
 function cheerOn(state: GameState): GameState {
-  const post = state.effects.find(({ id }) => id === "posting");
+  const post = frenzy(state);
   return post
-    ? addEffect(state, {
-        ...post,
-        multiplier: Math.round(post.multiplier * love(state, "posts") * 10) / 10,
+    ? posting.put(state, {
+        pays: Math.round(post.multiplier * love(state, "posts") * 10) / 10,
       })
     : state;
 }

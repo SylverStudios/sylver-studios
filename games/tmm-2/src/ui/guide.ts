@@ -20,11 +20,17 @@ export interface Spot {
   way: "up" | "down" | "right" | "left";
   /** Where the top of the words goes, for an arrow with no room beside it. A line joins the two. */
   words?: Point;
+  /** Something to light up. */
+  frame?: Rect;
+  /** There is no room for an arrow and words, so it only lights up. */
+  silent?: boolean;
 }
 
 const ARROW = "guide-arrow";
 const TURN = { up: 180, down: 0, right: -90, left: 90 };
 const SIZE = 19;
+/** How much gold lies over whatever is lit up. A gold rim alone is lost on a button that has one already. */
+const WASH = 0.45;
 /** An arrow pointing down, a row at a time: how far in from the left it starts. */
 const ROWS = [6, 6, 6, 6, 6, 6, 6, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -34,6 +40,7 @@ export class Guide {
   private readonly root: Phaser.GameObjects.Container;
   private readonly arrow: Phaser.GameObjects.Image;
   private readonly line: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Rectangle;
   private readonly plate: Phaser.GameObjects.Rectangle;
   private readonly words: Phaser.GameObjects.BitmapText;
   private readonly calm: () => boolean;
@@ -48,6 +55,13 @@ export class Guide {
     this.arrow = scene.add.image(0, 0, ARROW);
     this.line = scene.add.graphics();
     this.plate = scene.add.rectangle(0, 0, 10, 17, PALETTE.velvet).setStrokeStyle(2, PALETTE.gold);
+    this.frame = scene.add
+      .rectangle(0, 0, 10, 10)
+      .setOrigin(0)
+      .setFillStyle(PALETTE.gold, WASH)
+      .setStrokeStyle(3, PALETTE.gold)
+      .setDepth(DEPTH.words + 1)
+      .setVisible(false);
     this.words = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
     this.root = scene.add
       .container(0, 0, [this.line, this.arrow, this.plate, this.words])
@@ -69,7 +83,9 @@ export class Guide {
       this.waited = 0;
     }
     this.waited += deltaMs;
-    const shown = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    const due = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    this.light((due && spot.frame) || null, reading);
+    const shown = due && !spot.silent;
     if (shown && !this.root.visible) {
       this.root.setScale(this.calm() ? 1 : 0.2);
       this.scene.tweens.add({ targets: this.root, scale: 1, duration: 260, ease: "Back.easeOut" });
@@ -111,6 +127,17 @@ export class Guide {
     this.root.setAlpha(behind ? 0 : 1);
   }
 
+  /** Lights up the edge of something. */
+  private light(area: Rect | null, reading: ReadonlyArray<Rect>): void {
+    this.frame.setVisible(area !== null && !reading.some((each) => overlap(each, area)));
+    if (area) {
+      this.frame
+        .setPosition(area.x + 1, area.y + 1)
+        .setSize(area.width - 2, area.height - 2)
+        .setAlpha(this.calm() ? 1 : 0.6 + 0.4 * Math.sin(this.time * 0.006));
+    }
+  }
+
   /** Bends a line from the end of the arrow to where the words are. */
   private join(to: Point | null, from: number): void {
     this.line.clear();
@@ -118,13 +145,13 @@ export class Guide {
       return;
     }
     const [x, y] = [Math.round(to.x), Math.round(to.y)];
-    for (const [colour, wide] of [
+    for (const [color, wide] of [
       [PALETTE.ink, 5],
       [PALETTE.gold, 3],
     ] as const) {
       const half = (wide - 1) / 2;
       this.line
-        .fillStyle(colour)
+        .fillStyle(color)
         .fillRect(from - half, Math.min(0, y) - half, wide, Math.abs(y) + wide)
         .fillRect(from - half, y - half, x - from, wide);
     }
@@ -136,8 +163,8 @@ export class Guide {
     }
     const texture = this.scene.textures.createCanvas(ARROW, SIZE + 1, SIZE + 1)!;
     const { context } = texture;
-    const rows = (inset: number, colour: string): void => {
-      context.fillStyle = colour;
+    const rows = (inset: number, color: string): void => {
+      context.fillStyle = color;
       ROWS.forEach((from, y) => {
         const width = SIZE + 1 - (from + inset) * 2;
         if (width > 0) {
@@ -183,4 +210,31 @@ export const beside = ({ x, y, height }: Rect): Spot => ({
   y: y + height / 2,
   way: "right",
 });
+/** How far an arrow with its words beside it reaches over and under its tip. */
+const HALF = 11;
+
+/**
+ * Beside a row of the shop, clear of his cronies. A row that is level with them lights up, and the arrow is
+ * at the name of its list instead, or nowhere if that is as low.
+ */
+export function besideRow(
+  { at, under }: { at: Rect; under?: Rect | undefined },
+  cronies: Rect,
+): Spot {
+  const isClear = (spot: Spot): boolean => spot.y + HALF <= cronies.y;
+  const spot = beside(at);
+  if (isClear(spot)) {
+    return spot;
+  }
+  const higher = beside(under ?? at);
+  return { ...higher, frame: at, silent: !isClear(higher) };
+}
+
 export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
+
+/** Under something, and pointing up at it. */
+export const below = ({ x, y, width, height }: Rect): Spot => ({
+  x: x + width / 2,
+  y: y + height + 2,
+  way: "up",
+});

@@ -1,0 +1,9 @@
+{
+  "title": "Gigavirus",
+  "slug": "gigavirus",
+  "description": "Eat anything smaller than you, grow, and outgrow the boss of each stage.",
+  "published": null,
+  "stage": "alpha",
+  "era": "modern",
+  "controls": ["keyboard", "mouse", "touch"]
+}

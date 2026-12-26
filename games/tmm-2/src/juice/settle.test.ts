@@ -28,3 +28,10 @@ test("words are never cut off at the side", () => {
   expect(settle({ x: 5, y: 200, rise: 0 }, size, screen, []).x).toBe(42);
   expect(settle({ x: 290, y: 200, rise: 0 }, size, screen, []).x).toBe(251);
 });
+
+test("words go to the right of his phone, and only at its height", () => {
+  const phone = { x: 160, y: 300, width: 27, height: 70 };
+  const moved = settle({ x: 170, y: 360, rise: 40 }, size, screen, [], phone);
+  expect(moved.x - size.width / 2).toBeGreaterThanOrEqual(phone.x + phone.width);
+  expect(settle({ x: 170, y: 440, rise: 20 }, size, screen, [], phone).x).toBe(170);
+});

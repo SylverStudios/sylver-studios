@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { AudioDirector } from "../audio/director.ts";
-import { person } from "../economy/cabinet.ts";
-import type { Leaving } from "../economy/cabinet.ts";
+import { person } from "../economy/cronies.ts";
+import type { Leaving } from "../economy/cronies.ts";
 import type { Juice } from "../juice/juice.ts";
 import { PALETTE } from "../art/art.ts";
 import type { Banner } from "./banner.ts";
@@ -41,13 +41,13 @@ export class Exits {
     }
     if (how === "jail") {
       scene.time.delayedCall(240, () => {
-        audio.play("cabinet/cell", 0.9);
+        audio.play("cronies/cell", 0.9);
         juice.hitPause(140);
         juice.shake(0.9);
         juice.flash(0xb8_c8_e0, 0.5, 300);
       });
     } else {
-      audio.play(how === "sink" ? "cabinet/collapse" : "flip", 0.7);
+      audio.play(how === "sink" ? "cronies/collapse" : "flip", 0.7);
       juice.shake(0.4);
     }
     this.remark(id, 1900);

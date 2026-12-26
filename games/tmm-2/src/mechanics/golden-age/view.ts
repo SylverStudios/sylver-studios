@@ -52,7 +52,7 @@ const SPOTS = new Map<string, Point>(
 const FALL_MS = 210;
 const PLAQUE_MS = 650;
 /** The last state gets this long to turn gold before the ending takes over. */
-const SAVOUR_MS = 2600;
+const SAVOR_MS = 2600;
 
 const spotOf = (id: string): Point | string => SPOTS.get(id) ?? deal(id).state ?? { x: 128, y: 80 };
 
@@ -183,7 +183,7 @@ const view: MakeView = (stage) => {
       return;
     }
     sinceWon += deltaMs;
-    if (!ending && (seen || sinceWon >= SAVOUR_MS)) {
+    if (!ending && (seen || sinceWon >= SAVOR_MS)) {
       ending = new Ending(
         stage,
         () => stage.act(watched),

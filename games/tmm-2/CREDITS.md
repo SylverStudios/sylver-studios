@@ -6,6 +6,8 @@ What the game is made of, and what still has to be settled before it is publishe
 
 The recordings in `public/audio/voice` are really him, cut from broadcasts and uploads by other people. **Their rights are not cleared.** The only one recorded as public domain is `gulf-of-america`, which the White House published. The `sources*.json` files beside them give the words, event, date and link of every one.
 
+`sources-spoken.json` has the 130 that he says about things, decisions and cronies. They come from C-SPAN, network and local news, old interviews and archive channels on YouTube, and **none of them is cleared for a public release**.
+
 The game plays without them. Leave out the folder and he says nothing.
 
 ## Quotes, posts, headlines and facts
@@ -15,11 +17,11 @@ Every one is real and carries its source where it is stored: `public/content/new
 ## Made for this game
 
 - **Art**: generated with Retro Diffusion, then cut out, shrunk and packed into sheets. `public/art/us-land.png` is painted over real state shapes.
-- **Sound effects and music**: generated with ElevenLabs, then trimmed, levelled and looped. His voice is never generated.
+- **Sound effects and music**: generated with ElevenLabs, then trimmed, leveled and looped. His voice is never generated.
 
 ## Other people's work
 
-| What                                                          | By                                         | Licence                                                        |
+| What                                                          | By                                         | License                                                        |
 | ------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
 | [Jersey 10](https://github.com/scfried/soft-type-jersey)      | The Soft Type Project Authors              | SIL Open Font License 1.1, in `tools/fonts/Jersey10-OFL.txt`   |
 | [Silkscreen](https://github.com/googlefonts/silkscreen)       | The Silkscreen Project Authors             | SIL Open Font License 1.1, in `tools/fonts/Silkscreen-OFL.txt` |

@@ -2997,5 +2997,76 @@
       "https://www.npr.org/2020/09/09/911109247/trump-admitted-to-playing-down-the-coronaviruss-severity-per-new-book",
       "https://www.presidency.ucsb.edu/documents/tweets-march-29-2020"
     ]
+  },
+  {
+    "thing": "ballroom",
+    "heading": "It is in the way",
+    "text": "You promised that the ballroom would not touch the building beside it. The building is in the way.",
+    "answers": [
+      {
+        "says": "Knock it down",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "DOWN IT COMES",
+            "good": true,
+            "result": "The sound of it is beautiful. Other people are paying.",
+            "effects": {
+              "buff": {
+                "id": "pocket",
+                "seconds": 40
+              }
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "SOMEBODY SUES",
+            "good": false,
+            "result": "It is down already, so there is not much to argue about. It costs you a lawyer.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Build around it",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "IT TAKES LONGER",
+            "good": false,
+            "result": "The ballroom is now shaped like a horseshoe.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Say that it was never there",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "WHAT BUILDING?",
+            "good": true,
+            "result": "Half of them go and look.",
+            "effects": {
+              "buff": {
+                "id": "news",
+                "seconds": 20
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "after": "It came down in October 2025. It had held the First Lady's offices.",
+    "byline": "POLITIFACT, 2025",
+    "sources": [
+      "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/"
+    ]
   }
 ]

@@ -1,4 +1,4 @@
-import type { Deed, PersonDef } from "../cabinet.ts";
+import type { Deed, PersonDef } from "../cronies.ts";
 
 const TIMES =
   "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html";
@@ -167,8 +167,8 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.nytimes.com/1986/06/24/nyregion/new-york-court-disbars-roy-cohn-on-charges-of-unethical-conduct.html",
       ],
     },
-    bark: "cabinet/roy",
-    farewell: "good-riddance",
+    bark: "cronies/roy",
+    farewell: "cronies/roy-out",
     quote: {
       text: "Roy was one of them. He was a tough guy.",
       date: "2019-06-23",
@@ -223,8 +223,8 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://fortune.com/2016/05/18/donald-trump-fake-names/",
       ],
     },
-    bark: "hire",
-    farewell: "farewell-self",
+    bark: "cronies/barron",
+    farewell: "cronies/barron-out",
     quote: {
       text: "I believe on occasion I used that name.",
       date: "1990",
@@ -284,7 +284,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
       ],
     },
-    bark: "hire",
+    bark: "cronies/hers",
     ended: {
       text: "Louise left in 1985, after a fight over a tax bill. She started her own company and sold New York without you.",
       date: "1985",
@@ -444,7 +444,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.businessinsider.com/barbara-res-donald-trump-real-estate-trump-tower-2020-11",
       ],
     },
-    bark: "hire",
+    bark: "cronies/hers",
     ended: {
       text: "Barbara was in charge of building Trump Tower. She left for good in 1998, and later wrote a book about you called Tower of Lies.",
       date: "1998",
@@ -475,7 +475,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       label: "ALL",
     },
     shelfLife: 45,
-    hired: ["ANDY PAINTS YOUR TOWER", "EIGHT TIMES. IN BLACK, GREY AND SILVER."],
+    hired: ["ANDY PAINTS YOUR TOWER", "EIGHT TIMES. IN BLACK, GRAY AND SILVER."],
     turned: [
       "ANDY WANTS TO BE PAID",
       "IT DOES NOT MATCH THE LOBBY. FIRE HIM BEFORE HE SENDS A BILL!",
@@ -494,6 +494,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cronies/warhol-out",
     ended: {
       text: "Andy made eight paintings of Trump Tower in 1981, and you bought none of them. One of them later went to auction.",
       date: "1981",
@@ -528,6 +529,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     turned: ["MATTHEW GOT HIS OWN LAWYER", "HIS OWN. NOT YOURS. FIRE HIM BEFORE HE TALKS!"],
     fired: "SOMEBODY HAD TO THROW OUT THE BOUNCER.",
     bark: "hire",
+    farewell: "cronies/calamari-out",
     ended: {
       text: "Matthew never left, as far as anybody has reported. He began as your bodyguard in 1981 and rose to chief operating officer.",
       date: "2022-04-27",

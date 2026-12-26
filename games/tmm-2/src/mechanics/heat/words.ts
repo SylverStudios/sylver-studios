@@ -109,14 +109,14 @@ export const immunityTip = (): Tip => ({
 export interface Tag {
   id: string;
   text: string;
-  colour: number;
+  color: number;
   tip: Tip;
 }
 
 const RED = 0xa8_12_1e;
 const ICE = 0x2a_6a_a8;
 const AMBER = 0x9a_5a_0a;
-const GREY = 0x4a_3a_46;
+const GRAY = 0x4a_3a_46;
 
 /** Everything that is happening to him because of all this. */
 export function tags(state: GameState): ReadonlyArray<Tag> {
@@ -127,7 +127,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
     list.push({
       id: "pending",
       text: `DELAYED ${seconds(pending.seconds)}`,
-      colour: AMBER,
+      color: AMBER,
       tip: {
         title: dossier(pending.id).name,
         body: `It comes back in ${seconds(pending.seconds)} seconds, and hits X${pending.size.toFixed(1)} as hard. The lawyers can still settle it.`,
@@ -138,7 +138,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
     list.push({
       id: "owed",
       text: "YOU OWE",
-      colour: RED,
+      color: RED,
       tip: {
         title: "THE JUDGMENT",
         body: `You still owe ${shortMoney(owed)}. Half of everything that comes in goes to them until it is paid.`,
@@ -149,7 +149,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
     list.push({
       id: "frozen",
       text: `FROZEN ${seconds(frozenFor)}`,
-      colour: ICE,
+      color: ICE,
       tip: {
         title: `${propertyName(frozen)}: FROZEN`,
         body: `It earns nothing for another ${seconds(frozenFor)} seconds. It was your best one.`,
@@ -160,7 +160,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
     list.push({
       id: "court",
       text: `IN COURT ${seconds(court)}`,
-      colour: GREY,
+      color: GRAY,
       tip: {
         title: "YOU HAVE TO BE THERE",
         body: `Everything pays half for another ${seconds(court)} seconds. You may close your eyes.`,
@@ -171,7 +171,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
     list.push({
       id: "sulk",
       text: `BASE LEFT ${seconds(sulk)}`,
-      colour: RED,
+      color: RED,
       tip: {
         title: "EVEN THE BASE",
         body: `Grifts and posts pay half for another ${seconds(sulk)} seconds. This is the one they ask about.`,
