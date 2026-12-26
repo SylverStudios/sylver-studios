@@ -11,5 +11,5 @@ if (!hasBlood()) {
   node("--test", "tests/browser.test.mjs");
 } else {
   blood(["test"]);
-  node("--test", "tests/parity.test.mjs");
+  node("--test", "tests/parity.test.mjs", "tests/lines.test.mjs");
 }

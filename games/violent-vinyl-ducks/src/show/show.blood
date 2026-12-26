@@ -522,7 +522,7 @@ pub fn Show.step(mut s: Show, world: sim.World, blend: f32, dt: f32) {
 
     // The narrator keeps real time: her recordings do not slow down with the ducks.
     let playing = s.scene is .Pool
-    for i in 0..s.later.len() { s.later[i].0 -= dt }
+    for l in mut s.later { l.0 -= dt }
     let due: Vec<Wish> = []
     for l in s.later { if l.0 <= 0.0 { due.push(Wish { group: l.1.group.clone(), spare: l.1.spare.clone(), weight: l.1.weight, keep: l.1.keep }) } }
     s.later.retain { l => l.0 > 0.0 }
@@ -620,7 +620,8 @@ priv fn Show.next_view(mut s: Show) {
     let at: u64 = 0
     for i in 0..VIEWS.len() { if VIEWS[i] == s.camera.shot.angle { at = i + 1 } }
     let angle = VIEWS[at % VIEWS.len()]
-    let subject = if s.camera.shot.subject is .Some(_) { s.camera.shot.subject } else if angle is .Chase | .Eye { s.neighbour(1) } else { Option<u32>.None }
+    // Poolside is the whole pool again; the other views stay with the duck being followed.
+    let subject = if angle is .Wide { Option<u32>.None } else if s.camera.shot.subject is .Some(_) { s.camera.shot.subject } else if angle is .Chase | .Eye { s.neighbour(1) } else { Option<u32>.None }
     s.camera.view_as(angle, subject)
     note(mut s, "${angle.title()}. Press Enter to give the camera back.")
 }

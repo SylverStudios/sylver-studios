@@ -14,7 +14,18 @@ pnpm test:browser # the built game in headless Chrome
 pnpm screenshot "seed=42&at=12&follow=1&distance=3" duck.png 1280x720
 pnpm blood test -k "every duck"   # any Blood command, with the right version
 pnpm blood run play -- 42 1800    # plays seed 42 for 1800 steps without a picture
+pnpm blood run review -- 42       # the shots and narration the show chooses for that match
+pnpm lines                        # rewrites src/show/lines.blood after the audio manifest changes
 ```
+
+`pnpm screenshot` takes a fourth argument, a list of things to do before the picture: a number waits that many seconds, `#id` or `.class` clicks the first match once it exists, and anything else is pressed as a key. A size taller than it is wide is shown as a phone would show it.
+
+```sh
+pnpm screenshot "seed=42" slip.png 1280x720 "#begin,#back-2,#bet-tab,#stake-25,#back-2,1"
+pnpm screenshot "seed=42" view.png 390x844 "#begin,12,KeyV,2"
+```
+
+`review` is the quick way to judge the director and the narrator: it lists every cut, every glide and every line with its time, and ends with cuts a minute, the share of time on the whole pool, and how many defeats the camera was in place for.
 
 `play` also has tools for judging and tuning the fights:
 
@@ -31,14 +42,18 @@ Balance lives in `src/sim/stats.blood`: `might` scales the harm a duck does, and
 
 **Without Blood**, `pnpm build` still succeeds: it writes a page that says the ducks are missing, and the tests skip. That keeps the other games buildable for everyone. Where `CI` is set, as on GitHub and Netlify, the build installs Blood by itself, so the real game is always what gets tested and published. On GitHub the install and build take about 40 seconds.
 
-Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright downloaded, or `chromium`. They draw in software, so they say nothing about frame rate. For that, open the game with `?stats` on a real graphics card.
+Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright downloaded, or `chromium`. They draw in software, so they say nothing about frame rate, and a match runs slower than the clock. `VVD_GPU=1` makes them use the machine's graphics card instead, which is how the pictures of a running match are taken. For frame rate, open the game with `?stats` on a real graphics card.
 
 ### Address options
 
 | Option                     | Meaning                                                 |
 | -------------------------- | ------------------------------------------------------- |
-| `seed`                     | The match. A number, or any word.                       |
+| `seed`                     | The match. A number, any word, or a shared ticket.      |
+| `begin`                    | Skips the title. Sound still waits for a click or key.  |
 | `at`                       | Shows this many seconds into the match and holds still. |
+| `motion=reduced`           | Gentle camera, no shake. Set for you if your system is. |
+| `bet`                      | Opens the betting slip.                                 |
+| `catalog`                  | Opens the Catalog: `catalog=gerald` or `catalog=7`.     |
 | `hour`                     | 0 day, 1 sunset, 2 night, and anything between.         |
 | `yaw`, `pitch`, `distance` | Where the camera starts: radians, radians, metres.      |
 | `follow`                   | Keeps the duck with this id in the middle.              |
@@ -58,17 +73,18 @@ Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright 
 
 `src/` is a Blood workspace. Each folder is a package, and a package can only use those above it in this table, so `sim` cannot know about drawing.
 
-| Folder        | What it owns                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| `src/sim`     | The match: pool outline, water level and current, waves, floating bodies, ducks, events    |
-| `src/models`  | The vertex format, shape tools and every model                                             |
-| `src/render`  | Shaders, water, pool, light, droplets, and the list of draw commands                       |
-| `src/show`    | Camera, captions, page elements, and which sound plays when                                |
-| `src/game`    | Runs a match: real time in, one picture out. Reads the address options                     |
-| `src/play`    | Plays matches from the command line                                                        |
-| `src/browser` | The WebAssembly module: what the page offers (`host.blood`) and may call (`exports.blood`) |
-| `host/`       | The page: WebGL2, sound, elements, storage, input                                          |
-| `public/`     | Copied into `dist/` as it is. Sounds go in `public/audio`                                  |
+| Folder        | What it owns                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `src/sim`     | The match: pool outline, water level and current, waves, floating bodies, ducks, events     |
+| `src/models`  | The vertex format, shape tools and every model                                              |
+| `src/render`  | Shaders, water, pool, light, droplets, and the list of draw commands                        |
+| `src/show`    | Camera, director, narrator, sound mix, page elements, Crumbs, the Catalog, and all the copy |
+| `src/game`    | Runs a match: real time in, one picture out. Reads the address options                      |
+| `src/play`    | Plays matches from the command line                                                         |
+| `src/review`  | Watches a match as the show would and prints its shots and lines                            |
+| `src/browser` | The WebAssembly module: what the page offers (`host.blood`) and may call (`exports.blood`)  |
+| `host/`       | The page: WebGL2, sound, elements, storage, input                                           |
+| `public/`     | Copied into `dist/` as it is. Sounds go in `public/audio`, typefaces in `public/fonts`      |
 
 New `.blood` files in a package are picked up by themselves.
 
@@ -84,7 +100,21 @@ The world plays match after match by itself. `World.time` starts again every hou
 
 **Drawing.** `Renderer.draw` fills `Frame` with commands and per-copy numbers, and `host/gl.js` runs them in one call. The host has no idea what a duck is: programs, meshes, buffer layouts and render targets are all declared in `render/setup.blood`, so a new effect needs no JavaScript. Shaders share the uniform block in `render/shaders.blood`. To read what has been drawn so far, as the water does, `resolve` a target and bind its colour or depth. Particles are copies in one draw.
 
-**Show.** The show layer pushes `Cue`s: make or change a page element, play a sound, save text. Page elements are styled in `host/style.css`. A click on an element with `data-action="name"` arrives in `Show.action`.
+**Show.** The show reads the match and never writes to it; `game_tests.blood` pokes every control at random for a match and checks the fingerprint. It pushes `Cue`s: make or change a page element, play a sound, save text. Page elements are styled in `host/style.css`. A click on an element with `data-action="name"` arrives in `Show.action`, a key in `Show.key`, and a finger or the mouse in `Show.point`.
+
+The game runs a second copy of the match `show.LEAD` steps (four seconds) ahead and hands its events to `Show.foresee`, which turns them into `Beat`s. That is how the director is in place before a hit, how the narrator leaves room for something bigger, how betting counts down to the squeak, and how the last hit is slowed from before it lands. A step reads only the world, so the copy is exactly what will happen.
+
+- `director.blood` chooses `Shot`s. Anything as heavy as a defeat gets a cut about 2.4 seconds early and is watched to the end; lesser fights wait for the shot that is on to settle; otherwise it prefers long looks at the whole pool. `camera.blood` turns a shot into an eye and a target, and keeps the eye out of water, tiles, walls, ducks, loose toys, the springboard and the ladders.
+- `narrator.blood` takes `Wish`es with a weight and a time they stay worth saying. It never overlaps itself, pauses longer before small remarks, rests each kind of remark for 45 seconds, and picks the line of a group heard longest ago. What was heard is saved, so an evening does not repeat.
+- `mix.blood` turns events into sounds placed by distance and side, drops echoes and thins a crowd, and holds the loops and the music for each phase.
+- `words.blood` is every name card, warning and catalog page. `lines.blood` is generated from the audio manifest.
+- `Show.ticket` is the address that replays the match on screen: `seed=` followed by `World.ticket()`, so a later match of an evening can be shared too.
+
+Saved in the browser under `violent-vinyl-ducks:`: `settings`, `crumbs`, `heard` and `catalog`.
+
+Keys: Enter or Space begins; arrows turn; `+` and `-` zoom; `V` changes view; `[` and `]` follow the previous or next duck; Enter hands the camera back; `B` betting slip; `K` Catalog; `M` sound; `C` captions; `S` share; `F` full screen.
+
+The typefaces are Caprasimo, Barlow Condensed and Fraunces, all under the SIL Open Font License, which is beside them in `public/fonts`.
 
 **Sound.** `Cue.Play`, `Cue.Hold` (loops) and `Cue.Say` (a spoken line with its caption) take an event name from `public/audio/manifest.json`:
 
