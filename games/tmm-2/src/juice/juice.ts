@@ -75,6 +75,8 @@ export class Juice {
   private readonly named = new Map<string, Phaser.GameObjects.BitmapText>();
   /** Print that floating words must not cross. */
   keepClear: () => ReadonlyArray<Rect> = () => [];
+  /** Words go to the right of this one. */
+  keepRightOf: () => Rect | null = () => null;
   private readonly flashRect: Phaser.GameObjects.Rectangle;
   private readonly settings: Readonly<Settings>;
   private trauma = 0;
@@ -213,7 +215,13 @@ export class Juice {
       .setVisible(true);
     const { width, height } = this.scene.scale;
     const size = { width: (label.width / label.scaleX) * scale, height: FONT_SIZE[font] * scale };
-    const path = settle({ x, y, rise }, size, { width, height }, this.keepClear());
+    const path = settle(
+      { x, y, rise },
+      size,
+      { width, height },
+      this.keepClear(),
+      this.keepRightOf(),
+    );
     label.setScale(0.3).setPosition(Math.round(path.x), path.y);
     if (as !== undefined) {
       this.named.set(as, label);

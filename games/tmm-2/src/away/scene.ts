@@ -108,6 +108,7 @@ export class AwayScene extends GameScene {
 
   override create(): void {
     super.create();
+    this.juice.keepRightOf = () => this.phoneAt();
     this.press = new Press(this, this.trump, (volume) => this.audio.play("away/shutter", volume));
     this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
