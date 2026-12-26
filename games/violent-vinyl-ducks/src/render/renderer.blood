@@ -13,6 +13,7 @@ pub struct View {
 
 pub struct Renderer {
     pub frame: Frame = Frame {}
+    pub quality: Quality = Quality {}
     priv drops: Drops
     priv parts: Vec<DuckPart> = []
     priv batches: Vec<Batch> = []
@@ -56,8 +57,8 @@ pub fn Renderer.react(mut r: Renderer, world: sim.World) {
 
 /// Fills `frame` with one picture. `blend` is how far time has moved through the latest step, 0 to 1.
 pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, width: u32, height: u32) {
-    let w = width.to_f32()
-    let h = height.to_f32()
+    let w = r.quality.pixels(width).to_f32()
+    let h = r.quality.pixels(height).to_f32()
     let light = Light.at(view.hour)
     let look = math.Mat4.look_at_rh(view.eye, view.target, math.Vec3.Y)
     let view_proj = math.Mat4.perspective_rh_no(view.fov, w / h, 0.1, 240.0).mul(look)
@@ -103,7 +104,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.resolve(SHADOW_TARGET)
 
     r.frame.texture(0, SHADOW_TARGET, .Depth)
-    if view.eye.y > world.pool.level - 0.2 {
+    if view.eye.y > world.pool.level - 0.2 && r.quality.tier < 2 {
         let reflection = uniforms
         let flip = math.Mat4.from_translation(v(0.0, 2.0 * world.pool.level, 0.0)).mul(math.Mat4.from_scale(v(1.0,-1.0,1.0)))
         reflection.view_proj = view_proj.mul(flip)

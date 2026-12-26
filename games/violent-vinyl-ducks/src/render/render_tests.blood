@@ -64,3 +64,16 @@ test "drops fall and disappear" {
     for _i in 0..120u64 { d.step(0.0, sim.DT) }
     assert d.all.is_empty()
 }
+
+test "sustained slow frames reduce the work without counting a hidden tab" {
+    let q = Quality {}
+    for _i in 0..120u32 { assert !q.sample(0.8) }
+    for _i in 0..59u32 { assert !q.sample(sim.DT) }
+    assert !q.sample(0.073)
+    assert q.pixels(1080) == 1080
+    for _i in 0..120u32 { let _ = q.sample(0.033) }
+    assert q.pixels(1080) == 540
+    assert q.pixels(1) == 1
+    for _i in 0..1440u32 { let _ = q.sample(sim.DT) }
+    assert q.pixels(1080) == 810
+}

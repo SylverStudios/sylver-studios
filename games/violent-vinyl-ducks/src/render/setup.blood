@@ -76,12 +76,48 @@ pub fn layouts() -> Vec<Layout> {
     all
 }
 
-/// Off-screen images for a picture of this size. Call it again when the size changes.
-pub fn targets(width: u32, height: u32) -> Vec<Target> {
+pub struct Quality {
+    priv tier: u32 = 0
+    priv samples: u32 = 0
+    priv late: u32 = 0
+    priv steady: u32 = 0
+    priv retries: u32 = 0
+}
+
+pub fn Quality.sample(mut q: Quality, seconds: f32) -> bool {
+    if seconds <= 0.0 || seconds > 0.25 { return false }
+    q.samples += 1
+    if seconds > 0.019 { q.late += 1 }
+    if q.samples < 60 { return false }
+    let late = q.late
+    q.samples = 0
+    q.late = 0
+    if late > 7 && q.tier < 2 {
+        q.tier += 1
+        q.steady = 0
+        return true
+    }
+    if late <= 1 && q.tier > 0 { q.steady += 1 } else { q.steady = 0 }
+    if q.steady >= 24 && q.retries < 2 {
+        q.tier -= 1
+        q.retries += 1
+        q.steady = 0
+        return true
+    }
+    false
+}
+
+pub fn Quality.pixels(q: Quality, edge: u32) -> u32 {
+    std.num.max(1u32,edge*(4-q.tier)/4)
+}
+
+pub fn Quality.targets(q: Quality, width: u32, height: u32) -> Vec<Target> {
+    let samples: u32 = if q.tier == 0 { 4 } else { 1 }
+    let mirror: u32 = if q.tier == 2 { 1 } else { 64 }
     [
-        Target { id: SCENE_TARGET, width, height, samples: 4, hdr: true },
+        Target { id: SCENE_TARGET, width: q.pixels(width), height: q.pixels(height), samples, hdr: true },
         Target { id: SHADOW_TARGET, width: 1024, height: 1024, samples: 1, hdr: false },
-        Target { id: MIRROR_TARGET, width: 576, height: 320, samples: 1, hdr: true },
+        Target { id: MIRROR_TARGET, width: mirror*9, height: mirror*5, samples: 1, hdr: true },
     ]
 }
 

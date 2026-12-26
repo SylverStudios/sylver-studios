@@ -3,7 +3,7 @@ namespace browser
 // The functions `host/main.js` calls. Every one after `vvd_open` takes the number it returned.
 
 priv fn send_targets(g: game.Game) needs { Gpu } {
-    for t in render.targets(g.width, g.height) {
+    for t in g.renderer.quality.targets(g.width, g.height) {
         Gpu.target(t.id, t.width, t.height, t.samples, if t.hdr { 1 } else { 0 })
     }
 }
@@ -66,6 +66,7 @@ pub fn vvd_frame(handle: u64, seconds: f32)
     needs { Gpu, Page, Sound, Store }
 {
     let g = std.hot.box_take<game.Game>(handle)
+    if g.renderer.quality.sample(seconds) { send_targets(g) }
     g.advance(seconds)
     send_cues(mut g)
     Gpu.frame(g.renderer.frame.commands, g.renderer.frame.instances)
