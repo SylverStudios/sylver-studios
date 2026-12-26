@@ -1,35 +1,45 @@
 # Downbeat Live
 
-A tank rhythm fight for a phone or a keyboard. Open `downbeat-live.html`: it is the whole game in one file, with no server and no network. It needs WebGL.
+Open `downbeat-live.html` in a WebGL browser. It is the whole game in one file and runs offline. `downbeat-live-grooves.html` is the previous game, kept for comparison.
 
-Two pads and nothing else. On every 1 either pad may lead: the left one (Q) starts the attack groove, the right one (W) the guard groove, and you stay in it until you lead with the other. A crash lands on a 1 after a four-beat windup; leading with the guard stops it. When the light is yours, both pads together on the marked 1 play a fill, which leaves you open unless the healer's dome is up. On any other 1 both pads together choose nothing: the groove stays as it was and nothing is blocked. The song is 24 bars, or a 12-bar warm-up, and the boss falls only on its last 1. If his health runs out sooner he stays down, throws no more crashes, and the band goes to the last phrase at the next boundary. If the song runs out first, he gets away. The marks under his health are the phrases, and they fill as the song goes.
+## How to play
 
-Notes with a dashed rim are only played by one of the two grooves. They turn solid or fade when you lead, and tapping one that has just faded costs nothing.
+Hold **Guard** (F); tap **Light** (J) and **Heavy** (K). On a phone, use the three pads and the pause button. On a keyboard, Escape pauses; use Resume to pick up the beat again.
 
-## Work on it
+The first press on beat **1** picks the combo: Light for offence, Guard for defence, Heavy for a ready solo. If you miss the 1, you lose that note and keep the last offence or defence combo. Hold Guard while tapping Light to land a **bang**; lift and press Guard again for the next hold. A stray Light or Heavy closes that pad for one beat. Guard never closes, and trying a bang without Guard doesn't close Light.
+
+- **Stacks:** Two bangs make a stack, at most one per bar. Only the first two bangs in a bar count, and a lone bang carries over. Keep up to three stacks; each lasts eight bars.
+- **Crashes:** The boss winds up for four beats and lands on a 1. Each stack stops one pip automatically, even in offence or a solo. Each unblocked pip costs 27 party health. The healer mends the party after a crash. When the healer's dome is up (the last two bars of marked phrases), it stops the whole crash without spending stacks.
+- **Archer:** In the archer's support bar, offence and solo hit 50% harder.
+- **Solo:** Finish four clean offence or defence bars. A ready solo lasts until you take it with Heavy on a 1 that has room for both bars.
+
+Pick 80, 96 or 116 BPM and a 12- or 24-bar song. The boss only falls on the last 1. If its health runs out early, it stops throwing crashes and the band skips to the last phrase at the next phrase boundary. If the party's health runs out, you lose; if the boss is still standing at the end, it gets away.
+
+The first minute teaches offence, then defence, and ends once a stack has stopped a crash. The combo list sits on screen until offence and defence have each been finished cleanly three times and the solo once, then thins to the combo in hand.
+
+## Combos
+
+`&` is halfway to the next beat. G holds Guard for the number of beats in parentheses; L taps Light, H taps Heavy, and B is a Light bang with Guard held.
+
+| Sword and shield (`shield`) | Bar 1                              | Bar 2              |
+| --------------------------- | ---------------------------------- | ------------------ |
+| Offence                     | 1 L, 2 L, 3 L, 4 H                 | —                  |
+| Defence                     | 1 G (1½), 2 B, 3 G (1¾), 4 B, 4& B | —                  |
+| Solo                        | 1 H, 2 L, 3 L, 4 H                 | 1 L, 2 L, 3 L, 4 H |
+
+| Twin maces (`mace`) | Bar 1                              | Bar 2               |
+| ------------------- | ---------------------------------- | ------------------- |
+| Offence             | 1 L, 2& L, 3 L, 4 H                | —                   |
+| Defence             | 1 G (1¾), 2 B, 2& B, 3 G (1½), 4 B | —                   |
+| Solo                | 1 H, 2& L, 3 L, 4 H                | 1 L, 2& L, 3 L, 4 H |
+
+## Build and test
+
+From the repo root:
 
 ```sh
-pnpm --filter downbeat-live build         # writes downbeat-live.html; commit it
+pnpm install
+pnpm --filter downbeat-live build         # writes downbeat-live.html
 pnpm --filter downbeat-live test          # rules, without a browser
-pnpm --filter downbeat-live test:browser  # needs Chromium; CHROMIUM_BIN picks one
+pnpm --filter downbeat-live test:browser  # Chromium; set CHROMIUM_BIN if needed
 ```
-
-| Where                           | What                                                     |
-| ------------------------------- | -------------------------------------------------------- |
-| `src/core.ts`                   | The rules. No audio, no graphics, same result every time |
-| `src/data/`                     | Every number, and which phrases crash                    |
-| `src/contract.ts`               | The snapshot and events the kits read                    |
-| `src/transport.ts`              | The one clock, taken from what the speaker is playing    |
-| `src/lane.ts`, `src/pads.ts`    | The score, the pads and the answer to each touch         |
-| `src/stage/`, `src/percussion/` | The art and sound kits, built elsewhere                  |
-
-## Playtest from a script
-
-```js
-await playtest.reset({ seed: 42, kit: "mace", boss: "moth", tempo: 96, form: 24 });
-playtest.step(3000); // ms. Silent, and nothing moves in between
-playtest.press("w");
-playtest.state(); // snapshot, layout, presses, events and cues, in ms from the count-in
-```
-
-`cues` says when each crash and ward was first on screen, and when its 1 opened and closed. Pass `lesson: true` for the first minute, `welcome: true` for a song whose first fill is safe, or `manual: false` to run in real time. `playtest.timing()` gives script time and time between frames during live play.

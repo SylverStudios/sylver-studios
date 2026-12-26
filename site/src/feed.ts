@@ -4,7 +4,6 @@ import { Effect, Schema } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 import { type Source, Text } from "./components/Prose.ts";
 import type { Post } from "./domain/article.ts";
-import { artOf } from "./domain/cards.ts";
 import { games, page } from "./domain/games.ts";
 import { path, posts, SITE } from "./domain/posts.ts";
 
@@ -83,7 +82,7 @@ export const sitemap = () => {
       .filter((game) => game.era === "archive")
       .map((game) => ({
         address: `${page(game)}.html`,
-        date: `${artOf(game).posted ?? game.published}T00:00:00+00:00`,
+        date: `${game.posted ?? game.published}T00:00:00+00:00`,
       })),
   ].sort((a, b) => a.date.localeCompare(b.date));
   return [

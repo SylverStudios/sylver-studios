@@ -1,5 +1,6 @@
 // "virtual:catalog": what the site knows about each game it publishes. The list of published
-// games and their addresses is _data/games.json; the rest comes from each game's own game.json.
+// games and their addresses is _data/games.json. Everything else, down to the art on a game's card,
+// comes from the game's own game.json and the pictures it names in its own folder.
 import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import type { Plugin } from "vite";
@@ -10,6 +11,16 @@ const json = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
 /** Where the site serves a game's picture for link previews. */
 export const shareAddress = (slug: string) => `/games/${slug}/share.png`;
+
+/** Where the site serves a picture that a game's game.json names, such as card/figure.webp. */
+export const pictureAddress = (slug: string, file: string) => `/games/${slug}/${file}`;
+
+/** The pictures on a game's card, each by the name its game.json gives it. */
+export const pictures = (card: Game["card"]): Array<string> => [
+  ...new Set(
+    [card.glyph, card.picture, card.token, card.scatter].filter((file) => file !== undefined),
+  ),
+];
 
 /** A game's picture for link previews, read from its build in public/: its address and its size. */
 function share(site: string, slug: string, address: string): Game["share"] {
@@ -41,8 +52,22 @@ export function published(site: string): Array<Game> {
         `${slug} cannot be served from ${address}, where its page is. Use /play/${slug}/`,
       );
     }
-    const { title, description, published = null, stage, era, controls } = json(about);
+    const {
+      title,
+      description,
+      published = null,
+      stage,
+      era,
+      controls,
+      card = {},
+      posted,
+      size,
+      keys,
+      touch,
+    } = json(about);
     const picture = share(site, slug, address);
+    const served = (file: string | undefined) =>
+      file === undefined ? undefined : pictureAddress(slug, file);
     return {
       slug,
       title,
@@ -53,6 +78,17 @@ export function published(site: string): Array<Game> {
       controls,
       address,
       ...(picture === undefined ? {} : { share: picture }),
+      card: {
+        ...card,
+        glyph: served(card.glyph),
+        picture: served(card.picture),
+        token: served(card.token),
+        scatter: served(card.scatter),
+      },
+      posted,
+      size,
+      keys,
+      touch,
     };
   });
   const date = (game: Game) => game.published ?? "9999";
@@ -75,6 +111,9 @@ export function catalog(): Plugin {
         return undefined;
       }
       this.addWatchFile(path.join(root, "_data/games.json"));
+      for (const { slug } of published(root)) {
+        this.addWatchFile(path.join(root, "../games", slug, "game.json"));
+      }
       return `export const games = ${JSON.stringify(published(root))}\n`;
     },
   };

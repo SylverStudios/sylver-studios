@@ -21,13 +21,13 @@ src/
   head.ts             Titles and social tags
   feed.ts             The Atom feed and the sitemap
   styles.css          All the styles
-  domain/             Games, cards, articles: plain data and functions
+  domain/             Games, articles: plain data and functions
   components/         Header, the shelf of cards, icons, article text
   pages/              A game's page, and the reading pages (blog, article, tags, about, 404)
   liquid/             Three.js: bath.ts (the fluid), card.ts (a foil card), table.ts (the scene), Pool.ts (its mount)
 build/
-  games.ts            Builds the published games into public/ (npm run games)
-  catalog.ts          virtual:catalog, the published games
+  games.ts            Builds the published games into public/, with their card pictures (npm run games)
+  catalog.ts          virtual:catalog, the published games as their game.json describes them
   content.ts          virtual:posts, and the Markdown compiler with code colors
   typography.ts       Curly quotes and dashes for article text
   static.ts           Writes feed.xml and sitemap.xml after the pages
@@ -42,14 +42,15 @@ _data/games.json      Which games are published, and where each build is served
 - `App` holds the route, whether the pool is drawing, and which cards are turned over. Pages are views chosen by a `switch` on the route's tag.
 - The pool is one canvas that outlives page changes. `Pool.ts` is an Effect UI Mount: it starts `table.ts` and reports Started, Stopped and Flicked. Cards are ordinary links (`#card-<slug>`) that the liquid draws over, so they work without WebGL, with a keyboard and with a screen reader. Without WebGL 2 the Three.js chunk is never fetched and the plain cards stay.
 - The pool is live on the pages with cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
-- A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`fit` in `domain/cards.ts`).
+- A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
 - An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
 
 ## Rules
 
 - **Every old address keeps working.** Do not change a route, a post's date or file name, a heading's anchor rule (`components/Prose.ts`) or the feed's IDs (`feed.ts`) without checking what linked to it.
 - **Every address needs a file.** A new route must be added to `prerender` in `src/entry.server.ts`, or it will 404 on Cloudflare while working in `npm run dev`.
-- **The games are not here.** Edit them in `../games/<slug>/`. `public/assets/{circuitgame,supervirus,tmm,unity}` and `public/play` are copies that Git ignores.
+- **The games are not here.** Edit them in `../games/<slug>/`. `public/assets/{circuitgame,supervirus,tmm,unity}`, `public/play` and `public/games` are copies that Git ignores.
+- **Nothing about one game is here either.** How a game looks belongs to the game: its `game.json` and the pictures that names, as the README at the root lists. No file under `src/` or `public/` may name a game by its slug or title. If a game needs something the site cannot yet read, add a key to `game.json`, to `build/catalog.ts` and to `../.github/check-games.mjs`.
 - **Nothing is invented.** Dates, descriptions and controls come from each game's `game.json`.
 - `bath.ts` and the shaders in `card.ts` and `table.ts` are the approved design's code. Change how they are wired, not how they look, unless the look is the task.
 - **An edge in a card's shader is drawn by coverage.** Use `over()` with the edge's own `grade()`, never a plain test such as `frame<1.5`. The renderer smooths the outlines of shapes, not what a shader decides, so a tested edge is stepped and a line thinner than a pixel breaks into dashes as the card tilts.
