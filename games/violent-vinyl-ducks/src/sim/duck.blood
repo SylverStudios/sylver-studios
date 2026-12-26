@@ -142,7 +142,7 @@ pub struct Duck {
     pub jolt: f32 = 0.0
     /// Which way the latest hit pushed, one unit long, in world space.
     pub jolt_toward: math.Vec3 = math.Vec3.Z
-    /// Dye soaked up from Bath Bomb, 0 to 1.
+    /// Dye soaked up from Bath Bomb, 0 to 1. It washes out slowly.
     pub dye: f32 = 0.0
     /// The duck it is inside or on top of, when `act` is `Held`.
     pub holder: Option<u32> = Option.None

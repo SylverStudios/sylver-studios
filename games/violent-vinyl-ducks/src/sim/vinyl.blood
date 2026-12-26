@@ -135,7 +135,11 @@ priv fn held(mut w: World, i: u64) {
     if !host.alive() || d.progress >= 1.0 {
         release(mut w, i, math.Vec3.new(0.0, 4.0, 0.0))
         w.ducks[i].mind.wait = 4.0
-        if d.kind is .Poltergoose && host.alive() { w.ducks[h].begin(.Stunned, 1.4) }
+        if d.kind is .Poltergoose && host.alive() {
+            // Being thrown out takes something out of a ghost as well.
+            w.ducks[h].begin(.Stunned, 1.4)
+            hurt(mut w, i, Blow { by: .Some(host.id), cause: .Haunted, at: d.body.pose.at, toward: math.Vec3.Y, power: 0.05 })
+        }
         return
     }
     let seat = match host.kind {
@@ -187,6 +191,7 @@ priv fn wear(mut w: World, i: u64) {
     d.heat -= std.f32.clamp(d.heat, -cool * DT, cool * DT)
     d.jolt = std.f32.max(d.jolt - 2.0f32 * DT, 0.0)
     d.slip = std.f32.max(d.slip - DT, 0.0)
+    d.dye = std.f32.max(d.dye - 0.008f32 * DT, 0.0)
     d.mind.sore = std.f32.max(d.mind.sore - DT, 0.0)
     d.mind.flung = std.f32.max(d.mind.flung - DT, 0.0)
     if fighting && !(d.act is .Held) { d.air -= lost * d.kind.stats().tough * DT }
@@ -197,11 +202,16 @@ priv fn wear(mut w: World, i: u64) {
         w.events.push(.FrozeSolid { duck: d.id, by: d.mind.last_by })
     }
     if w.phase is .Plug { drained(mut w, i) }
+    if d.air > 0.0 && hanging_on(w) { w.ducks[i].air = std.f32.max(w.ducks[i].air, 0.015) }
     if w.ducks[i].air <= 0.0 {
         if lost > 0.0 && w.ducks[i].mind.since_hurt > 1.0 { w.ducks[i].mind.last_cause = .Leak }
         defeat(mut w, i)
     }
 }
+
+/// A match should end with a blow, not a hiss. The last two hang on until somebody lands one, for as
+/// long as anyone would want to watch that.
+priv fn hanging_on(w: World) -> bool { w.two && !(w.phase is .Plug && w.phase_time() > 85.0) }
 
 /// The drain wants everyone, and the longer it takes the more it wants them.
 priv fn drained(mut w: World, i: u64) {
@@ -212,7 +222,7 @@ priv fn drained(mut w: World, i: u64) {
     w.ducks[i].air -= 0.0011f32 * late * DT
     if w.pool.level > EMPTY_LEVEL + 0.35 { return }
     let bite = DRAIN_BITE + 0.5f32 * d.body.radius
-    if far < bite && w.tick % 30 == 0 {
+    if far < bite && w.tick % 30 == 0 && !(d.air < 0.09 && hanging_on(w)) {
         let at = math.Vec3.new(DRAIN.x, d.body.pose.at.y - 0.5f32 * d.body.radius, DRAIN.z)
         let away = across(d.body.pose.at.sub(DRAIN)).try_normalize() ?? math.Vec3.X
         hurt(mut w, i, Blow { cause: .Drain, at, toward: away.add(math.Vec3.Y).normalize_or_zero(), power: 0.035, shove: 1.8, mark: .None })

@@ -222,7 +222,7 @@ priv fn step_thing(mut w: World, i: u64) {
                 if t.kind is .Ice {
                     w.ducks[j].heat = std.f32.max(d.heat - 0.05, -0.8)
                 } else {
-                    w.ducks[j].dye = std.f32.min(d.dye + 0.08, 1.0)
+                    w.ducks[j].dye = std.f32.min(d.dye + 0.05, 0.65)
                     if w.tick % 60 == 0 { hurt(mut w, j, Blow { by: t.owner, cause: .Fizz, at: d.body.pose.at.add(math.Vec3.new(0.0, -0.3, 0.0)), toward: math.Vec3.Y, power: 0.035 }) }
                 }
             }

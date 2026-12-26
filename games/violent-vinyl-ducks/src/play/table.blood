@@ -54,7 +54,7 @@ priv fn table(count: u64, seed: u64) -> str {
     let allies: f32 = 0.0
     let betrayals: f32 = 0.0
     let missed: f32 = 0.0
-    let drains: f32 = 0.0
+    let hissed: f32 = 0.0
     let w = sim.World.new(seed)
     let steps: f32 = 0.0
     let done: u64 = 0
@@ -77,6 +77,7 @@ priv fn table(count: u64, seed: u64) -> str {
                     let at = CAUSES.len()
                     for i in 0..CAUSES.len() { if CAUSES[i] == cause { at = i } }
                     causes[at] += 1.0
+                    if w.alive() == 1 && cause is .Leak | .Drain { hissed += 1.0 }
                     if by is .Some(id) && w.find(id) is .Some(i) { all[w.ducks[i].kind.index()].defeats += 1.0 }
                 }
                 .Won { duck } => {
@@ -89,7 +90,6 @@ priv fn table(count: u64, seed: u64) -> str {
                 .Allied { .. } => allies += 1.0
                 .Betrayed { .. } => betrayals += 1.0
                 .Missed { .. } => missed += 1.0
-                .Drained => drains += 1.0
                 .PhaseBegan { phase } => if phase is .Calm && steps > 1.0 {
                     took.push(seconds(steps))
                     steps = 0.0
@@ -121,7 +121,7 @@ priv fn table(count: u64, seed: u64) -> str {
     took.sort_by { a, b => if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal } }
     out.push("\nmatch length: shortest ${tenths(took[0])}, middle ${tenths(took[took.len() / 2])}, longest ${tenths(took[took.len() - 1])} seconds\n")
     out.push("seconds in each phase: calm ${tenths(seconds(phases[0] / n))}, squeak ${tenths(seconds(phases[1] / n))}, brawl ${tenths(seconds(phases[2] / n))}, plug ${tenths(seconds(phases[3] / n))}, winner ${tenths(seconds(phases[4] / n))}, refill ${tenths(seconds(phases[5] / n))}\n")
-    out.push("for each match: ${tenths(incidents / n)} pool events, ${tenths(grudges / n)} grudges, ${tenths(allies / n)} alliances, ${tenths(betrayals / n)} betrayals, ${tenths(missed / n)} misses\n")
+    out.push("for each match: ${tenths(incidents / n)} pool events, ${tenths(grudges / n)} grudges, ${tenths(allies / n)} alliances, ${tenths(betrayals / n)} betrayals, ${tenths(missed / n)} misses\n${std.f32.round(hissed / n * 100.0).to_u64()}% of matches end without a last hit\n")
     out.push("causes for each match:")
     for i in 0..CAUSES.len() { if causes[i] > 0.0 { out.push(" ${plain(std.text.show(CAUSES[i]))} ${tenths(causes[i] * 10.0 / n)}") } }
     out.push(" (in tenths of a defeat)\n")

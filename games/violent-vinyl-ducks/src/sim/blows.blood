@@ -3,7 +3,7 @@ namespace sim
 // Harm: one place where everything that hurts a duck goes through.
 
 /// How often things miss Gerald.
-priv const LUCK: f32 = 0.6
+priv const LUCK: f32 = 0.62
 
 @derive(Copy)
 priv struct Blow {
