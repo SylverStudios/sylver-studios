@@ -541,8 +541,7 @@ const view: MakeView = (stage) => {
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
     // What it says about it goes over the shoes of whoever brought it, so that his face is seen.
-    const covers = id === "jet" || id === "rug";
-    const over = covers ? 0 : done.size.height / 2;
+    const over = id === "jet" ? 0 : done.size.height / 2;
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
       y: last.y + over,
