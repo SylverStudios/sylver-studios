@@ -5,11 +5,11 @@ import type { Disk } from "./threatCard.ts";
 export interface CueInput {
   /** The screen in device px. */
   view: Box;
-  /** Where the ray starts (the view's centre) and its direction toward the off-screen flower. */
+  /** Where the ray starts (the view's center) and its direction toward the off-screen flower. */
   from: { x: number; y: number };
   dx: number;
   dy: number;
-  /** The cue's furthest reach from its centre: the chevron tip at full pop and beat. */
+  /** The cue's furthest reach from its center: the chevron tip at full pop and beat. */
   reach: number;
   /** How far the whole cue stays inside each screen edge: the edge rail and a margin. */
   inset: number;
@@ -31,13 +31,13 @@ export const CUE_MARGIN = 8;
 /** The cue flower's size in CSS px, and how much it swells when a flower opens unseen. */
 export const CUE_PX = 7;
 export const CUE_POP = 0.5;
-/** The cue's furthest reach from its centre (the chevron tip) at full pop and beat, in multiples of its size. */
+/** The cue's furthest reach from its center (the chevron tip) at full pop and beat, in multiples of its size. */
 export const CUE_REACH = 3 * (1 + CUE_POP) * 1.08;
 /** No part of the cue in the screen's top 96 CSS px below the safe area, whatever the HUD rows measure. */
 const CUE_TOP = 96;
 /** Clear CSS px between the cue's full reach and any HUD box, control zone or the swimmer. */
 const CUE_GAP = 4;
-/** Where the cue's centre sits, in device px, and how many degrees its ray turned off the flower's bearing. */
+/** Where the cue's center sits, in device px, and how many degrees its ray turned off the flower's bearing. */
 export interface CueSpot {
   x: number;
   y: number;
@@ -91,7 +91,7 @@ function room(i: CueInput, ux: number, uy: number): number {
 }
 
 /**
- * The cue's centre: the clear spot (its whole reach, tip included, inside the edge inset, below `top` and clear of every
+ * The cue's center: the clear spot (its whole reach, tip included, inside the edge inset, below `top` and clear of every
  * HUD box and control zone) that best keeps it on the flower's bearing and out at the screen edge. Each degree it turns
  * off the bearing costs as much as TURN_PX px walked in from the edge. Given where it sat last frame, any move past
  * FREE_PX costs too, so a small turn of the flower slides it along and never throws it across a thumb or to the other

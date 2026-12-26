@@ -176,7 +176,7 @@ export interface EventFields {
     end: number;
     out: string;
     /**
-     * Tell time (start to release) the actor's centre was on screen and clear of the
+     * Tell time (start to release) the actor's center was on screen and clear of the
      * thumb zones, and under one; null unless a tell really ran before a release.
      */
     readMs: number | null;
@@ -184,7 +184,7 @@ export interface EventFields {
     gap: number | null;
     target?: string; // waiting: meal or lane the attack aims at
     lock?: number; // waiting: time the aim locked
-    reason?: string; // waiting: why a tell was cancelled
+    reason?: string; // waiting: why a tell was canceled
     routes?: number; // waiting: escape routes counted by a route solver
     /** The boss's own tell number for this cast, shared by the set its miss opens. */
     cast?: number;
@@ -275,7 +275,7 @@ export interface EventFields {
     x: number;
     y: number;
     r: number;
-    /** From the player's centre, and the player's radius then. */
+    /** From the player's center, and the player's radius then. */
     dist: number;
     pr: number;
   };
@@ -334,7 +334,7 @@ export interface EventFields {
     r: number;
     dc: number;
     big: number;
-    /** Live bodies of any kind whose centre is in view. */
+    /** Live bodies of any kind whose center is in view. */
     on?: number;
     /** Device pixels per world unit. */
     zoom?: number;

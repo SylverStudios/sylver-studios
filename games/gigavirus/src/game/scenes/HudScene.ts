@@ -1470,12 +1470,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     slot.exit = this.calloutExit(slot.text, exitAt - now, cut ? 120 : 200);
   }
 
-  private centreBusy(): boolean {
+  private centerBusy(): boolean {
     return this.calloutSlot !== null && rank(this.calloutSlot.kind) >= rank("flip");
   }
 
   private pumpGrowth(): void {
-    if (this.growthSlot || this.centreBusy() || this.band.isOpen) {
+    if (this.growthSlot || this.centerBusy() || this.band.isOpen) {
       return;
     }
     const now = this.time.now;
@@ -1547,7 +1547,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private showTally(req: CalloutReq): void {
-    if (this.centreBusy()) {
+    if (this.centerBusy()) {
       return;
     }
     const L = services.layout;
@@ -1601,7 +1601,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     if (rank(req.kind) >= rank("flip")) {
-      this.yieldToCentre();
+      this.yieldToCenter();
     }
     const L = services.layout;
     const t = pixelText(this, L.w / 2, L.h * 0.3, req.text, {
@@ -1617,7 +1617,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (foot < below) {
       t.y = Math.round(t.y + below - foot);
     }
-    const drop = this.band.centre(box(t));
+    const drop = this.band.center(box(t));
     if (drop > 0) {
       t.y = Math.round(t.y + drop);
     }
@@ -1644,7 +1644,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     };
   }
 
-  private yieldToCentre(): void {
+  private yieldToCenter(): void {
     for (const t of [this.growthSlot, this.tally]) {
       if (t) {
         this.tweens.killTweensOf(t);
@@ -1723,7 +1723,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
-  /** The texts a new banner must keep off: the tally, the centre callout, toasts, the class card and a stage title. */
+  /** The texts a new banner must keep off: the tally, the center callout, toasts, the class card and a stage title. */
   private shownTexts(): Array<Box> {
     const live = [
       this.tally,

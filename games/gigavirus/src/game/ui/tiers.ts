@@ -1,6 +1,6 @@
 import type { Rarity } from "../../sim/mutations.ts";
 
-/** One tier's colour steps: `base` for frames, glows and fx; `light` for text on dark panels; `dark` for fills under text. */
+/** One tier's color steps: `base` for frames, glows and fx; `light` for text on dark panels; `dark` for fills under text. */
 export interface TierColor {
   base: number;
   light: number;
@@ -8,9 +8,9 @@ export interface TierColor {
 }
 
 /**
- * The one source of the tier colours (RJ, 2026-12-17): Common leaf green, Rare blue, Epic purple, Legendary orange.
+ * The one source of the tier colors (RJ, 2026-12-17): Common leaf green, Rare blue, Epic purple, Legendary orange.
  * Evolution keeps its amber so the boss reward never reads as a draft tier. These live on card frames, labels and UI
- * only: never a body tint, rim, mark, prey or pickup colour, and never in live play.
+ * only: never a body tint, rim, mark, prey or pickup color, and never in live play.
  */
 export const TIER: Readonly<Record<Rarity, TierColor>> = {
   common: { base: 0x5f_c4_2a, light: 0xb6_ea_86, dark: 0x1d_48_0c },
@@ -24,7 +24,7 @@ export const TIER: Readonly<Record<Rarity, TierColor>> = {
 export const LEGENDARY_CORE = 0xff_e6_9a;
 
 /**
- * What tells the tiers apart without colour: frame line weight in ui pixels, pip count on the bottom frame line,
+ * What tells the tiers apart without color: frame line weight in ui pixels, pip count on the bottom frame line,
  * and corner ornaments (0 none, 1 brackets, 2 studs).
  */
 export interface TierMark {
@@ -49,7 +49,7 @@ export function tierLabel(r: Rarity): string {
 
 /**
  * The reveal and pick fanfare for one tier. Times in ms, sizes in ui pixels, counts are hard caps.
- * Every tier climbs on several of these at once, so neighbours differ at a glance; Common stays quiet on purpose.
+ * Every tier climbs on several of these at once, so neighbors differ at a glance; Common stays quiet on purpose.
  */
 export interface Fanfare {
   /** Slot glow before the card turns (Legendary's anticipation beat). */
@@ -271,7 +271,7 @@ export const DRAFT_PARTICLE_CAP = 260;
 export const DRAFT_UNDER_CAP = 200;
 
 /**
- * A point on the frame line of a `w`×`h` card (centre origin) at progress `k` in 0..1, clockwise from the top-left
+ * A point on the frame line of a `w`×`h` card (center origin) at progress `k` in 0..1, clockwise from the top-left
  * corner, `inset` in from the edge.
  */
 export interface FramePoint {
@@ -331,7 +331,7 @@ export interface CardBox {
   h: number;
 }
 
-/** Whether a spark travelling from (x0, y0) to (x1, y1) passes over any of the cards' boxes. */
+/** Whether a spark traveling from (x0, y0) to (x1, y1) passes over any of the cards' boxes. */
 export function crossesCard(
   x0: number,
   y0: number,
@@ -353,8 +353,8 @@ export function crossesCard(
 }
 
 /**
- * The most a card may pop when its nearest neighbour is \`gap\` away along an axis where it spans \`span\`: it may grow
- * into the gap up to \`share\` of it on each side, never over the neighbour.
+ * The most a card may pop when its nearest neighbor is \`gap\` away along an axis where it spans \`span\`: it may grow
+ * into the gap up to \`share\` of it on each side, never over the neighbor.
  */
 export function popLimit(pop: number, span: number, gap: number, share = 0.8): number {
   return Math.max(1, Math.min(pop, 1 + (gap * share) / Math.max(1, span)));

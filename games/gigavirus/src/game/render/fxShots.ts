@@ -8,7 +8,7 @@ interface Shot {
   age: number;
 }
 
-/** One-shot effect sheets: each plays its frames once at its manifest rate, centred where it was fired, then goes. */
+/** One-shot effect sheets: each plays its frames once at its manifest rate, centered where it was fired, then goes. */
 export class FxShots {
   private readonly shots: Array<Shot> = [];
 

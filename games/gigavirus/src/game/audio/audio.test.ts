@@ -411,7 +411,7 @@ describe("reward bus under warnings", () => {
     expect(calls[4]?.time).toBeCloseTo(10 + DUCK.onset + DUCK.brief + DUCK.settle, 9);
   });
 
-  it("lets a cancelled tell release only when no other tell owns the duck", async () => {
+  it("lets a canceled tell release only when no other tell owns the duck", async () => {
     const { audio, ctx } = await mixed();
     const bus = rewardBusOf(ctx);
     const coil = audio.play("sfx.bacillus.coil");

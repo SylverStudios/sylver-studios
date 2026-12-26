@@ -203,7 +203,7 @@ describe("rotifer reach flecks", () => {
     ).toBeGreaterThanOrEqual(REACH_FLECKS.outer[0]);
   });
 
-  it("show light blue-grey flecks at .55-.70 that brighten to .85-.90 within .08 s of lock", () => {
+  it("show light blue-gray flecks at .55-.70 that brighten to .85-.90 within .08 s of lock", () => {
     for (const f of scene.frames.slice(tell, lock)) {
       for (const m of f.marks) {
         expect(m.alpha).toBeLessThanOrEqual(REACH_FLECKS.alpha[1] + 1e-9);

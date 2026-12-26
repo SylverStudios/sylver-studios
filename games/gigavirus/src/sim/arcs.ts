@@ -48,7 +48,7 @@ export interface Arc {
   hitPlayer: boolean;
   /** While firing: whether a touch would hurt her now (her warning is due on the side she is on). */
   armedForPlayer: boolean;
-  /** It ran its whole fire (or closed): not cancelled, faded early or cut by a touch. */
+  /** It ran its whole fire (or closed): not canceled, faded early or cut by a touch. */
   fireDone: boolean;
   read: number;
   readA: number;

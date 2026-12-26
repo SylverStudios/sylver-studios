@@ -31,7 +31,7 @@ const SCENES: ReadonlyArray<[string, string]> = [
 
 describe("scenes reused from run to run", () => {
   for (const [name, src] of SCENES) {
-    it(`${name} gives every initialised field a fresh value in create()`, () => {
+    it(`${name} gives every initialized field a fresh value in create()`, () => {
       expect(createBody(src).length).toBeGreaterThan(0);
       expect(unreset(src)).toEqual([]);
     });

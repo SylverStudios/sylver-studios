@@ -222,7 +222,7 @@ export class MenuView {
   private hint: Phaser.GameObjects.Graphics | null = null;
   private plan: FitPlan = IDENTITY;
   private content: Box = { x: 0, y: 0, w: 0, h: 0 };
-  private recentre = false;
+  private recenter = false;
   private readonly anchor: boolean;
   private drag: { id: number; y: number; scroll: number; active: boolean } | null = null;
 
@@ -274,7 +274,7 @@ export class MenuView {
         ui: L.ui,
         minUnit: minUnit(L.ui, L.dpr, coarsePointer()),
         pad: 2 * L.ui,
-        recentre: this.recentre,
+        recenter: this.recenter,
         maxUnit,
         anchor: this.anchor,
       });
@@ -330,7 +330,7 @@ export class MenuView {
    * Pixel type and pixel art stay on whole device pixels through the zoom step: each
    * resting text, and each image meant to sit at a whole scale, is set to the largest
    * whole effective scale (local x containers x zoom) not above the one it was laid out
-   * at, so nothing grows into its neighbours. Badge chips, the smallest text, round up
+   * at, so nothing grows into its neighbors. Badge chips, the smallest text, round up
    * instead, chip and label together. A zoom of 1 restores the laid-out scales.
    */
   private crisp(zoom: number): void {
@@ -517,7 +517,7 @@ export class MenuView {
         sizeFill(o, L.w, L.h);
       }
     }
-    this.recentre = true;
+    this.recenter = true;
     this.fit();
   };
 

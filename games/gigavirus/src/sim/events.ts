@@ -40,7 +40,7 @@ export type SimEvent =
       byId: number;
       bySpecies: string;
       fatal: boolean;
-      /** Unit normal from the player's centre toward what struck her. */
+      /** Unit normal from the player's center toward what struck her. */
       nx?: number;
       ny?: number;
       /** The player's velocity entering the hit, before its knockback. */
@@ -365,7 +365,7 @@ export type SimEvent =
       exposed: number;
       cast?: number;
       side?: number;
-      /** World bearing, from her centre, of the shoulder the trail was shed from. */
+      /** World bearing, from her center, of the shoulder the trail was shed from. */
       bearing?: number;
       proved?: number;
       ids?: Array<number>;

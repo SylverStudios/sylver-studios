@@ -182,7 +182,7 @@ describe("playtest report", () => {
     expect(md).toContain("| dish | rotifer | inhale | 5 | 0% | 60% | 40% | 1.05 | 500 |");
   });
 
-  it("summarises runs per build and per tester", () => {
+  it("summarizes runs per build and per tester", () => {
     const opts = parseArgs(["--db", ":memory:"]);
     const md = render(load(seeded(), opts), opts, ":memory:", new Date(0));
     expect(md).toContain("## Build abc1234 (1 runs)");

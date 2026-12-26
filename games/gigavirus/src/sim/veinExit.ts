@@ -171,7 +171,7 @@ export function veinHeldReaches(host: ThreatHost, c: Creature, seconds: number):
 /** What a scripted swim through the Vein's exit world goes for: a trail of points, in order. */
 export interface VeinRoute {
   points: ReadonlyArray<Vec2>;
-  /** Centre distance at which the swimmer takes a point. */
+  /** Center distance at which the swimmer takes a point. */
   take: number;
   /** Seconds from now the points can first be taken, and when they are gone. */
   from: number;

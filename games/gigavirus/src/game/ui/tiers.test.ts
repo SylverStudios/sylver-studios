@@ -45,7 +45,7 @@ function luma(c: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
-describe("tier colours", () => {
+describe("tier colors", () => {
   it("are green, blue, purple and orange", () => {
     expect(hue(TIER.common.base)).toBeGreaterThan(80);
     expect(hue(TIER.common.base)).toBeLessThan(140);
@@ -71,7 +71,7 @@ describe("tier colours", () => {
 });
 
 describe("tier marks", () => {
-  it("climb in rank, frame weight and pips, so greyscale still ranks them", () => {
+  it("climb in rank, frame weight and pips, so grayscale still ranks them", () => {
     for (let i = 1; i < DRAFT.length; i++) {
       const a = TIER_MARK[DRAFT[i - 1]];
       const b = TIER_MARK[DRAFT[i]];
@@ -225,7 +225,7 @@ describe("ArmGate", () => {
   });
 });
 
-describe("neighbours", () => {
+describe("neighbors", () => {
   const right = { x: 110, y: 0, w: 100, h: 60 };
 
   it("sends a spark headed over the next card's face behind the cards", () => {
@@ -233,7 +233,7 @@ describe("neighbours", () => {
     expect(crossesCard(100, 30, 100, -30, [right])).toBe(false);
   });
 
-  it("caps a pop so the card grows at most into the gap, never over its neighbour", () => {
+  it("caps a pop so the card grows at most into the gap, never over its neighbor", () => {
     const cap = popLimit(1.22, 170, 4);
     expect(((cap - 1) * 170) / 2).toBeLessThan(4 / 2);
     expect(popLimit(1.22, 100, 400)).toBe(1.22);

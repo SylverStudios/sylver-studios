@@ -185,7 +185,7 @@ describe("menu fit rule", () => {
     }
   });
 
-  it("recentres after a resize even when the content fits", () => {
+  it("recenters after a resize even when the content fits", () => {
     const plan = planFit({
       content: { x: 0, y: 0, w: 200, h: 200 },
       avail: { x: 0, y: 0, w: 1000, h: 800 },
@@ -193,7 +193,7 @@ describe("menu fit rule", () => {
       ui: 4,
       minUnit: 2,
       pad: 8,
-      recentre: true,
+      recenter: true,
     });
     expect(plan.zoom).toBe(1);
     expect(plan.scrollX).toBe(-400);

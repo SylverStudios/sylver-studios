@@ -543,13 +543,13 @@ function attackSection(runs) {
         "Count",
         "Body contact ≤2 s",
         "No body contact",
-        "Cancelled/other",
+        "Canceled/other",
         "Median tell s",
         "Median readable tell ms",
       ],
       rows,
     ) +
-    "\nBody contact ≤2 s: the attacker's own body touched the player within 2 s of the release. That is a time window, not proof the attack caused the hit. Projectile and hazard attacks (fans, pollen, volleys, scars) can never show one until the sim names the attack behind each projectile, so their No body contact share does not measure evasion. Tell and readable tell come only from tells that ran before a real release (cancelled, unresolved and tell-less releases are left out); readable tell is time the attacker's centre was on screen and clear of the thumb zones, not continuous warning credit.\n"
+    "\nBody contact ≤2 s: the attacker's own body touched the player within 2 s of the release. That is a time window, not proof the attack caused the hit. Projectile and hazard attacks (fans, pollen, volleys, scars) can never show one until the sim names the attack behind each projectile, so their No body contact share does not measure evasion. Tell and readable tell come only from tells that ran before a real release (canceled, unresolved and tell-less releases are left out); readable tell is time the attacker's center was on screen and clear of the thumb zones, not continuous warning credit.\n"
   );
 }
 

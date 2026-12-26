@@ -15,7 +15,7 @@ export interface FramedCircle {
 /**
  * Where the follow camera rests, and at what zoom, with a boss framed beside the swimmer at
  * (px, py): it pulls back toward fitting both, never past `floor` of its own zoom, and leans its
- * centre from (tx, ty) toward the midpoint.
+ * center from (tx, ty) toward the midpoint.
  */
 export function frameBoss(
   px: number,
@@ -56,7 +56,7 @@ export interface UsableBox {
 /**
  * The duel frame: the camera rest, at `from` of `zoom` or pulled back no further than `floor`
  * of it, that holds both whole bodies inside the usable box with `pad` (fraction of view
- * width) to spare and the swimmer `inner` further in from every usable edge, centred on the
+ * width) to spare and the swimmer `inner` further in from every usable edge, centered on the
  * pair's bounds as nearly as that allows. Null if no zoom down to the floor holds both.
  */
 export function duelFrame(
@@ -120,7 +120,7 @@ export function usableBox(
   return { left: 0, right: 1, top: hudTop, bottom };
 }
 
-/** A camera centre. */
+/** A camera center. */
 export interface CameraAt {
   x: number;
   y: number;
@@ -133,8 +133,8 @@ export interface HeldKeep {
 }
 
 /**
- * The camera centre nearest (cx, cy) whose vw × vh view holds the circle (x, y, b) inside the
- * box, centred on it across an axis the box is too small for.
+ * The camera center nearest (cx, cy) whose vw × vh view holds the circle (x, y, b) inside the
+ * box, centered on it across an axis the box is too small for.
  */
 export function keepInBox(
   cx: number,
@@ -224,7 +224,7 @@ export interface BandBias {
 }
 
 /**
- * The free camera's centre (cx, cy), moved up just enough that her whole disk clears the box's
+ * The free camera's center (cx, cy), moved up just enough that her whole disk clears the box's
  * top band, when that also keeps her in above its bottom and the swimmer (at y, of radius r) its full
  * spare inside the box; otherwise, or while she is wholly above the view, unchanged.
  */

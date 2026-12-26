@@ -50,7 +50,7 @@ const REACH = "boss.macrophage.reach";
 const PORT = "boss.macrophage.port";
 const BURST_CORE = 0x3a_1a_4a;
 const BURST_GLINT = 0x9a_7a_d8;
-/** Pocket centre line (share of her radius) and visual scale for climbing, swelling, taut and emptied. */
+/** Pocket center line (share of her radius) and visual scale for climbing, swelling, taut and emptied. */
 const PORT_AT = [0.71, 0.85, 0.96, 0.96] as const;
 const PORT_SCALE = [0.82, 1, 1.26, 1] as const;
 const ARM_ROOT = "fx.macrophage.reach.root";
@@ -59,7 +59,7 @@ const ARM_TIP = "fx.macrophage.reach.tip";
 /** Texels from the root's pivot to where the span starts, and the span's full height. */
 const ROOT_SPAN = 48;
 const SPAN_H = 32;
-/** The tip's rounded end: centre and radius in texels along +X from its pivot. */
+/** The tip's rounded end: center and radius in texels along +X from its pivot. */
 const TIP_CX = 20;
 const TIP_R = 24;
 /** Share of the arm the tell shows as a loaded stub, crook clear of her rim, before it straightens. */

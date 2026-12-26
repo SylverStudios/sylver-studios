@@ -15,7 +15,7 @@
  * only when it ends on the exit side: past the band and no longer closing (or, for the Macrophage, on her clean-miss
  * verdict), with no touch, no hit while it was open, no invulnerability (a hit's grace or a DASH's), and her swimming at weaving pace inside the band.
  * Arcs are read at their own collision checks. One that runs its whole fire with her close but never inside its
- * boundary ends her pass there, on that verdict; one cancelled, faded early or touched (even harmlessly) never counts,
+ * boundary ends her pass there, on that verdict; one canceled, faded early or touched (even harmlessly) never counts,
  * nor does any other threat that vanishes mid-pass, or anything she only stood beside.
  */
 

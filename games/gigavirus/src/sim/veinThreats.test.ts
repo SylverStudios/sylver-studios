@@ -777,8 +777,8 @@ function tellOutcome(kind: "burst" | "lunge", gap: number, coverStep: number, re
   let tell = -1;
   let tellAt = -1;
   let released = -1;
-  let cancelled = -1;
-  for (let i = 0; i < 60 * 20 && released < 0 && cancelled < 0; i++) {
+  let canceled = -1;
+  for (let i = 0; i < 60 * 20 && released < 0 && canceled < 0; i++) {
     boss.x = -300;
     boss.y = 0;
     hold(sim, i === 0 ? 100 : gap);
@@ -801,13 +801,13 @@ function tellOutcome(kind: "burst" | "lunge", gap: number, coverStep: number, re
         tell = i;
         tellAt = sim.time;
       } else if (tell >= 0 && e.type === "tellCancel" && e.id === boss.id) {
-        cancelled = i - tell;
+        canceled = i - tell;
       } else if (tell >= 0 && e.type === release && e.id === boss.id) {
         released = i - tell;
       }
     }
   }
-  return { sim, tellAt, released, cancelled };
+  return { sim, tellAt, released, canceled };
 }
 
 describe("Vein feed proofs hold the stick she holds", () => {
@@ -1074,7 +1074,7 @@ describe("through critical and the Macrophage fight", () => {
         withAccelTime(accelTime, () => {
           const clear = tellOutcome(kind, gap, -1, recue);
           expect(clear.sim.bossHost().reversal).toBeCloseTo(reversal, 3);
-          expect(clear.cancelled).toBe(-1);
+          expect(clear.canceled).toBe(-1);
           expect(clear.released).toBeGreaterThan(0);
           const k = clear.released;
           const held = Math.round(
@@ -1084,7 +1084,7 @@ describe("through critical and the Macrophage fight", () => {
           for (const step of attack === "held lunge" ? [k] : [k - 1, k]) {
             const covered = tellOutcome(kind, gap, step, recue);
             expect(covered.released).toBe(-1);
-            expect(covered.cancelled).toBe(k);
+            expect(covered.canceled).toBe(k);
           }
         });
       });
@@ -1093,8 +1093,8 @@ describe("through critical and the Macrophage fight", () => {
     it(`credits a retried burst only from its own tell, with ${name}`, () => {
       withAccelTime(accelTime, () => {
         const first = tellOutcome("burst", BURST_GAP, -1);
-        const { sim, cancelled } = tellOutcome("burst", BURST_GAP, first.released);
-        expect(cancelled).toBe(first.released);
+        const { sim, canceled } = tellOutcome("burst", BURST_GAP, first.released);
+        expect(canceled).toBe(first.released);
         const mac = macrophage(sim);
         expect(
           sim.creatures.some((c) => c.alive && mac.owns(c.id) && c.species.id === "burstDrop"),

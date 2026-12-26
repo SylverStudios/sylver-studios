@@ -5087,7 +5087,7 @@ export class Colony3 {
     let u = 0;
     const runAt = s0.t + o.pivot;
     let at = runAt + o.run;
-    let travelled = 0;
+    let traveled = 0;
     const strokes: Array<number> = [];
     let side = 0;
     const lead = C3.huntInsideLead[o.press];
@@ -5142,7 +5142,7 @@ export class Colony3 {
           turn += C3.swimSeek * Math.sin(wrapPi(Math.atan2(gy, gx) - h));
           if (
             at > tt + C3.swimTell + dt &&
-            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || travelled >= reach)
+            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || traveled >= reach)
           ) {
             at = tt + C3.swimTell;
           }
@@ -5161,7 +5161,7 @@ export class Colony3 {
       }
       w.x += Math.cos(h) * v * dt;
       w.y += Math.sin(h) * v * dt;
-      travelled += v * dt;
+      traveled += v * dt;
       this.keepIn(w, r);
     }
     const end = at + o.tumble;

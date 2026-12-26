@@ -544,7 +544,7 @@ describe("spawn director", () => {
     }
   });
 
-  it("keeps the last of each resident giant species alive until its centre has been seen clearly", () => {
+  it("keeps the last of each resident giant species alive until its center has been seen clearly", () => {
     onTestFinished(pinUnstagedDish());
     const zones = [
       { x: 312 / 390, y: 766 / 844, r: 80 / 390 },

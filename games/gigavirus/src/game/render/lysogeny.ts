@@ -21,7 +21,7 @@ import type { Disk } from "../ui/threatCard.ts";
 const HOST_DEPTH = 50;
 /** The off-screen cue: over most bodies (1000 less their radius), under every tell (above 1000). */
 const CUE_DEPTH = 990;
-/** Pale lilac and near white: never a tier colour, amber, danger red or food aqua. */
+/** Pale lilac and near white: never a tier color, amber, danger red or food aqua. */
 const SHELL = 0xc8_a0_e0;
 const PETAL = 0xff_c8_f6;
 /** Each flower and one-shot's drawn width, in multiples of the host's shown radius (the plant's, of the event radius). */

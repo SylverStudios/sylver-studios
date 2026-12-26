@@ -88,7 +88,7 @@ describe("the class card owns its band", () => {
     expect(b.growth("TIER #", "TIER 2")).toBe(true);
     expect(b.score("FRENZY x30!")).toBe(true);
     expect(b.toast(TOAST, "X")).toBe(true);
-    expect(b.centre(GROWTH)).toBe(0);
+    expect(b.center(GROWTH)).toBe(0);
   });
 
   it("no HUD text's rectangle meets the card's while it is up, wherever card and texts land", () => {
@@ -97,7 +97,7 @@ describe("the class card owns its band", () => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
       return seed / 2_147_483_648;
     };
-    const kinds = ["growth", "score", "toast", "centre"] as const;
+    const kinds = ["growth", "score", "toast", "center"] as const;
     for (let n = 0; n < 4000; n++) {
       const card = { x: rnd() * 600, y: 300 + rnd() * 1300, w: 200 + rnd() * 560, h: 165 };
       const b = band();
@@ -108,9 +108,9 @@ describe("the class card owns its band", () => {
         w: 100 + rnd() * 700,
         h: 60 + rnd() * 180,
       };
-      const kind = kinds[Math.floor(rnd() * kinds.length)] ?? "centre";
-      if (kind === "centre") {
-        expect(hits({ ...text, y: text.y + b.centre(text) }, card)).toBe(false);
+      const kind = kinds[Math.floor(rnd() * kinds.length)] ?? "center";
+      if (kind === "center") {
+        expect(hits({ ...text, y: text.y + b.center(text) }, card)).toBe(false);
       } else if (kind === "toast") {
         expect(b.toast(text, String(n)) && hits(text, card)).toBe(false);
       } else if (kind === "score") {

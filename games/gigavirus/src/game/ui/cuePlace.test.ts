@@ -124,8 +124,8 @@ function input(w: number, h: number, l: Layout, a: number): CueInput {
   };
 }
 
-/** The clamp before this fix: the cue's centre kept inside the rail inset and below 96 px; nothing else. */
-function centreOnly(i: CueInput): CueSpot {
+/** The clamp before this fix: the cue's center kept inside the rail inset and below 96 px; nothing else. */
+function centerOnly(i: CueInput): CueSpot {
   const inset = RAIL_PX + CUE_MARGIN + CUE_PX * CUE_REACH;
   const { w, h } = i.view;
   const cx = w / 2;
@@ -137,7 +137,7 @@ function centreOnly(i: CueInput): CueSpot {
   return { x: cx + i.dx * k, y: cy + i.dy * k, turn: 0 };
 }
 
-/** Degrees between the cue's bearing from the screen centre and the flower's. */
+/** Degrees between the cue's bearing from the screen center and the flower's. */
 function turn(i: CueInput, p: CueSpot): number {
   const d = Math.atan2(p.y - i.from.y, p.x - i.from.x) - Math.atan2(i.dy, i.dx);
   return (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180) / Math.PI;
@@ -221,14 +221,14 @@ describe("the off-screen flower cue", () => {
     expect(p!.y + i.reach).toBeCloseTo(681 - i.inset, 6);
   });
 
-  it("would fail on the old centre-only clamp at both sizes", () => {
+  it("would fail on the old center-only clamp at both sizes", () => {
     for (const s of SCREENS) {
       const u = uiUnit(s.w, s.h);
       let hit = 0;
       for (const l of layouts(s.w, s.h, u)) {
         for (let d = 0; d < DIRECTIONS; d++) {
           const i = input(s.w, s.h, l, (d / DIRECTIONS) * Math.PI * 2);
-          const p = centreOnly(i);
+          const p = centerOnly(i);
           if (!cueClear(i, p.x, p.y)) {
             hit++;
           }

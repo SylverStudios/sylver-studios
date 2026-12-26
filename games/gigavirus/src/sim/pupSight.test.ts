@@ -389,7 +389,7 @@ describe("a held mark that enters an attack", () => {
 
 /**
  * An Amoeba just too big to eat, in `mode`: your bite on a coccus beside you grows you past it inside the step, after
- * the Amoeba's own behaviour ran (SLOP-19's typical seed 2000 Dish case, Amoeba 229 at 70.067 s, unstunned) or while
+ * the Amoeba's own behavior ran (SLOP-19's typical seed 2000 Dish case, Amoeba 229 at 70.067 s, unstunned) or while
  * it is stunned (typical seed 10001, Amoeba 157 at 90.683 s).
  */
 function growPast(mode: number, stunned: boolean) {

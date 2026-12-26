@@ -38,7 +38,7 @@ const COL = {
   bud: 0xd6_c8_4a,
 } as const;
 
-/** The glow colour of each mother warning. */
+/** The glow color of each mother warning. */
 const LIGHT = { streamer: COL.streamGlow, burst: COL.burstGlow, swarm: COL.swarmGlow } as const;
 
 const GLOW = {
@@ -359,7 +359,7 @@ export class ColonyFx {
 
   /**
    * Crawling buds, over the bud's creature sprite, whose edible outline shows round it: a soft, dull slug that stretches and bunches as it creeps and
-   * leaves a slime trail. Stand-in for boss.colony.bud. Nothing in it is a danger colour.
+   * leaves a slime trail. Stand-in for boss.colony.bud. Nothing in it is a danger color.
    */
   private drawBuds(col: ColonyBoss, sim: Sim, css: number): void {
     const B = this.body;
@@ -487,7 +487,7 @@ export class ColonyFx {
     }
   }
 
-  /** The live outline every creature carries, in the colour and width the creature renderer gave this body. */
+  /** The live outline every creature carries, in the color and width the creature renderer gave this body. */
   private drawRim(view: BodyView, rim: CreatureRim | null): void {
     const paint = (s: Silhouette, by: number, color: number): void => {
       growFrom(view.mat, s.mat, by);

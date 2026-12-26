@@ -1853,7 +1853,7 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "hit")[0]).toMatchObject({ atk: "curl", tellS: null, readMs: null });
   });
 
-  it("records a Dish tell's target, its lock time and why a tell was cancelled", () => {
+  it("records a Dish tell's target, its lock time and why a tell was canceled", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
     tracker.begin(sim);

@@ -219,7 +219,7 @@ export interface DishTellView {
 interface ThreatMetrics {
   tells: Record<DishAttackKind, number>;
   fired: Record<DishAttackKind, number>;
-  cancelled: number;
+  canceled: number;
   cut: number;
   heldBack: number;
   roles: Record<DishAttackRole, number>;
@@ -402,7 +402,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   readonly metrics: ThreatMetrics = {
     tells: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
     fired: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
-    cancelled: 0,
+    canceled: 0,
     cut: 0,
     heldBack: 0,
     roles: { meal: 0, exit: 0, show: 0, lane: 0 },
@@ -673,7 +673,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     out.cap = Math.max(out.cap, sp.speed);
   }
 
-  /** Records which hunters have had their centre on screen, uncovered, for a sustained look; reported, never a gate. */
+  /** Records which hunters have had their center on screen, uncovered, for a sustained look; reported, never a gate. */
   private watchHunters(host: ThreatHost, dt: number): void {
     const v = host.view;
     for (const c of host.creatures) {
@@ -691,7 +691,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     }
   }
 
-  /** Whether the player has had a sustained centre look at this hunter. */
+  /** Whether the player has had a sustained center look at this hunter. */
   watched(c: Creature): boolean {
     return this.looked.has(c.id);
   }
@@ -991,7 +991,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         this.attacks.delete(id);
         c.telegraph = 0;
         c.telegraphKind = 0;
-        this.metrics.cancelled++;
+        this.metrics.canceled++;
         this.cool.set(id, t + (a.kind === "inhale" ? PULSE.cool : THREAT.creatureCool));
         host.emit({ type: "tellCancel", id, reason: cancelReason(c, host, blocked, gone) });
         continue;

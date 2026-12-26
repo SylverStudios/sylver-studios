@@ -5,9 +5,9 @@ import type { Disk } from "./threatCard.ts";
 export interface ToastInput {
   /** The toast panel's size, and how far below its resting place it slides in and out. */
   size: { w: number; h: number; travel: number };
-  /** The panel's centre x. */
+  /** The panel's center x. */
   x: number;
-  /** Resting centres to try, in order: its usual place first. */
+  /** Resting centers to try, in order: its usual place first. */
   ys: ReadonlyArray<number>;
   /** While a class card is up: the announced body's collision disk where it will be until the card ends. */
   disks: ReadonlyArray<Disk>;

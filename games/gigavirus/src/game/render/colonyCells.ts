@@ -1,6 +1,6 @@
 /** Written by the art pipeline (handoffs/SYLV-152): where each cell of fx.colony.cells sits. */
 
-/** One body cell: its box on a sheet frame in pixels, its centre and its radius in body radii. */
+/** One body cell: its box on a sheet frame in pixels, its center and its radius in body radii. */
 export interface ColonyCell {
   sx: number;
   sy: number;
@@ -57,7 +57,7 @@ export const COLONY_CELLS: ReadonlyArray<ColonyCell> = [
   { sx: 1, sy: 456, w: 14, h: 19, x: 0.683, y: 0.11, r: 0.039 },
 ];
 
-/** Three clumps of her cells for the ending: which cell, and its centre in chunk radii. */
+/** Three clumps of her cells for the ending: which cell, and its center in chunk radii. */
 export const COLONY_CHUNKS: ReadonlyArray<ReadonlyArray<{ cell: number; x: number; y: number }>> = [
   [
     { cell: 3, x: 0.469, y: 0.087 },

@@ -19,8 +19,8 @@ export interface TierFrameOptions {
 }
 
 /**
- * A tier's frame, centre origin, `w`×`h` screen pixels: the frame line at the tier's weight inside the edge, Epic's
- * corner brackets or Legendary's corner studs, and the tier's pips on the bottom line. It reads in greyscale.
+ * A tier's frame, center origin, `w`×`h` screen pixels: the frame line at the tier's weight inside the edge, Epic's
+ * corner brackets or Legendary's corner studs, and the tier's pips on the bottom line. It reads in grayscale.
  */
 export function tierFrame(
   scene: Phaser.Scene,
@@ -112,7 +112,7 @@ export interface PipRow {
 }
 
 /**
- * A tier's pips in a row from \`x\` (left edge of the first pip's outline) centred on \`y\`, radius \`pip\` ui px; for
+ * A tier's pips in a row from \`x\` (left edge of the first pip's outline) centered on \`y\`, radius \`pip\` ui px; for
  * the card's top frame line beside its tier chip and for text-only lists. Returns the graphic and its width.
  */
 export function tierPips(
@@ -130,7 +130,7 @@ export function tierPips(
   return { g, w: n > 0 ? (n - 1) * s * PIP_STEP + 2 * (s + u) : 0 };
 }
 
-/** A small tier frame around a mutation icon of `size` screen pixels centred at (`x`, `y`): HUD, Build, Summary. */
+/** A small tier frame around a mutation icon of `size` screen pixels centered at (`x`, `y`): HUD, Build, Summary. */
 export function iconTierFrame(
   scene: Phaser.Scene,
   x: number,

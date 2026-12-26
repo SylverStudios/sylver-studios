@@ -55,7 +55,7 @@ function col(sim: Sim): ColonyBoss {
   return colonyOf(sim.boss)!;
 }
 
-/** Steps until her next warning of this kind starts, with the swimmer held at (x, y) from her centre if given. */
+/** Steps until her next warning of this kind starts, with the swimmer held at (x, y) from her center if given. */
 function nextTell(
   sim: Sim,
   kind: "streamer" | "burst",

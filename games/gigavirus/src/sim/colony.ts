@@ -219,7 +219,7 @@ interface Attack {
   x1: number;
   y1: number;
   reach: number;
-  /** Burst patch centre on her skin, as an offset from hers when the warning began. */
+  /** Burst patch center on her skin, as an offset from hers when the warning began. */
   ox: number;
   oy: number;
   hit: boolean;
@@ -337,7 +337,7 @@ export interface ColonyAttackView {
   reach: number;
   hw: number;
   back: number;
-  /** Burst: patch centre, current ring radius and full pop radius. */
+  /** Burst: patch center, current ring radius and full pop radius. */
   px: number;
   py: number;
   ring: number;
@@ -644,7 +644,7 @@ export class ColonyBoss implements ApexBoss {
     }
   }
 
-  /** Every satellite the swimmer has outgrown turns to food now, cancelling its swell or a strike still to land. */
+  /** Every satellite the swimmer has outgrown turns to food now, canceling its swell or a strike still to land. */
   private settleSatellites(host: BossHost): void {
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
@@ -1756,7 +1756,7 @@ export class ColonyBoss implements ApexBoss {
     return Math.max(COLONY.satChannelMin, host.playerR * COLONY.satChannel);
   }
 
-  /** How far from the swimmer's centre a satellite of radius r must root. */
+  /** How far from the swimmer's center a satellite of radius r must root. */
   private berth(host: BossHost, r: number): number {
     return r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + this.channel(host);
   }
@@ -2304,7 +2304,7 @@ export class ColonyBoss implements ApexBoss {
   }
 
   /**
-   * How far from the dish centre a chunk may go: never nearer the wall than the swimmer's own radius,
+   * How far from the dish center a chunk may go: never nearer the wall than the swimmer's own radius,
    * so wherever it flees the swimmer's mouth can reach it.
    */
   private chunkRoom(host: BossHost, n: Creature): number {

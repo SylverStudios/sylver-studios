@@ -756,7 +756,7 @@ describe("Rotifer pulse read and force", () => {
     expect(run.told).toBeGreaterThanOrEqual(0);
     expect(run.fired).toBe(false);
     expect(run.frames.filter((f) => f.force).length).toBe(0);
-    expect(s.sim.threats!.metrics.cancelled).toBe(1);
+    expect(s.sim.threats!.metrics.canceled).toBe(1);
     expect(run.cancels).toEqual(["interrupted"]);
   });
 

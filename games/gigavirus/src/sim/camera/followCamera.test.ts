@@ -32,7 +32,7 @@ describe("follow camera", () => {
     expect(knotAt(TUNE.knots, 40).zoom).toBeCloseTo(1.01);
   });
 
-  it("centres an axis shorter than the view and clamps the other to the wall allowance", () => {
+  it("centers an axis shorter than the view and clamps the other to the wall allowance", () => {
     const cam = new FollowCamera(TUNE);
     const bounds = { hw: 179, hh: 199 };
     cam.reset(still(170, 180), bounds);
