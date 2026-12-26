@@ -1,0 +1,86 @@
+[
+  {
+    "id": "refunds",
+    "name": "REFUNDS",
+    "does": "Half of everything you make goes back to the people who paid you.",
+    "target": "all",
+    "multiplier": 0.5
+  },
+  {
+    "id": "claim",
+    "name": "CHAINED UP",
+    "does": "Nobody can use it until the argument is over. It pays you nothing.",
+    "target": "one",
+    "multiplier": 0
+  },
+  {
+    "id": "credit",
+    "name": "BAD CREDIT",
+    "does": "Nobody lends to you cheaply. Buildings and publicity cost 25% more.",
+    "target": "prices",
+    "multiplier": 1.25
+  },
+  {
+    "id": "oath",
+    "name": "UNDER OATH",
+    "does": "You have to think before you speak. Every click pays half.",
+    "target": "click",
+    "multiplier": 0.5
+  },
+  {
+    "id": "backlash",
+    "name": "BACKLASH",
+    "does": "Your fame counts for nothing.",
+    "target": "fame",
+    "multiplier": 0
+  },
+  {
+    "id": "debt",
+    "name": "IN THE RED",
+    "does": "You could not pay it all at once. Half of everything you make goes on what is left.",
+    "target": "all",
+    "multiplier": 0.5
+  },
+  {
+    "id": "news",
+    "name": "THE ONLY NEWS",
+    "does": "Everybody is talking about you. Every click pays double.",
+    "target": "click",
+    "multiplier": 2
+  },
+  {
+    "id": "donors",
+    "name": "SEND MONEY",
+    "does": "Your fans open their wallets. Your merchandise pays double.",
+    "target": "merchandise",
+    "multiplier": 2
+  },
+  {
+    "id": "pocket",
+    "name": "SOMEBODY ELSE PAYS",
+    "does": "It does not come out of your pocket. Buildings and publicity cost 25% less.",
+    "target": "prices",
+    "multiplier": 0.75
+  },
+  {
+    "id": "chips",
+    "name": "FATHER'S CHIPS",
+    "does": "Father buys them, and never plays them. The casino pays you triple.",
+    "target": "one",
+    "multiplier": 3
+  },
+  {
+    "id": "tax",
+    "name": "TAX BREAK",
+    "does": "Everything you own pays 25% more.",
+    "target": "works",
+    "multiplier": 1.25
+  },
+  {
+    "id": "bank",
+    "name": "OFF THE HOOK",
+    "does": "The banks let you off. Everything you own pays 50% more.",
+    "target": "works",
+    "multiplier": 1.5
+  }
+]

@@ -1,0 +1,969 @@
+import Phaser from "phaser";
+import { PALETTE, preloadArt } from "../art/art.ts";
+import { composeArt, drawInterface, drawLooks } from "../art/drawn.ts";
+import type { EraId } from "../economy/eras.ts";
+import { AudioDirector } from "../audio/director.ts";
+import { keepSounding } from "../audio/phone.ts";
+import { fetchBank, trumpQuotes } from "../content/news.ts";
+import type { NewsItem } from "../content/news.ts";
+import { TRANSITIONS } from "../content/story.ts";
+import type { Milestone } from "../content/story.ts";
+import { TIPS } from "../content/tips.ts";
+import type { Tip } from "../content/tips.ts";
+import { DENOMINATIONS } from "../economy/balance.ts";
+import { calledBy, chanceFor, leavingOf, person } from "../economy/cabinet.ts";
+import {
+  canAfford,
+  denomination,
+  nextDenomination,
+  rates,
+  secondsLeft,
+  severance,
+  standing,
+} from "../economy/economy.ts";
+import type { GameState, Rates } from "../economy/economy.ts";
+import { duration, money, shortMoney, tightMoney } from "../economy/format.ts";
+import type { OfflineReport } from "../economy/save.ts";
+import { Juice } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
+import { layout } from "../layout.ts";
+import type { Rect } from "../layout.ts";
+import { doneLoading, showProgress } from "../loading.ts";
+import { SettingsStore } from "../settings.ts";
+import type { Stage, TableMap } from "../stage/stage.ts";
+import type { Views } from "../stage/views.ts";
+import type { Session } from "../session.ts";
+import { Banner } from "../ui/banner.ts";
+import type { ShopButton } from "../ui/button.ts";
+import { CashReadout } from "../ui/cash.ts";
+import { Curtain } from "../ui/curtain.ts";
+import { Dock } from "../ui/dock.ts";
+import type { DockButton } from "../ui/dock.ts";
+import { EraBar } from "../ui/era-bar.ts";
+import { Exits } from "../ui/exits.ts";
+import { Floor } from "../ui/floor.ts";
+import { Guide } from "../ui/guide.ts";
+import type { Nudge, Spot } from "../ui/guide.ts";
+import { changelogPage } from "../ui/changelog-page.ts";
+import { keysPage } from "../ui/keys-page.ts";
+import { Letter } from "../ui/letter.ts";
+import { Lineup } from "../ui/lineup.ts";
+import { Overlays } from "../ui/overlays.ts";
+import type { OverlayId } from "../ui/overlays.ts";
+import { Room } from "../ui/room.ts";
+import { openSaveBox } from "../ui/save-box.ts";
+import { settingsPage } from "../ui/settings-page.ts";
+import type { Shop } from "../ui/shop.ts";
+import { Ticker } from "../ui/ticker.ts";
+import { Tips } from "../ui/tips.ts";
+import { Trump } from "../ui/trump.ts";
+
+const HOVERS = !matchMedia("(hover: none)").matches;
+const VERB = HOVERS ? "CLICK" : "TAP";
+const IDLE_MS = 25_000;
+const RENT_MS = 1600;
+/** The numbers off each click take turns, so that none lands on the last. */
+const COLUMNS = [-34, 38, 2, -58, 62];
+/** He says "You're fired" first. Then the cannon. */
+const LAUNCH_DELAY_MS = 620;
+/** The last seconds of a chance to fire somebody are counted out loud. */
+const COUNTDOWN = 10;
+/** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
+const FRENZY = { at: 0.9, over: 0.4 };
+/** Below this, time away is too short to be worth a letter. */
+const WORTH_MENTIONING_SECONDS = 60;
+
+/** Him, his money, his people and everything round them. What there is to buy, and the map it stands on, are up to the game. */
+export abstract class GameScene extends Phaser.Scene {
+  protected readonly session = this.openSession();
+  /** The eras there are to play, whose rooms and people are loaded. */
+  protected abstract readonly eras: ReadonlyArray<EraId>;
+  protected readonly settings = new SettingsStore();
+  protected floor!: Floor;
+  protected audio!: AudioDirector;
+  protected juice!: Juice;
+  private room!: Room;
+  protected look!: EraId;
+  protected trump!: Trump;
+  private cash!: CashReadout;
+  private map!: TableMap;
+  protected lineup!: Lineup;
+  private ticker!: Ticker;
+  private banner!: Banner;
+  private letter!: Letter;
+  private exits!: Exits;
+  private curtain!: Curtain;
+  private guide!: Guide;
+  protected tips!: Tips;
+  protected mintButton!: ShopButton;
+  protected shop!: Shop;
+  private dock!: Dock;
+  private eraBar!: EraBar;
+  private overlays!: Overlays;
+  private views!: Views;
+  private sinceClick = 0;
+  private rentMs = 0;
+  private started = false;
+  private frenzied = false;
+  /** He has said the line, and the cannon is about to go off. */
+  private firing = false;
+  /** The player knows that the last save failed. */
+  private warned = false;
+  /** Another tab has the game now. */
+  private aside = false;
+  /** He has skipped to this era, and the curtain is about to open on it. */
+  private arriving = false;
+  /** Which column the next click's number goes up. */
+  private column = 0;
+
+  constructor() {
+    super("game");
+  }
+
+  preload(): void {
+    if (this.textures.exists("marble")) {
+      return;
+    }
+    this.load.on(Phaser.Loader.Events.PROGRESS, showProgress);
+    preloadArt(this, this.eras);
+    AudioDirector.preload(this);
+  }
+
+  create(): void {
+    this.started = false;
+    this.firing = false;
+    this.floor = new Floor();
+    drawInterface(this);
+    composeArt(this, this.eras);
+    drawLooks(this, this.eras);
+    const offline = this.session.load();
+    this.look = this.session.state.era;
+    this.audio = new AudioDirector(this, this.settings.now);
+    this.juice = new Juice(this, this.settings.now);
+    this.juice.onLand = () => {
+      this.cash.hit();
+      this.audio.play("coin-land", 0.22, 0.95 + this.trump.excitement * 0.4);
+    };
+    this.room = new Room(this, this.look);
+    this.trump = new Trump(this);
+    this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
+      this.withdraw(pointer.worldX, pointer.worldY),
+    );
+    this.cash = new CashReadout(this, this.look);
+    this.juice.keepClear = () => [
+      this.cash.bounds,
+      layout(this.scale.width, this.scale.height).ticker,
+    ];
+    this.cash.snap(this.session.state.cash);
+    this.map = this.makeMap();
+    this.map.restore(this.session.state);
+    this.tips = new Tips(this);
+    this.tips.card = () => this.floor.bounds;
+    this.tips.add(
+      { bounds: () => this.cash.rateBounds, tip: () => this.explainRate() },
+      { bounds: () => this.cash.fameBounds, tip: () => this.explainFame() },
+      { bounds: () => this.map.titleBounds, tip: () => this.explainSign() },
+      {
+        bounds: () => this.map.pointed?.area ?? null,
+        find: (point, reach) => this.map.find(point, reach),
+        tip: () => this.explainMap(),
+      },
+    );
+    this.lineup = new Lineup(this, this.audio, this.tips, this.session.state, {
+      hire: (id) => this.hire(id),
+      fire: (id) => this.fire(id),
+      calm: () => this.settings.now.reducedMotion,
+      hung: (at, fired) => this.hang(at, fired),
+    });
+    this.lineup.onWithdraw = (at) => this.withdrawal(at);
+    this.ticker = new Ticker(this);
+    this.banner = new Banner(this);
+    this.exits = new Exits({
+      scene: this,
+      audio: this.audio,
+      juice: this.juice,
+      banner: this.banner,
+      lineup: this.lineup,
+    });
+    this.letter = new Letter(this, () => this.settings.now.reducedMotion);
+    this.letter.onStamp = () => {
+      this.audio.play("build-thud", 0.8);
+      this.juice.shake(0.5);
+    };
+    this.guide = new Guide(this, () => this.settings.now.reducedMotion);
+    this.curtain = new Curtain(this, this.settings.now);
+    this.eraBar = new EraBar(this, this.tips, this.session.state);
+    this.overlays = new Overlays(this, this.audio);
+    this.overlays.fill(
+      "settings",
+      settingsPage(
+        this,
+        this.audio,
+        this.settings,
+        () => this.moveSave(),
+        HOVERS ? () => this.overlays.show("keys") : null,
+        this.switchEras,
+      ),
+    );
+    this.overlays.fill(
+      "keys",
+      keysPage(this, () => this.session.state.era),
+    );
+    this.overlays.fill("changelog", changelogPage(this, this.audio));
+    this.createButtons();
+    this.createDock();
+    this.views = this.makeViews();
+    this.decorate();
+    this.views.open();
+    this.audio.follow(this.session.state.era);
+    this.place();
+    this.bindKeys();
+    this.listen();
+    this.greet(offline);
+    document.body.dataset.ready = "true";
+    doneLoading();
+  }
+
+  protected abstract openSession(): Session;
+  /** Lets a playtester choose an era to start. Null once the game is no longer an alpha. */
+  protected abstract readonly switchEras: (() => void) | null;
+  protected abstract makeMap(): TableMap;
+  protected abstract makeShop(): Shop;
+  protected abstract makeViews(): Views;
+  /** Everything the shop has besides bigger money. */
+  protected abstract sellThings(): void;
+  /** What his buildings bring in a second. */
+  protected abstract rent(income: Rates): number;
+  /** Tells him that the browser keeps nothing, and what to do about it. */
+  protected abstract warnUnsaved(): void;
+  /** What somebody new should press next, and where that is. */
+  protected abstract hint(): { nudge: Nudge; spot: Spot | null } | null;
+  protected abstract explainRate(): Tip;
+  /** One small line under what he makes in a second. Empty until there is something to say. */
+  protected abstract fame(): string;
+  protected abstract explainFame(): Tip;
+  /** What the sign over the map says. */
+  protected abstract explainSign(): Tip;
+  /** Whatever is pointed at on the map. */
+  protected abstract explainMap(): Tip;
+
+  /** Listens to the window for as long as this scene runs. */
+  private listen(): void {
+    const save = (): void => this.session.save();
+    const place = (): void => this.place();
+    const checkTab = (): void => this.session.checkTab();
+    window.addEventListener("storage", checkTab);
+    this.scale.on(Phaser.Scale.Events.RESIZE, place);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, save);
+    window.addEventListener("pagehide", save);
+    const letGo =
+      "context" in this.sound
+        ? keepSounding(this.sound.context, () => this.audio.audible)
+        : (): void => {};
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, place);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, save);
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("storage", checkTab);
+      letGo();
+      this.sound.removeAll();
+    });
+  }
+
+  protected stage(): Stage {
+    const { session, cash } = this;
+    const dressed = (): EraId => this.look;
+    const started = (): boolean => this.started;
+    return {
+      get started() {
+        return started();
+      },
+      scene: this,
+      audio: this.audio,
+      juice: this.juice,
+      banner: this.banner,
+      floor: this.floor,
+      tips: this.tips,
+      shop: this.shop,
+      overlays: this.overlays,
+      map: this.map,
+      trump: this.trump,
+      settings: this.settings.now,
+      crossed: { x: 0, y: 0 },
+      get state() {
+        return session.state;
+      },
+      get look() {
+        return dressed();
+      },
+      get till() {
+        return cash.point;
+      },
+      act: (change) => session.act(change),
+      restart: () => {
+        // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => session.restart());
+        this.scene.restart();
+      },
+    };
+  }
+
+  /** Says so once when the browser will not save, and stands aside for a newer tab. */
+  private checkSave(): void {
+    const { unsaved, displaced } = this.session;
+    if (unsaved && !this.warned) {
+      this.banner.show("NOT SAVED");
+      this.warnUnsaved();
+    }
+    this.warned = unsaved;
+    if (displaced && !this.aside) {
+      this.aside = true;
+      this.overlays.close();
+      this.sound.mute = true;
+      this.letter.show(
+        {
+          title: "ANOTHER TAB",
+          amount: "TWO TRUMPS",
+          body: "The game is open somewhere else, and only that one is saved. This one has stopped.",
+          action: "PLAY HERE INSTEAD",
+        },
+        () => location.reload(),
+      );
+    }
+  }
+
+  /** Whether a letter is telling him what came in while he was away. */
+  protected get reporting(): boolean {
+    return this.letter.open;
+  }
+
+  /** Whether a card is covering the game. Nobody leaves behind one. */
+  protected get covered(): boolean {
+    return (
+      !this.started ||
+      this.letter.open ||
+      this.overlays.open ||
+      this.curtain.open ||
+      this.views.covering
+    );
+  }
+
+  update(_time: number, delta: number): void {
+    const before = this.session.state;
+    const away = this.session.tick(!this.covered);
+    if (this.session.slept) {
+      this.juice.clear();
+    }
+    this.checkSave();
+    if (away && this.started && !this.letter.open && !this.views.covering) {
+      this.overlays.close();
+      this.showOffline(away);
+    }
+    const { state } = this.session;
+    const income = rates(state);
+    this.sinceClick += delta;
+    this.juice.update(delta);
+    this.cash.update(delta, state.cash, income.perSecond, this.fame());
+    const idle = this.sinceClick > IDLE_MS;
+    this.audio.update(delta, idle);
+    if (idle && !this.covered) {
+      this.audio.speak("idle");
+    }
+    this.lineup.show(state);
+    this.eraBar.show(state);
+    this.map.show(state);
+    this.curtain.update(delta);
+    this.shop.refresh(state);
+    this.overlays.update(delta);
+    this.tips.enabled = !this.covered;
+    this.tips.update(delta);
+    this.noticeLeavers(before);
+    this.banner.update(delta, this.beingRead);
+    this.views.update(delta);
+    this.keepFloor(delta);
+    if (this.juice.frozen) {
+      return;
+    }
+    this.trump.update(delta, this.settings.now.reducedMotion, this.audio.voice);
+    this.shop.update(delta);
+    this.ticker.update(delta);
+    if (!this.started) {
+      return;
+    }
+    this.pointOut(delta);
+    this.lineup.update(delta);
+    this.collectRent(delta, this.rent(income));
+  }
+
+  /** Whatever is open to be read, which nothing else may be half behind. */
+  private get beingRead(): ReadonlyArray<Rect> {
+    return [this.tips.bounds, this.tips.card()].filter((each) => each !== null);
+  }
+
+  /** Shows somebody new what to press next. */
+  private pointOut(delta: number): void {
+    const next = this.covered ? null : this.hint();
+    this.guide.update(delta, next && next.nudge, next && next.spot, this.beingRead);
+  }
+
+  /** Nothing is read behind a card, and nothing is left lying under a curtain or the ending. */
+  private keepFloor(delta: number): void {
+    const { floor } = this;
+    const swept = this.curtain.open || this.views.covering;
+    if (swept && !floor.closed) {
+      floor.clear();
+    }
+    floor.closed = this.covered;
+    floor.update(delta);
+    document.body.dataset.card = floor.kind ?? "";
+  }
+
+  /** Spots anyone who can be fired since the last frame, or who has just left by themselves. */
+  private noticeLeavers(before: GameState): void {
+    const { state } = this.session;
+    if (!this.started || state.era !== before.era) {
+      return;
+    }
+    for (const id of before.working) {
+      const now = standing(state, id);
+      if (now === "chance" && standing(before, id) === "working") {
+        this.warn(id);
+      } else if (state.gone.some((each) => each.id === id && each.how === "left")) {
+        this.exits.leave(id, leavingOf(person(id), state.era));
+      } else if (now === "chance") {
+        this.tickDown(secondsLeft(before, id), secondsLeft(state, id));
+      }
+    }
+  }
+
+  /** There is a chance to fire somebody. */
+  private warn(id: string): void {
+    const { x, y } = this.lineup.head(id);
+    const [news] = person(id).turned ?? [];
+    this.audio.duck(1500);
+    this.audio.play("turn", 0.8);
+    this.juice.shake(0.35);
+    this.juice.ring(x, y, 70, PALETTE.red);
+    if (news) {
+      this.banner.show(news);
+    }
+  }
+
+  /** The last seconds can be heard. */
+  private tickDown(was: number, now: number): void {
+    const second = Math.ceil(now);
+    if (second !== Math.ceil(was) && second > 0 && second <= COUNTDOWN) {
+      this.audio.play("coin-land", 0.4, 1 + (COUNTDOWN - second) * 0.06);
+    }
+  }
+
+  /** The photograph goes up on the wall. */
+  private hang({ x, y }: Point, fired: boolean): void {
+    this.audio.play("build-thud", fired ? 0.8 : 0.45);
+    if (fired) {
+      this.juice.shake(0.45);
+      this.juice.ring(x, y, 40, PALETTE.red);
+    }
+  }
+
+  private createButtons(): void {
+    this.shop = this.makeShop();
+    this.sellMint();
+    this.sellThings();
+  }
+
+  protected sellMint(): void {
+    this.mintButton = this.shop.add({
+      list: "build",
+      order: 0,
+      icon: "mint",
+      smallIcon: "mint-small",
+      key: "M",
+      buy: () => this.upgradeMint(),
+      face: (state) => {
+        const next = nextDenomination(state);
+        return (
+          next && {
+            title: `Mint ${next.name}`,
+            price: shortMoney(next.price),
+            detail: `CLICK PAYS ${tightMoney(next.value)}`,
+            brief: {
+              price: tightMoney(next.price),
+              detail: `${tightMoney(next.value)}/${VERB}`,
+            },
+            progress: state.cash / next.price,
+            ready: canAfford(state, next.price),
+            frame: state.mintTier + 1,
+          }
+        );
+      },
+      tips: {
+        detail: () => TIPS.clickPays(this.session.state),
+        key: () => TIPS.hotkey("the next bill", "M"),
+      },
+    });
+  }
+
+  private createDock(): void {
+    const { settings, audio, overlays } = this;
+    const opens = (frame: number, id: OverlayId): DockButton => ({
+      frame,
+      isOn: () => true,
+      press: () => overlays.show(id),
+    });
+    this.dock = new Dock(this, this.tips, [
+      {
+        frame: 0,
+        isOn: () => settings.now.soundOn,
+        press: () => {
+          settings.flip("soundOn");
+          audio.hush();
+          audio.play("ui-press", 0.5);
+        },
+      },
+      {
+        frame: 2,
+        isOn: () => settings.now.musicOn,
+        press: () => {
+          settings.flip("musicOn");
+          audio.play("ui-press", 0.5);
+        },
+      },
+      opens(4, "achievements"),
+      opens(6, "statistics"),
+      opens(8, "settings"),
+      {
+        ...opens(10, "changelog"),
+        tip: { title: "What's New", body: "What has changed in how you play, newest first." },
+      },
+    ]);
+  }
+
+  private moveSave(): void {
+    openSaveBox(this.session.export(), (code) => {
+      if (!this.session.import(code)) {
+        return false;
+      }
+      this.scene.restart();
+      return true;
+    });
+  }
+
+  private place(): void {
+    const { width, height } = this.scale;
+    const spots = layout(width, height);
+    this.room.place(spots);
+    this.trump.place(spots.trump);
+    this.cash.place(spots.cash);
+    this.map.place(spots.map);
+    this.lineup.place(spots.cabinet, spots.cabinetFrom, {
+      x: spots.map.x + spots.map.width - 20,
+      y: spots.map.y + 14,
+    });
+    this.ticker.place(spots.ticker);
+    this.letter.place(width, height);
+    if (this.curtain.open) {
+      this.curtain.place();
+    }
+    this.eraBar.place(spots.era);
+    // On a phone it is over all of the nameplate and the dock, down to the map.
+    if (height > width) {
+      this.banner.place(spots.map.y + 1, 43);
+    } else {
+      this.banner.place(spots.cash.y + spots.cash.height + 34);
+    }
+    this.shop.place(spots.shop, spots.map);
+    this.dock.place(spots.dock);
+    this.views.place(spots);
+    this.overlays.build();
+  }
+
+  private bindKeys(): void {
+    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (this.letter.open) {
+        if (!event.repeat && (event.key === " " || event.key === "Enter")) {
+          this.letter.dismiss();
+        }
+        return;
+      }
+      if (this.curtain.open) {
+        if (!event.repeat && (event.key === " " || event.key === "Enter")) {
+          this.curtain.skip();
+        }
+        return;
+      }
+      if (this.overlays.open) {
+        if (event.key === "Escape") {
+          this.overlays.close();
+        }
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (this.views.covering) {
+        this.views.key(key, event.repeat);
+        return;
+      }
+      if (this.views.firstKey(key, event.repeat)) {
+        return;
+      }
+      if ((key === " " || key === "enter") && !event.repeat) {
+        const { x, y } = this.trump.handPoint;
+        this.withdraw(x + (Math.random() - 0.5) * 50, y);
+      } else if (key === "?") {
+        this.overlays.show("keys");
+      } else if (!this.shop.key(key, event.repeat)) {
+        const hire = calledBy(key, this.session.state.era);
+        if (hire) {
+          if (!event.repeat) {
+            this.lineup.press(hire.id);
+          }
+        } else {
+          this.views.key(key, event.repeat);
+        }
+      }
+    });
+  }
+
+  /** Starts again from what is in the session now. Unless that is a new game, the curtain opens on it as it would on any era. */
+  protected arrive(): void {
+    this.arriving = true;
+    this.scene.restart();
+  }
+
+  private greet(offline: OfflineReport | null): void {
+    const { arriving } = this;
+    this.arriving = false;
+    if (arriving && this.session.state.era !== "trust-fund-kid") {
+      this.started = true;
+      this.sinceClick = 0;
+      this.audio.startMusic();
+      this.enterEra(true);
+      return;
+    }
+    const staged = !this.session.returning;
+    const begin = (): void => {
+      if (staged) {
+        this.curtain.raise(() => this.trump.enter(this.settings.now.reducedMotion));
+        this.audio.play("whoosh", 0.7);
+        this.audio.play("crowd-cheer", 0.5);
+        this.audio.play("fanfare", 0.5);
+      }
+      this.started = true;
+      this.sinceClick = 0;
+      this.audio.startMusic();
+      this.audio.speak(this.session.returning ? "welcome-back" : "inherit");
+      this.audio.play("news-stinger", 0.5);
+      this.juice.rain([this.session.state.mintTier], 40);
+      this.trump.cheer(900);
+    };
+    if (offline && offline.seconds >= WORTH_MENTIONING_SECONDS && offline.earned > 0) {
+      this.showOffline(offline, begin);
+      return;
+    }
+    if (staged) {
+      this.curtain.drop();
+    }
+    this.letter.show(
+      {
+        staged,
+        title: "",
+        amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
+        body: this.session.returning
+          ? "Right where you left it. The accountants checked."
+          : (this.views.greeting() ??
+            `You are Donald Trump. Father has left you a trust fund. ${VERB === "TAP" ? "Tap" : "Click"} it until money comes out.`),
+        action: this.session.returning ? "BACK TO WORK" : `${VERB} TO INHERIT`,
+      },
+      begin,
+    );
+  }
+
+  private showOffline(report: OfflineReport, after?: () => void): void {
+    this.letter.show(
+      {
+        title: "WHILE YOU WERE GOLFING",
+        amount: `+${money(report.earned)}`,
+        body: `${duration(report.seconds)} of other people's work.`,
+        action: "TAKE THE CREDIT",
+      },
+      () => {
+        after?.();
+        this.audio.speak("welcome-back");
+        this.audio.play("jackpot", 0.5);
+        this.juice.burst(this.scale.width / 2, this.scale.height / 2, {
+          frame: this.session.state.mintTier,
+          count: 40,
+          power: 1.4,
+          target: this.cash.point,
+        });
+      },
+    );
+  }
+
+  private withdraw(x: number, y: number): void {
+    if (this.covered) {
+      return;
+    }
+    const { state } = this.session;
+    const { perClick } = rates(state);
+    const first = state.lifetimeEarned === 0;
+    this.session.click();
+    this.sinceClick = 0;
+    this.trump.poke(x);
+    const { excitement } = this.trump;
+    this.juice.burst(x, y, {
+      frame: state.mintTier,
+      count: 2 + Math.round(excitement * 2),
+      power: 1.05 + excitement * 0.45,
+      spread: 1.5,
+      inFront: excitement < 0.15 ? 1 : 0,
+      target: this.cash.point,
+    });
+    this.column = (this.column + 1) % COLUMNS.length;
+    this.juice.words(x + COLUMNS[this.column]!, y - 20, `+${tightMoney(perClick)}`, {
+      tint: excitement > 0.75 ? PALETTE.gold : 0xff_ff_ff,
+      scale: 1 + excitement * 0.35,
+      rise: 74,
+    });
+    if (excitement > 0.75) {
+      this.juice.shake(0.22);
+    }
+    if (excitement < FRENZY.over) {
+      this.frenzied = false;
+    }
+    if (excitement > FRENZY.at && !this.frenzied) {
+      this.frenzied = this.audio.speak("frenzy");
+    } else {
+      this.audio.speak("click");
+    }
+    const sound = denomination(state).kind === "coin" ? "click-coin" : "click-bill";
+    this.audio.play(sound, 0.55, 0.92 + excitement * 0.45);
+    if (first) {
+      this.firstCent(x, y);
+    }
+  }
+
+  /** One cent, and all the ceremony it deserves. */
+  private firstCent(x: number, y: number): void {
+    const { point } = this.cash;
+    this.audio.play("jackpot", 0.6);
+    this.audio.play("fanfare", 0.5);
+    this.juice.hitPause(110);
+    this.juice.flash(0xff_f2_b0, 0.7, 320);
+    this.juice.shake(0.6);
+    this.juice.ring(x, y, 120);
+    this.juice.burst(x, y, {
+      frame: this.session.state.mintTier,
+      count: 30,
+      power: 1.4,
+      spread: 2.2,
+      target: point,
+    });
+    this.trump.cheer(1500);
+    this.banner.show("SELF-MADE MAN!");
+  }
+
+  private upgradeMint(): boolean {
+    if (!this.session.upgradeMint()) {
+      return false;
+    }
+    const tier = this.session.state.mintTier;
+    const face = DENOMINATIONS[tier]!;
+    const { x, y } = this.mintButton.iconPoint;
+    this.audio.speak(face.opens ? "own-face" : "mint");
+    this.audio.play("mint-upgrade", 0.8);
+    this.audio.duck(1800);
+    this.juice.flash(0xff_f2_b0, 0.8, 320);
+    this.juice.hitPause(110);
+    this.juice.shake(0.75);
+    this.juice.ring(x, y, 80);
+    this.juice.burst(x, y, { frame: tier, count: 36, power: 1.5, spread: 2.4 });
+    this.juice.rain([tier], 60);
+    this.trump.cheer(2200);
+    this.banner.show(face.name.toUpperCase());
+    if (face.kind === "bill") {
+      this.audio.play("crowd-cheer", 0.7);
+    }
+    return true;
+  }
+
+  private hire(id: string): boolean {
+    if (!this.session.hire(id)) {
+      return false;
+    }
+    this.lineup.show(this.session.state);
+    const { hired, bark } = person(id);
+    const { x, y } = this.lineup.head(id);
+    this.lineup.arrive(id);
+    this.audio.speak(bark);
+    this.audio.play("hire", 0.6);
+    this.juice.ring(x, y, 60);
+    this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 18, power: 0.8 });
+    this.juice.words(x + 10, y - 30, "HIRED!", { tint: PALETTE.gold });
+    this.juice.shake(0.25);
+    this.celebrate(hired);
+    return true;
+  }
+
+  /** The best moment in the game: the line, a beat, then everything goes off at once. It is paid at once, so it cannot come too late. */
+  private fire(id: string): void {
+    if (this.firing) {
+      return;
+    }
+    const waited = 1 - secondsLeft(this.session.state, id) / chanceFor(person(id));
+    const paid = severance(this.session.state, id);
+    const at = this.lineup.head(id);
+    if (!this.session.fire(id)) {
+      return;
+    }
+    this.firing = true;
+    this.lineup.condemn(id);
+    this.audio.duck(LAUNCH_DELAY_MS + 2600);
+    this.audio.speak("fire");
+    this.trump.shout(LAUNCH_DELAY_MS + 1100);
+    this.banner.show("YOU'RE FIRED!");
+    this.juice.shake(0.4);
+    this.juice.flash(0xff_3a_2a, 0.35, 260);
+    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, paid, waited));
+  }
+
+  private launch(id: string, at: Point, paid: number, waited: number): void {
+    const { mintTier } = this.session.state;
+    this.firing = false;
+    this.audio.play("fired", 0.9);
+    this.lineup.eject(id);
+    this.juice.hitPause(170);
+    this.juice.flash(0xff_3a_2a, 0.85, 420);
+    this.juice.shake(1);
+    this.juice.ring(at.x, at.y, 140, PALETTE.red);
+    this.juice.ring(at.x, at.y, 90);
+    this.juice.burst(at.x, at.y, {
+      frame: mintTier,
+      count: Math.round(60 + 60 * waited),
+      power: 1.7,
+      spread: 1.6,
+      target: this.cash.point,
+    });
+    this.juice.words(Math.max(at.x, 90), at.y - 24, `+${tightMoney(paid)}`, {
+      tint: PALETTE.green,
+      scale: 2 + waited,
+      ms: 2200,
+      rise: 16,
+    });
+    this.time.delayedCall(650, () => {
+      this.audio.play("jackpot", 0.6);
+      this.audio.play("crowd-cheer", 0.4 + 0.3 * waited);
+      this.juice.rain([mintTier], Math.round(60 + 60 * waited));
+      this.trump.cheer(1800);
+    });
+    this.exits.remark(id, 2000);
+  }
+
+  /** Closes the curtain on the last era, and opens it on this one. */
+  protected enterEra(shut = false): void {
+    const next = this.session.state.era;
+    if (next === "trust-fund-kid") {
+      return;
+    }
+    this.audio.play("mint-upgrade", 0.8);
+    this.audio.play("whoosh", 0.8);
+    this.audio.duck(9000);
+    this.juice.flash(0xff_f2_b0, 0.8, 300);
+    this.curtain.play(
+      next,
+      () => {
+        this.decorate();
+        this.audio.play("build-thud", 0.8);
+        this.audio.speak(TRANSITIONS[next].voice);
+      },
+      () => {
+        this.audio.follow(next);
+        this.audio.play("crowd-cheer", 0.7);
+        this.audio.play("fanfare", 0.6);
+        this.juice.rain([this.session.state.mintTier], 80);
+        this.trump.cheer(2400);
+      },
+      shut,
+    );
+  }
+
+  /** Furnishes the room, and dresses everything in it to match. */
+  private decorate(): void {
+    const { era: id } = this.session.state;
+    this.look = id;
+    for (const part of [
+      this.room,
+      this.map,
+      this.cash,
+      this.lineup,
+      this.eraBar,
+      this.shop,
+      this.dock,
+      this.ticker,
+    ]) {
+      part.dress(id);
+    }
+    this.views.dress();
+    this.runQuotes();
+  }
+
+  /** Puts what he said in this era on the ticker, and nothing from any other. */
+  private runQuotes(): void {
+    const { ticker, session } = this;
+    const run = (bank: ReadonlyArray<NewsItem>): void =>
+      ticker.run(trumpQuotes(bank, session.state.era));
+    run([]);
+    void fetchBank().then(run);
+  }
+
+  private celebrate([news]: Milestone): void {
+    this.banner.show(news);
+    this.audio.play("fanfare", 0.6);
+    this.audio.duck(2000);
+    this.juice.hitPause(90);
+    this.juice.flash(0xff_ff_ff, 0.6);
+    this.juice.shake(0.65);
+    this.juice.rain([this.session.state.mintTier], 45);
+    this.trump.cheer(1800);
+  }
+
+  private withdrawal(at: Point): void {
+    const { state } = this.session;
+    const { withdrawal } = rates(state);
+    this.audio.play("withdrawal", 0.3);
+    const bills = Math.min(8, Math.ceil(withdrawal / denomination(state).value));
+    for (let i = 0; i < bills; i++) {
+      this.juice.deliver(at, this.cash.point, state.mintTier);
+    }
+    this.juice.words(at.x, at.y - 22, `+${tightMoney(withdrawal)}`, {
+      font: "label",
+      tint: PALETTE.green,
+      rise: 18,
+      ms: 900,
+    });
+  }
+
+  private collectRent(delta: number, perSecond: number): void {
+    this.rentMs += delta;
+    if (perSecond === 0 || this.rentMs < RENT_MS) {
+      return;
+    }
+    const spot = this.map.collect();
+    if (!spot) {
+      return;
+    }
+    const rent = (perSecond * this.rentMs) / 1000;
+    this.rentMs = 0;
+    this.audio.play("rent", 0.16);
+    this.juice.deliver(spot.at, this.cash.point, this.session.state.mintTier);
+    this.juice.words(spot.at.x, spot.at.y - 4, `+${tightMoney(rent)}`, {
+      font: "label",
+      tint: PALETTE.green,
+      rise: 20,
+      ms: 900,
+    });
+  }
+}
