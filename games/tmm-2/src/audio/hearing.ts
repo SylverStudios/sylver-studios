@@ -1,4 +1,4 @@
-/** What a press asked for is still worth hearing this long afterwards, if the sound was off when it came. */
+/** What a press asked for is still worth hearing this long afterward, if the sound was off when it came. */
 export const SOON_MS = 1000;
 /** Silence longer than this, and whatever was playing when it began is over. */
 const LAPSE_MS = 1000;

@@ -22,7 +22,7 @@ const PICTURE = 58;
 const BUTTON = 27;
 const PAPER = 0xf6_f1_e4;
 const NEWSPRINT = 0xe8_e4_da;
-const GREY = 0x6a_60_5a;
+const GRAY = 0x6a_60_5a;
 const NEWS_MS = 7500;
 const VERDICT_MS = 5200;
 
@@ -103,7 +103,7 @@ export class Docket {
     this.picture = scene.add.image(0, 0, "heat/gavel");
     this.name = print("title-plain", PALETTE.ink).setLineSpacing(-7);
     this.number = print("title-plain", PALETTE.crimson);
-    this.means = print("label-plain", GREY);
+    this.means = print("label-plain", GRAY);
     this.text = print("body", PALETTE.ink).setLineSpacing(1);
     this.answer = print("body", PALETTE.crimson).setLineSpacing(1);
     this.threat = print("label-plain", PALETTE.crimson).setOrigin(0.5);
@@ -263,11 +263,11 @@ export class Docket {
       return;
     }
     const room = this.size.width - PAD * 2;
-    const bar = (share: number, colour: number, y: number, height: number): void => {
+    const bar = (share: number, color: number, y: number, height: number): void => {
       this.clock
         .fillStyle(PALETTE.ink)
         .fillRect(PAD, y, room, height)
-        .fillStyle(colour)
+        .fillStyle(color)
         .fillRect(PAD + 1, y + 1, Math.max(0, Math.round((room - 2) * share)), height - 2);
     };
     if (this.hammering) {
@@ -301,7 +301,7 @@ export class Docket {
     }
   }
 
-  /** Lays it out from the top left corner, then centres it on the map. */
+  /** Lays it out from the top left corner, then centers it on the map. */
   private write(): void {
     const { file, mode, verdict, hammering } = this;
     if (!file) {
@@ -369,14 +369,14 @@ export class Docket {
     this.stamp
       .setVisible(verdict !== null)
       .setPosition(Math.round(width / 2), inCourt ? Math.round(court / 2) + 4 : 40);
-    const colour = verdict?.good ? PALETTE.forest : PALETTE.crimson;
-    this.stampText.setText(verdict?.stamp ?? "").setTint(colour);
+    const color = verdict?.good ? PALETTE.forest : PALETTE.crimson;
+    this.stampText.setText(verdict?.stamp ?? "").setTint(color);
     this.stampPlate
       .setSize(this.stampText.width + 18, 26)
       .setOrigin(0.5)
-      .setStrokeStyle(3, colour);
+      .setStrokeStyle(3, color);
     this.drawPaper(width, height, inCourt);
-    this.centre(width, height);
+    this.center(width, height);
   }
 
   private buttons(y: number, room: number): number {
@@ -423,7 +423,7 @@ export class Docket {
   }
 
   /** Over the map, but never off the screen on a small one. */
-  private centre(width: number, height: number): void {
+  private center(width: number, height: number): void {
     const { x, y } = this.rect;
     const middle = Math.round(x + this.rect.width / 2);
     const lowest = this.screen.height - Math.ceil(height / 2) - 6;

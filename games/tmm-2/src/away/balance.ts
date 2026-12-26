@@ -29,7 +29,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The East Coast",
     sheet: "east-coast",
     prices: [2e5, 2.8e8, 4.5e8],
-    payback: [86, 335],
+    payback: [86, 310],
     fame: 20,
   },
   {
@@ -37,7 +37,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "America",
     sheet: "america",
     prices: [7e8, 5e10, 8.8e10],
-    payback: [380, 1300],
+    payback: [418, 1430],
     fame: 20,
   },
   {
@@ -52,9 +52,17 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     id: "exile",
     map: "The map of 2020",
     sheet: "map-2020",
-    prices: [4e14, 3e18, 1.3e19],
-    payback: [820, 2950],
-    fame: 20,
+    prices: [4e14, 3e18, 1.5e19],
+    payback: [1066, 3500],
+    fame: 15,
+  },
+  {
+    id: "second-term",
+    map: "The map of 2024",
+    sheet: "map-2024",
+    prices: [1e19, 3e24, 4e24],
+    payback: [500, 11_000],
+    fame: 15,
   },
 ];
 export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
@@ -120,6 +128,44 @@ export const COUNT = {
   /** From the last one gone until noon, and from noon until the end of the era. */
   waits: 5,
   falls: 7,
+};
+
+/** The states that were gold when his second term began. He picks a fight with each of the others. */
+export const WON_2024 = {
+  era: "second-term" as EraId,
+  states: [
+    "Alabama",
+    "Alaska",
+    "Arizona",
+    "Arkansas",
+    "Florida",
+    "Georgia",
+    "Idaho",
+    "Indiana",
+    "Iowa",
+    "Kansas",
+    "Kentucky",
+    "Louisiana",
+    "Michigan",
+    "Mississippi",
+    "Missouri",
+    "Montana",
+    "Nebraska",
+    "Nevada",
+    "North Carolina",
+    "North Dakota",
+    "Ohio",
+    "Oklahoma",
+    "Pennsylvania",
+    "South Carolina",
+    "South Dakota",
+    "Tennessee",
+    "Texas",
+    "Utah",
+    "West Virginia",
+    "Wisconsin",
+    "Wyoming",
+  ],
 };
 
 /** What the last purchase of Exile brings: the states that come back by themselves. All in seconds. */

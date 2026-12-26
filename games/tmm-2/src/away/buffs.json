@@ -82,5 +82,47 @@
     "does": "The banks let you off. Everything you own pays 50% more.",
     "target": "works",
     "multiplier": 1.5
+  },
+  {
+    "id": "judge",
+    "name": "BLOCKED",
+    "does": "A judge blocked it. It pays you nothing until the time is up.",
+    "target": "one",
+    "multiplier": 0
+  },
+  {
+    "id": "jet",
+    "name": "AIR FORCE FREE",
+    "does": "Nobody has given you a bigger present. Everything you own pays 25% more.",
+    "target": "works",
+    "multiplier": 1.25
+  },
+  {
+    "id": "applause",
+    "name": "PEACE PRIZE",
+    "does": "It is hers, but it is on your wall. Your fame counts double.",
+    "target": "fame",
+    "multiplier": 2
+  },
+  {
+    "id": "dip",
+    "name": "A GREAT TIME TO BUY",
+    "does": "Everybody does as you say. Everything you make goes up by half.",
+    "target": "all",
+    "multiplier": 1.5
+  },
+  {
+    "id": "crown",
+    "name": "THE CROWN",
+    "does": "It is a copy, and you have it on. Every click pays double.",
+    "target": "click",
+    "multiplier": 2
+  },
+  {
+    "id": "frenzy",
+    "name": "EVERYBODY READS IT",
+    "does": "They cannot look away from what you posted. Everything pays more, and so does every click.",
+    "target": "all",
+    "multiplier": 2.5
   }
 ]

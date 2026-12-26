@@ -1,4 +1,4 @@
-import { person, stayOf } from "../../economy/cabinet.ts";
+import { person, stayOf } from "../../economy/cronies.ts";
 import { describe, expect, it, test } from "vite-plus/test";
 import {
   advance,

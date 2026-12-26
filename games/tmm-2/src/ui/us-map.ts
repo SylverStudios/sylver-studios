@@ -29,7 +29,7 @@ interface Found {
   area: Rect;
 }
 
-/** The colour this far along a ramp of them, from 0 to 1. */
+/** The color this far along a ramp of them, from 0 to 1. */
 function shade(ramp: ReadonlyArray<ReadonlyArray<number>>, share: number): Array<number> {
   const step = Math.min(ramp.length - 1.001, Math.max(0, share) * (ramp.length - 1));
   const low = ramp[Math.floor(step)]!;
@@ -97,7 +97,7 @@ export class UsMap {
     this.sign.setAlpha(title ? 0 : 1);
   }
 
-  /** Changes the colours of whatever is not gold yet, and the sign. */
+  /** Changes the colors of whatever is not gold yet, and the sign. */
   dress(id: EraId): void {
     this.dressed = id;
     const { fill, trim, text } = look(id).plate;
@@ -276,7 +276,7 @@ export class UsMap {
     this.paintBoard();
   }
 
-  /** The map as it lies on the table, in the colours of the room until a state is gold. */
+  /** The map as it lies on the table, in the colors of the room until a state is gold. */
   private paintBoard(): void {
     const { width, height } = BOARD;
     const { land } = look(this.dressed);
@@ -290,19 +290,19 @@ export class UsMap {
         const state = at(x, y);
         const gold = this.gilded.has(state);
         const light = this.light[y * width + x]!;
-        let colour: ReadonlyArray<number>;
+        let color: ReadonlyArray<number>;
         if (state === 0) {
           const above = [1, 2, 3].find((up) => at(x, y - up) !== 0);
           if (above === undefined) {
             continue;
           }
-          colour = above === EDGE ? [0x1a, 0x0c, 0x10] : side;
+          color = above === EDGE ? [0x1a, 0x0c, 0x10] : side;
         } else if (at(x - 1, y) !== state || at(x, y - 1) !== state) {
-          colour = gold ? GILDED_BORDER : border;
+          color = gold ? GILDED_BORDER : border;
         } else {
-          colour = gold ? shade(GILDING, 0.3 + light * 0.95) : shade(ramp, 0.1 + light * 1.5);
+          color = gold ? shade(GILDING, 0.3 + light * 0.95) : shade(ramp, 0.1 + light * 1.5);
         }
-        picture.data.set([...colour, 255], (y * width + x) * 4);
+        picture.data.set([...color, 255], (y * width + x) * 4);
       }
     }
     this.board.context.putImageData(picture, 0, 0);

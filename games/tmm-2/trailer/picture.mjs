@@ -18,10 +18,10 @@ export class Picture {
     );
   }
 
-  fill(colour, x = 0, y = 0, width = this.width, height = this.height) {
+  fill(color, x = 0, y = 0, width = this.width, height = this.height) {
     const right = Math.min(this.width, x + width);
     for (let row = Math.max(0, y); row < Math.min(this.height, y + height); row++) {
-      this.pixels.fill(paint(colour), row * this.width + Math.max(0, x), row * this.width + right);
+      this.pixels.fill(paint(color), row * this.width + Math.max(0, x), row * this.width + right);
     }
     return this;
   }
@@ -96,7 +96,7 @@ export function widthOf(words, name, scale = 1) {
   return lettersOf(words, font(name).letters).reduce((sum, each) => sum + each.xadvance, 0) * scale;
 }
 
-/** One line, centred on `x`, with its middle at `y`. */
+/** One line, centered on `x`, with its middle at `y`. */
 export function write(picture, words, x, y, { font: name = "cash", scale = 1, tint } = {}) {
   const { sheet, letters, size } = font(name);
   let pen = Math.round(x - widthOf(words, name, scale) / 2);

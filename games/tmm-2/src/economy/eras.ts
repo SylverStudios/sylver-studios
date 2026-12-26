@@ -62,7 +62,7 @@ export const ERAS: ReadonlyArray<Era> = [
   {
     id: "second-term",
     name: "Second Term",
-    years: "2025-2026",
+    years: "2025-Now",
     signature: { name: "The Golden Age", note: "It begins right now.", price: 1e21 },
   },
   { id: "golden-age", name: "The Golden Age", years: "Now", signature: null },

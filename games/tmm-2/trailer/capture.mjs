@@ -99,7 +99,7 @@ async function take(shotId, shot) {
         seconds: Math.ceil(seconds + lead + 12),
         voice,
       },
-      save && JSON.stringify({ version: 4, savedAt: at, state: save }),
+      save && JSON.stringify({ version: 6, savedAt: at, state: save }),
     ],
   );
   await page.addInitScript(readFileSync(new URL("page.js", import.meta.url), "utf8"));

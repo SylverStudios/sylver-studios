@@ -1,7 +1,7 @@
 import type { PropertyId } from "../../economy/balance.ts";
 import { DENOMINATIONS } from "../../economy/balance.ts";
-import { person, stayOf } from "../../economy/cabinet.ts";
-import { member, standing } from "../../economy/economy.ts";
+import { person, stayOf } from "../../economy/cronies.ts";
+import { cronyOf, standing } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -11,7 +11,7 @@ import { visitors } from "../visitors/slot.ts";
 import { goldenAge } from "../golden-age/model.ts";
 import { isRunning, launches } from "../grift/model.ts";
 import { heat, penaltyOf } from "../heat/model.ts";
-import { frenzy, posting } from "../posting/model.ts";
+import { frenzy, isBanned, posting } from "../posting/model.ts";
 import { allTime, faced, statistics } from "../statistics/model.ts";
 import { achievements } from "./slot.ts";
 
@@ -65,7 +65,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
   Object.entries({
     "self-made": { when: (state) => statistics.of(state).clicks >= WITHDRAWALS },
     "first-in-his-class": { on: (_, event) => heard(event, "statistics", "opened") },
-    countersue: { when: ({ cabinet }) => "roy-cohn" in cabinet },
+    countersue: { when: ({ cronies }) => "roy-cohn" in cronies },
     "reduce-reuse-re-nail": { when: ({ properties }) => properties.tenement.upgrades > 0 },
     "a-small-loan": { when: (state) => standing(state, "fred-trump") === "chance" },
     "john-barron": { on: (_, event) => event.type === "walk" && event.person === "john-barron" },
@@ -130,7 +130,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
 
     landscaped: { when: by("exile") },
     "boxes-on-the-stage": { when: owns("mar-a-lago") },
-    petfinder: { when: (state) => posting.of(state).hushed > 0 },
+    petfinder: { when: isBanned },
     fundamentals: { when: owns("truth-social") },
     "never-surrender": {
       on: (state, event) =>
@@ -162,11 +162,11 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "stupid-escalator": { when: caught("un-escalator") },
     "half-a-scaramucci": {
       on(state, event) {
-        return (
-          event.type === "fire" &&
-          member(state, event.person).served - stayOf(person(event.person), state.era) <=
-            SECONDS.noTime
-        );
+        if (event.type !== "fire") {
+          return false;
+        }
+        const late = cronyOf(state, event.person).served - stayOf(person(event.person), state.era);
+        return late >= 0 && late <= SECONDS.noTime;
       },
     },
     "seventeen-seventy-six": {

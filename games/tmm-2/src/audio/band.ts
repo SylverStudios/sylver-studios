@@ -108,7 +108,7 @@ export class Band {
     }
   }
 
-  /** Plays a sting as soon as it has loaded. The loops stop for it and come back afterwards. */
+  /** Plays a sting as soon as it has loaded. The loops stop for it and come back afterward. */
   play(name: StingName): void {
     this.next = name;
     this.load(STINGS[name]);

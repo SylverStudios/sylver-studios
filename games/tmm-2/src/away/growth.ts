@@ -12,9 +12,9 @@ export interface Pixels {
 /** How many times more he can put money into something and still see it grow. */
 export const STEPS = 4;
 
-type Colour = readonly [number, number, number, number?];
-const INK: Colour = [38, 14, 20];
-const WHITE: Colour = [255, 255, 255];
+type Color = readonly [number, number, number, number?];
+const INK: Color = [38, 14, 20];
+const WHITE: Color = [255, 255, 255];
 
 const blank = (width: number, height: number, foot = 0): Pixels => ({
   width,
@@ -26,9 +26,9 @@ const blank = (width: number, height: number, foot = 0): Pixels => ({
 const solid = ({ width, height, data }: Pixels, x: number, y: number): boolean =>
   x >= 0 && x < width && y >= 0 && y < height && data[(y * width + x) * 4 + 3]! > 0;
 
-function dot({ width, height, data }: Pixels, x: number, y: number, colour: Colour): void {
+function dot({ width, height, data }: Pixels, x: number, y: number, color: Color): void {
   if (x >= 0 && x < width && y >= 0 && y < height) {
-    const [red, green, blue, alpha = 255] = colour;
+    const [red, green, blue, alpha = 255] = color;
     data.set([red, green, blue, alpha], (y * width + x) * 4);
   }
 }
@@ -49,7 +49,7 @@ function pad(from: Pixels, side: number, top: number, foot: number): Pixels {
 }
 
 /** Paints around whatever is there, as high up as `from`. */
-function outline(on: Pixels, from: number, colour: (x: number, y: number) => Colour): void {
+function outline(on: Pixels, from: number, color: (x: number, y: number) => Color): void {
   const edge: Array<readonly [number, number]> = [];
   for (let y = Math.max(0, from); y < on.height; y++) {
     for (let x = 0; x < on.width; x++) {
@@ -64,7 +64,7 @@ function outline(on: Pixels, from: number, colour: (x: number, y: number) => Col
       }
     }
   }
-  edge.forEach(([x, y]) => dot(on, x, y, colour(x, y)));
+  edge.forEach(([x, y]) => dot(on, x, y, color(x, y)));
 }
 
 /** One floor of a building: where it starts and how tall it is. */
@@ -74,7 +74,7 @@ interface Band {
 }
 
 /** How far apart the floors of a building are: where the middle of it repeats best. */
-function storey(of: Pixels): Band {
+function story(of: Pixels): Band {
   const at = Math.floor(of.height * 0.4);
   const unlike = (tall: number): number => {
     let sum = 0;
@@ -91,7 +91,7 @@ function storey(of: Pixels): Band {
 
 /** More floors, all like the one in the middle. */
 function raise(from: Pixels, floors: number): Pixels {
-  const { at, tall } = storey(from);
+  const { at, tall } = story(from);
   const to = blank(from.width, from.height + floors * tall);
   for (let y = 0; y < to.height; y++) {
     const source = y < at ? y : y < at + floors * tall ? at + ((y - at) % tall) : y - floors * tall;
@@ -139,7 +139,7 @@ const print = (
   rows: ReadonlyArray<string>,
   left: number,
   top: number,
-  inks: Readonly<Record<string, Colour>>,
+  inks: Readonly<Record<string, Color>>,
   size = 1,
 ): void =>
   rows.forEach((row, down) =>
@@ -165,7 +165,7 @@ const STAR = ["   #   ", "   #   ", "#######", " ##### ", "  ###  ", " ## ## ", 
 function board(
   from: Pixels,
   size: number,
-  inks: { letters: Colour; plate: Colour; trim: Colour },
+  inks: { letters: Color; plate: Color; trim: Color },
 ): Pixels {
   const [wide, tall] = [TRUMP[0]!.length * size + 4, TRUMP.length * size + 4];
   const side = Math.max(0, Math.ceil((wide - from.width) / 2));
@@ -182,7 +182,7 @@ function board(
 }
 
 /** The mark of an upgrade: the same star in every era, made of what that era is made of. */
-function star(from: Pixels, ink: Colour, rim: Colour, size: number): Pixels {
+function star(from: Pixels, ink: Color, rim: Color, size: number): Pixels {
   const tall = 7 * size + 2;
   const side = Math.max(0, Math.ceil((tall - from.width) / 2));
   const to = pad(from, side, tall, 0);
@@ -202,7 +202,7 @@ function star(from: Pixels, ink: Colour, rim: Colour, size: number): Pixels {
   return to;
 }
 
-const GILDING: ReadonlyArray<Colour> = [
+const GILDING: ReadonlyArray<Color> = [
   [90, 44, 8],
   [168, 105, 15],
   [232, 167, 36],
@@ -224,13 +224,13 @@ function gild(on: Pixels, share: number): void {
 
 interface Look {
   grow: (from: Pixels, step: number, flat: boolean) => Pixels;
-  star: { ink: Colour; rim: Colour; size: number };
+  star: { ink: Color; rim: Color; size: number };
 }
 
-const PINK: Colour = [255, 79, 200];
-const CYAN: Colour = [92, 244, 255];
+const PINK: Color = [255, 79, 200];
+const CYAN: Color = [92, 244, 255];
 
-/** What more money looks like: brick, then neon, then his name, and gold only once he is the president. */
+/** What more money looks like: brick, then neon, then his name, and gold only once he is the president. The second time, it is in a gold frame. */
 const LOOKS: Readonly<Partial<Record<EraId, Look>>> = {
   "trust-fund-kid": {
     star: { ink: WHITE, rim: [176, 32, 38], size: 1 },
@@ -294,6 +294,19 @@ const LOOKS: Readonly<Partial<Record<EraId, Look>>> = {
       const lit = Math.round(to.height * (1 - step / STEPS));
       outline(to, lit, (x, y) => ((x * 3 + y) % 7 === 0 ? WHITE : [255, 215, 102]));
       outline(to, lit, () => [255, 200, 58, 110]);
+      return to;
+    },
+  },
+  "second-term": {
+    star: { ink: WHITE, rim: [168, 105, 15], size: 2 },
+    grow: (from, step) => {
+      const frames = Math.ceil(step / 2);
+      const to = pad(from, frames * 2, frames * 2, frames);
+      gild(to, (step - 1) / STEPS);
+      for (let i = 0; i < frames; i++) {
+        outline(to, 0, (x, y) => ((x + y) % 3 === 0 ? [255, 246, 200] : [232, 167, 36]));
+        outline(to, 0, () => [90, 44, 8]);
+      }
       return to;
     },
   },

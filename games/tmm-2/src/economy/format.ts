@@ -84,6 +84,14 @@ export function tightMoney(value: number, digits: 1 | 2 | 3 = 3): string {
   return `${shown}${LETTERS[group]}`;
 }
 
+/** To two figures or so, where there is hardly any room: "$23K". */
+export const roughMoney = (amount: number): string =>
+  amount >= 999.5 && amount < 1_000_000
+    ? `$${Number((amount / 1000).toPrecision(amount < 100_000 ? 2 : 3))}K`
+    : amount >= 10 && amount < 999.5
+      ? `$${Math.round(amount)}`
+      : tightMoney(amount, 2);
+
 const trimmed = (figure: string): string =>
   figure.includes(".") ? figure.replace(/\.?0+$/, "") : figure;
 

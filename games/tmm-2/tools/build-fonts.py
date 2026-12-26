@@ -1,4 +1,4 @@
-"""Rasterises the OFL fonts in tools/fonts into BMFont sheets for Phaser.
+"""Rasterizes the OFL fonts in tools/fonts into BMFont sheets for Phaser.
 
 Run: python3 tools/build-fonts.py (needs Pillow and numpy)
 """
@@ -19,7 +19,7 @@ def ramp(height, top, bottom):
     return (np.array(top) * (1 - t) + np.array(bottom) * t).round().astype(np.uint8)
 
 
-def build(name, file, size, scale=1, outline=1, shadow=0, colours=None, steady=False):
+def build(name, file, size, scale=1, outline=1, shadow=0, colors=None, steady=False):
     """steady gives every digit the widest one's width, so a running count holds still."""
     font = ImageFont.truetype(str(HERE / "fonts" / file), size)
     ascent, descent = font.getmetrics()
@@ -44,8 +44,8 @@ def build(name, file, size, scale=1, outline=1, shadow=0, colours=None, steady=F
             edge |= np.roll(edge, 1, 0)
         rgba = np.zeros((*body.shape, 4), np.uint8)
         rgba[edge] = (*INK, 255)
-        if colours:
-            rows = ramp(ink.shape[0], *colours)
+        if colors:
+            rows = ramp(ink.shape[0], *colors)
             tint = np.zeros((*body.shape, 3), np.uint8)
             tint[pad : pad + len(rows)] = rows[:, None]
             rgba[body, :3] = tint[body]
@@ -89,4 +89,4 @@ build("title", "Jersey10-Regular.ttf", 20, shadow=1, steady=True)
 build("title-plain", "Jersey10-Regular.ttf", 20, outline=0, steady=True)
 build("body", "Galmuri9.ttf", 10, outline=0, steady=True)
 build("body-small", "Galmuri7.ttf", 8, outline=0, steady=True)
-build("cash", "Jersey10-Regular.ttf", 20, scale=2, shadow=2, steady=True, colours=((255, 247, 170), (240, 160, 20)))
+build("cash", "Jersey10-Regular.ttf", 20, scale=2, shadow=2, steady=True, colors=((255, 247, 170), (240, 160, 20)))

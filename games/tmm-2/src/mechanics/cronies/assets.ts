@@ -1,0 +1,73 @@
+import type { EraId } from "../../economy/eras.ts";
+import type { MechanicAssets } from "../assets.ts";
+
+const says = (from: EraId, ...clips: ReadonlyArray<string>) => ({
+  from,
+  clips,
+  quietMs: 0,
+  rank: "moment" as const,
+  prompt: true,
+});
+
+const assets: MechanicAssets = {
+  sounds: ["cronies/cell", "cronies/collapse", "cronies/sendoff"],
+  voice: {
+    "cronies/children": says(
+      "apprentice",
+      "very-proud-of-family",
+      "beautiful-thing",
+      "dating-ivanka",
+    ),
+    "cronies/hers": says("trust-fund-kid", "best-people"),
+    "cronies/roy": says("trust-fund-kid", "roy-tough-guy"),
+    "cronies/roy-out": says("trust-fund-kid", "thats-enough"),
+    "cronies/barron": says("trust-fund-kid", "consultant-is-myself"),
+    "cronies/barron-out": says("trust-fund-kid", "not-me-on-phone"),
+    "cronies/warhol-out": says("trust-fund-kid", "love-gold-diamonds"),
+    "cronies/calamari-out": says("trust-fund-kid", "hell-out-of-here"),
+    "cronies/ivana": says("trust-fund-kid", "right-thing-ivana"),
+    "cronies/ivana-out": says("trust-fund-kid", "wife-to-work"),
+    "cronies/allen-out": says("casinos", "very-innocent-man"),
+    "cronies/tony-out": says("casinos", "liked-writing-art"),
+    "cronies/robert": says("casinos", "great-relationship-brother"),
+    "cronies/cohen-out": says("apprentice", "weak-person", "one-of-many-lawyers"),
+    "cronies/omarosa-out": says("apprentice", "lowlife"),
+    "cronies/burnett": says("apprentice", "burnett-great-guy"),
+    "cronies/rodman-out": says("apprentice", "youre-fired-dennis"),
+    "cronies/pence": says("first-term", "love-mike-pence"),
+    "cronies/pence-out": says("first-term", "very-sad"),
+    "cronies/bannon": says("first-term", "bannon-came-late", "well-see-bannon"),
+    "cronies/bannon-out": says("first-term", "not-dealing-with-him"),
+    "cronies/mooch-out": says("first-term", "neurotic-wreck"),
+    "cronies/rudy": says("first-term", "great-crime-fighter"),
+    "cronies/rudy-out": says("first-term", "rudy-dont-know", "facts-straight"),
+    "cronies/bush-out": says("first-term", "locker-room-talk"),
+    "cronies/tillerson-out": says("first-term", "rex-well"),
+    "cronies/bornstein-out": says("first-term", "hair-is-real"),
+    "cronies/powell": says("exile", "fraud-on-public"),
+    "cronies/powell-out": says("exile", "its-a-hoax"),
+    "cronies/lindell": says("exile", "greatest-buyer"),
+    "cronies/lindell-out": says("exile", "no-longer-pillow-man"),
+    "cronies/nauta": says("exile", "get-you-a-coke"),
+    "cronies/nauta-out": says("exile", "boxes-hoax"),
+    "cronies/habba-out": says("exile", "dont-like-the-fees"),
+    "cronies/litinsky": says("exile", "hired-litinsky"),
+    "cronies/litinsky-out": says("exile", "fired-prior-to-the-end"),
+    "cronies/harp": says("exile", "natalie-incredible"),
+    "cronies/harp-out": says("exile", "where-would-natalie-be"),
+    "cronies/elon": says("second-term", "a-star-is-born", "nk-technology"),
+    "cronies/elon-out": says(
+      "second-term",
+      "elon-monster",
+      "elon-great-relationship",
+      "misses-the-place",
+      "elon-very-disappointed",
+    ),
+    "cronies/noem": says("second-term", "noem-good-job", "unbelievable-job"),
+    "cronies/vance": says("golden-age", "jd-kissing-my-ass", "fantastic-job"),
+    "cronies/vance-out": says("golden-age", "no-but-hes-capable", "unbelievable-job"),
+    "cronies/thanks": says("second-term", "unbelievable-job", "fantastic-job"),
+  },
+};
+
+export default assets;

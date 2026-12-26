@@ -296,7 +296,7 @@ const stemOf = (key) =>
       };
       slide();
     },
-    /** A press on whatever a shop button, a seat or the like says its middle is. */
+    /** A press on whatever a shop button, a chair or the like says its middle is. */
     press(spot) {
       rig.click(spot.x, spot.y);
     },

@@ -10,7 +10,7 @@ const landlord = {
   cash: 12.34,
   lifetimeEarned: 50,
   mintTier: 3,
-  cabinet: { "roy-cohn": { served: 30 } },
+  cronies: { "roy-cohn": { served: 30 } },
   working: ["roy-cohn"],
   gone: [{ id: "fred-trump", how: "fired" } as const],
   gilded: ["New York", "Ohio"],
@@ -65,8 +65,17 @@ describe("saving", () => {
       ...createGame(),
       mintTier: 9,
       gilded: ["Ohio"],
-      cabinet: { "fred-trump": { served: 0 } },
+      cronies: { "fred-trump": { served: 0 } },
       working: ["fred-trump"],
+    });
+  });
+
+  it("finds his cronies in a save that still calls them a cabinet", () => {
+    const { cronies, ...others } = landlord;
+    const state = { ...others, cabinet: cronies, mechanics: { cabinet: { idle: 2 } } };
+    expect(deserialize(JSON.stringify({ version: 5, savedAt: 1000, state }))).toEqual({
+      state: { ...landlord, mechanics: { cronies: { idle: 2 } } },
+      savedAt: 1000,
     });
   });
 
@@ -117,7 +126,7 @@ describe("offline income", () => {
     expect(report.state.cash).toBeCloseTo(12.34 + 360 * 1.04);
   });
 
-  it("caps a long absence and ignores a clock set backwards", () => {
+  it("caps a long absence and ignores a clock set backward", () => {
     expect(catchUp(landlord, 0, 1e12).seconds).toBe(OFFLINE_CAP_SECONDS);
     expect(catchUp(landlord, 5000, 0).earned).toBe(0);
   });

@@ -1,5 +1,50 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-26",
+    "lines": [
+      "Your cronies now have three chairs. When all three are taken, you can only hire somebody by firing somebody.",
+      "You can fire people whenever you like. Too early pays little, and it pays best just before they would have walked out.",
+      "The plate under each of them says what firing them pays now and what they do for you, and it fills with red as their moment comes.",
+      "People ask for much less money, because you hire far more of them.",
+      "Whoever finds no chair lets the next one try, and comes back later."
+    ]
+  },
+  {
+    "version": "0.16.0",
+    "date": "2026-12-26",
+    "lines": [
+      "His phone is back, from The Apprentice on. Every click types a letter of something he really posted.",
+      "When the draft is full, press POST or P. Everything pays two and a half times as much for 12 seconds, and more if you keep typing first.",
+      "Posts sent between midnight and 5 in the morning pay double.",
+      "Twitter closes his account when he leaves office. In Exile he has to build Truth Social before he can post again.",
+      "RECEIPTS keeps everything he has posted, with the date.",
+      "The keyboard page lists the keys that this game really has.",
+      "The Apprentice and Exile are timed again."
+    ]
+  },
+  {
+    "version": "0.15.0",
+    "date": "2026-12-26",
+    "lines": [
+      "The sixth and last era is here: the Second term, from the day you are sworn in again to a red hat.",
+      "People bring you presents. Press them before they leave: an airplane, a crown, a gold bar, a rug with your face on it and four more. Most of them stay in your office.",
+      "Pick a fight with every state that you lost, and it turns gold.",
+      "Judges block things you own for a while. The card says who, and how it really stands in court.",
+      "Ten new decisions, 43 new things to buy, four people to hire and 15 upgrades. Tariffs go up to where they really went.",
+      "A game that had finished goes on into the new era."
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "date": "2026-12-26",
+    "lines": [
+      "He says something real about nearly everything you buy, out loud, and you can read along.",
+      "He has something real to say about many of the ways a decision turns out.",
+      "When one of your cronies goes, he says what he really said about them, if there is a recording of it."
+    ]
+  },
+  {
     "version": "0.13.0",
     "date": "2026-12-25",
     "lines": [
@@ -60,7 +105,7 @@
     "date": "2026-12-25",
     "lines": [
       "Your people are your cronies now, and they are the buttons: a gold tag hires one, and a red button fires one.",
-      "Nobody has levels any more. Each of them does one job, at full strength from the first day.",
+      "Nobody has levels anymore. Each of them does one job, at full strength from the first day.",
       "Everybody can be fired once, for half a minute, and that clock waits while you have something to decide. The longer they served and the longer you dare to wait, the more it pays.",
       "Wait too long and they walk out for nothing, the way they really did. Press the photograph to read about it.",
       "Whoever has gone stays gone until the next era.",
@@ -79,7 +124,7 @@
     "version": "0.6.0",
     "date": "2026-12-25",
     "lines": [
-      "Everything you buy is yours at once and pays from that moment. Nothing takes time to build any more.",
+      "Everything you buy is yours at once and pays from that moment. Nothing takes time to build anymore.",
       "The shop has two lists, and you can always see both: what you can build, and publicity.",
       "Publicity happens once, and every piece of it gives you Fame.",
       "Fame makes everything you own pay more, for good.",

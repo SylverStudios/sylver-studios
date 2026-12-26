@@ -1,7 +1,4 @@
-import type { PersonDef } from "../cabinet.ts";
-
-/** Elon was allowed 130 days. */
-const SPECIAL_EMPLOYEE = 130;
+import type { PersonDef } from "../cronies.ts";
 
 /** Nobody here is fired. They are thanked, and given a job nobody has heard of. */
 export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
@@ -13,9 +10,9 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "second-term",
     leaves: "second-term",
     hotkey: "u",
-    basePrice: 1.5e19,
+    basePrice: 1.2e20,
     job: { kind: "cuts", target: "all", times: 1.25, label: "PRICES" },
-    shelfLife: SPECIAL_EMPLOYEE,
+    shelfLife: 65,
     deeds: [
       {
         name: "Nukes",
@@ -56,8 +53,8 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.axios.com/2025/06/05/elon-musk-trump-election-bill",
       ],
     },
-    bark: "cabinet/elon",
-    farewell: "cabinet/elon-out",
+    bark: "cronies/elon",
+    farewell: "cronies/elon-out",
     quote: {
       text: "This will be his last day, but not really, because he will, always, be with us, helping all the way. Elon is terrific!",
       date: "2025-05-29",
@@ -71,10 +68,11 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/31910",
     },
     ended: {
-      text: "Elon's 130 days ran out in May 2025. You gave him a golden key. Six days later he said you would have lost without him.",
+      text: "Elon's 130 days ran out in May 2025. You gave him a golden key. By September 2026 he was back beside you. After the midterms he backed away again.",
       date: "2025-05-30",
       sources: [
         "https://www.whitehouse.gov/videos/potus-gives-elon-musk-a-gold-key-to-the-white-house/",
+        "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05",
         "https://thehill.com/homenews/administration/5335049-elon-musk-criticizes-trump/",
         "https://www.theguardian.com/us-news/2025/may/30/elon-musk-leaving-white-house-doge-trump",
         "https://news.sky.com/story/musk-appears-with-black-eye-at-white-house-farewell-as-trump-says-hes-not-really-leaving-13376824",
@@ -97,7 +95,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "second-term",
     leaves: "second-term",
     hotkey: "n",
-    basePrice: 7.7e18,
+    basePrice: 6e20,
     job: { kind: "boost", target: "property", times: 3, label: "INCOME" },
     shelfLife: 100,
     hired: ["SHE'S IN THE AD", "$220 MILLION OF PUBLIC MONEY. SHE HAS A HORSE."],
@@ -118,7 +116,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://time.com/7382975/kristi-noem-new-job-shield-of-americas/",
       ],
     },
-    bark: "cabinet/noem",
+    bark: "cronies/noem",
     quote: {
       text: "The current Secretary, Kristi Noem, who has served us well, and has had numerous and spectacular results (especially on the Border!), will be moving to be Special Envoy for The Shield of the Americas",
       date: "2026-03-05",
@@ -126,7 +124,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/37156",
     },
     ended: {
-      text: "Kristi was the first secretary out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
+      text: "Kristi was moved in March 2026 to a job that had not existed the day before. It ran out in September. Now she advises the State Department, which is her third job.",
       date: "2026-03-05",
       sources: [
         "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
@@ -134,6 +132,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.axios.com/2026/03/05/kristi-noem-trump-ice-dhs",
         "https://www.bbc.com/news/articles/cx20zw32lpgo",
         "https://www.cbsnews.com/news/kristi-noem-no-longer-trump-envoy-shield-of-the-americas/",
+        "https://www.cnn.com/2026/10/16/politics/kristi-noem-special-envoy",
       ],
     },
     sources: [
@@ -146,6 +145,52 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       "https://www.reuters.com/world/us/trump-says-he-didnt-sign-off-200-million-border-security-ad-campaign-2026-03-05/",
       "https://thehill.com/policy/national-security/5769663-noem-trump-ad-campaign-dispute/",
       "https://time.com/7382975/kristi-noem-new-job-shield-of-americas/",
+    ],
+  },
+  {
+    id: "pete-hegseth",
+    name: "Pete Hegseth",
+    first: "Pete",
+    they: "he",
+    opens: "second-term",
+    hotkey: "h",
+    basePrice: 3e21,
+    job: { kind: "bursts", times: 1.5, label: "FIRINGS" },
+    habit: { what: "leaked", every: 30, amount: 6 },
+    shelfLife: 90,
+    hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],
+    turned: [
+      "PETE TEXTED THE WAR PLANS",
+      "THE EDITOR OF THE ATLANTIC WAS IN THE CHAT. MOVE HIM ALONG!",
+    ],
+    fired: "SAME JOB. SCARIER STATIONERY.",
+    bark: "hire",
+    farewell: "cronies/thanks",
+    quote: {
+      text: 'I agree that Pete is a "Bad Ass," but actually, for the position of Secretary of War, that is exactly what I want.',
+      date: "2026-12-03",
+      source: "https://truthsocial.com/@realDonaldTrump/117722534629698996",
+      second_source: "https://www.trumpstruth.org/statuses/43798",
+    },
+    ended: {
+      text: "Pete is still in office. In 2025 you signed an order letting him go by Secretary of War. Congress never made it law.",
+      date: "2025-09-05",
+      sources: [
+        "https://www.reuters.com/world/us/trump-orders-return-us-war-department-2025-09-05/",
+        "https://www.whitehouse.gov/fact-sheets/2025/09/fact-sheet-president-donald-j-trump-restores-the-united-states-department-of-war/",
+        "https://www.militarytimes.com/news/2026/12/09/congress-drops-pentagon-request-to-rename-defense-department-to-department-of-war/",
+        "https://abcnews.com/Politics/congress-rejects-trumps-department-war-change/story?id=138799969",
+        "https://www.war.gov/About/Secretary-of-war/",
+      ],
+    },
+    sources: [
+      "https://apnews.com/article/pete-hegseth-defense-secretary-trump-cabinet-confirmation-12491935023692bce0a04d149663e784",
+      "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/",
+      "https://www.nbcnews.com/politics/trump-administration/atlantic-publishes-full-signal-chat-messages-showing-military-plans-us-rcna198148",
+      "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00015.htm",
+      "https://deadline.com/2025/01/pete-hegseth-confirmed-defense-secretary-1236267619/",
+      "https://www.axios.com/2025/03/26/atlantic-signal-trump-hegseth-war-plans-yemen",
+      "https://apnews.com/article/hegseth-atlantic-war-plans-signal-yemen-houthis-c0addd08c627ab01a37ea63621cb695e",
     ],
   },
 ];
