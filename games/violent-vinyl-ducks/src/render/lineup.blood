@@ -106,7 +106,7 @@ pub fn Renderer.lineup(mut r: Renderer, l: Lineup, width: u32, height: u32) {
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SHADOW_TARGET)
     r.frame.target(SCENE_TARGET, l.backdrop.extend(1.0))
-    r.frame.texture(0, SHADOW_TARGET, .Depth)
+    r.frame.texture(0, SHADOW_TARGET, .Shadow)
     r.frame.program(DUCK_PROGRAM)
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SCENE_TARGET)

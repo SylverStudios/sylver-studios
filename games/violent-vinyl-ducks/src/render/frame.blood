@@ -27,7 +27,7 @@ pub struct Raster {
 
 /// Which image of a render target to read.
 @derive(Copy, Eq)
-pub enum Plane { Color, Depth }
+pub enum Plane { Color, Depth, Shadow }
 
 /// One picture, as plain numbers. The buffers are reused, so a warm frame allocates nothing.
 pub struct Frame {
@@ -80,8 +80,8 @@ pub fn Frame.raster(mut f: Frame, r: Raster) {
 
 /// Binds a target's image to one of the samplers `tex0` to `tex3`.
 pub fn Frame.texture(mut f: Frame, unit: u32, target: u32, plane: Plane) {
-    let depth: u32 = match plane { .Color => 0, .Depth => 1 }
-    op(mut f, TEXTURE, [unit, target, depth])
+    let mode: u32 = match plane { .Color => 0, .Depth => 1, .Shadow => 2 }
+    op(mut f, TEXTURE, [unit, target, mode])
 }
 
 pub fn Frame.program(mut f: Frame, id: u32) { op(mut f, PROGRAM, [id]) }

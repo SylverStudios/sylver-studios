@@ -66,17 +66,19 @@ priv fn palm(mut m: models.Mesh, origin: math.Vec3, h: f32, seed: f32) {
     let bend = radial(seed).scale(h * 0.22)
     let crown = origin.add(bend).add(v(0.0, h, 0.0))
     for k in 0..19u32 {
-        let t = k.to_f32() / 19.0
-        let end = t + 0.06
-        let a = origin.add(bend.scale(t * t)).add(v(0.0, t * h, 0.0))
-        let b = origin.add(bend.scale(end * end)).add(v(0.0, end * h, 0.0))
-        let r = 0.22f32 - 0.096 * t
+        let first = m.vertices.len().to_u32()
         let paint = matte(if k % 3 == 1 { 0xA46B43 } else { 0xCB925C })
-        for i in 0..7u32 {
-            let dir = radial(i.to_f32() * std.f32.TAU / 7.0)
-            let next = radial((i + 1).to_f32() * std.f32.TAU / 7.0)
-            face(mut m, a.add(dir.scale(r)), a.add(next.scale(r)), b.add(next.scale(r + 0.049)), b.add(dir.scale(r + 0.049)), paint)
+        for row in [k + 1, k] {
+            let t = row.to_f32() / 19.0
+            let at = origin.add(bend.scale(t * t)).add(v(0.0, t * h, 0.0))
+            let radius = 0.249f32 - 0.103 * t
+            for i in 0..=16u32 {
+                let dir = radial(i.to_f32() * std.f32.TAU / 16.0)
+                let normal = dir.add(v(0.0, (0.103 - 2.0 * t * dir.dot(bend)) / h, 0.0))
+                m.corner(at.add(dir.scale(radius)), normal.normalize_or_zero(), paint)
+            }
         }
+        m.weave(first, 17, 2)
     }
     for i in 0..14u32 {
         let angle = seed + i.to_f32() * 2.4

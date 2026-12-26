@@ -114,7 +114,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SHADOW_TARGET)
 
-    r.frame.texture(0, SHADOW_TARGET, .Depth)
+    r.frame.texture(0, SHADOW_TARGET, .Shadow)
     if view.eye.y > world.pool.level - 0.2 && r.quality.tier < 2 {
         let flip = math.Mat4.from_translation(v(0.0, 2.0 * world.pool.level, 0.0)).mul(math.Mat4.from_scale(v(1.0,-1.0,1.0)))
         uniforms.view_proj = view_proj.mul(flip)

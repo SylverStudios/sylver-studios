@@ -33,6 +33,13 @@ export class Gpu {
     this.programs = new Map();
     this.meshes = new Map();
     this.targets = new Map();
+    this.shadow = gl.createSampler();
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.samplerParameteri(this.shadow, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.instances = gl.createBuffer();
     this.uniforms = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.uniforms);
@@ -222,10 +229,17 @@ export class Gpu {
           gl.blendFunc(gl.SRC_ALPHA, words[a + 2] === 2 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
           this.toggle(gl.CULL_FACE, words[a + 3]);
           break;
-        case TEXTURE:
-          gl.activeTexture(gl.TEXTURE0 + words[a]);
-          gl.bindTexture(gl.TEXTURE_2D, this.targets.get(words[a + 1]).textures[words[a + 2]]);
+        case TEXTURE: {
+          const unit = words[a];
+          const plane = words[a + 2];
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          gl.bindTexture(
+            gl.TEXTURE_2D,
+            this.targets.get(words[a + 1]).textures[plane === 0 ? 0 : 1],
+          );
+          gl.bindSampler(unit, plane === 2 ? this.shadow : null);
           break;
+        }
         case PROGRAM:
           program = this.programs.get(words[a]);
           gl.useProgram(program.program);
