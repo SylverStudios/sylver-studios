@@ -14,7 +14,10 @@
   </head>
   <body>
     <div id="safe" aria-hidden="true"></div>
-    <canvas id="game" aria-label="Downbeat fight. Q plays the left pad and W the right."></canvas>
+    <canvas
+      id="game"
+      aria-label="Downbeat fight. Hold F to guard. J is light and K is heavy."
+    ></canvas>
 
     <section data-screen="menu">
       <h1 data-text="DOWNBEAT" data-color="#ffe680"></h1>
@@ -27,6 +30,7 @@
         ></button>
         <button class="mute" type="button"></button>
       </div>
+      <div id="combos" role="group" aria-label="Combos"></div>
       <div class="sheet">
         <div class="group" role="group" aria-label="Weapon">
           <button type="button" data-kit="shield" aria-label="Sword and shield">

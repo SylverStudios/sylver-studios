@@ -1,0 +1,152 @@
+import { Schema } from "effect";
+import { Mount, Router, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Header, type Section } from "./components/Header.ts";
+import { prose } from "./components/Prose.ts";
+import { Shelf } from "./components/Shelf.ts";
+import { face, shelf } from "./domain/games.ts";
+import { find as findPost } from "./domain/posts.ts";
+import { head } from "./head.ts";
+import { Pool, PoolEvent } from "./liquid/Pool.ts";
+import { GamePage } from "./pages/GamePage.ts";
+import { About, Article, Blog, NotFound, Tagged } from "./pages/Reading.ts";
+import { AppRoute } from "./routes.ts";
+
+const AppMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: AppRoute },
+  StartedPool: {},
+  StoppedPool: {},
+  TurnedCard: { slug: Schema.String, by: Schema.Number },
+});
+
+// Each article and About page is a Markdown file under content/, compiled at build time and loaded
+// as its own chunk.
+const sources = (files: Record<string, () => Promise<unknown>>) =>
+  Object.fromEntries(
+    Object.entries(files).map(([file, load]) => {
+      const name = file.replace(/^.*\/|\.md$/g, "");
+      return [name, prose(`Text:${name}`, load)];
+    }),
+  );
+const articles = sources(import.meta.glob("../content/posts/*.md"));
+const pages = sources(import.meta.glob("../content/pages/*.md"));
+
+const people = { aaron: "Aaron", rj: "RJ", sam: "Sam" } as const;
+
+const Loading =
+  <M>(h: Html.H<M>) =>
+  (result: { readonly _tag: string }) =>
+    h.p
+      .class("prose")
+      .children(result._tag === "Failure" ? "This page could not be loaded. Try again." : "");
+
+/** The pages with the pool in front show cards. Every other page is a white panel over it. */
+const era = (route: AppRoute) =>
+  route._tag === "Home" || route._tag === "Games"
+    ? "modern"
+    : route._tag === "GameArchive"
+      ? "archive"
+      : undefined;
+
+const section = (route: AppRoute): Section | undefined => {
+  switch (route._tag) {
+    case "Home":
+    case "Games":
+    case "Game":
+      return "games";
+    case "GameArchive":
+    case "ArchiveGame":
+      return "archive";
+    case "Blog":
+    case "Article":
+    case "Tags":
+      return "blog";
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * The whole site: the pool of liquid silver, the header, and the page the address asks for.
+ *
+ * The pool is one canvas that stays across pages. The Model holds what the page shows: the route,
+ * whether the pool is drawing yet, and which cards are turned over.
+ */
+export const App = Html.component({
+  name: "App",
+  props: Schema.Struct({ route: AppRoute }),
+  model: Schema.Struct({
+    route: AppRoute,
+    /** The pool has drawn a frame, so the plain cards and the still picture give way to it. */
+    live: Schema.Boolean,
+    /** How many half turns each card has been flipped, by slug. */
+    turns: Schema.Record(Schema.String, Schema.Number),
+  }),
+  message: AppMessage,
+}).make({
+  init: ($) => ({ route: $.props.route, live: false, turns: {} }),
+  update: {
+    ChangedRoute: ($, { route }) => $.evolve({ route }),
+    StartedPool: ($) => $.evolve({ live: true }),
+    StoppedPool: ($) => $.evolve({ live: false }),
+    TurnedCard: ($, { slug, by }) =>
+      $.evolve({ turns: (turns) => ({ ...turns, [slug]: (turns[slug] ?? 0) + by }) }),
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+  ],
+  head: ({ model }) => head(model.route),
+  view: (h, { route, live, turns }) => {
+    const shown = era(route);
+    const cards = shown === undefined ? [] : shelf(shown).map(face);
+    const key = AppRoute.printPath(route);
+    const onTurn = (slug: string, by: number) => AppMessage.TurnedCard({ slug, by });
+    const text = (source: (typeof articles)[string] | undefined) =>
+      source?.(h, { key, fallback: Loading(h) });
+    const page = () => {
+      switch (route._tag) {
+        case "Home":
+        case "Games":
+          return Shelf(h, "modern", { turns, onTurn });
+        case "GameArchive":
+          return Shelf(h, "archive", { turns, onTurn });
+        case "Game":
+        case "ArchiveGame":
+          return GamePage(h, { key, props: { slug: route.params.slug } });
+        case "Blog":
+          return Blog(h);
+        case "Article": {
+          const post = findPost(route.params);
+          const body = post && text(articles[post.file]);
+          return post === undefined || body === undefined ? NotFound(h) : Article(h, post, [body]);
+        }
+        case "Tags":
+          return Tagged(h);
+        case "About":
+          return About(h, "About", [text(pages["about"])]);
+        case "Person":
+          return About(h, people[route.params.name], [text(pages[route.params.name])]);
+        case "NotFound":
+          return NotFound(h);
+      }
+    };
+    return h.div.class("stage", shown === undefined && "quiet", live && "live").children(
+      h.canvas
+        .class("pool")
+        .attr("aria-hidden", "true")
+        .onMount(
+          Pool({ cards, turns, quiet: shown === undefined }).pipe(
+            Mount.map((event) =>
+              PoolEvent.match(event, {
+                Started: () => AppMessage.StartedPool(),
+                Stopped: () => AppMessage.StoppedPool(),
+                Flicked: ({ slug, by }) => AppMessage.TurnedCard({ slug, by }),
+              }),
+            ),
+          ),
+        ),
+      Header(h, section(route)),
+      page(),
+    );
+  },
+});

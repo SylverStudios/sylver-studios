@@ -1,10 +1,10 @@
-import { guardHand, icon, isIcon, joinedPlate, text } from "./art.ts";
+import { card, icon, isIcon, text } from "./art.ts";
 import type { Choice, Mode, Screen, Summary } from "./app.ts";
-import type { Layout } from "./contract.ts";
+import type { Key, Layout } from "./contract.ts";
+import { OPENINGS } from "./data/combos.ts";
 import { TEMPOS } from "./data/rules.ts";
 import { remember } from "./memory.ts";
 import { FACES } from "./stage/faces.js";
-import { PICTURES } from "./theme.ts";
 
 interface Actions {
   choice(): Choice;
@@ -20,7 +20,7 @@ interface Actions {
   offset(): number;
   setOffset(ms: number): void;
   calibrate(): Promise<void>;
-  audition(key: "q" | "w"): Promise<void>;
+  audition(key: Key): Promise<void>;
   tap(at: number): void;
 }
 
@@ -73,8 +73,24 @@ export function createMenus(actions: Actions) {
     picture(node, text(content, node.dataset.color ?? BONE), content);
   }
 
+  /** The chosen weapon's combos, redrawn only when the weapon changes. */
+  let listed = "";
+  function list(kit: Choice["kit"]) {
+    if (listed === kit) {
+      return;
+    }
+    listed = kit;
+    const rows = OPENINGS.map((id) => {
+      const row = document.createElement("i");
+      picture(row, card(kit, id), `${id} combo`);
+      return row;
+    });
+    $("#combos").replaceChildren(...rows);
+  }
+
   function refresh() {
     const { kit, boss, tempo, form } = actions.choice();
+    list(kit);
     for (const node of $$("[data-kit]")) {
       node.setAttribute("aria-pressed", String(node.dataset.kit === kit));
     }
@@ -104,7 +120,7 @@ export function createMenus(actions: Actions) {
     on(`[data-kit="${kit}"]`, () => {
       actions.choose({ kit });
       refresh();
-      void actions.audition("q");
+      void actions.audition("light");
     });
   }
   for (const boss of ["gate", "moth"] as const) {
@@ -241,17 +257,17 @@ export function createMenus(actions: Actions) {
       const verdict = won ? "Boss down" : stands ? "Boss got away" : "They fell";
       const color = won ? "#ffe680" : stands ? BONE : "#ff8561";
       picture($("#verdict"), text(verdict.toUpperCase(), color), verdict);
-      // The cause, as a picture: the crash and the hand that stops it, or the boss running and a fill.
-      const { q, w } = PICTURES[actions.choice().kit];
+      // The cause, as a picture: the crash and the combo that builds against it, or the boss running.
+      const { kit } = actions.choice();
       $("#cause").hidden = won;
       $("#cause").setAttribute(
         "aria-label",
         stands
-          ? "The song ran out and the boss ran off. Fills with both pads hurt it most."
-          : "A crash landed. The right pad on the 1 stops it.",
+          ? "The song ran out and the boss ran off. Offence and solos hurt it most."
+          : "A crash landed. Defence bars build the stacks that stop it.",
       );
       picture($("#blow"), icon(stands ? "skip" : "crash"));
-      picture($("#answer"), stands ? joinedPlate(q, w, 18) : guardHand(w));
+      picture($("#answer"), card(kit, stands ? "offence" : "defence"));
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
       const off = drift !== null && Math.abs(drift) >= STEADY_MS;

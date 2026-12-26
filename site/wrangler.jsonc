@@ -1,0 +1,12 @@
+// How Cloudflare serves the built site. Deployed by .github/workflows/site.yml.
+{
+  "name": "sylverstudios",
+  "account_id": "ee3d5a21ef15863bb0e23209d9b63823",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "previews": {},
+}

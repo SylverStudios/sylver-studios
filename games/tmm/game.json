@@ -4,5 +4,13 @@
   "description": "A clicker about building a property empire, one coin at a time.",
   "published": "2019-03-16",
   "era": "archive",
-  "controls": ["mouse"]
+  "controls": ["mouse"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Click to earn",
+    "blurb": "Build a property empire,\none coin at a time.",
+    "picture": "card/screenshot.webp"
+  },
+  "posted": "2019-03-16",
+  "size": [1100, 842]
 }

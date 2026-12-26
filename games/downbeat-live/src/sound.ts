@@ -1,4 +1,4 @@
-import type { CoreEvent, CreatePercussion, KitId, Percussion, View } from "./contract.ts";
+import type { CoreEvent, CreatePercussion, Key, KitId, Percussion, View } from "./contract.ts";
 import type { Transport } from "./transport.ts";
 
 /** How far ahead of the sound card the kit is asked to schedule. */
@@ -19,7 +19,7 @@ export interface Sound {
   start(beat: number): void;
   pump(view: View): void;
   event(event: CoreEvent, view: View): void;
-  audition(key: "q" | "w"): void;
+  audition(key: Key): void;
   tick(beat: number, n: number, of: number): void;
   stop(): void;
   setMuted(muted: boolean): void;
