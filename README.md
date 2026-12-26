@@ -27,7 +27,9 @@ How a game is made is up to the game. `games/slop-shop` is a placeholder with no
 pnpm install
 pnpm build                  # builds every game, then checks the rules above
 pnpm --filter trio build    # builds one
-pnpm ready                  # formatting, lint, types and every build, as CI does
+pnpm ready                  # formatting, lint, types and every build
 pnpm -r test
 pnpm -r run test:browser    # needs Chromium; CHROMIUM_BIN picks one
 ```
+
+CI runs these for the games a change touches, and for every game when the change is to something they share. `.github/plan.mjs` decides which, and prints its plan in the `lint` job.
