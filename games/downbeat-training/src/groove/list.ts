@@ -100,6 +100,25 @@ export function placeList(
   return { box, entries: cells };
 }
 
+/** The picture for the button that opens the list. */
+export function listIcon() {
+  const node = document.createElement("canvas");
+  node.width = 12;
+  node.height = 8;
+  const paint = node.getContext("2d")!;
+  for (const [y, colour, long] of [
+    [0, "#3cc7b2", 8],
+    [3, "#f5b835", 6],
+    [6, "#3cc7b2", 8],
+  ] as const) {
+    paint.fillStyle = colour;
+    paint.fillRect(0, y, 2, 2);
+    paint.fillStyle = BONE;
+    paint.fillRect(4, y, long, 2);
+  }
+  return node;
+}
+
 /** Where a beat of an entry is drawn. */
 export function spot({ x, y }: Cell, at: number) {
   const line = Math.floor(at / BAR);

@@ -7,8 +7,11 @@ import { basename, dirname } from "node:path";
 
 /** Browser tests that are slow enough to share out between this many jobs. */
 const BROWSER_GROUPS = { "tmm-2": 3 };
-/** Games made with another game's files. */
-const BORROWS = { "downbeat-live": "downbeat", "downbeat-training": "downbeat-live" };
+/** Games made with other games' files. */
+const BORROWS = {
+  "downbeat-live": ["downbeat", "downbeat-training"],
+  "downbeat-training": ["downbeat-live"],
+};
 /** Shared files that only the lint job reads, so no game's tests can tell that they changed. */
 const LINT_ONLY = new Set(["vite.config.ts", ".github/check-games.mjs"]);
 /** The parts of pnpm-lock.yaml that say what each package installs. The rest is shared. */
@@ -132,7 +135,10 @@ for (const file of lines(git("diff", "--name-only", "--no-renames", base, "HEAD"
   }
 }
 const needed = games.filter(
-  ({ name }) => changed.has("shared") || changed.has(name) || changed.has(BORROWS[name]),
+  ({ name }) =>
+    changed.has("shared") ||
+    changed.has(name) ||
+    BORROWS[name]?.some((other) => changed.has(other)),
 );
 
 /** A name or a path as one word of a shell command. */

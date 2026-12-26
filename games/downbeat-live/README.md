@@ -2,6 +2,14 @@
 
 Open `downbeat-live.html` in a WebGL browser. It is the whole game in one file and runs offline. `downbeat-live-grooves.html` is the previous game, kept for comparison.
 
+## Names
+
+- **The Groove** is you and the beat: the training room.
+- **The Fight** is you against enemies: the boss fight.
+- **The Band** is several people affecting each other.
+
+**Training** on the start screen opens the Groove inside this page, and the house there brings you back.
+
 ## Who plays
 
 Pick on the start screen: the **tank**, the **healer**, or both. The bot plays whichever of the two you leave, and the archer is always a bot.
@@ -13,6 +21,14 @@ Pick on the start screen: the **tank**, the **healer**, or both. The bot plays w
 | Two: healer (right)     | J            | K     | L     |
 
 Two players share one keyboard. On a phone, one person plays either character. Each person sees their own notes, and a teammate shows as a strip of bar types.
+
+## The screen and sound
+
+A fight opens with one bar of your character's first combo, shown and played, then counts 4 3 2 1 into the first beat. Presses during that bar count for nothing.
+
+Each player has one lane row. A note's picture, shape and colour say which button it is, a held guard is a bar with its hits on top, and the openings of a 1 sit side by side over the row. The button under pause lists your combos by name while the fight carries on.
+
+The lane, the list, the opening and the player's sounds are the training room's, in [`../downbeat-training/src/groove/`](../downbeat-training/src/groove). Strokes are short and soft and sit inside the band; the boss's warnings are the percussion kit's, as before.
 
 ## How to play the tank
 
@@ -27,7 +43,7 @@ The first press on beat **1** picks the combo: Light for offence, Guard for defe
 
 Pick 80, 96 or 116 BPM and a 12- or 24-bar song. The boss only falls on the last 1. If its health runs out early, it stops throwing crashes and the band skips to the last phrase at the next phrase boundary. If the party's health runs out, you lose; if the boss is still standing at the end, it gets away.
 
-The first minute teaches offence, then defence, and ends once a stack has stopped a crash. The combo list sits on screen until offence and defence have each been finished cleanly three times and the solo once, then thins to the combo in hand.
+The first minute teaches offence, then defence, and ends once a stack has stopped a crash.
 
 ## How to play the healer
 

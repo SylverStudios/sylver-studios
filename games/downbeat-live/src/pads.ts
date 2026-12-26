@@ -9,10 +9,10 @@ import { iconTexture } from "./plates.ts";
 import {
   HAND_COLOR,
   HAZE,
+  HEALER_COLOR,
   INK,
   LETTER_ICON,
   LIGHT,
-  MINT,
   NIGHT,
   PICTURES,
   SEAT_COLOR,
@@ -22,7 +22,6 @@ import {
 import type { Letter } from "./theme.ts";
 
 const KEYS: Array<Key> = ["guard", "light", "heavy"];
-const HEALER_COLOR: Record<Key, number> = { guard: 0x3c_c7_b2, light: MINT, heavy: 0xee_f3_fb };
 const FLASH_MS = 240;
 
 /** One character's three pads. Each fills as its next moment comes closer and is bright while it can be hit. */
@@ -169,7 +168,7 @@ export class Pads {
     } else if (narrow) {
       // The key over its picture, and the pips of the earned one down the side.
       paint.image(iconTexture(LETTER_ICON[this.keys[key]]), pad.x + 9 + jolt, middle - 5);
-      paint.image(picture, pad.x + 9 + jolt, middle + 7, { alpha, scale: 0.75 });
+      paint.image(picture, pad.x + 9 + jolt, middle + 4, { alpha, scale: 0.75 });
     } else {
       paint.image(iconTexture(LETTER_ICON[this.keys[key]]), pad.x + 11 + jolt, middle, {
         scale: 2,

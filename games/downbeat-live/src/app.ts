@@ -1,5 +1,15 @@
 import { RenderTexture, Sprite, TextureSource, WebGLRenderer, Container } from "pixi.js";
 import "pixi.js/unsafe-eval";
+import {
+  countAt,
+  demo,
+  drawCountdown,
+  drawIntro,
+  LEAD,
+  showing,
+} from "../../downbeat-training/src/groove/intro.ts";
+import { drawList, listIcon, placeList } from "../../downbeat-training/src/groove/list.ts";
+import { brushFor } from "./brush.ts";
 import { CALIBRATE_TAPS, createCalibration, median } from "./calibrate.ts";
 import type { BossId, CoreEvent, Form, Key, KitId, Seat, Stage, View } from "./contract.ts";
 import { createRun } from "./core.ts";
@@ -12,13 +22,15 @@ import { computeLayout } from "./layout.ts";
 import { Pads } from "./pads.ts";
 import { recall, remember } from "./memory.ts";
 import { Painter } from "./painter.ts";
-import { cardTexture, iconTexture, textTexture } from "./plates.ts";
+import { iconTexture, textTexture } from "./plates.ts";
 import { createTape, losingMoment } from "./replay.ts";
 import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
+import { createTraining } from "./training.ts";
 import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
 import { OPENINGS } from "./data/combos.ts";
+import { entriesOf, entryOf } from "./signs.ts";
 import {
   BONE,
   DUO_KEYS,
@@ -71,19 +83,17 @@ const newLesson = (): Record<Seat, Lesson> => ({
   tank: { first: false, stacked: false, blocked: null },
   healer: { first: false, stacked: false, blocked: null },
 });
-/** Each character's two everyday combos, and the earned one. */
-const EVERYDAY = { tank: ["offence", "defence"], healer: ["mend", "ward"] } as const;
 export interface TestOptions extends Partial<Choice> {
   seed?: number;
   practice?: boolean;
   lesson?: boolean;
   manual?: boolean;
+  /** Open with the pattern and the count, as a fight from the menu does. */
+  intro?: boolean;
 }
 
 const LEAD_MS = 140;
 const LAG_MS = 250;
-/** Clean offence and defence bars after which the combo list thins to the one in hand. */
-const KNOWN = 3;
 const PICKUP = 2;
 const MAX_STEP = 100;
 const ALL_KEYS: Array<Key> = ["guard", "light", "heavy"];
@@ -121,16 +131,6 @@ function stamp(event: Event) {
     : now;
 }
 
-/** Every combo finished a few times, the earned one once: the list is no longer needed. */
-function knows(players: Array<Seat>) {
-  const { finished } = recall();
-  return players.every(
-    (seat) =>
-      EVERYDAY[seat].every((id) => finished[id] >= KNOWN) &&
-      finished[seat === "tank" ? "solo" : "dome"] >= 1,
-  );
-}
-
 const learned = (players: Array<Seat>) =>
   players.every((seat) => (seat === "tank" ? recall().learned : recall().mended));
 const rememberLearned = (players: Array<Seat>) =>
@@ -160,6 +160,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
   const world = new Sprite();
   const overlay = new Painter();
   root.addChild(world, overlay.view);
+  const brush = brushFor(overlay);
+  const listButton = listIcon();
+  /** Is the list of combos open? The fight carries on behind it. */
+  let listing = false;
+  /** The beat a fight's opening has reached, before the song's own count; null once past it. */
+  let opening: number | null = null;
+  /** Does this run open with the pattern? */
+  let led = false;
 
   function measure() {
     const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(probe);
@@ -224,7 +232,6 @@ export async function createApp(canvas: HTMLCanvasElement) {
   /** Crashes that still get the words in a fight: one if no stack was ever built, one after a hit. */
   let reminders = 0;
   let reminded = false;
-  let practised = false;
   let words: Partial<Record<Seat, string>> = {};
   /** Fingers and keys holding each input down, so two of them lift once. */
   const holding = new Map<string, { seat: Seat; key: Key }>();
@@ -333,8 +340,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const unsure = players.some((seat) => !(seat === "tank" ? guarded : warded));
     reminders = mode === "fight" && unsure ? 1 : 0;
     reminded = false;
-    practised = knows(players);
     holding.clear();
+    listing = false;
+    led = false;
+    opening = null;
     words = {};
     replay = null;
     cues = new Map();
@@ -365,9 +374,22 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const seed = Math.floor(Math.random() * 2 ** 32);
     prepareRun({ seed });
     sound.load(view, seed);
-    transport.begin(view.beat, view.bpm, LEAD_MS);
-    sound.start(view.beat);
+    begin(mode === "fight");
     show("play");
+  }
+
+  /** One bar of each player's pattern, then the count. The fight itself starts where it always did. */
+  function intro() {
+    return view.players.map((seat) => [entryOf(view.kit, seat, OPENINGS[seat][0])]);
+  }
+
+  /** Starts the sound clock, ahead of the count if this run opens with the pattern. */
+  function begin(withIntro: boolean) {
+    led = withIntro;
+    const from = led ? LEAD : view.beat;
+    opening = led ? LEAD : null;
+    transport.begin(from, view.bpm, LEAD_MS);
+    sound.start(from, led ? intro().flatMap(demo) : []);
   }
 
   function pause() {
@@ -385,6 +407,12 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const mine = ++turn;
     await transport.unlock();
     if (mine !== turn || screen !== "paused") {
+      return;
+    }
+    // Stopped before the count was over: it opens again from the top.
+    if (led && view.beat <= -4) {
+      begin(true);
+      show("play");
       return;
     }
     resumeAt = view.beat;
@@ -446,7 +474,6 @@ export async function createApp(canvas: HTMLCanvasElement) {
     } else if (event.type === "clean" && seat && !manual) {
       const { finished } = recall();
       remember({ finished: { ...finished, [event.combo]: finished[event.combo] + 1 } });
-      practised = knows(view.players);
     } else if (event.type === "block") {
       // A block ends the first minute only once the first combo has been played too. A stack left
       // standing counts: with two, her ward is spent first and may be all the crash takes.
@@ -552,7 +579,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const still = [...holding.values()].some(
       ({ seat, key }) => seat === lifted.seat && key === lifted.key,
     );
-    if (screen === "play" && !manual && ended === null && !still) {
+    if (screen === "play" && !manual && ended === null && opening === null && !still) {
       press(lifted.seat, lifted.key, transport.heard(at), false);
     }
   }
@@ -586,7 +613,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
       pads[seat].touch(key);
       return;
     }
-    const rolling = resumeAt !== null && beat < resumeAt - RULES.windows.early;
+    const rolling =
+      (resumeAt !== null && beat < resumeAt - RULES.windows.early) ||
+      (led && beat < -4 - RULES.windows.early);
     holding.set(source, { seat, key });
     if (!manual) {
       if (rolling) {
@@ -619,8 +648,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const { hitX, y } = sideFor(seat).lane;
     const texture = textTexture(said.toUpperCase(), "#f7efd8");
     const left = hitX - 11;
-    const tall = layout.orientation === "portrait" && !layout.duo;
-    const top = y - (tall ? layout.cards.h + 35 : 28);
+    const top = y - 40;
     overlay.rect(left, top, texture.width * 2 + 6, 21, INK, 0.92);
     overlay.image(texture, left + 3 + texture.width, top + 11, { scale: 2 });
   }
@@ -700,7 +728,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     // Beside the boss, never over his head: on the open wall to his left on a tall screen, and past
     // him on a wide one, under the pause button.
     const middle = Math.round(tall ? fight.x + wide / 2 + 2 : fight.x + fight.w - wide / 2 - 2);
-    const top = tall ? stage.bossBar.y + 18 : layout.pause.y + layout.pause.h + 2;
+    const top = tall ? stage.bossBar.y + 18 : layout.list.y + layout.list.h + 2;
     overlay.rect(middle - wide / 2, top, wide, size * 7 + 24, INK, 0.82);
     if (urgent && beating) {
       overlay.frame(middle - wide / 2, top, wide, size * 7 + 24, RED);
@@ -777,47 +805,57 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
-  /** One person's combos, small, with the one being played lit. Two people have no room for them. */
+  /**
+   * Where each player's part of the room is: all of it alone, their own side with two. A short screen
+   * needs the whole height; a tall one leaves the health bars showing.
+   */
+  function rooms(players: Array<Seat>) {
+    const { fight, list, lane, orientation } = layout;
+    const top = orientation === "portrait" && !layout.duo ? list.y + 2 : fight.y;
+    const w = Math.floor(fight.w / players.length);
+    return players.map((_, i) => ({ x: fight.x + i * w, y: top, w, h: lane.y - top }));
+  }
+
   function combos(shown: View) {
-    const { cards, orientation } = layout;
-    if (layout.duo) {
-      return;
-    }
-    const [seat] = shown.players;
-    const whole = shown.bars.find(({ index }) => index === shown.bar);
-    const bar = whole && sideOf(whole, seat);
-    const earned = seat === "tank" ? shown.solo : shown.healer!.dome;
-    const tall = orientation === "portrait";
-    // A row on a tall screen; on a wide one a column, filled from the bottom.
-    let x = cards.x + 2;
-    let bottom = cards.y + cards.h - 1;
-    if (tall) {
-      overlay.rect(0, cards.y, layout.width, cards.h, INK);
-    }
-    // Once each has been finished a few times, only the one in hand stays.
-    const playing = bar?.combo ?? OPENINGS[seat][0];
-    const openings = OPENINGS[seat];
-    const listed = practised ? [playing] : tall ? openings : openings.toReversed();
-    for (const id of listed) {
-      const texture = cardTexture(shown.kit, id);
-      const lit = bar?.chosen && bar.combo === id && shown.beat >= 0;
-      const ready =
-        id !== openings[2] || earned.ready || (seat === "tank" && Boolean(shown.solo.playing));
-      const left = tall ? x : cards.x + Math.round((cards.w - texture.width) / 2);
-      const top = bottom - texture.height;
-      overlay.rect(left, top, texture.width + 1, texture.height, INK, 0.72);
-      if (lit) {
-        overlay.frame(left - 1, top - 1, texture.width + 3, texture.height + 2, LIGHT);
-      }
-      overlay.image(texture, left + texture.width / 2, top + texture.height / 2, {
-        alpha: practised ? 0.5 : lit ? 1 : ready ? 0.75 : 0.35,
+    const against = layout.orientation === "portrait" && !layout.duo ? "top" : "middle";
+    return rooms(shown.players).map((room, i) =>
+      placeList(entriesOf(shown.kit, shown.players[i]), room, against),
+    );
+  }
+
+  /** The button, and the list behind it with names. */
+  function listOfCombos(shown: View) {
+    const { list, pause: corner } = layout;
+    for (const [i, placed] of (listing ? combos(shown) : []).entries()) {
+      const seat = shown.players[i];
+      const whole = shown.bars.find(({ index }) => index === shown.bar);
+      const bar = whole && sideOf(whole, seat);
+      const earned = seat === "tank" ? shown.solo : shown.healer!.dome;
+      const playing = seat === "tank" && Boolean(shown.solo.playing);
+      drawList(brush, placed, {
+        // The one being played.
+        taught: bar?.chosen && shown.beat >= 0 ? bar.combo : null,
+        dim: earned.ready || playing ? [] : [OPENINGS[seat][2]],
       });
-      if (tall) {
-        x += texture.width + 3;
-      } else {
-        bottom = top - 3;
+    }
+    // Both buttons stay on top, so either can always be reached.
+    for (const box of [list, corner]) {
+      overlay.rect(box.x, box.y, box.w, box.h, listing && box === list ? DUSK : INK, 0.85);
+    }
+    brush.image(listButton, list.x + list.w / 2, list.y + list.h / 2);
+    overlay.image(iconTexture("pause"), corner.x + corner.w / 2, corner.y + corner.h / 2);
+  }
+
+  /** The pattern to start with, and the count into the first beat. */
+  function lead(beat: number) {
+    const { fight } = layout;
+    if (led && showing(beat)) {
+      const sides = rooms(view.players);
+      for (const [i, entries] of intro().entries()) {
+        drawIntro(brush, sides[i], entries, beat);
       }
     }
+    drawCountdown(brush, fight.x + fight.w / 2, fight.y + Math.round(fight.h * 0.4), beat);
   }
 
   function draw(shown: View, beat: number) {
@@ -829,11 +867,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
       witness(shown);
       seats(shown, beat);
       threat(shown);
-      combos(shown);
       for (const seat of shown.players) {
         const coach = coaches[seat] ?? null;
-        const counting = mode === "lesson" && !lessons[seat].first && shown.beat < 4;
-        lanes[seat].draw(shown, beat, { coach, counting });
+        lanes[seat].draw(shown, beat, { coach });
         pads[seat].draw(shown, beat, coach);
         const said = words[seat];
         if (said) {
@@ -841,6 +877,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
         }
       }
       song(shown, beat);
+      lead(beat);
+      listOfCombos(shown);
     } else if (replay) {
       threat(shown);
       song(shown, beat);
@@ -931,8 +969,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
+  const training = createTraining(() => idle());
+
   function frame(now: number) {
     requestAnimationFrame(frame);
+    // Nothing of this game is seen or heard behind the training room.
+    if (training.open) {
+      last = now;
+      return;
+    }
     const gap = now - last;
     const dt = Math.min(MAX_STEP, Math.max(0, gap));
     last = now;
@@ -946,7 +991,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (resumeAt !== null && heard >= resumeAt) {
         resumeAt = null;
       }
-      if (ended !== null) {
+      opening = led && heard < -4 ? heard : null;
+      if (opening !== null) {
+        paint({ ...view, beat: opening }, opening, dt);
+      } else if (ended !== null) {
         paint(view, ended + (now - endedAt) / view.beatMs, dt);
         if (now - endedAt > CURTAIN_MS) {
           finish();
@@ -1041,7 +1089,22 @@ export async function createApp(canvas: HTMLCanvasElement) {
       sound.audition(key, seat);
     },
     tap: (at) => strike("tank", "light", at, "tap"),
+    train() {
+      turn++;
+      sound.stop();
+      training.enter();
+    },
   });
+
+  function setListing(open: boolean) {
+    listing = open;
+    if (manual) {
+      draw(shownView(), shownView().beat);
+    }
+  }
+
+  /** The view as it is drawn: during the opening the clock is ahead of the song's. */
+  const shownView = (): View => (opening === null ? view : { ...view, beat: opening });
 
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -1050,10 +1113,22 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
     const x = (event.clientX * devicePixelRatio) / layout.scale;
     const y = (event.clientY * devicePixelRatio) / layout.scale;
-    const { pause: corner } = layout;
-    if (x > corner.x - 8 && y < corner.y + corner.h + 8) {
+    const { pause: corner, list } = layout;
+    if (x > corner.x - 8 && y < corner.y + corner.h + 1) {
       pause();
       return;
+    }
+    if (screen === "play") {
+      const button = x > list.x - 8 && y >= list.y - 1 && y < list.y + list.h + 6;
+      const onList =
+        listing &&
+        combos(view).some(
+          ({ box }) => x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h,
+        );
+      if (button || onList) {
+        setListing(!listing);
+        return;
+      }
     }
     for (const seat of view.players) {
       const key = pads[seat].at(x, y);
@@ -1074,7 +1149,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     if (event.key === "Escape") {
-      if (screen === "play") {
+      if (screen === "play" && listing) {
+        setListing(false);
+      } else if (screen === "play") {
         pause();
       } else if (screen !== "menu") {
         idle();
@@ -1157,21 +1234,28 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (!manual) {
         await transport.unlock();
         sound.load(view, seed);
-        transport.begin(view.beat, view.bpm, LEAD_MS);
-        sound.start(view.beat);
+        begin(Boolean(test.intro));
+      } else if (test.intro) {
+        led = true;
+        opening = LEAD;
       }
       show("play");
-      paint(view, view.beat, 0);
+      paint(shownView(), shownView().beat, 0);
       return playtest.state();
     },
     step(ms: number) {
       for (let rest = ms; manual && rest > 0; rest -= 16) {
         const dt = Math.min(16, rest);
-        advance(view.beat + dt / view.beatMs);
-        stage?.update(view, dt);
+        if (opening === null) {
+          advance(view.beat + dt / view.beatMs);
+        } else {
+          const next = opening + dt / view.beatMs;
+          opening = next < -4 ? next : null;
+        }
+        stage?.update(shownView(), dt);
         age(dt);
       }
-      draw(view, view.beat);
+      draw(shownView(), shownView().beat);
       if (view.phase === "won" || view.phase === "lost") {
         finish();
       }
@@ -1197,7 +1281,27 @@ export async function createApp(canvas: HTMLCanvasElement) {
     state() {
       const { beatMs } = view;
       const ms = (beat: number) => (beat + 4) * beatMs;
+      const { beat } = shownView();
       return structuredClone({
+        intro:
+          screen === "play" && led && showing(beat)
+            ? intro().flatMap((each) => each.map(({ id }) => id))
+            : [],
+        count: screen === "play" ? countAt(beat) : null,
+        /** The open list, without its pictures. */
+        list: listing
+          ? combos(view).map(({ box, entries }) => ({
+              box,
+              entries: entries.map(({ entry: { id, name }, x, y, w, h }) => ({
+                id,
+                name,
+                x,
+                y,
+                w,
+                h,
+              })),
+            }))
+          : null,
         ms: ms(view.beat),
         beatMs,
         phase: view.phase === "count" ? "playing" : view.phase,

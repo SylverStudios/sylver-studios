@@ -348,3 +348,22 @@ test("an offline sandbox with no storage plays by touch", async () => {
     frame,
   );
 });
+
+test("free play opens with one pattern and a count, the tutorial with the count", async () => {
+  await browser.open(PHONE);
+  for (const [hero, pattern] of [
+    ["tank", "bang"],
+    ["archer", "shot"],
+  ]) {
+    await start({ hero });
+    assert.deepEqual([(await state()).intro, (await state()).count], [[pattern], null]);
+    await at(-4);
+    assert.deepEqual([(await state()).intro, (await state()).count], [[], 4]);
+    await at(-0.5);
+    assert.equal((await state()).count, 1);
+    await at(0);
+    assert.equal((await state()).count, null);
+    await start({ hero, tutorial: true });
+    assert.deepEqual([(await state()).intro, (await state()).count], [[], 4]);
+  }
+});

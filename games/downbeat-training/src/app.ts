@@ -4,6 +4,7 @@ import { createTransport } from "../../downbeat-live/src/transport.ts";
 import { dummyPicture, loadArt, ownIcon, portrait } from "./art.ts";
 import type { Button, Hero } from "./combos.ts";
 import { INTROS, SOUNDS } from "./combos.ts";
+import { BACK } from "./embed.ts";
 import { createEngine, HALF, WINDOW } from "./engine.ts";
 import type { Engine, GameEvent } from "./engine.ts";
 import { canvasBrush, frame, rect, stamp } from "./draw.ts";
@@ -11,7 +12,7 @@ import { ghostsFor } from "./ghosts.ts";
 import { lettering, LIGHT, WHITE } from "./groove/brush.ts";
 import { countAt, demo, drawCountdown, drawIntro, LEAD, showing } from "./groove/intro.ts";
 import { across, drawLane } from "./groove/lane.ts";
-import { drawList, placeList } from "./groove/list.ts";
+import { drawList, listIcon, placeList } from "./groove/list.ts";
 import { computeLayout } from "./layout.ts";
 import type { Layout } from "./layout.ts";
 import { createLesson } from "./lesson.ts";
@@ -117,6 +118,9 @@ interface Session {
   chain: number;
   chainEnd: number;
 }
+
+/** Tells the page this one is inside that the player is done. */
+const back = () => window.parent.postMessage(BACK, "*");
 
 export async function createApp(canvas: HTMLCanvasElement) {
   await loadArt();
@@ -529,7 +533,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     picture($('[data-level="basic"] i'), stars(1), 2);
     picture($('[data-level="advanced"] i'), stars(3), 2);
     picture($('[data-icon="learn"]'), ownIcon("learn"), 2);
-    picture($('[data-icon="list"]'), ownIcon("list"));
+    picture($('[data-icon="list"]'), listIcon());
     for (const name of ["play", "home"] as const) {
       for (const node of $$(`[data-icon="${name}"]`)) {
         picture(node, icon(name));
@@ -579,6 +583,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
   on("#play", () => void play(false));
   on("#free", () => void play(false));
   on(".home", home);
+  const embedded = document.documentElement.dataset.embedded !== undefined;
+  on(".exit", back);
   on(".combos", () => setListing(!listing));
   on(".mute", () => sound.setMuted(!sound.muted));
 
@@ -626,6 +632,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
     if (event.key === "Escape") {
       if (listing) {
         setListing(false);
+      } else if (screen === "menu" && embedded) {
+        back();
       } else {
         home();
       }

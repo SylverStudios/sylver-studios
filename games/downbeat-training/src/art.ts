@@ -165,16 +165,6 @@ const OWN = {
     "......kk......",
     "......kk......",
   ],
-  list: [
-    "tt..wwwwwwww",
-    "tt..wwwwwwww",
-    "............",
-    "gg..wwwwww..",
-    "gg..wwwwww..",
-    "............",
-    "tt..wwwwwwww",
-    "tt..wwwwwwww",
-  ],
   learn: [
     "......kk......",
     "....kkwwkk....",

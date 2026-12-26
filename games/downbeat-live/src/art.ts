@@ -1,5 +1,5 @@
 import NS from "../../downbeat/night-sprites.js";
-import type { ComboId, Key, KitId, Seat } from "./contract.ts";
+import type { ComboId, KitId } from "./contract.ts";
 import { comboOf, notesOf } from "./data/combos.ts";
 import { WEAPON_COLORS, WEAPONS } from "./stage/weapons.js";
 import { PICTURES } from "./theme.ts";
@@ -483,92 +483,6 @@ export function icon(name: IconName) {
     node = MAKERS[name]();
     made.set(name, node);
   }
-  return node;
-}
-
-/** A note that may not come: its rim in dashes and the weapon faint inside. */
-export function ghostPlate(key: Key, picture: IconName, seat: Seat = "tank") {
-  const { round, rim, radius } = PLATES[seat][key];
-  const size = radius * 2 + 1;
-  const { node, ctx } = canvas(size, size);
-  ctx.fillStyle = rim;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
-      const turn = (Math.atan2(y - radius, x - radius) / Math.PI + 1) * 6;
-      if (at(radius - 1) && !at(radius - 2) && turn % 1 < 0.55) {
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  ctx.globalAlpha = 0.34;
-  const image = icon(picture);
-  ctx.drawImage(image, Math.round((size - image.width) / 2), Math.round((size - image.height) / 2));
-  return node;
-}
-
-/**
- * The three inputs differ by silhouette as much as colour: guard is angular, light is a small coin and
- * heavy a large one with a double rim.
- */
-type Plate = { round: boolean; rim: string; shade: string; face: string; radius: number };
-const PLATES: Record<Seat, Record<Key, Plate>> = {
-  tank: {
-    guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63", radius: 9 },
-    light: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c", radius: 9 },
-    heavy: { round: true, rim: "#ffd27a", shade: "#ff8561", face: "#b8452c", radius: 11 },
-  },
-  // Hers are all mint-rimmed, so a note is never taken for the tank's.
-  healer: {
-    guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#1f5a58", radius: 9 },
-    light: { round: true, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63", radius: 9 },
-    heavy: { round: true, rim: "#eef3fb", shade: "#9ff5da", face: "#2a6f78", radius: 11 },
-  },
-};
-
-function inside(round: boolean, x: number, y: number, radius: number) {
-  const dx = Math.abs(x);
-  const dy = Math.abs(y);
-  return round
-    ? dx * dx + dy * dy <= (radius + 0.3) ** 2
-    : dx <= radius - 1 && dy <= radius - 1 && dx + dy <= radius * 2 - 4;
-}
-
-/** One note head: a plate with the weapon on it. \`small\` is the head in the fork of openings. */
-export function plate(key: Key, picture: IconName, small = false, seat: Seat = "tank") {
-  const { round, rim, shade, face, radius: full } = PLATES[seat][key];
-  const radius = small ? 8 : full;
-  const thick = key === "heavy";
-  const size = radius * 2 + 1;
-  const { node, ctx } = canvas(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
-      let color = "";
-      if (at(radius - (thick ? 3 : 2))) {
-        color = face;
-      } else if (at(radius - 1)) {
-        color = y > radius + 2 ? shade : rim;
-      } else if (at(radius)) {
-        color = "#120d1f";
-      }
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  const image = icon(picture);
-  const fit = small ? 0.75 : 1;
-  const width = Math.round(image.width * fit);
-  const height = Math.round(image.height * fit);
-  ctx.drawImage(
-    image,
-    Math.round((size - width) / 2),
-    Math.round((size - height) / 2),
-    width,
-    height,
-  );
   return node;
 }
 
