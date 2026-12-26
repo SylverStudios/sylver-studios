@@ -12,7 +12,7 @@ import { buy, putAway, works } from "./model.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
 import { momentOf } from "./moments.ts";
 import { readingOf } from "./readings.ts";
-import { reading, tell } from "./receipts.ts";
+import { read, reading, tell } from "./receipts.ts";
 import { FIGHTS, JUDGES, TRIBUTES_GIVEN } from "./second-term/facts.ts";
 
 let fresh: GameState;
@@ -26,13 +26,19 @@ const news = (state: GameState) => reading.of(state).news.map(({ id }) => id);
 const book = (state: GameState) => reading.of(state).book.map(({ id }) => id);
 const own = (state: GameState, thing: string): GameState => buy(state, thingOf(thing))!;
 
+const unread = (state: GameState) => reading.of(state).unread;
+const load = (slice: Record<string, Array<string | { id: string; paid: number }>>) => {
+  const mechanics = { ...fresh.mechanics, reading: slice };
+  return reading.of(deserialize(serialize({ ...fresh, mechanics }, 0))!.state).unread;
+};
+
 describe("receipts", () => {
   it("shows whatever happens at once, and keeps what belongs in the book through a reload", () => {
     const both = own(own(hire(click(fresh), "fred-trump")!, "shore-haven"), "beach-haven");
     const kept = ["hired/fred-trump", "thing/shore-haven", "thing/beach-haven"];
     expect(news(both)).toEqual(["first-cent", ...kept]);
     const back = deserialize(serialize(both, 0))!.state;
-    expect([news(back), book(back), reading.of(back).fresh]).toEqual([[], kept, kept]);
+    expect([news(back), book(back), reading.of(back).unread]).toEqual([[], kept, kept]);
   });
 
   it("says nothing twice in a run, and keeps the book for the next", () => {
@@ -51,6 +57,35 @@ describe("receipts", () => {
     expect([news(away), book(away)]).toEqual([[], ["decision/trump-village/0/0"]]);
     const asks = own(fresh, "trump-village");
     expect([news(asks), book(asks)]).toEqual([[], ["thing/trump-village"]]);
+  });
+
+  it("keeps something new until its story is read, on its page or on a card", () => {
+    const met = tell(tell(fresh, "thing/shore-haven"), "hired/fred-trump");
+    const lost = tell(met, "fired/fred-trump/trust-fund-kid");
+    expect(unread(lost), "one line for him, with the last word on him").toEqual([
+      "thing/shore-haven",
+      "fired/fred-trump/trust-fund-kid",
+    ]);
+    expect(unread(read(lost, "hired/fred-trump")), "which is not what this was").toHaveLength(2);
+    const left = read(lost, "fired/fred-trump/trust-fund-kid");
+    expect(unread(restart(left)), "the book and what is new in it outlast a run").toEqual([
+      "thing/shore-haven",
+    ]);
+
+    const said = { thing: "trump-village", answer: 0, outcome: 0 };
+    const asked = tell(fresh, "thing/trump-village");
+    const card = { ...said, rate: 1, row: null, said };
+    const open = advance(works.put(asked, { open: card, answers: [said] }), 1);
+    expect(unread(open)).toEqual(["thing/trump-village"]);
+    expect(unread(advance(putAway(open)!, 0.1))).toEqual([]);
+  });
+
+  it("lights up nothing from a save made before anything could be read, or that has no page", () => {
+    const book = [{ id: "thing/shore-haven", paid: 0 }];
+    expect(load({ book, fresh: ["thing/shore-haven"] })).toEqual([]);
+    expect(load({ book, unread: ["thing/greenland", "thing/shore-haven"] })).toEqual([
+      "thing/shore-haven",
+    ]);
   });
 
   it("puts what an older save had waiting in the book, with everything he has", () => {

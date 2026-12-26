@@ -14,8 +14,16 @@ export const Header = <M>(h: Html.H<M>, section: Section | undefined) => {
       .class("brand")
       .attr("href", AppRoute.Home.href())
       .children(
-        h.img.attrs({ alt: "", src: "/assets/logo/studio-chrome.svg", width: "46", height: "46" }),
-        h.span("Sylver Studios"),
+        h.span
+          .class("mark")
+          .children(
+            ["studio-chrome", "vaporwave-chrome"].map((name) =>
+              h.img
+                .key(name)
+                .attrs({ alt: "", src: `/assets/logo/${name}.svg`, width: "46", height: "46" }),
+            ),
+          ),
+        h.span.class("name").children("Sylver Studios"),
       ),
     h.nav
       .attr("aria-label", "Main")

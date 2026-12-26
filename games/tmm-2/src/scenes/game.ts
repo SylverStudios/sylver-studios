@@ -27,7 +27,7 @@ import { duration, money, shortMoney, tightMoney } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { layout } from "../layout.ts";
+import { centerOf, layout, receiptsButton } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
@@ -559,10 +559,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
     this.cash.place(spots.cash);
     this.map.place(spots.map);
-    this.lineup.place(spots.cronies, spots.croniesFrom, {
-      x: spots.map.x + spots.map.width - 20,
-      y: spots.map.y + 14,
-    });
+    this.lineup.place(spots.cronies, spots.croniesFrom, centerOf(receiptsButton(spots.map)));
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     if (this.curtain.open) {

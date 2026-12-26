@@ -103,8 +103,9 @@ export const App = Html.component({
 }).make({
   init: ($) => ({ route: $.props.route, live: false, turns: {} }),
   update: {
+    // Every change of page is a move from one to the other: travel.ts makes it.
     ChangedRoute: ($, { route }) =>
-      $.evolve({ route }).run(KeepCurrent.make().pipe(Command.asNoop)),
+      $.evolve({ route }).viewTransition().run(KeepCurrent.make().pipe(Command.asNoop)),
     StartedPool: ($) => $.evolve({ live: true }),
     StoppedPool: ($) => $.evolve({ live: false }),
     TurnedCard: ($, { slug, by }) =>
@@ -148,23 +149,28 @@ export const App = Html.component({
           return NotFound(h);
       }
     };
-    return h.div.class("stage", shown === undefined && "quiet", live && "live").children(
-      h.canvas
-        .class("pool")
-        .attr("aria-hidden", "true")
-        .onMount(
-          Pool({ cards, turns, quiet: shown === undefined }).pipe(
-            Mount.map((event) =>
-              PoolEvent.match(event, {
-                Started: () => AppMessage.StartedPool(),
-                Stopped: () => AppMessage.StoppedPool(),
-                Flicked: ({ slug, by }) => AppMessage.TurnedCard({ slug, by }),
-              }),
+    return h.div
+      .class("stage", shown === undefined && "quiet", live && "live")
+      .attr("data-at", key)
+      .children(
+        h.canvas
+          .class("pool")
+          .attr("aria-hidden", "true")
+          .onMount(
+            Pool({ cards, turns, quiet: shown === undefined }).pipe(
+              Mount.map((event) =>
+                PoolEvent.match(event, {
+                  Started: () => AppMessage.StartedPool(),
+                  Stopped: () => AppMessage.StoppedPool(),
+                  Flicked: ({ slug, by }) => AppMessage.TurnedCard({ slug, by }),
+                }),
+              ),
             ),
           ),
-        ),
-      Header(h, section(route)),
-      page(),
-    );
+        // Where a move between pages keeps its copy of the page that was left.
+        h.div.class("ghosts").attr("aria-hidden", "true"),
+        Header(h, section(route)),
+        page(),
+      );
   },
 });

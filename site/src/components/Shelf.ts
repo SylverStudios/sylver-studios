@@ -69,6 +69,7 @@ const Card = <M>(
             ),
           h.strong.style({ "--n": String(game.title.length) }).children(title(game)),
           h.span.class("plain-blurb").children(text),
+          h.span.class("plain-rule"),
           game.alpha && h.span.class("plain-stamp").children("Alpha"),
           date && h.span.class("plain-date").children(date.label),
         ),
