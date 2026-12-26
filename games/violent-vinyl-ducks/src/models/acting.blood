@@ -12,6 +12,16 @@ pub struct Acting {
 priv fn ease(x: f32) -> f32 { x * x * (3.0f32 - 2.0f32 * x) }
 
 priv const LENS: math.Vec3 = math.Vec3 { x: 0.663, y: 0.797, z: 0.025 }
+priv const AXLE: math.Vec3 = math.Vec3 { x: 0.0, y: 0.542, z: -0.191 }
+
+pub fn passenger(d: sim.Duck, time: f32) -> math.Vec3 {
+    let a = act(.Weapon,AXLE,d,time)
+    AXLE.add(a.turn.mul_vec3(p(0.0,0.771,0.152))).add(p(0.0,0.24,0.0))
+}
+
+pub fn spring(amount: f32) -> f32 {
+    if amount < 0.0 { amount * 0.82 } else { amount * 1.54 }
+}
 
 pub fn weapon_tip(d: sim.Duck) -> math.Vec3 {
     let pivot = match d.kind {
@@ -44,7 +54,7 @@ pub fn act(joint: Joint, pivot: math.Vec3, d: sim.Duck, time: f32) -> Acting {
         _ => 0.0
     }
     let clock = time + d.id.to_f32() * 2.591
-    let bounce = std.f32.sin(clock * 3.67)
+    let bounce = if d.act is .Frozen | .Flat { 0.0f32 } else { std.f32.sin(clock * 3.67) }
     let peak = std.f32.sin(std.f32.PI * t)
     let air = match d.act {
         .Deflating => 0.78f32 * (1.0f32 - ease(t))
@@ -75,8 +85,9 @@ pub fn act(joint: Joint, pivot: math.Vec3, d: sim.Duck, time: f32) -> Acting {
         .Tiny => -0.16f32 * hit
         _ => -0.18f32 * wind + 0.24 * hit
     }
-    let nod = std.f32.clamp(pulse + effort - d.nod - d.jolt * 0.34,-0.61,0.64)
-    let head = ry(d.look * (1.0f32 - down)).mul(rx(nod * (1.0f32 - down) - 1.14 * down)).mul(rz(roll))
+    let force = d.body.pose.rot.conjugate().mul_vec3(d.jolt_toward).scale(d.jolt)
+    let nod = std.f32.clamp(pulse + effort - d.nod + force.z * 0.34,-0.61,0.64)
+    let head = ry(d.look * (1.0f32 - down)).mul(rx(nod * (1.0f32 - down) - 1.14 * down)).mul(rz(roll-force.x*0.37))
     let neck = NECK.add(p(0.0,0.22 * down,0.57 * down))
     let a = Acting { at: pivot, air }
     a.squash = (0.016 * bounce + wind * 0.17 - hit * 0.093 + d.jolt * 0.34) * (1.0f32 - down)
@@ -96,7 +107,7 @@ pub fn act(joint: Joint, pivot: math.Vec3, d: sim.Duck, time: f32) -> Acting {
         .Gerald => {}
         .SirLoinOfBeak => a.turn = rx(-0.93f32 * (1.0f32 - power) + hit * 0.04)
         .Southpaw => {
-            a.at.z += power * 1.12
+            a.at.z += spring(power)
             a.turn = rz(0.51 * wind - 1.13 * hit)
         }
         .Buzzbill => a.turn = head.mul(ry(time * 2.0 + power * t * d.span * 34.0))

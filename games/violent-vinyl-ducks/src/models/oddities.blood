@@ -77,7 +77,7 @@ priv fn siege(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
     w.oval(p(0.0,0.771,0.0),p(0.296,0.305,0.075),math.Quat.IDENTITY,WOOD,20)
     w.hoop(p(0.0,0.79,0.043),rx(1.57),0.243,0.035,GOLD)
     w.block(p(0.0,-0.181,0.0),p(0.141,0.102,0.152),math.Quat.IDENTITY,STEEL)
-    return p(0.0,0.542,-0.191)
+    return AXLE
 }
 
 priv fn therapy(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {

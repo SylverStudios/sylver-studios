@@ -68,7 +68,7 @@ void place(inout vec3 p, inout vec3 n) {
   wounds = vec4[4](wounds0,wounds1,wounds2,wounds3);
   p = turned(joint_turn, p) * joint_at.w + joint_at.xyz;
   n = turned(joint_turn, n);
-  if (abs(color.a * 255.0 - 4.) < .25) p.z += motion.x * 1.12 * clamp((at.z-.298)/.352,0.,1.);
+  if (abs(color.a * 255.0 - 4.) < .25) p.z += motion.x * clamp((at.z-normal.z*.027-.298)/.352,0.,1.);
   sag(p, n);
   vec4 local = vec4(p, 1.0);
   p = vec3(dot(world_x, local), dot(world_y, local), dot(world_z, local));
@@ -174,6 +174,7 @@ vec3 scar(vec3 c, vec3 d, vec2 pair) {
 
 void main() {
   if (eyes.w < 0.) { color_out = vec4(.018,.012,.034,1.); return; }
+  if (status.z < 0. && fract(dot(gl_FragCoord.xy,vec2(.754878,.56984))) > -status.z) discard;
   vec3 c = linear(paint.rgb);
   float tag = floor(paint.a * 255. + .5);
   float px = max(.0001,length(fwidth(local))*.5);
@@ -195,11 +196,11 @@ void main() {
   if (status.x < -.04) {
     vec3 grain = abs(fract(mat3(18.,21.,5.,4.,-16.,11.,-3.,16.,28.)*skin)-.5);
     float veins = smoothstep(.475,.496,max(max(grain.x,grain.y),grain.z));
-    c = mix(c,vec3(.32,.75,.96)+.43*veins,-status.x*.77);
+    c = mix(c,vec3(.32,.75,.96)+.43*veins,-status.x*(.42+.32*smoothstep(.02,.15,dot(c,vec3(.3)))));
   }
   c *= vec3(1.,1.-.33*max(0.,status.x),1.-.52*max(0.,status.x));
   c = mix(c,vec3(.91,.027,.52),status.y*.55);
-  c += vec3(.04,.49,.3)*status.z;
+  c += vec3(.04,.49,.3)*abs(status.z);
   vec3 v = normalize(eye.xyz - at_world);
   vec3 r = reflect(-v,n);
   vec3 col = shade(c, stuff, n, at_world);
@@ -255,7 +256,7 @@ priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: 
     let a = models.act(part.joint, part.pivot, d, time)
     let turn = a.turn
     let seed = d.id.to_f32() * 1.7
-    let blink = std.f32.max(0.0, 1.0 - 14.0 * (std.f32.rem_euclid(time + seed, 4.3) - 3.9).abs())
+    let blink = if d.act is .Frozen | .Flat { 0.0f32 } else { std.f32.max(0.0, 1.0 - 14.0 * (std.f32.rem_euclid(time + seed, 4.3) - 3.9).abs()) }
     f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
     f.instance4(a.at.extend(a.scale))
     let gaze = d.body.pose.rot.conjugate().mul_vec3(d.gaze.sub(d.body.pose.at)).normalize_or_zero()
@@ -270,8 +271,8 @@ priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: 
         hits[count] = wound(w)
         count += 1
     }
-    let ghost: f32 = if d.haunted_by.is_some() { 1.0 } else { 0.0 }
-    f.instance4(math.Vec4.new(d.weapon.amount, d.dye, ghost, count.to_f32()))
+    let ghost: f32 = if d.kind is .Poltergoose && d.act is .Held { -0.42 } else if d.haunted_by.is_some() { 0.65 } else { 0.0 }
+    f.instance4(math.Vec4.new(models.spring(d.weapon.amount), d.dye, ghost, count.to_f32()))
     for i in 0..4u64 {
         let u = hits[i*2]
         let v = hits[i*2+1]
@@ -288,6 +289,13 @@ priv fn place_ducks(mut f: Frame, mut batches: Vec<Batch>, parts: [DuckPart], wo
         for d in world.ducks {
             if d.kind != part.kind { continue }
             let pose = d.pose(blend)
+            if d.act is .Held && !(d.kind is .Poltergoose) && d.holder is .Some(id) && world.find(id) is .Some(i) {
+                let host = world.ducks[i]
+                if host.kind is .Quackuum { continue }
+                if host.kind is .Quackapult {
+                    pose.at = host.pose(blend).apply(models.passenger(host,world.time()).scale(host.size))
+                }
+            }
             instance(mut f, part, d, pose.at, pose.rot, world.time(), false)
             count += 1
         }

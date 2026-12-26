@@ -32,11 +32,20 @@ priv fn prop_instance(mut f: Frame, at: math.Vec3, rot: math.Quat, size: math.Ve
 }
 
 priv fn place_props(mut f: Frame, mut batches: Vec<Batch>, world: sim.World, blend: f32) {
-    if world.things.is_empty() { return }
     for i in 0..models.PROPS.len() {
         let kind = models.PROPS[i]
         let first = f.instances.len()
         let count: u32 = 0
+        if kind is .Paperwork {
+            for d in world.ducks {
+                if !(d.act is .Reading) { continue }
+                let pose = d.pose(blend)
+                let facing = pose.rot.mul(math.Quat.from_rotation_y(d.look))
+                let at = pose.at.add(facing.mul_vec3(v(0.0,0.24,0.868).scale(d.size)))
+                prop_instance(mut f,at,facing.mul(math.Quat.from_rotation_x(0.43)),math.Vec3.splat(0.282 * d.size))
+                count += 1
+            }
+        }
         for item in world.things {
             if item.kind != kind { continue }
             let pose = item.pose(blend)

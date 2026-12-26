@@ -76,6 +76,25 @@ test "loose toys batch by kind with a separate handle for each net and paw" {
     for word in f.instances { assert word.is_finite() }
 }
 
+test "a swallowed duck vanishes but a reader gets an invoice after delivery" {
+    let w = sim.World.new(17)
+    w.ducks.push(sim.Duck.new(1,.Quackuum,math.Vec3.ZERO,0.0))
+    let d = sim.Duck.new(2,.BillDue,math.Vec3.X,0.0)
+    d.act = .Held
+    d.holder = .Some(1)
+    w.ducks.push(d)
+    let part = DuckPart { kind: d.kind, joint: .Head, pivot: math.Vec3.ZERO, mesh: 123 }
+    let f = Frame {}
+    let batches: Vec<Batch> = []
+    place_ducks(mut f,mut batches,[part],w,0.0)
+    assert f.instances.is_empty()
+    w.ducks[1].act = .Reading
+    w.ducks[1].holder = .None
+    place_ducks(mut f,mut batches,[part],w,0.0)
+    place_props(mut f,mut batches,w,0.0)
+    assert batches.len() == 2 && f.instances.len() == 96
+}
+
 test "drops fall and disappear" {
     let d = Drops.new()
     d.splash(math.Vec3.ZERO, 5.0)
