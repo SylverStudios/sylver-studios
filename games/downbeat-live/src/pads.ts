@@ -2,21 +2,21 @@ import type { CoreEvent, Key, Layout, Rect, View } from "./contract.ts";
 import { RULES } from "./data/rules.ts";
 import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
-import { cover, openCrash } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
-import { guardSize } from "./art.ts";
-import { guardTexture, iconTexture } from "./plates.ts";
-import { HAND_COLOR, HAZE, INK, LIGHT, MODE_COLOR, NIGHT, PICTURES, WHITE } from "./theme.ts";
+import { iconTexture } from "./plates.ts";
+import { HAND_COLOR, HAZE, INK, LIGHT, NIGHT, PICTURES, WHITE } from "./theme.ts";
 
-const KEYS: Array<Key> = ["q", "w"];
+const KEYS: Array<Key> = ["guard", "light", "heavy"];
+const LETTER = { guard: "keyF", light: "keyJ", heavy: "keyK" } as const;
 const FLASH_MS = 240;
 
-/** The two pads. Each fills as its next moment comes closer and is bright while it can be hit. */
+/** The three pads. Each fills as its next moment comes closer and is bright while it can be hit. */
 export class Pads {
-  #flash: Record<Key, { verdict: Verdict; age: number }> = {
-    q: { verdict: "free", age: Infinity },
-    w: { verdict: "free", age: Infinity },
+  #flash = {
+    guard: { verdict: "free" as Verdict, age: Infinity },
+    light: { verdict: "free" as Verdict, age: Infinity },
+    heavy: { verdict: "free" as Verdict, age: Infinity },
   };
   #layout: Layout;
   readonly #painter: Painter;
@@ -37,12 +37,6 @@ export class Pads {
   }
 
   event(event: CoreEvent) {
-    if (event.type === "choice") {
-      // Neither hand was the answer, so neither pad keeps the look of a hit.
-      this.touch("q");
-      this.touch("w");
-      return;
-    }
     const verdict = judge(event);
     if (verdict) {
       this.#flash[verdict.key] = { verdict: verdict.verdict, age: 0 };
@@ -51,8 +45,9 @@ export class Pads {
 
   /** Moves the flashes on by some milliseconds. */
   age(dt: number) {
-    this.#flash.q.age += dt;
-    this.#flash.w.age += dt;
+    for (const key of KEYS) {
+      this.#flash[key].age += dt;
+    }
   }
 
   /** A touch that cannot count right now still shows. */
@@ -60,9 +55,13 @@ export class Pads {
     this.#flash[key] = { verdict: "free", age: 0 };
   }
 
-  /** Thumb zones are larger than the drawn pads: each takes the whole corner around it. */
+  /**
+   * Thumb zones are larger than the drawn pads: guard takes the whole left corner, light and heavy split
+   * the right one.
+   */
   at(x: number, y: number): Key | null {
     const { controls, orientation, pads, width } = this.#layout;
+    const { guard, light, heavy } = pads;
     if (controls === "keys") {
       return (
         KEYS.find((key) => {
@@ -71,133 +70,132 @@ export class Pads {
         }) ?? null
       );
     }
-    const key = x < width / 2 ? "q" : "w";
-    const { x: left, y: top, w } = pads[key];
-    const outside = orientation === "landscape" && (x < left - 8 || x > left + w + 8);
-    return y < top - 2 && (orientation === "portrait" || y < top - 24)
-      ? null
-      : outside && x > w && x < width - w
-        ? null
-        : key;
+    if (orientation === "portrait") {
+      if (y < guard.y - 2) {
+        return null;
+      }
+      return x < width / 2 ? "guard" : x < heavy.x - 1 ? "light" : "heavy";
+    }
+    const column = x < width / 2 ? guard : light;
+    const outside = x < column.x - 8 || x > column.x + column.w + 8;
+    if (y < heavy.y - 24 || (outside && x > guard.x + guard.w && x < light.x)) {
+      return null;
+    }
+    return x < width / 2 ? "guard" : y < light.y - 1 ? "heavy" : "light";
   }
 
   draw(view: View, beat: number, coach: Coach | null) {
-    const { pads, pause, controls } = this.#layout;
+    const { pause } = this.#layout;
     const paint = this.#painter;
-    const pictures = PICTURES[view.kit];
-    const upcoming = view.bars
-      .flatMap(({ notes }) => notes)
-      .filter(({ state }) => state === "upcoming");
     for (const key of KEYS) {
-      const flash = this.#flash[key];
-      const next = upcoming.find(({ keys }) => keys.includes(key));
-      const near = next ? Math.max(0, 1 - Math.max(0, next.beat - beat)) : 0;
-      const until = view.closed[key];
-      const shut = until === null ? 0 : Math.min(1, until - beat);
-      const lead = next?.keys.length === 2;
-      const color = lead ? MODE_COLOR[key === "w" ? "guard" : "attack"] : HAND_COLOR[key];
-      const pad = pads[key];
-      const wanted =
-        !coach?.together && coach?.keys.includes(key) && Math.abs(coach.beat - beat - 1.75) < 2.25;
-      this.#face(pad, { key, near, shut, color });
-      if (wanted) {
-        const glow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
-        paint.frame(pad.x - 2, pad.y - 2, pad.w + 4, pad.h + 4, WHITE, glow);
-        paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, color, 1);
-      }
-      this.#mark(pad, key);
-      const age = Math.min(1, flash.age / FLASH_MS);
-      const jolt =
-        flash.verdict === "shut" && age < 1 ? (Math.floor(flash.age / 30) % 2) * 2 - 1 : 0;
-      const middle = pad.y + pad.h / 2 + (flash.verdict === "shut" ? 0 : Math.round((1 - age) * 3));
-      const danger = openCrash(view);
-      const guard =
-        key === "w" && danger !== null && next?.beat === danger.beat && danger.beat - beat < 4;
-      const alpha = shut ? 0.55 : 1;
-      if (controls === "thumbs") {
-        const shield = guardSize(1);
-        const fits = Math.min(pad.w / shield.width, pad.h / shield.height);
-        const size = Math.max(1, Math.min(3, Math.floor(fits * 2) / 2));
-        const x = pad.x + pad.w / 2 + jolt;
-        if (guard) {
-          paint.image(guardTexture(size), x, middle);
-        }
-        paint.image(iconTexture(pictures[key]), x, middle - (guard ? size * 2 : 0), {
-          scale: guard ? Math.floor(size) : 3,
-          alpha,
-        });
-      } else {
-        const letter = key === "q" ? "keyQ" : "keyW";
-        paint.image(iconTexture(letter), pad.x + 12 + jolt, middle, { scale: 2 });
-        paint.image(iconTexture(pictures[key]), pad.x + 31 + jolt, middle, { alpha });
-      }
+      this.#pad(view, beat, key, coach);
     }
-    this.#together(view, beat, coach);
     paint.rect(pause.x, pause.y, pause.w, pause.h, INK, 0.55);
     paint.image(iconTexture("pause"), pause.x + pause.w / 2, pause.y + pause.h / 2, { alpha: 0.8 });
   }
 
-  /** Both pads at once: one frame around the two and a bolt between them, for the bar before. */
-  #together(view: View, beat: number, coach: Coach | null) {
-    const { offer, light } = view.phrase;
-    const taken = view.bars.some(
-      ({ start, notes }) => start === offer?.beat && notes[0]?.state !== "upcoming",
-    );
-    if (!offer || light !== "tank" || taken || beat < offer.beat - 4) {
-      return;
+  /** The beat of the next thing this input does, on the lane or as the opening of an open bar. */
+  #next(view: View, key: Key) {
+    for (const bar of view.bars) {
+      if (bar.chosen) {
+        const note = bar.notes.find((each) => each.state === "upcoming" && each.key === key);
+        if (note) {
+          return note.beat;
+        }
+      } else if (bar.openings.some((opening) => opening.key === key && opening.ready)) {
+        return bar.start;
+      }
     }
-    const paint = this.#painter;
+    return null;
+  }
+
+  #pad(view: View, beat: number, key: Key, coach: Coach | null) {
     const { pads, controls } = this.#layout;
-    const { q, w } = pads;
-    const alpha = 0.65 + 0.35 * Math.cos(beat * Math.PI * 2);
-    const guard = cover(view);
-    if (coach?.together) {
-      this.#press(beat);
+    const paint = this.#painter;
+    const pad = pads[key];
+    const flash = this.#flash[key];
+    const next = this.#next(view, key);
+    const near = next === null ? 0 : Math.max(0, 1 - Math.max(0, next - beat));
+    const until = view.closed[key];
+    const shut = until === null ? 0 : Math.min(1, until - beat);
+    const down = key === "guard" && view.held;
+    const ready = key === "heavy" && view.solo.ready && !view.solo.playing;
+    this.#face(pad, { near, shut, color: HAND_COLOR[key], down });
+    const beating = 1 - (((beat % 1) + 1) % 1);
+    if (ready) {
+      paint.rect(pad.x, pad.y, pad.w, pad.h, LIGHT, 0.12 + beating * 0.18);
+      paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, LIGHT);
     }
-    for (const pad of [q, w]) {
-      paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, LIGHT, alpha);
-      paint.frame(pad.x + 1, pad.y + 1, pad.w - 2, pad.h - 2, LIGHT, alpha);
+    if (coach?.keys.includes(key) && Math.abs(coach.beat - beat - 1.75) < 2.25) {
+      const glow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
+      paint.frame(pad.x - 2, pad.y - 2, pad.w + 4, pad.h + 4, WHITE, glow);
+      paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, HAND_COLOR[key], 1);
     }
-    if (controls === "keys") {
-      paint.image(iconTexture("signFill"), q.x + q.w - 1, q.y - 1, { tint: LIGHT });
-      return;
+    this.#mark(pad, key);
+    const age = Math.min(1, flash.age / FLASH_MS);
+    const jolt = flash.verdict === "shut" && age < 1 ? (Math.floor(flash.age / 30) % 2) * 2 - 1 : 0;
+    const drop = down ? 3 : Math.round((1 - age) * 3);
+    const middle = pad.y + pad.h / 2 + (flash.verdict === "shut" ? 0 : drop);
+    const alpha = shut ? 0.55 : 1;
+    const picture = iconTexture(PICTURES[view.kit][key]);
+    const stacks = key === "guard";
+    if (controls === "thumbs") {
+      const scale = Math.max(1, Math.min(3, Math.floor(Math.min(pad.w, pad.h) / 18)));
+      paint.image(picture, pad.x + pad.w / 2 + jolt, middle - (stacks ? 5 : 0), { scale, alpha });
+    } else {
+      paint.image(iconTexture(LETTER[key]), pad.x + 11 + jolt, middle, { scale: 2 });
+      paint.image(picture, pad.x + 31 + jolt, middle, { alpha });
     }
-    // Side by side the bolt sits in the gap. In wide view each pad carries its own.
-    const near = w.x - q.x - q.w < 12;
-    for (const x of near ? [(q.x + q.w + w.x) / 2] : [q.x + q.w / 2, w.x + w.w / 2]) {
-      const y = near ? q.y + q.h / 2 : q.y + 12;
-      const scale = near ? 2 : 1;
-      paint.image(iconTexture(guard ?? "fill"), x, y, { scale, alpha: 0.5 + alpha / 2 });
+    if (stacks) {
+      this.#stacks(view, pad);
+    }
+    if (key === "heavy" && ready) {
+      paint.image(iconTexture("solo"), pad.x + pad.w / 2, pad.y + 8, { scale: 2, tint: LIGHT });
+    } else if (key === "heavy") {
+      // What the solo still needs.
+      const { charge, need } = view.solo;
+      const width = Math.floor((pad.w - 8) / need);
+      for (let i = 0; i < need; i++) {
+        paint.rect(
+          pad.x + 4 + i * width,
+          pad.y + 4,
+          width - 2,
+          3,
+          i < charge ? LIGHT : HAZE,
+          i < charge ? 1 : 0.4,
+        );
+      }
     }
   }
 
-  /** The first fill: both pads swell and light on the beat as one thing to press. */
-  #press(beat: number) {
+  /** Stacks sit on the guard pad as well as on the tank, filled ones first. */
+  #stacks({ stacks, phrase, held }: View, pad: Rect) {
     const paint = this.#painter;
-    const { q, w } = this.#layout.pads;
-    const beating = 1 - (((beat % 1) + 1) % 1);
-    const x = Math.min(q.x, w.x);
-    const y = Math.min(q.y, w.y);
-    const joined = {
-      x,
-      y,
-      w: Math.max(q.x + q.w, w.x + w.w) - x,
-      h: Math.max(q.y + q.h, w.y + w.h) - y,
-    };
-    const apart = joined.w > q.w + w.w + 12;
-    for (const box of apart ? [q, w] : [joined]) {
-      paint.rect(box.x, box.y, box.w, box.h, LIGHT, 0.08 + beating * 0.3);
-      for (let i = 0; i < 3; i++) {
-        const grow = i + 1 - Math.round(beating * 3);
-        const tint = i === 1 ? LIGHT : WHITE;
-        paint.frame(box.x - grow, box.y - grow, box.w + grow * 2, box.h + grow * 2, tint);
+    const thumbs = this.#layout.controls === "thumbs";
+    const size = thumbs ? 2 : 1;
+    const want = phrase.crash && !phrase.crash.dome ? phrase.crash.size : 0;
+    for (let i = 0; i < stacks.max; i++) {
+      const x = thumbs ? pad.x + pad.w / 2 + (i - (stacks.max - 1) / 2) * 16 : pad.x + pad.w - 4;
+      const y = thumbs ? pad.y + pad.h - 11 : pad.y + 4 + i * 7;
+      const has = i < stacks.now;
+      paint.image(iconTexture("stack"), x, y, {
+        scale: size,
+        alpha: has ? 1 : 0.22,
+        tint: has && held ? 0xff_ff_ff : has ? 0xdd_ff_f4 : 0xff_ff_ff,
+      });
+      // One bang banked towards the next stack: it shows half full.
+      if (stacks.spare && i === Math.min(stacks.now, stacks.max - 1) && !has) {
+        paint.rect(x - 3 * size, y, 6 * size, 4 * size, 0x9f_ff_e0, 0.9);
+      }
+      if (!has && i < want && thumbs) {
+        paint.image(iconTexture("pip"), x, y, { scale: 1, alpha: 0.85 });
       }
     }
   }
 
   #face(
     { x, y, w, h }: Rect,
-    { near, shut, color }: { key: Key; near: number; shut: number; color: number },
+    { near, shut, color, down }: { near: number; shut: number; color: number; down: boolean },
   ) {
     const paint = this.#painter;
     const open = near >= 1 - RULES.windows.early;
@@ -207,6 +205,13 @@ export class Pads {
         paint.rect(x + 1, y + row, w - 2, 2, HAZE, 0.35);
       }
       paint.frame(x, y, w, h, HAZE);
+      return;
+    }
+    if (down) {
+      paint.rect(x + 1, y + 1, w - 2, h - 2, color, 0.55);
+      paint.frame(x, y, w, h, WHITE);
+      paint.frame(x + 1, y + 1, w - 2, h - 2, color);
+      paint.frame(x + 2, y + 2, w - 4, h - 4, color, 0.6);
       return;
     }
     const rise = (h - 2) * near;
