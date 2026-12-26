@@ -21,6 +21,7 @@ import type { DashSide, DashSpot } from "../input/touchDash.ts";
 import { controlVariant, handParam, variantLines } from "../input/touchVariant.ts";
 import { c3Frame, Colony3View, coreFloor } from "../proto/colony3View.ts";
 import type { C3Frame } from "../proto/colony3View.ts";
+import { pageSearch } from "../playtest.ts";
 import { resetInput, run } from "../run.ts";
 import { flashScale, flickerRate, haptic, services } from "../services.ts";
 import { COLORS, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
@@ -65,7 +66,7 @@ export interface Colony3Data {
   carry?: C3Carry;
 }
 
-function gripParam(search = window.location.search): number | "kit" | undefined {
+function gripParam(search = pageSearch()): number | "kit" | undefined {
   const v = new URLSearchParams(search).get("grip");
   if (v === null) {
     return undefined;

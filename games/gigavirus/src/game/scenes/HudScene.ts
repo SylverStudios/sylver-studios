@@ -6,6 +6,7 @@ import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import type { Creature } from "../../sim/types.ts";
 import { padArtScale } from "../input/touchDash.ts";
+import { PLAYTEST } from "../playtest.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
@@ -350,7 +351,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       originY: 1,
     });
-    if (services.debug && services.overlay) {
+    if (PLAYTEST && services.debug && services.overlay) {
       this.debugText = pixelText(this, 0, 0, "", {
         size: 1,
         outline: true,
