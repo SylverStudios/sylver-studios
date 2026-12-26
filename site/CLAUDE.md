@@ -25,6 +25,8 @@ src/
   components/         Header, the shelf of cards, icons, article text
   pages/              A game's page, and the reading pages (blog, article, tags, about, 404)
   liquid/             Three.js: bath.ts (the fluid), card.ts (a foil card), table.ts (the scene), Pool.ts (its mount)
+check/
+  tab.ts              Checks that an open tab keeps its cards' pictures (npm run check:tab)
 build/
   games.ts            Builds the published games into public/, with their card pictures (npm run games)
   catalog.ts          virtual:catalog, the published games as their game.json describes them
@@ -41,6 +43,8 @@ _data/games.json      Which games are published, and where each build is served
 
 - `App` holds the route, whether the pool is drawing, and which cards are turned over. Pages are views chosen by a `switch` on the route's tag.
 - The pool is one canvas that outlives page changes. `Pool.ts` is an Effect UI Mount: it starts `table.ts` and reports Started, Stopped and Flicked. Cards are ordinary links (`#card-<slug>`) that the liquid draws over, so they work without WebGL, with a keyboard and with a screen reader. Without WebGL 2 the Three.js chunk is never fetched and the plain cards stay.
+- The cards are dealt afresh at every change of page and of the window's size, but their pictures are not fetched again: `album` in `card.ts` asks for each once and keeps it while the pool lives. A card must not load a picture of its own, or it loses it whenever the server cannot answer.
+- A deploy takes away the script's address, the chunks it names and any picture a game has moved, while a tab opened before it goes on running the old script. So at each change of page `App` asks whether its own script is still served (`KeepCurrent`), and loads the page afresh if it is not.
 - The pool is live on the pages with cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
 - A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
 - An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
@@ -62,10 +66,11 @@ _data/games.json      Which games are published, and where each build is served
 ```sh
 npm run check        # types
 npm run build        # everything, as the Website workflow does
+npm run check:tab    # on the build: an open tab keeps its cards' pictures, across pages and a deploy
 npx wrangler dev     # the built site, as Cloudflare serves it
 ```
 
-There are no unit tests. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
+There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
 
 Check a change to `liquid/` at 3 pixels to a CSS pixel as well (Playwright's iPhone profile in WebKit), zoomed in on a card's corner and on the frame around its art while it bobs. Thin lines show their faults there and not at 1 or 2.
 

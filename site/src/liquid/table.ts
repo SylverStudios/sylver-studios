@@ -4,7 +4,7 @@
 // and the pool outlives a change of page.
 import * as T from "three";
 import { bath, LIQUID } from "./bath.ts";
-import { object3d } from "./card.ts";
+import { album, object3d } from "./card.ts";
 import { type Face, slot } from "./face.ts";
 
 export interface Table {
@@ -47,8 +47,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     dirty = true;
   let table: Table = { cards: [], turns: {}, quiet: true };
   const target = (face: Face) => (table.turns[face.slug] ?? 0) * Math.PI;
+  const pictures = album(() => (dirty = true));
   function build(face: Face, i: number) {
-    const body = object3d(water.u, () => (dirty = true), face);
+    const body = object3d(water.u, () => (dirty = true), pictures, face);
     scene.add(body.group);
     const yaw = target(face);
     return {
@@ -376,6 +377,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     dispose() {
       stop();
       cards.forEach((c) => c.body.dispose());
+      pictures.dispose();
       water.dispose();
       reflection.dispose();
       renderer.dispose();
