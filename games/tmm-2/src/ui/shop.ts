@@ -1,10 +1,10 @@
 import type Phaser from "phaser";
-import { PALETTE } from "../art/art.ts";
 import { look, FIRST_LOOK } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
+import { PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
@@ -12,18 +12,26 @@ import { ShopButton } from "./button.ts";
 import type { ButtonFace, ButtonOptions } from "./button.ts";
 import { share } from "./shelves.ts";
 import { boundsOf } from "./tips.ts";
+import { Turner } from "./turner.ts";
 import type { Tips } from "./tips.ts";
 
-export type ListId = "build" | "once";
+/** What is new, what he can put more into, and what happens only once. */
+export type ListId = "build" | "more" | "once";
+const LISTS: ReadonlyArray<ListId> = ["build", "more", "once"];
 
-/** One of the two lists: what is printed over it, and what that means. */
+/** One of the lists: what is printed over it, and what that means. */
 export interface ListDef {
   id: ListId;
   label: string;
   tip?: () => Tip;
   /** Whether to say beside its name that a finger can be held on what is in it. */
   lesson?: () => boolean;
+  /** How many there are in all, if there can be more than there are buttons for. */
+  count?: (state: GameState) => number;
 }
+
+/** A finger that has moved this far is turning the list over, not buying. */
+const SLIP = 14;
 
 export interface ShopItem extends ButtonOptions {
   list: ListId;
@@ -39,7 +47,7 @@ interface Shelved {
   onShelf: boolean;
 }
 
-/** Everything for sale, in two lists, one under the other. Both can always be seen. */
+/** Everything for sale, in lists that stand one under the other. All of them can always be seen. */
 export class Shop {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
@@ -50,9 +58,17 @@ export class Shop {
     plate: Phaser.GameObjects.Rectangle;
     label: Phaser.GameObjects.BitmapText;
     lesson: () => boolean;
+    count: (state: GameState) => number;
     hint: Phaser.GameObjects.BitmapText;
   }>;
   private readonly logo: Phaser.GameObjects.Image;
+  /** Under what he has, when there is more of it than fits: how far down the list he is, and the way up and down. */
+  private readonly turner: Turner;
+  /** How many of the things he has are above the first in sight. */
+  private from = 0;
+  private shown = 0;
+  private total = 0;
+  private more: Rect | null = null;
   private area: Rect = { x: 0, y: 0, width: 150, height: 200 };
   private table: Rect = this.area;
   private state: GameState;
@@ -71,24 +87,74 @@ export class Shop {
     this.audio = audio;
     this.tips = tips;
     this.state = state;
-    this.heads = (["build", "once"] as const).map((id) => {
+    this.heads = LISTS.map((id) => {
       const plate = scene.add.rectangle(0, 0, 10, 10).setOrigin(0).setDepth(DEPTH.shop);
       const label = scene.add
         .bitmapText(0, 0, "label", lists[id].label)
-        .setOrigin(0.5)
+        .setOrigin(0, 0.5)
         .setDepth(DEPTH.shop);
       const hint = scene.add
         .bitmapText(0, 0, "label", "HOLD TO READ")
         .setOrigin(1, 0.5)
         .setTint(PALETTE.gold)
         .setDepth(DEPTH.shop);
-      const { tip, lesson = () => false } = lists[id];
+      const { tip, lesson = () => false, count = () => 0 } = lists[id];
       if (tip) {
         tips.add({ bounds: () => boundsOf(label), tip });
       }
-      return { id, plate, label, lesson, hint };
+      return { id, plate, label, lesson, count, hint };
     });
+    this.turner = new Turner(scene, tips, (pages) => {
+      audio.play("ui-press", 0.4);
+      this.turn(pages * this.shown);
+    });
+    this.listen();
     this.logo = scene.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
+  }
+
+  /** Which of the things he has is the first in sight. */
+  get first(): number {
+    return this.from;
+  }
+
+  /** Goes up or down the list of what he has. */
+  private turn(by: number): void {
+    const to = Math.max(0, Math.min(this.total - this.shown, this.from + by));
+    if (to !== this.from) {
+      this.from = to;
+      this.refresh(this.state);
+    }
+  }
+
+  /** A wheel or a finger moves the list of what he has. */
+  private listen(): void {
+    const over = (x: number, y: number): boolean => {
+      const { more } = this;
+      return (
+        more !== null &&
+        x >= more.x &&
+        x <= more.x + more.width &&
+        y >= more.y &&
+        y <= more.y + more.height
+      );
+    };
+    const { input } = this.scene;
+    input.on(
+      "wheel",
+      ({ worldX, worldY }: Phaser.Input.Pointer, _: unknown, __: number, down: number) => {
+        if (over(worldX, worldY)) {
+          this.turn(Math.sign(down));
+        }
+      },
+    );
+    let began = 0;
+    input.on("pointerdown", () => (began = this.from));
+    input.on("pointermove", ({ isDown, wasTouch, downX, downY, worldY }: Phaser.Input.Pointer) => {
+      const moved = downY - worldY;
+      if (isDown && wasTouch && this.more && over(downX, downY) && Math.abs(moved) > SLIP) {
+        this.turn(began + Math.round((moved * this.shown) / this.more.height) - this.from);
+      }
+    });
   }
 
   /** Puts something up for sale and returns its button. */
@@ -136,6 +202,7 @@ export class Shop {
       plate.setFillStyle(tab.open).setStrokeStyle(1, sign.trim);
       label.setTint(0xff_ff_ff);
     });
+    this.turner.dress(tab.open, sign.trim);
   }
 
   /** `table` is where its stories may go. */
@@ -147,7 +214,12 @@ export class Shop {
   }
 
   refresh(state: GameState): void {
+    if (state.era !== this.state.era) {
+      this.from = 0;
+    }
     this.state = state;
+    this.total = this.heads.reduce((sum, { count }) => sum + count(state), 0);
+    this.from = Math.max(0, Math.min(this.from, this.total - this.shown));
     for (const entry of this.items) {
       const face = entry.item.face(state);
       entry.onShelf = face !== null;
@@ -158,11 +230,13 @@ export class Shop {
     const key = [
       ...this.items.map(({ onShelf }) => onShelf),
       ...this.heads.map(({ lesson }) => lesson()),
+      this.total,
     ].join();
     if (key !== this.shelfKey) {
       this.arrange();
       this.shelfKey = key;
     }
+    this.turner.say(this.from, this.shown, this.total);
   }
 
   /** Presses whatever is for sale under a key. */
@@ -187,11 +261,15 @@ export class Shop {
     const { x, y, width, height } = this.area;
     const shelf = (id: ListId) =>
       this.items.filter(({ item, onShelf }) => onShelf && item.list === id);
-    const shelves = { build: shelf("build"), once: shelf("once") };
-    const { shown, head, tall, gap } = share(width, height, {
+    const shelves = { build: shelf("build"), more: shelf("more"), once: shelf("once") };
+    const { shown, head, tall, gap, turner } = share(width, height, {
       build: shelves.build.length,
+      more: Math.max(this.total, shelves.more.length),
       once: shelves.once.length,
     });
+    this.shown = shown.more;
+    this.from = Math.max(0, Math.min(this.from, this.total - this.shown));
+    this.more = null;
     for (const { button } of this.items) {
       button.setVisible(false);
     }
@@ -203,19 +281,31 @@ export class Shop {
         .setPosition(x, top)
         .setSize(width - 1, head - 1)
         .setVisible(seen);
-      const taught = !lesson();
-      const across = taught ? middle : Math.ceil(x + 5 + label.width / 2);
-      label.setPosition(across, Math.round(top + head / 2)).setVisible(seen);
-      hint.setPosition(x + width - 5, label.y).setVisible(seen && !taught);
+      const line = Math.round(top + head / 2);
+      label.setPosition(x + 6, line).setVisible(seen);
+      hint.setPosition(x + width - 5, line).setVisible(seen && lesson());
       if (!seen) {
         continue;
       }
       top += head + gap;
+      const under = top;
       for (const { button } of shelves[id].slice(0, shown[id])) {
         button.setVisible(true);
         button.place({ x, y: top, width, height: tall });
         top += tall + gap;
       }
+      if (id === "more") {
+        this.more = { x, y: under, width, height: top - under };
+        if (turner > 0) {
+          this.turner.place({ x, y: top, width: width - 1, height: turner });
+          top += turner + gap;
+        } else {
+          this.turner.hide();
+        }
+      }
+    }
+    if (shown.more === 0) {
+      this.turner.hide();
     }
     const foot = y + height;
     this.logo.setPosition(middle, foot - 2).setVisible(foot - top > this.logo.height + 6);

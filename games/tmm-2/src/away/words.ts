@@ -2,11 +2,14 @@ import type { Tip } from "../content/tips.ts";
 import { rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { money, rate, shortMoney, split, tightMoney, tightRate } from "../economy/format.ts";
-import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, WON_2024 } from "./balance.ts";
+import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, UPGRADE, WON_2024 } from "./balance.ts";
 import { BUFFS, buffOf, give, isGood, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
 import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
 import { finaleOf, isThing, THINGS, thingOf } from "./facts.ts";
+import { multiplier } from "./offers.ts";
+import type { Offer } from "./offers.ts";
+import { upgradeFor } from "./upgrades.ts";
 import type { Kind, Thing } from "./facts.ts";
 import {
   comeOut,
@@ -22,6 +25,7 @@ import {
   infamyOf,
   progress,
   runOf,
+  stakeIn,
   works,
   yieldOf,
 } from "./model.ts";
@@ -31,13 +35,6 @@ import type { Tribute } from "./second-term/facts.ts";
 
 const perSecond = (amount: number): string =>
   rate(amount).toLowerCase().replace("/sec", " a second");
-
-/** Whatever multiplies the income of everything he owns, his fame included. */
-function multiplier(state: GameState): number {
-  const plain = works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0);
-  const total = rates(state).mechanics[works.id] ?? 0;
-  return plain > 0 ? total / plain : 1 + fameOf(state) / 100;
-}
 
 /** What something of his pays now. */
 export const paysNow = (state: GameState, thing: Thing): number =>
@@ -80,6 +77,17 @@ export const gave = ({ works: more = 0, fame = 0, buff }: Tribute): string =>
     .filter((part) => typeof part === "string")
     .join("\n");
 
+export const MORE_TIP: Tip = {
+  title: "Expand",
+  body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and an upgrade may come up for sale.",
+};
+
+/** For whoever wants the sum done for him: what each dollar brings in, if all of them are back in so many seconds. */
+function perDollar(back: number): string {
+  const cents = 100 / back;
+  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
+}
+
 /** What a thing does, as the shop says it. */
 export function offers(state: GameState, thing: Thing): string {
   const { kind, lump, fame } = thing;
@@ -98,13 +106,42 @@ export function offers(state: GameState, thing: Thing): string {
   }
 }
 
+/** What putting more into something of his does, or its upgrade. */
+export const adds = ({ how, gain }: Offer): string =>
+  `${how === "upgrade" ? `X${UPGRADE.times}: ` : ""}+${tightRate(gain)}`;
+
+/** The same where there is hardly any room. */
+export const addsBriefly = ({ gain }: Offer): string => `+${roughly(gain)}`;
+
 const roughly = (amount: number): string =>
-  amount >= 10_000 && amount < 1_000_000 ? `$${Math.round(amount / 1000)}K` : tightMoney(amount, 2);
+  amount >= 999.5 && amount < 1_000_000
+    ? `$${Number((amount / 1000).toPrecision(amount < 100_000 ? 2 : 3))}K`
+    : amount >= 10 && amount < 999.5
+      ? `$${Math.round(amount)}`
+      : tightMoney(amount, 2);
+
+/** A price where there is hardly any room. */
+export const priceBriefly = (price: number): string =>
+  price >= 10_000 && price < 1_000_000
+    ? roughly(price)
+    : price < 1e15
+      ? tightMoney(price)
+      : tightMoney(roundUp(price), 2);
+
+/** To two figures, and never to less than it is. */
+function roundUp(price: number): number {
+  const step = 10 ** (Math.floor(Math.log10(price)) - 1);
+  return Math.ceil(price / step - 1e-6) * step;
+}
 
 /** The same where there is hardly any room, as on a phone. The list it is in says what the percentage is. */
 export function offersBriefly(state: GameState, thing: Thing): string {
   const famous = `+${percent(thing.fame)}`;
   switch (thing.kind) {
+    case "building":
+      return `+${roughly(wouldPay(state, thing))}`;
+    case "moment":
+      return famous;
     case "product":
       return `${famous}, ${roughly(wouldPay(state, thing))}/S`;
     case "stunt":
@@ -384,11 +421,31 @@ const TERMS: Readonly<Record<Kind, (state: GameState, thing: Thing) => string>> 
 const famously = ({ fame }: Thing): string =>
   `Your fame makes everything you own pay ${percent(fame)} more, for good.`;
 
-export const shopTip = (state: GameState, thing: Thing): Tip => ({
+export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
   picture: upClose(thing.art),
-  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}`,
+  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
+
+const times = (count: number): string => (count === 1 ? "once more" : `${count} more times`);
+
+/** What the shop says about putting more into something of his, or about its upgrade. */
+export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
+  const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
+  if (how === "upgrade") {
+    return {
+      title: `${name}, ${thing.name}`,
+      body: `${text} ${thing.name} pays ${UPGRADE.times} times as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
+    };
+  }
+  const has = stakeIn(state, thing);
+  const next =
+    has < needs ? ` Put money in ${times(needs - has)}, and an upgrade comes up for sale.` : "";
+  return {
+    title: `More of ${thing.name}`,
+    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${next}`,
+  };
+}
 
 /** What something of his does for him now. */
 function doesNow(state: GameState, thing: Thing): string {
@@ -420,9 +477,20 @@ function doesNow(state: GameState, thing: Thing): string {
   }
 }
 
+/** How far he has gone into it, and what he knows how to get out of it. */
+function stakes(state: GameState, thing: Thing): string {
+  const has = stakeIn(state, thing);
+  const upgrade = works.of(state).upgraded.includes(thing.id) ? upgradeFor(thing.id) : undefined;
+  return [has > 1 && `You have put money in ${has} times.`, upgrade?.text]
+    .filter((part) => typeof part === "string")
+    .join(" ");
+}
+
 export const mapTip = (state: GameState, thing: Thing): Tip => ({
   title: titleOf(thing),
-  body: `${thing.text} ${doesNow(state, thing)}`.trim(),
+  body: [thing.text, doesNow(state, thing), stakes(state, thing)]
+    .filter((part) => part !== "")
+    .join(" "),
 });
 
 export function signTip(state: GameState): Tip {

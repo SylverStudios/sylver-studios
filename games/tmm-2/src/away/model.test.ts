@@ -13,10 +13,12 @@ import {
   COUNT,
   GARNISH,
   INFAMY,
+  LEARNED,
   OPENS_AFTER,
   PLAYED,
   QUIET,
   RETURN,
+  UPGRADE,
 } from "./balance.ts";
 import { give, running } from "./buffs.ts";
 import { BEFORE_NOON, CASES, dilemmaOf } from "./dilemmas.ts";
@@ -34,18 +36,22 @@ import {
   holdDown,
   infamyOf,
   luckOf,
+  moreOf,
   onTheTable,
   payingOff,
   peeledOff,
   peeling,
   putAway,
+  putIn,
   slipCost,
   tryState,
+  upgrade,
   works,
   yieldOf,
 } from "./model.ts";
 import { FIGHTS } from "./second-term/facts.ts";
 import { pickFight } from "./second-term/model.ts";
+import { lesson, moreOffers, take } from "./offers.ts";
 import { changes, entails } from "./words.ts";
 
 const RICH = 1e20;
@@ -108,6 +114,60 @@ describe("buying", () => {
     expect(built.every(({ kind }) => kind === "building")).toBe(true);
     expect(once.map(({ id }) => id)).toEqual(["convention-center", "demolition"]);
     expect(built.length + once.length).toBe(thingsOf("trust-fund-kid").length - 1);
+  });
+});
+
+describe("putting more in", () => {
+  const plaza = thingOf("commodore");
+  const rich = (more = 0): GameState =>
+    works.put(
+      { ...fresh, cash: RICH },
+      { done: [plaza.id, "bonwit-teller"], more: { commodore: more } },
+    );
+
+  it("adds as much as the first time, and costs more every time", () => {
+    const [once, first] = [rich(), moreOf(rich(), plaza)];
+    const twice = must(putIn(once, plaza));
+    const thrice = must(putIn(twice, plaza));
+    expect(twice.cash).toBe(RICH - first);
+    expect(income(twice) - income(once)).toBeCloseTo(plaza.income);
+    expect(income(thrice) - income(twice)).toBeCloseTo(plaza.income);
+    expect(moreOf(twice, plaza)).toBeGreaterThan(first);
+    expect(putIn({ ...once, cash: first * 0.99 }, plaza)).toBeNull();
+  });
+
+  it("is only for what stands and is still his, in this era", () => {
+    expect(putIn(rich(), thingOf("grand-hyatt"))).toBeNull();
+    expect(putIn(own(rich(), "demolition"), thingOf("demolition"))).toBeNull();
+    expect(putIn(works.put(rich(), { shares: { commodore: 0 } }), plaza)).toBeNull();
+    expect(putIn({ ...rich(), era: "casinos" }, plaza)).toBeNull();
+    expect(putIn(asked("bonwit-teller"), thingOf("shore-haven"))).toBeNull();
+  });
+
+  it("puts the upgrade up for sale, which makes that one thing pay more", () => {
+    expect(upgrade(rich(UPGRADE.needs - 2), plaza)).toBeNull();
+    const ready = rich(UPGRADE.needs - 1);
+    const better = must(upgrade(ready, plaza));
+    expect(yieldOf(better, plaza)).toBeCloseTo(yieldOf(ready, plaza) * UPGRADE.times);
+    const other = thingOf("bonwit-teller");
+    expect(yieldOf(better, other)).toBe(yieldOf(ready, other));
+    expect(upgrade(better, plaza)).toBeNull();
+  });
+
+  it("keeps its place in the shop however often he buys it", () => {
+    const [top, ...rest] = moreOffers(rich());
+    const after = moreOffers(must(take(rich(), top!)));
+    expect(after.map(({ id }) => id)).toEqual([top!, ...rest].map(({ id }) => id));
+    expect(after[0]!.back).toBeGreaterThan(top!.back);
+  });
+
+  it("is shown to him while he can pay for it, until he has done it a few times", () => {
+    const all = moreOffers(rich());
+    const row = lesson(rich(), all)!;
+    expect(Math.min(...all.map(({ back }) => back))).toBe(all[row]!.back);
+    expect(lesson({ ...rich(), cash: 0 }, all)).toBeNull();
+    expect(lesson(rich(LEARNED - 1), all)).not.toBeNull();
+    expect(lesson(rich(LEARNED), all)).toBeNull();
   });
 });
 
@@ -514,16 +574,22 @@ describe("the last thing in an era", () => {
 });
 
 it("comes back from a save as it was, without whatever this version has never heard of", () => {
-  const state = must(answer(asked("bonwit-teller"), 1));
+  const state = works.put(must(answer(asked("bonwit-teller"), 1)), {
+    more: { commodore: 3 },
+    upgraded: ["commodore"],
+  });
   const back = must(deserialize(serialize(state, 0))).state;
   expect(works.of(back)).toEqual({ ...works.of(state), news: [] });
   const odd = works.put(state, {
     done: ["nowhere"],
     waiting: ["nowhere", "shore-haven"],
     runs: { nowhere: 3 },
+    more: { nowhere: 3 },
+    upgraded: ["nowhere", "nautilus-hall"],
     answers: [{ thing: "bonwit-teller", answer: 9, outcome: 0 }],
     open: { thing: "bonwit-teller", rate: 1, said: { answer: 9, outcome: 0 } },
   });
   const cleaned = works.of(must(deserialize(serialize(odd, 0))).state);
   expect(cleaned).toMatchObject({ done: [], waiting: [], runs: {}, answers: [], open: null });
+  expect(cleaned).toMatchObject({ more: {}, upgraded: [] });
 });
