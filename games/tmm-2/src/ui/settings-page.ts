@@ -16,6 +16,8 @@ const SWITCHES: ReadonlyArray<{ key: SwitchKey; label: string }> = [
 ];
 const ROW = 26;
 const KNOB = 9;
+/** The least a finger can be asked to hit, in pixels of the screen. */
+const FINGER = 44;
 
 /** Volumes, comfort, and the save's way in and out. */
 export function settingsPage(
@@ -25,6 +27,8 @@ export function settingsPage(
   openSave: () => void,
   /** Left out where there is no keyboard to speak of. */
   openKeys: (() => void) | null,
+  /** Left out unless the game is an alpha. */
+  switchEras: (() => void) | null,
 ): Page {
   return (card, area) => {
     const label = (x: number, y: number, text: string) => {
@@ -115,6 +119,23 @@ export function settingsPage(
       button(0, wide, "EXPORT OR IMPORT SAVE", openSave);
       label(0, y + 26, "HOLD A BUTTON TO SEE WHAT IT DOES").setOrigin(0.5);
     }
-    label(area.x, area.y + area.height - 14, RELEASE).setTint(PALETTE.dim);
+    const foot = area.y + area.height - 14;
+    label(area.x, foot, RELEASE).setTint(PALETTE.dim);
+    if (PLAYTEST && switchEras) {
+      const x = area.x + area.width;
+      const words = scene.add
+        .bitmapText(x - 8, foot, "label", "PLAYTEST: SWITCH ERAS")
+        .setOrigin(1, 0.5);
+      const plate = scene.add
+        .rectangle(x, foot, words.width + 16, 24, PALETTE.crimson)
+        .setOrigin(1, 0.5)
+        .setStrokeStyle(1, PALETTE.gold);
+      const zone = scene.add
+        .zone(x, foot + 14, plate.width, Math.ceil(FINGER / scene.scale.zoom))
+        .setOrigin(1)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerup", switchEras);
+      card.add([plate, words, zone]);
+    }
   };
 }
