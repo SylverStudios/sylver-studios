@@ -13,8 +13,8 @@ import type { Spot } from "./spot.ts";
 import { icon } from "./icons.ts";
 import { drawSmallPrint, inCapitals, SMALL_PRINT, smallAdvance } from "./small-print.ts";
 
-/** In front of the press and of the table, and behind him. Where there is hardly any room it is in front of the edge of his hair. */
-const LAYER = { wide: DEPTH.trumpInFront - 0.5, narrow: DEPTH.trumpInFront + 0.45 };
+/** In front of the table, and behind him. Where there is hardly any room it is in front of the edge of his hair. */
+const LAYER = { wide: DEPTH.trumpInFront - 0.5, narrow: DEPTH.trumpInFront + 0.1 };
 /** Of the case, and from there to the words. */
 const EDGE = 4;
 /** The same where there is hardly any room. */
