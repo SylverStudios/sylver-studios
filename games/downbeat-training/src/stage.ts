@@ -93,13 +93,15 @@ export function createStage(hero: Hero, calm = false) {
   function number(from: number, content: string, colour: string, lane: number, big = false) {
     // One after another they step aside, so a run of hits stays readable.
     const aside = big ? 0 : (numbers++ % 2 ? 7 : -7) + lane * 14;
-    add(from, big ? 1100 : 750, (ctx, p, age, { dummy, ground, top, zoom }) => {
+    add(from, big ? 1100 : 750, (ctx, p, age, { dummy, ground, top, width, zoom }) => {
       const rise = Math.min(1, age / 180);
       const size = (big ? 2 : 1) * zoom + (age < 90 ? 1 : 0);
       const high = ground - (big ? 78 : 58) * zoom - rise * 8 * zoom - p * 6 * zoom;
       const y = Math.max(high, top + (big ? 6 : 5) * size);
-      const x = dummy + (big ? 34 * (high < y ? 1 : 0) : aside) * zoom;
-      stamp(ctx, lettering(content, colour), x, y, size, p > 0.75 ? (1 - p) * 4 : 1);
+      const art = lettering(content, colour);
+      const beside = dummy + (big ? 34 * (high < y ? 1 : 0) : aside) * zoom;
+      const x = Math.min(beside, width - (art.width * size) / 2 - 1);
+      stamp(ctx, art, x, y, size, p > 0.75 ? (1 - p) * 4 : 1);
     });
   }
 
