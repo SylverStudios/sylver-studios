@@ -18,7 +18,7 @@ pnpm blood run play -- 42 1800    # plays seed 42 for 1800 steps without a pictu
 
 `pnpm run setup` works on Linux and on macOS with Apple silicon. On macOS, Blood also needs Apple's command line tools (`xcode-select --install`). Every checkout on a machine shares one install. `VVD_TOOLCHAIN` puts it somewhere else.
 
-**Without Blood**, `pnpm build` still succeeds: it writes a page that says the ducks are missing, and the tests skip. That keeps the other games buildable for everyone. Where `CI` is set, as on GitHub and Netlify, the build installs Blood by itself, so the real game is always what gets tested and published.
+**Without Blood**, `pnpm build` still succeeds: it writes a page that says the ducks are missing, and the tests skip. That keeps the other games buildable for everyone. Where `CI` is set, as on GitHub and Netlify, the build installs Blood by itself, so the real game is always what gets tested and published. On GitHub the install and build take about 40 seconds.
 
 Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright downloaded, or `chromium`. They draw in software, so they say nothing about frame rate. For that, open the game with `?stats` on a real graphics card.
 
