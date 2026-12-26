@@ -2,7 +2,7 @@ import { Effect, Queue, Schema, Stream } from "effect";
 import { Command, Mount, Router, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Icon } from "../components/Icon.ts";
-import { artOf, type Key } from "../domain/cards.ts";
+import type { Line } from "../domain/game.ts";
 import { dated, find, title } from "../domain/games.ts";
 import { AppRoute } from "../routes.ts";
 
@@ -85,14 +85,19 @@ const Screen = Mount.makeStream(
     ),
 );
 
-const Keys = <M>(h: Html.H<M>, keys: ReadonlyArray<Key>, on: "desktop" | "mobile") =>
-  keys.map((line, i) =>
+/** The lines of a game's controls. In a line's text, [Space] is a key to press. */
+const Keys = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>, on: "desktop" | "mobile") =>
+  lines.map((line, i) =>
     h.span
       .key(`${on}-${i}`)
       .class(on)
       .children(
         line.icon !== undefined && Icon(h, line.icon, 17),
-        line.text.map((part) => (typeof part === "string" ? h.span(part) : h.kbd(part.key))),
+        line.text
+          .split(/\[([^\]]+)\]/)
+          .map((part, at) => ({ part, pressed: at % 2 === 1 }))
+          .filter(({ part }) => part !== "")
+          .map(({ part, pressed }) => (pressed ? h.kbd(part) : h.span(part))),
       ),
   );
 
@@ -129,7 +134,7 @@ export const GamePage = Html.component({
   view: (h, model) => {
     const game = find(h.props.slug);
     if (game === undefined) return h.main();
-    const { fit, keys, touch } = artOf(game);
+    const { size: fit, keys, touch } = game;
     const old = game.era === "archive";
     const date = dated(game);
     return h.main

@@ -2,12 +2,13 @@
 // under public/, from where the site's build publishes it. A game that is not listed stays off the
 // site. Run by `npm run games`, and by `npm run build` before anything else.
 //
-// A game's share.png, its picture for link previews, is also copied to /games/<slug>/share.png.
-// The games name that address in their own pages, wherever the site serves their build.
+// What a game gives the site besides its build goes to /games/<slug>/: its share.png, the picture
+// for link previews that the games name at that address in their own pages, and the pictures for
+// its card, which its game.json names in its own folder.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import * as path from "node:path";
-import { published, shareAddress } from "./catalog.ts";
+import { pictureAddress, pictures, published, shareAddress } from "./catalog.ts";
 
 const site = path.resolve(import.meta.dirname, "..");
 const games = published(site);
@@ -25,6 +26,15 @@ for (const { slug, address } of games) {
   rmSync(path.dirname(picture), { recursive: true, force: true });
   if (existsSync(path.join(target, "share.png"))) {
     cpSync(path.join(target, "share.png"), picture);
+  }
+  const { card = {} } = JSON.parse(readFileSync(path.join(game, "game.json"), "utf8"));
+  for (const file of pictures(card)) {
+    if (!existsSync(path.join(game, file))) {
+      throw new Error(
+        `games/${slug}/game.json names ${file} for its card, and games/${slug} has no such file`,
+      );
+    }
+    cpSync(path.join(game, file), path.join(site, "public", pictureAddress(slug, file)));
   }
 }
 process.stdout.write(`${games.length} games copied into public/\n`);

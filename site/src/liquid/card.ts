@@ -193,7 +193,30 @@ function inputs(
   g.restore();
 }
 
-function label(back: boolean, card: Face) {
+/**
+ * Draws a picture as a shape: only where it is drawn counts, and the color is the one given. It
+ * is fitted into a square with its middle at x and y.
+ */
+function shape(
+  g: CanvasRenderingContext2D,
+  picture: HTMLImageElement,
+  color: string,
+  x: number,
+  y: number,
+  size: number,
+) {
+  const s = surface(size, size);
+  const k = Math.min(size / picture.naturalWidth, size / picture.naturalHeight);
+  const w = picture.naturalWidth * k,
+    h = picture.naturalHeight * k;
+  s.drawImage(picture, (size - w) / 2, (size - h) / 2, w, h);
+  s.globalCompositeOperation = "source-in";
+  s.fillStyle = color;
+  s.fillRect(0, 0, size, size);
+  g.drawImage(s.canvas, x - size / 2, y - size / 2, size, size);
+}
+
+function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
   const g = surface(400, 570);
   function text(str: string, x: number, y: number, font: string, max = 370) {
     g.font = font;
@@ -204,7 +227,9 @@ function label(back: boolean, card: Face) {
   if (back) {
     g.textAlign = "center";
     g.fillStyle = "#fcf9ff";
-    text(card.glyph, 200, 337, `800 162px ${TITLE}`);
+    // The symbol sits in the middle of the ring. A game without one shows its initial.
+    if (card.glyph === undefined) text(card.title.charAt(0), 200, 337, `800 162px ${TITLE}`);
+    else if (glyph?.complete && glyph.naturalWidth > 0) shape(g, glyph, "#fcf9ff", 200, 285, 200);
     text(name, 200, 453, `800 31px ${TITLE}`, 348);
     if (card.hint) text(card.hint, 200, 488, `650 18px ${TEXT}`, 335);
   } else if (card.classic && matchMedia("(max-width:720px)").matches) {
@@ -308,6 +333,7 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     refresh();
   };
   if (card.scatter) img.src = card.scatter;
+  const glyph = new Image();
   const labels = [label(false, card), label(true, card)];
   const faces = labels.map((tex, i) => {
     const material = new T.ShaderMaterial({
@@ -335,18 +361,21 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     return plane;
   });
   let alive = true;
+  const letter = () => {
+    if (!alive) return;
+    labels.forEach((tex, i) => {
+      tex.image = label(!!i, card, glyph).image;
+      tex.needsUpdate = true;
+    });
+    refresh();
+  };
   Promise.all([
     document.fonts.load('800 46px "Barlow Condensed"'),
     document.fonts.load('500 17px "DM Sans"'),
     document.fonts.load('800 21px "DM Sans"'),
-  ]).then(() => {
-    if (!alive) return;
-    labels.forEach((tex, i) => {
-      tex.image = label(!!i, card).image;
-      tex.needsUpdate = true;
-    });
-    refresh();
-  });
+  ]).then(letter);
+  glyph.onload = letter;
+  if (card.glyph) glyph.src = card.glyph;
   return {
     group,
     faces,
@@ -354,7 +383,7 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     box,
     dispose() {
       alive = false;
-      img.onload = null;
+      img.onload = glyph.onload = null;
       for (const mesh of faces) {
         mesh.geometry.dispose();
         mesh.material.dispose();

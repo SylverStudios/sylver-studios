@@ -1,7 +1,6 @@
 import { games } from "virtual:catalog";
 import type { Face } from "../liquid/face.ts";
 import { AppRoute } from "../routes.ts";
-import { artOf } from "./cards.ts";
 import type { Game } from "./game.ts";
 
 export { games };
@@ -22,7 +21,7 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
 export const dated = (
   game: Game,
 ): { readonly label: string; readonly stamp: string } | undefined => {
-  const { posted } = artOf(game);
+  const { posted } = game;
   if (game.era === "archive") {
     return posted === undefined
       ? undefined
@@ -38,7 +37,7 @@ export const dated = (
 
 /** The address of a game's page: /games/<slug> for a modern game, the dated address of its post for a 2019 one. */
 export const page = (game: Game): string => {
-  const { posted } = artOf(game);
+  const { posted } = game;
   if (game.era === "archive" && posted !== undefined) {
     const [year = "", month = "", day = ""] = posted.split("-");
     return AppRoute.ArchiveGame.href({ params: { year, month, day, slug: game.slug } });
@@ -46,38 +45,40 @@ export const page = (game: Game): string => {
   return AppRoute.Game.href({ params: { slug: game.slug } });
 };
 
-export const blurb = (game: Game): string => artOf(game).blurb ?? game.description;
+export const blurb = (game: Game): string => game.card.blurb ?? game.description;
 
 /** The title as it is set in type. */
 export const title = (game: Game): string => game.title.replace(/'/g, "’");
 
-/** What the liquid draws for a game. */
+/**
+ * What the liquid draws for a game. A game that has not described its card still gets one: its
+ * initial on the back, and no picture.
+ */
 export const face = (game: Game): Face => {
   const {
     glyph,
-    hint,
+    hint = "",
     sky = "sunburst",
-    frame = [336, 327, 7, 0.19],
-    figure,
+    placement = { width: 336, height: 327, down: 7, slide: 0.19 },
+    picture,
     token,
     scatter,
-    shot,
-  } = artOf(game);
+  } = game.card;
+  const classic = game.era === "archive";
   return {
     slug: game.slug,
     title: game.title,
     date: dated(game)?.label ?? "",
     blurb: blurb(game),
-    classic: game.era === "archive",
+    classic,
     stamped: game.alpha,
     controls: game.controls,
-    glyph,
     hint,
     sky,
-    frame,
-    ...(figure === undefined ? {} : { figure }),
+    frame: [placement.width, placement.height, placement.down, placement.slide],
+    ...(glyph === undefined ? {} : { glyph }),
+    ...(picture === undefined ? {} : classic ? { shot: picture } : { figure: picture }),
     ...(token === undefined ? {} : { token }),
     ...(scatter === undefined ? {} : { scatter }),
-    ...(shot === undefined ? {} : { shot }),
   };
 };
