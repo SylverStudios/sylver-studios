@@ -1,25 +1,85 @@
 namespace game
 
 pub struct Game {
+    /// The match being shown.
     pub world: sim.World
-    pub show: show.Show = show.Show {}
+    /// The same match, `show.LEAD` steps further on. A step reads nothing but the world, so this is
+    /// exactly what the match will do, and the show reads it to be ready in time.
+    priv ahead: sim.World
+    /// An empty pool for the title screen. Only its clock moves.
+    priv calm: sim.World
+    pub show: show.Show
     pub renderer: render.Renderer = render.Renderer.new()
     pub width: u32
     pub height: u32
     priv options: Options
     /// Seconds that have passed but are not yet simulated.
     priv owed: f32 = 0.0
+    /// The match has started.
+    priv playing: bool = false
 }
 
 /// A slow browser skips time rather than falling further behind.
 priv const MOST_OWED: f32 = 0.1
 
-pub fn Game.new(options: Options, width: u32, height: u32) -> Game {
-    let g = Game { world: sim.World.with_cast(options.seed, options.cast), width, height, options }
-    g.show.camera.at = options.camera
+priv fn world_for(options: Options) -> sim.World {
+    let w = if !options.ticket.is_empty() && sim.World.from_ticket(options.ticket, options.cast) is .Some(named) { named } else { sim.World.with_cast(options.seed, options.cast) }
+    if options.hour is .Some(hour) { w.hour = hour }
+    w
+}
+
+/// The address options that replay the match being played: this match, not only the first of the evening.
+priv fn Game.ticket(g: Game) -> str {
+    if g.options.guests.is_empty() { "seed=${g.world.ticket()}" } else { "seed=${g.world.ticket()}&cast=${g.options.guests}" }
+}
+
+pub fn Game.new(options: Options, saved: show.Saved, width: u32, height: u32) -> Game {
+    let g = Game {
+        world: world_for(options)
+        ahead: world_for(options)
+        calm: world_for(options)
+        show: show.Show.new(options.seed, saved, options.gentle)
+        width
+        height
+        options: options.clone()
+    }
+    g.show.resize(width, height)
+    g.show.camera.begin(options.camera)
     if options.lineup { return g }
-    g.show.open(g.world)
+    g.show.ticket = g.ticket()
+    g.show.open(g.calm, g.options.playing)
+    if g.options.playing { g.begin() }
+    if g.options.leaf > 0 { g.show.browse(g.options.leaf - 1) }
+    if g.options.slip { g.show.action("bet", "") }
     g
+}
+
+pub fn Game.resize(mut g: Game, width: u32, height: u32) {
+    g.width = width
+    g.height = height
+    g.show.resize(width, height)
+}
+
+/// What the address asks to be done to the match, done to one copy of it.
+priv fn meddle(options: Options, mut w: sim.World) {
+    if options.plug is .Some(seconds) {
+        if w.tick == (seconds / sim.DT).to_u64() { w.pull_plug() }
+    }
+    if options.air is .Some(air) { for d in mut w.ducks { d.air = air } }
+}
+
+priv fn Game.step_ahead(mut g: Game) {
+    meddle(g.options, mut g.ahead)
+    g.ahead.step()
+    g.show.foresee(g.ahead)
+}
+
+/// Starts the match: the copy that runs ahead gets its head start.
+priv fn Game.begin(mut g: Game) {
+    if g.playing { return }
+    g.playing = true
+    g.show.start()
+    for _i in 0..show.LEAD { g.step_ahead() }
 }
 
 pub fn Game.step(mut g: Game) {
@@ -27,11 +87,11 @@ pub fn Game.step(mut g: Game) {
         g.options.display.seconds += sim.DT
         return
     }
-    if g.options.plug is .Some(seconds) {
-        if g.world.tick == (seconds / sim.DT).to_u64() { g.world.pull_plug() }
-    }
-    if g.options.air is .Some(air) { for d in mut g.world.ducks { d.air = air } }
+    g.begin()
+    g.step_ahead()
+    meddle(g.options, mut g.world)
     g.world.step()
+    for e in g.world.events { if e is .MatchBegan { .. } { g.show.ticket = g.ticket() } }
     g.renderer.react(g.world)
     g.show.react(g.world)
 }
@@ -44,12 +104,29 @@ pub fn Game.advance(mut g: Game, seconds: f32) {
         return
     }
     let dt = std.f32.clamp(seconds, 0.0, MOST_OWED)
-    g.owed += dt
+    if g.show.begin { g.begin() }
+    if g.show.scene is .Catalog {
+        g.show.step(if g.playing { g.world } else { g.calm }, 0.0, dt)
+        g.renderer.lineup(g.show.lineup(), g.width, g.height)
+        return
+    }
+    g.owed += dt * (if g.playing { g.show.pace } else { 1.0 })
     while g.owed >= sim.DT {
         g.owed -= sim.DT
-        g.step()
+        if g.playing { g.step() } else { g.calm.tick += 1 }
     }
     let blend = g.owed / sim.DT
-    g.show.step(g.world, blend, dt)
-    g.renderer.draw(g.world, g.show.camera.view(), blend, g.width, g.height)
+    if g.playing {
+        g.show.step(g.world, blend, dt)
+        g.renderer.draw(g.world, g.show.camera.view(), blend, g.width, g.height)
+    } else {
+        g.show.step(g.calm, blend, dt)
+        g.renderer.draw(g.calm, g.show.camera.view(), blend, g.width, g.height)
+    }
+}
+
+/// A finger or the mouse on the picture.
+pub fn Game.point(mut g: Game, press: show.Press, id: u32, x: f32, y: f32) {
+    if g.options.lineup { return }
+    if g.playing { g.show.point(g.world, press, id, x, y) } else { g.show.point(g.calm, press, id, x, y) }
 }

@@ -20,12 +20,29 @@ test("the pool is drawn, and the address holds a moment still", { timeout: 180_0
 });
 
 test(
-  "it runs, turns with the mouse and survives losing the graphics card",
+  "it waits behind the title, then runs, turns with the mouse and survives losing the graphics card",
   { timeout: 180_000 },
   async () => {
     await withGame({ ...small, query: "?seed=42" }, async ({ run, send, problems }) => {
       const running =
         "new Promise((done) => { const before = ducks.game.vvd_fingerprint(ducks.handle); const look = () => ducks.game.vvd_fingerprint(ducks.handle) === before ? setTimeout(look, 50) : done(true); look(); })";
+      // Nothing starts until the visitor says so: browsers want a click before any sound.
+      const waiting =
+        "new Promise((done) => { const before = ducks.game.vvd_fingerprint(ducks.handle); setTimeout(() => done(ducks.game.vvd_fingerprint(ducks.handle) === before), 500); })";
+      assert.equal(await run(waiting), true, "the match waits behind the title");
+      const begin = await run(
+        "(() => { const box = document.getElementById('begin').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; })()",
+      );
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await send("Input.dispatchMouseEvent", {
+          type,
+          x: begin[0],
+          y: begin[1],
+          button: "left",
+          buttons: 1,
+          clickCount: 1,
+        });
+      }
       assert.equal(await run(running), true);
       for (const [type, x] of [
         ["mousePressed", 100],

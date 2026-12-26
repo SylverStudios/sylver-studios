@@ -17,17 +17,29 @@ pub extern service Page {
     fn text(id: [u8], text: [u8]) = "host_page_text"
     fn attribute(id: [u8], name: [u8], value: [u8]) = "host_page_attribute"
     fn class(id: [u8], name: [u8], on: u32) = "host_page_class"
+    /// Moves the keyboard to an element.
+    fn focus(id: [u8]) = "host_page_focus"
     /// Replaces the part of the address after `?`, so it can be shared.
     fn address(query: [u8]) = "host_page_address"
+    /// Hands the visitor an address with these options: the share sheet on a phone, else a copy.
+    fn share(query: [u8], title: [u8]) = "host_page_share"
+    /// Fills the screen, or stops filling it.
+    fn fullscreen() = "host_page_fullscreen"
 }
 
 /// Sounds, by their event name in `audio/manifest.json`. Unknown names are silent.
 pub extern service Sound {
     fn play(name: [u8], volume: f32, rate: f32, pan: f32) = "host_sound_play"
-    /// Starts a looping sound, or changes one that is playing. Volume 0 fades it out.
-    fn hold(name: [u8], volume: f32, rate: f32) = "host_sound_hold"
-    /// Plays a spoken line and writes its caption into an element.
+    /// Starts a looping sound, or changes one that is playing, over `fade` seconds. Volume 0 ends it.
+    fn hold(name: [u8], volume: f32, rate: f32, fade: f32) = "host_sound_hold"
+    /// Plays one spoken line and writes its caption into an element.
     fn say(name: [u8], caption: [u8]) = "host_sound_say"
+    /// Loads a sound that will be wanted soon.
+    fn prepare(name: [u8]) = "host_sound_prepare"
+    /// The volume of everything. 0 is mute.
+    fn level(volume: f32) = "host_sound_level"
+    /// How far under water the listener is, 0 to 1.
+    fn muffle(amount: f32) = "host_sound_muffle"
 }
 
 /// Text kept in this browser between visits.

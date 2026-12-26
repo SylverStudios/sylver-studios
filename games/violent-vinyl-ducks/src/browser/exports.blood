@@ -25,21 +25,37 @@ priv fn send_cues(mut g: game.Game) needs { Page, Sound, Store } {
             .Text { id, text } => Page.text(id, text)
             .Attribute { id, name, value } => Page.attribute(id, name, value)
             .Class { id, name, on } => Page.class(id, name, if on { 1 } else { 0 })
+            .Focus { id } => Page.focus(id)
             .Address { query } => Page.address(query)
+            .Share { query, title } => Page.share(query, title)
+            .Fullscreen => Page.fullscreen()
             .Play { name, volume, rate, pan } => Sound.play(name, volume, rate, pan)
-            .Hold { name, volume, rate } => Sound.hold(name, volume, rate)
+            .Hold { name, volume, rate, fade } => Sound.hold(name, volume, rate, fade)
+            .Ready { name } => Sound.prepare(name)
             .Say { name, caption } => Sound.say(name, caption)
+            .Level { volume } => Sound.level(volume)
+            .Muffle { amount } => Sound.muffle(amount)
             .Save { key, text } => Store.save(key, text)
         }
     }
     g.show.cues.clear()
 }
 
+/// What this browser kept under a name, or "".
+priv fn kept(key: str) -> str needs { Store } {
+    let room: Vec<u8> = Vec.filled(16384, 0)
+    let length = Store.load(key, mut room)
+    if length <= 0 || length.to_u64() > room.len() { return "" }
+    let text: [u8] = room.view_of()[..length.to_u64()]
+    std.text.from_utf8_slice(text) ?? ""
+}
+
 /// Starts a game. `query` is the page address after its `?`, and `chance` seeds it otherwise.
 @export("vvd_open")
-pub fn vvd_open(query: [u8], chance: u32, width: u32, height: u32) -> u64 needs { Gpu } {
+pub fn vvd_open(query: [u8], chance: u32, width: u32, height: u32) -> u64 needs { Gpu, Store } {
     let text = std.text.from_utf8_slice(query) ?? ""
-    let g = game.Game.new(game.Options.parse(text, chance.to_u64()), width, height)
+    let saved = show.Saved { settings: kept("settings"), crumbs: kept("crumbs"), heard: kept("heard"), catalog: kept("catalog") }
+    let g = game.Game.new(game.Options.parse(text, chance.to_u64()), saved, width, height)
     send_setup(mut g)
     std.hot.box_new<game.Game>(move g)
 }
@@ -55,8 +71,7 @@ pub fn vvd_restore(handle: u64) needs { Gpu } {
 @export("vvd_resize")
 pub fn vvd_resize(handle: u64, width: u32, height: u32) needs { Gpu } {
     let g = std.hot.box_take<game.Game>(handle)
-    g.width = width
-    g.height = height
+    g.resize(width, height)
     send_targets(g)
     std.hot.box_put<game.Game>(handle, move g)
 }
@@ -85,29 +100,37 @@ pub fn vvd_fingerprint(handle: u64) -> u64 {
     std.hot.with_box<game.Game, u64>(handle) { g => g.world.fingerprint() }
 }
 
-/// `press` is 0 for down, 1 for a move and 2 for up. Positions are in page pixels.
+/// `press` is 0 for down, 1 for a move and 2 for up. Positions are in pixels of the picture.
 @export("vvd_pointer")
 pub fn vvd_pointer(handle: u64, press: u32, id: u32, x: f32, y: f32) {
     let kind: show.Press = match press { 0 => .Down, 1 => .Move, _ => .Up }
-    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.camera.point(kind, id, x, y) }
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.point(kind, id, x, y) }
 }
 
 @export("vvd_wheel")
 pub fn vvd_wheel(handle: u64, amount: f32) {
-    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.camera.zoom(std.f32.exp(amount * 0.001)) }
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.wheel(amount) }
 }
 
-/// Returns 1 if the key did something, so the page should not use it too.
+/// Returns 1 if the key did something, so the page should not use it too. What it asks of the page
+/// happens at once, because a browser only allows some things, such as filling the screen, during a
+/// key or a click.
 @export("vvd_key")
-pub fn vvd_key(handle: u64, code: [u8]) -> u32 {
+pub fn vvd_key(handle: u64, code: [u8]) -> u32 needs { Page, Sound, Store } {
     let text = std.text.from_utf8_slice(code) ?? ""
-    let used = std.hot.with_box_mut<game.Game, bool>(handle) { mut g => g.show.key(text) }
+    let g = std.hot.box_take<game.Game>(handle)
+    let used = g.show.key(text)
+    send_cues(mut g)
+    std.hot.box_put<game.Game>(handle, move g)
     if used { 1 } else { 0 }
 }
 
 @export("vvd_action")
-pub fn vvd_action(handle: u64, name: [u8], value: [u8]) {
+pub fn vvd_action(handle: u64, name: [u8], value: [u8]) needs { Page, Sound, Store } {
     let n = std.text.from_utf8_slice(name) ?? ""
     let v = std.text.from_utf8_slice(value) ?? ""
-    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.action(n, v) }
+    let g = std.hot.box_take<game.Game>(handle)
+    g.show.action(n, v)
+    send_cues(mut g)
+    std.hot.box_put<game.Game>(handle, move g)
 }

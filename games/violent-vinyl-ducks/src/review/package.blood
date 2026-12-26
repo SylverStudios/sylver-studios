@@ -1,0 +1,10 @@
+/// Watches a match the way the show would, without a picture, and prints what it chose to do.
+Package {
+    name: "review"
+    entry: "review.main"
+    caps: [.Env, .Stdio]
+    deps: [
+        Dep { name: "sim", caps: [] }
+        Dep { name: "show", caps: [] }
+    ]
+}

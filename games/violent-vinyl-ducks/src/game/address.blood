@@ -1,10 +1,15 @@
 namespace game
 
 /// What the page address asks for, such as `?seed=gerald&hour=1`. The README lists them all.
-@derive(Copy)
 pub struct Options {
     pub seed: u64
+    /// The match to replay, as `sim.World.ticket` names it, when the seed was one. Otherwise "".
+    pub ticket: str = ""
+    /// The cast as the address gave it, to hand on when the match is shared.
+    pub guests: str = ""
     pub camera: show.Start = show.Start {}
+    /// The light to start in: see `render.Light.at`.
+    pub hour: Option<f32> = Option.None
     /// Seconds into the match when the plug comes out.
     pub plug: Option<f32> = Option.None
     /// Air every duck is held at, to look at how models sag.
@@ -13,6 +18,14 @@ pub struct Options {
     pub cast: u32 = 0
     pub lineup: bool = false
     pub display: render.Lineup = render.Lineup {}
+    /// Goes straight to the match, without the title screen.
+    pub playing: bool = false
+    /// The visitor asked for less motion.
+    pub gentle: bool = false
+    /// Opens on a page of the catalog: a number from 1, or 0 for not at all.
+    pub leaf: u64 = 0
+    /// Opens the betting slip.
+    pub slip: bool = false
 }
 
 /// Turns any text into a number, so a seed can be a name.
@@ -32,15 +45,33 @@ pub fn Options.parse(query: str, chance: u64) -> Options {
         if pair == "damage" { o.display.damage = true }
         if pair == "props" { o.display.props = true }
         if pair == "silhouette" { o.display.silhouette = true }
+        if pair == "begin" || pair.starts_with("at=") { o.playing = true }
+        if pair == "motion=reduced" { o.gentle = true }
+        if pair == "bet" { o.slip = true }
         let at = pair.find("=") ?? continue
         let name: view str = pair[..at]
         let text: view str = pair[at + 1..]
-        if name == "seed" && !text.is_empty() { o.seed = std.num.parse_u64(text) ?? number_from(text) }
+        if name == "seed" && !text.is_empty() {
+            // A later match of an evening is named by more than its seed: see `sim.World.ticket`.
+            let whole = text.to_owned()
+            let first = whole.split(".")[0].clone()
+            if whole.contains(".") && sim.World.from_ticket(whole, sim.EVERYONE) is .Some(_) {
+                o.ticket = whole
+                o.seed = std.num.parse_u64(first) ?? 0
+            } else {
+                o.ticket = ""
+                o.seed = std.num.parse_u64(text) ?? number_from(text)
+            }
+        }
         if name == "cast" {
+            o.guests = text.to_owned()
             let list = text.to_owned()
             for slug in list.split(",") {
                 if sim.Kind.from_slug(slug) is .Some(kind) { o.cast |= 1u32 << kind.index().to_u32() }
             }
+        }
+        if name == "catalog" {
+            if sim.Kind.from_slug(text.to_owned()) is .Some(kind) { o.leaf = kind.index() + 1 }
         }
         let number = (std.num.parse_f64(text) ?? continue).to_f32()
         if name == "lineup" { o.display.index = std.f32.clamp(number, -1.0, 23.0).to_i32() }
@@ -49,11 +80,13 @@ pub fn Options.parse(query: str, chance: u64) -> Options {
         if name == "air" { o.display.air = std.f32.clamp(number, 0.0, 1.0) }
         if name == "heat" { o.display.heat = std.f32.clamp(number, -1.0, 1.0) }
         if name == "zoom" { o.display.zoom = std.f32.clamp(number, 0.1, 5.0) }
-        if name == "hour" { o.camera.hour = number }
+        if name == "catalog" { o.leaf = std.f32.clamp(number, 1.0, 24.0).to_u64() }
+        if name == "hour" { o.hour = .Some(number) }
         if name == "yaw" { o.camera.yaw = number }
         if name == "pitch" { o.camera.pitch = number }
         if name == "distance" { o.camera.distance = number }
         if name == "follow" { o.camera.follow = .Some(number.to_u32()) }
+        if name == "yaw" || name == "pitch" || name == "distance" || name == "follow" { o.camera.chosen = true }
         if name == "plug" { o.plug = .Some(number) }
         if name == "air" { o.air = .Some(number) }
     }

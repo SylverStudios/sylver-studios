@@ -4,16 +4,90 @@ test "the address picks the seed" {
     assert Options.parse("seed=42", 7).seed == 42
     assert Options.parse("", 7).seed == 7
     assert Options.parse("hour=1.5&seed=gerald", 7).seed == Options.parse("seed=gerald", 8).seed
-    assert Options.parse("hour=1.5", 7).camera.hour == 1.5
+    assert (Options.parse("hour=1.5", 7).hour ?? 0.0) == 1.5
     assert Options.parse("nonsense&=&follow=2", 7).camera.follow is .Some(2)
+    assert Options.parse("catalog=buzzbill", 7).leaf == 4
+    assert !Options.parse("seed=4", 7).playing
+    assert Options.parse("seed=4&at=12", 7).playing
+    assert Options.parse("seed=11.2.3000.ab4", 7).seed == 11
+    assert Options.parse("seed=11.2.3000.ab4", 7).ticket == "11.2.3000.ab4"
+    assert Options.parse("seed=mr.duck", 7).ticket == ""
 }
 
 test "the frame rate does not change the match" {
-    let slow = Game.new(Options { seed: 9 }, 320, 200)
-    let fast = Game.new(Options { seed: 9 }, 320, 200)
+    let slow = Game.new(Options { seed: 9, playing: true }, show.Saved {}, 320, 200)
+    let fast = Game.new(Options { seed: 9, playing: true }, show.Saved {}, 320, 200)
     let _a = slow.renderer.meshes()
     let _b = fast.renderer.meshes()
     while slow.world.tick < 600 { slow.advance(0.05) }
     while fast.world.tick < slow.world.tick { fast.advance(0.004) }
     assert slow.world.fingerprint() == fast.world.fingerprint()
+}
+
+test "the match waits behind the title, and is the same match once it starts" {
+    let waiting = Game.new(Options { seed: 9 }, show.Saved {}, 320, 200)
+    let _a = waiting.renderer.meshes()
+    for _i in 0..120u64 { waiting.advance(0.016) }
+    assert waiting.world.tick == 0
+    waiting.show.action("begin", "")
+    while waiting.world.tick < 600 { waiting.advance(0.016) }
+    let plain = sim.World.new(9)
+    for _i in 0..600u64 { plain.step() }
+    assert waiting.world.fingerprint() == plain.fingerprint()
+}
+
+test "looking through the catalog stops the match and changes nothing" {
+    let g = Game.new(Options { seed: 9, playing: true }, show.Saved {}, 320, 200)
+    let _a = g.renderer.meshes()
+    while g.world.tick < 300 { g.advance(0.016) }
+    let before = g.world.fingerprint()
+    g.show.action("catalog", "")
+    for _i in 0..120u64 { g.advance(0.016) }
+    assert g.world.fingerprint() == before
+    g.show.action("close", "")
+    while g.world.tick < 600 { g.advance(0.016) }
+    let plain = sim.World.new(9)
+    for _i in 0..600u64 { plain.step() }
+    assert g.world.fingerprint() == plain.fingerprint()
+}
+
+test "nothing a visitor does changes the match" {
+    let g = Game.new(Options { seed: 21, playing: true }, show.Saved {}, 390, 844)
+    let _a = g.renderer.meshes()
+    let rng = std.rand.seeded(5)
+    let keys = ["KeyV", "KeyM", "KeyC", "KeyK", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Equal", "Minus", "KeyF", "KeyS", "Tab", "Period", "Comma", "KeyB", "BracketRight", "KeyD"]
+    let actions = ["auto", "view", "sound", "words", "catalog", "close", "bet", "stake", "back", "follow", "share", "full", "page", "begin", "demo", "roster"]
+    while g.world.tick < 3000 {
+        g.advance(rng.range_f32(0.004, 0.05))
+        let what = rng.below(40)
+        if what == 0 { let _ = g.show.key(keys[rng.below(keys.len())]) }
+        if what == 1 { g.show.action(actions[rng.below(actions.len())], "${rng.below(30)}") }
+        if what == 2 { g.point(.Down, 1, rng.range_f32(0.0, 390.0), rng.range_f32(0.0, 844.0)) }
+        if what == 3 { g.point(.Move, 1, rng.range_f32(0.0, 390.0), rng.range_f32(0.0, 844.0)) }
+        if what == 4 { g.point(.Up, 1, rng.range_f32(0.0, 390.0), rng.range_f32(0.0, 844.0)) }
+        if what == 5 { g.show.wheel(rng.range_f32(-300.0, 300.0)) }
+        if what == 6 { g.resize(300u32 + rng.below(900).to_u32(), 300u32 + rng.below(900).to_u32()) }
+        if what == 7 { g.show.action("close", "") }
+        g.show.cues.clear()
+    }
+    let plain = sim.World.new(21)
+    while plain.tick < g.world.tick { plain.step() }
+    assert g.world.fingerprint() == plain.fingerprint()
+}
+
+test "a shared address replays the same match, even a later one of the evening" {
+    let first = Game.new(Options { seed: 5, playing: true }, show.Saved {}, 320, 200)
+    let _a = first.renderer.meshes()
+    while first.world.number < 2 { first.advance(0.05) }
+    let address = first.show.ticket.clone()
+    assert address.contains(".")
+    let again = Game.new(Options.parse(address, 99), show.Saved {}, 320, 200)
+    let _b = again.renderer.meshes()
+    again.show.action("begin", "")
+    for _i in 0..400u64 {
+        first.advance(0.05)
+        again.advance(0.05)
+    }
+    assert again.world.number == first.world.number
+    assert again.show.ticket == address
 }

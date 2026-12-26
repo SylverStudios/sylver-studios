@@ -1,4 +1,4 @@
 Workspace {
-    members: ["sim", "models", "render", "show", "game", "play", "browser"]
+    members: ["sim", "models", "render", "show", "game", "play", "review", "browser"]
     toolchain: "0.0.23"
 }

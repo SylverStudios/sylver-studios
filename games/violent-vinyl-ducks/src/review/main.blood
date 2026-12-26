@@ -1,0 +1,96 @@
+namespace review
+
+/// `review SEED [STEPS]` prints every shot the director takes and every line the narrator says in a
+/// match, then how well the camera did: how often it cut, and how many defeats it was in place for.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    std.sys.Stdio.write_out(watch(number(args, 0, 1), number(args, 1, 0)))?
+    0
+}
+
+priv fn number(args: Vec<str>, at: u64, otherwise: u64) -> u64 {
+    if at >= args.len() { return otherwise }
+    std.num.parse_u64(args[at]) ?? otherwise
+}
+
+priv fn tenths(x: f32) -> str {
+    let n = std.f32.round(x * 10.0).to_u64()
+    "${n / 10}.${n % 10}"
+}
+
+/// A variant's name without its type.
+priv fn plain(text: str) -> str {
+    let at: u64 = 0
+    for i in 0..text.len() { if text.byte(i) == '.' { at = i + 1 } }
+    text[at..].clone()
+}
+
+priv fn who(s: show.Show, id: Option<u32>) -> str { if id is .Some(x) { s.name_of(x) } else { "-" } }
+
+/// Plays one match, or `steps` steps of it, and tells it as the show saw it.
+priv fn watch(seed: u64, steps: u64) -> str {
+    let s = show.Show.new(seed, show.Saved {}, false)
+    let w = sim.World.new(seed)
+    let ahead = sim.World.new(seed)
+    s.open(w, true)
+    s.start()
+    for _i in 0..show.LEAD {
+        ahead.step()
+        s.foresee(ahead)
+    }
+    let out = ""
+    let cuts: u64 = 0
+    let wide: u64 = 0
+    let defeats: u64 = 0
+    let close: u64 = 0
+    let early: u64 = 0
+    let lines: u64 = 0
+    let sounds: u64 = 0
+    let loudest: u64 = 0
+    let done: u64 = 0
+    while (steps == 0 && w.number == 1 && !(w.phase is .Refill) || done < steps) && done < 200_000 {
+        ahead.step()
+        s.foresee(ahead)
+        let before = s.camera.shot
+        let jumps = s.camera.cuts
+        w.step()
+        s.react(w)
+        s.step(w, 1.0, sim.DT)
+        done += 1
+        let t = tenths(done.to_f32() * sim.DT)
+        let shot = s.camera.shot
+        if shot.age <= sim.DT {
+            if s.camera.cuts != jumps { cuts += 1 }
+            out.push("${t}  ${plain(std.text.show(w.phase))}  ${if s.camera.cuts != jumps { "CUT " } else { "glide" }} ${shot.angle.title()}  ${who(s, shot.subject)}  ${who(s, shot.other)}  for ${tenths(shot.length)}\n")
+        }
+        if shot.angle is .Wide | .Track { wide += 1 }
+        let heard: u64 = 0
+        for cue in s.cues {
+            match cue {
+                .Say { name, caption } => {
+                    lines += 1
+                    out.push("${t}      SAYS ${name}: ${caption}\n")
+                }
+                .Play { .. } => heard += 1
+                _ => {}
+            }
+        }
+        sounds += heard
+        loudest = std.num.max(loudest, heard)
+        s.cues.clear()
+        for e in w.events {
+            if e is .Defeated { duck, .. } {
+                defeats += 1
+                let seen = before.shows(.Some(duck))
+                if seen { close += 1 }
+                if seen && before.age >= 1.0 { early += 1 }
+                out.push("${t}      OUT ${s.name_of(duck)}${if seen { ", in a close shot ${tenths(before.age)} s old" } else { ", in the ${before.angle.title()} shot" }}\n")
+            }
+        }
+    }
+    let minutes = done.to_f32() * sim.DT / 60.0
+    out.push("\n${tenths(minutes)} minutes, ${cuts} shots (${tenths(cuts.to_f32() / minutes)} a minute), ${wide * 100 / std.num.max(done, 1)}% of the time on the whole pool\n")
+    out.push("${defeats} defeats: ${close} in a close shot, ${early} of them with the camera there a second early\n")
+    out.push("${lines} lines from the narrator, ${sounds} sounds (${tenths(sounds.to_f32() / (minutes * 60.0))} a second, at most ${loudest} in one step)\n")
+    out
+}

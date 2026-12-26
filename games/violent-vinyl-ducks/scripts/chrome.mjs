@@ -24,8 +24,14 @@ function browser() {
     "chrome-linux/chrome",
   ];
   const found = folders.flatMap((folder) => places.map((place) => join(cache, folder, place)));
-  return found.find((path) => existsSync(path)) ?? "chromium";
+  const installed = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  return found.find((path) => existsSync(path)) ?? (existsSync(installed) ? installed : "chromium");
 }
+
+/** Software drawing is the same everywhere. `VVD_GPU=1` uses the machine's graphics card instead. */
+const drawing = process.env.VVD_GPU
+  ? ["--enable-gpu", "--ignore-gpu-blocklist"]
+  : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"];
 
 async function until(check, limit, what) {
   const end = performance.now() + limit;
@@ -41,9 +47,13 @@ async function until(check, limit, what) {
 
 /**
  * Runs `visit` with a page showing the game at `query`, once it has drawn its first picture. The
- * first start on a CI machine is slow, so it waits up to two minutes for Chrome.
+ * first start on a CI machine is slow, so it waits up to two minutes for Chrome. A visit that is
+ * still going after `patience` milliseconds is given up, so that Chrome is never left running.
  */
-export async function withGame({ query = "", width = 960, height = 540 }, visit) {
+export async function withGame(
+  { query = "", width = 960, height = 540, phone = false, patience = 170_000 },
+  visit,
+) {
   const server = await serve(0);
   const profile = await mkdtemp(join(tmpdir(), "vinyl-ducks-"));
   const chrome = spawn(
@@ -52,9 +62,9 @@ export async function withGame({ query = "", width = 960, height = 540 }, visit)
       "--headless",
       "--no-sandbox",
       "--disable-background-networking",
-      "--enable-unsafe-swiftshader",
-      "--use-angle=swiftshader",
+      ...drawing,
       "--hide-scrollbars",
+      "--autoplay-policy=no-user-gesture-required",
       "--remote-debugging-port=0",
       `--window-size=${width},${height}`,
       `--user-data-dir=${profile}`,
@@ -76,6 +86,7 @@ export async function withGame({ query = "", width = 960, height = 540 }, visit)
     }
   });
   let socket;
+  const impatient = new AbortController();
   try {
     const port = await until(
       () => {
@@ -132,9 +143,12 @@ export async function withGame({ query = "", width = 960, height = 540 }, visit)
     await send("Emulation.setDeviceMetricsOverride", {
       width,
       height,
-      deviceScaleFactor: 1,
-      mobile: false,
+      deviceScaleFactor: phone ? 2 : 1,
+      mobile: phone,
     });
+    if (phone) {
+      await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    }
     await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/${query}` });
     const state = await until(
       () => run("document.documentElement.dataset.state").catch(() => null),
@@ -148,8 +162,12 @@ export async function withGame({ query = "", width = 960, height = 540 }, visit)
       const { data } = await send("Page.captureScreenshot", { format: "png" });
       return Buffer.from(data, "base64");
     };
-    return await visit({ run, send, picture, problems });
+    const late = delay(patience, null, { signal: impatient.signal }).then(() => {
+      throw new Error(`The visit was still going after ${patience / 1000} seconds`);
+    });
+    return await Promise.race([visit({ run, send, picture, problems }), late]);
   } finally {
+    impatient.abort();
     stopping = true;
     socket?.close();
     if (chrome.exitCode === null && chrome.pid) {
