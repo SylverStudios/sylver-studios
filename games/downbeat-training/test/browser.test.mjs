@@ -367,3 +367,176 @@ test("free play opens with one pattern and a count, the tutorial with the count"
     assert.deepEqual([(await state()).intro, (await state()).count], [[], 4]);
   }
 });
+
+/** The same pattern in each half bar from a tick on. */
+const halfBars = (count, what, from = 0) =>
+  Array.from({ length: count }, (_, i) => inputs(what, from + i * 4)).flat();
+const BANG = { F: "x==.", J: "..x." };
+const layers = async () => {
+  const { level, band, lit } = await state();
+  return [level, band, lit];
+};
+
+test("good bars bring the band and the light in on bar lines, and sloppy ones take them out", async () => {
+  await browser.open(PHONE);
+  await start({ hero: "tank" });
+  await typed(halfBars(2, BANG));
+  await at(3.7);
+  assert.deepEqual(await layers(), [0, 0, 0], "the drums alone until the bar is over");
+  await at(3.9);
+  assert.deepEqual(await layers(), [1, 1, 0], "the layer is owed from the line, not before it");
+  await at(4.25);
+  assert.deepEqual(await layers(), [1, 1, 0.5]);
+  await at(4.5);
+  assert.deepEqual(await layers(), [1, 1, 1]);
+  await typed(halfBars(10, BANG, 8));
+  await at(24.5);
+  assert.deepEqual(await layers(), [3, 3, 3]);
+  // Attacks off the beat: one bar costs one layer.
+  await typed(halfBars(2, { J: ".x.x" }, 48));
+  await at(28.5);
+  assert.deepEqual(await layers(), [2, 2, 2]);
+  await typed(halfBars(4, { J: ".x.x" }, 56));
+  await at(36.5);
+  assert.deepEqual(await layers(), [0, 0, 0]);
+});
+
+test("in a live run each layer's volume is set to change on a bar line", async () => {
+  const { identifier } = await browser.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `${DRIVE};(() => {
+      window.ramps = [];
+      const ramp = AudioParam.prototype.setTargetAtTime;
+      AudioParam.prototype.setTargetAtTime = function (value, time, constant) {
+        // The layers' two ramps, told apart from every other fade by their time constants.
+        if (constant === 0.012 || constant === 0.08) {
+          window.ramps.push({ value, time, now: this.context?.currentTime });
+        }
+        return ramp.call(this, value, time, constant);
+      };
+    })()`,
+  });
+  try {
+    await browser.open(DESKTOP);
+  } finally {
+    await browser.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+  await browser.click('[data-tempo="96"]');
+  await browser.click("#play");
+  await onScreen("play");
+  const spb = 60 / 96;
+  const driveTo = async (beat) => {
+    for (let i = 0; i < 900; i++) {
+      const snapshot = await state();
+      const left = beat - snapshot.beat;
+      if (left <= 0.02) {
+        return snapshot;
+      }
+      await browser.evaluate(`moveClock(${Math.min(left, 0.25) * spb})`);
+      await delay(20);
+    }
+    assert.fail(`the clock stopped short of beat ${beat}`);
+  };
+  // A strike on every beat of three bars.
+  for (let beat = 0; beat < 12; beat++) {
+    await driveTo(beat);
+    await browser.key("keyDown", "j");
+    await browser.key("keyUp", "j");
+  }
+  const snapshot = await driveTo(12.5);
+  assert.equal(snapshot.band, 2);
+  const ramps = await browser.evaluate("window.ramps");
+  assert.deepEqual(
+    ramps.map(({ value }) => value),
+    [1, 1],
+    "bass, then chords",
+  );
+  const bars = (ramps[1].time - ramps[0].time) / (4 * spb);
+  assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6 && bars > 0, `${bars} bars apart`);
+  await browser.key("keyDown", "Escape");
+  await onScreen("menu");
+});
+
+test("a set-up combo glows in the lane while its setter is held, and lands harder", async () => {
+  await browser.open(DESKTOP);
+  await start({ hero: "tank" });
+  assert.deepEqual((await state()).glowing, []);
+  // Block on 3 and 4, the bang it sets up on 1 and 2, then the finish.
+  const [down, up] = inputs({ F: "x===" }, 4);
+  await typed([down]);
+  await at(2.5);
+  const { glowing } = await state();
+  assert.ok(
+    glowing.some(([button, tick]) => button === "F" && tick === 8),
+    `the bang is offered: ${JSON.stringify(glowing)}`,
+  );
+  await typed([up, ...inputs(BANG, 8), ...inputs({ J: ".xx." }, 12)]);
+  await at(8);
+  const { finished, events } = await state();
+  assert.deepEqual(
+    finished.map(({ id, from, extra }) => [id, from, extra]),
+    [
+      ["block", null, 0],
+      ["bang", "block", 1],
+      ["late", "bang", 1.5],
+    ],
+  );
+  assert.deepEqual(
+    events.filter(({ type }) => type === "combo").map(({ damage }) => damage),
+    [0, 2, 3.5],
+  );
+});
+
+test("mixing combos raises the bonus and repeating settles it, by touch", async () => {
+  await browser.open(PHONE);
+  await start({ hero: "archer" });
+  const shot = { F: "x...", J: "..x." };
+  const twin = { F: "xx..", J: "..x." };
+  const sequence = [shot, twin, shot, twin, twin, twin, twin];
+  const mixes = [];
+  for (const [i, what] of sequence.entries()) {
+    await touched(inputs(what, i * 4));
+    await at(i * 2 + 1.75);
+    mixes.push((await state()).finished.at(-1).mix);
+  }
+  assert.deepEqual(mixes, [0, 1, 2, 3, 2, 1, 0]);
+  assert.equal((await state()).mix, 0);
+});
+
+test("the night yard is the same game: its own tempo, song and a target that moves on the beat", async () => {
+  for (const size of [PHONE, DESKTOP]) {
+    await browser.open(size);
+    await start({ environment: "lantern", hero: "tank" });
+    let snapshot = await state();
+    assert.deepEqual([snapshot.environment, snapshot.bpm], ["lantern", 72]);
+    const spots = [];
+    for (const beat of [0.5, 1.5, 2.5, 3.5]) {
+      await at(beat);
+      spots.push(JSON.stringify((await state()).target));
+    }
+    assert.ok(new Set(spots).size >= 3, `it moves: ${spots}`);
+    await start({ environment: "lantern", hero: "tank" });
+    await (size.touch ? touched : typed)(halfBars(10, BANG));
+    await at(20.5);
+    snapshot = await state();
+    assert.equal(found(snapshot).length, 10);
+    assert.deepEqual([snapshot.level, snapshot.band], [3, 3]);
+  }
+  // The menu neither offers it nor remembers it.
+  await browser.key("keyDown", "Escape");
+  await onScreen("menu");
+  assert.equal((await state()).environment, "dummy");
+  const tempos = await browser.evaluate(
+    "[...document.querySelectorAll('[data-tempo]')].map((node) => node.dataset.tempo)",
+  );
+  assert.deepEqual(tempos, ["80", "96", "116"]);
+  await start({ hero: "tank" });
+  assert.deepEqual([(await state()).environment, (await state()).bpm], ["dummy", 80]);
+});
+
+test("free play keeps words off the screen: the menu's buttons are pictures and numbers", async () => {
+  await browser.open(PHONE);
+  const words = await browser.evaluate(
+    "[...document.querySelectorAll('[data-text]')].map((node) => node.dataset.text)",
+  );
+  assert.deepEqual(words, ["TRAINING", "80", "96", "116"]);
+});

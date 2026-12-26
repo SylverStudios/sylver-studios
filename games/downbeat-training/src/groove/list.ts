@@ -34,6 +34,10 @@ export interface Entry {
   mark?: HTMLCanvasElement;
   /** Only straight after the one before it. */
   after?: boolean;
+  /** Its own colour, shown beside the name. */
+  gem?: string;
+  /** The colour of the one that sets it up. */
+  from?: string;
 }
 export interface Cell extends Rect {
   entry: Entry;
@@ -53,9 +57,14 @@ export interface Lit {
   played?: Map<string, Array<boolean>>;
 }
 
-function sizeOf({ beats, name, mark }: Entry) {
+/** The room the gems before a name take. */
+const gems = ({ gem, from }: Entry) => (gem ? 7 : 0) + (from ? 11 : 0);
+
+function sizeOf(entry: Entry) {
+  const { beats, name, mark } = entry;
   const notes = Math.min(BAR, beats) * 2 * STEP + PAD * 2;
-  const title = lettering(name.toUpperCase(), BONE).width + (mark ? mark.width : 0) + PAD * 2;
+  const words = lettering(name.toUpperCase(), BONE).width + gems(entry);
+  const title = words + (mark ? mark.width : 0) + PAD * 2;
   return { w: Math.max(notes, title), h: NAME + Math.ceil(beats / BAR) * LINE + 1 };
 }
 
@@ -138,7 +147,20 @@ function drawCell(brush: Brush, cell: Cell, lit: Lit) {
   const edge = done ? LIGHT : lit.taught === id ? WHITE : DUSK;
   frame(brush, x, y, w, h, edge);
   const name = lettering(entry.name.toUpperCase(), done ? "#ffe680" : BONE);
-  brush.image(name, x + PAD + name.width / 2, y + 6, 1, alpha);
+  let left = x + PAD;
+  if (entry.from) {
+    // Its setter's gem and an arrow from it.
+    brush.rect(left, y + 4, 4, 4, entry.from, alpha);
+    brush.rect(left + 6, y + 4, 1, 5, LIGHT, alpha);
+    brush.rect(left + 7, y + 5, 1, 3, LIGHT, alpha);
+    brush.rect(left + 8, y + 6, 1, 1, LIGHT, alpha);
+    left += 11;
+  }
+  if (entry.gem) {
+    brush.rect(left, y + 3, 5, 6, entry.gem, alpha);
+    left += 7;
+  }
+  brush.image(name, left + name.width / 2, y + 6, 1, alpha);
   if (entry.mark) {
     brush.image(entry.mark, x + w - entry.mark.width / 2 - 2, y + 6, 1, alpha);
   }

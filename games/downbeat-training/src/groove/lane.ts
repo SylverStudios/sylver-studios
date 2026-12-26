@@ -3,7 +3,7 @@
  * line. A hold is a bar along the row and a hit during it sits on top. It is handed what to draw and
  * knows nothing about combos or rules; what is special to a game goes underneath and on top.
  */
-import { BONE, DUSK, frame, HAZE, INK, lettering, RED, WHITE } from "./brush.ts";
+import { BONE, DUSK, frame, HAZE, INK, lettering, LIGHT, RED, WHITE } from "./brush.ts";
 import type { Brush, Rect } from "./brush.ts";
 import { head } from "./head.ts";
 import type { Sign } from "./head.ts";
@@ -50,6 +50,8 @@ export interface LaneGhost extends Sign {
   beat: number;
   until: number;
   alpha: number;
+  /** 0 to 1: a gold halo, for one that has been set up. */
+  glow?: number;
 }
 /** Several ways to start on one beat, shown side by side over the row. */
 export interface LaneChoices {
@@ -110,6 +112,19 @@ function grid(brush: Brush, lane: LaneBox, beat: number, countFrom: number) {
 function ghostHeads(brush: Brush, lane: LaneBox, left: number, ghosts: Array<LaneGhost>) {
   const strongest = Math.max(...ghosts.map(({ alpha }) => alpha));
   const shown = ghosts.filter(({ alpha }) => alpha === strongest);
+  const glow = Math.max(...shown.map((ghost) => ghost.glow ?? 0));
+  if (glow) {
+    const size = Math.max(...shown.map(({ look }) => look.size));
+    for (const [out, strength] of [
+      [1, 0.45 + glow * 0.55],
+      [2, 0.2 + glow * 0.4],
+      [3 + Math.round(glow * 2), 0.3 * (1 - glow)],
+    ]) {
+      const half = Math.floor(size / 2) + out;
+      frame(brush, left - half, lane.row - half, half * 2 + 1, half * 2 + 1, LIGHT, strength);
+    }
+    brush.rect(left - 7, lane.row - 7, 15, 15, LIGHT, 0.2 + glow * 0.25);
+  }
   for (const [i, { look, icon, alpha }] of shown.entries()) {
     const wide = Math.ceil(look.size / shown.length);
     const from = -Math.floor(look.size / 2) + i * wide;

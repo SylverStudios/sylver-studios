@@ -1,6 +1,6 @@
 /** How the training room's two buttons and its combos look in the shared lane and list. */
 import { ownIcon, picture } from "./art.ts";
-import { STRIKES } from "./combos.ts";
+import { COMBOS, LINKS, STRIKES } from "./combos.ts";
 import type { Button, Hero } from "./combos.ts";
 import type { Pattern } from "./engine.ts";
 import { angular, round } from "./groove/head.ts";
@@ -16,8 +16,11 @@ export const signsFor = (hero: Hero): Record<Button, Sign> => ({
   J: { look: LOOKS.J, icon: picture(hero, "J") },
 });
 
+const colourOf = (id: string) => COMBOS.find((combo) => combo.id === id)?.colour;
+
 export const entryOf = (hero: Hero, { combo, length, notes }: Pattern): Entry => {
   const signs = signsFor(hero);
+  const link = LINKS.find(({ to }) => to === combo.id);
   return {
     id: combo.id,
     name: combo.name,
@@ -30,7 +33,8 @@ export const entryOf = (hero: Hero, { combo, length, notes }: Pattern): Entry =>
       sound: note.sound,
     })),
     mark: combo.crash ? ownIcon("cymbal") : undefined,
-    after: Boolean(combo.after),
+    gem: combo.colour,
+    from: link ? colourOf(link.from) : undefined,
   };
 };
 

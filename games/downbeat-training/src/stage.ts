@@ -1,14 +1,21 @@
 /**
- * The room: the fighter, the dummy and everything a press throws off. All of it is drawn from the
- * beat it happened on, so it looks the same however the frames fall.
+ * The room: the fighter, the target and everything a press throws off. What the room and the target are
+ * comes from the environment. All of it is drawn from the beat it happened on, so it looks the same
+ * however the frames fall.
+ *
+ * Each reward looks different: the band lights the whole room (`lights.ts`), a set-up combo is gold and
+ * lands twice, and mixing is many colours.
  */
-import { dummyPicture, frameAt, ownIcon, sprite } from "./art.ts";
+import { frameAt, ownIcon, sprite } from "./art.ts";
 import type { PageName } from "./art.ts";
 import type { Hero } from "./combos.ts";
 import type { GameEvent } from "./engine.ts";
 import { rect, stamp } from "./draw.ts";
-import { lettering } from "./groove/brush.ts";
+import type { Environment, Scene, Target } from "./environment.ts";
+import { LIGHT, WHITE } from "./groove/brush.ts";
 import type { Layout } from "./layout.ts";
+import { drawLights } from "./lights.ts";
+import type { Scored } from "./score.ts";
 import { COLOUR } from "./signs.ts";
 
 type Ctx = CanvasRenderingContext2D;
@@ -18,17 +25,10 @@ const FLIGHT = 110;
 interface Effect {
   from: number; // beat
   ms: number;
-  draw: (ctx: Ctx, p: number, age: number, scene: Scene) => void;
+  draw: (ctx: Ctx, p: number, age: number, scene: Moving) => void;
 }
-interface Scene {
-  zoom: number;
-  ground: number;
-  /** Nothing to be read goes above this: the buttons are there. */
-  top: number;
-  hero: number;
-  dummy: number;
-  width: number;
-}
+/** `feet` is where the target stands now, off the ground in a hop. */
+type Moving = Scene & { feet: number };
 interface Pose {
   from: number;
   parts: Array<{ animation: string; ms: number }>;
@@ -40,25 +40,80 @@ export function compose({ stage, width, zoom }: Layout): Scene {
   const apart = zoom === 2 ? Math.min(96, stage.w - 92) : Math.min(84, stage.w - 70);
   const hero = Math.round(stage.x + (stage.w - (apart + 43 * zoom)) / 2 + 25 * zoom);
   const ground = Math.round(stage.y + Math.min(stage.h - 6, stage.h * 0.55 + 40 * zoom));
-  return { zoom, ground, top: stage.y, hero, dummy: hero + apart, width };
+  return { zoom, ground, top: stage.y, hero, spot: hero + apart, width };
 }
 
-/** Numbers as short as they can be: 1, 1.5, 0.75. */
-const amount = (value: number) => String(Math.round(value * 100) / 100);
+/** How long a hop to the next spot takes, in beats. */
+const HOP = 0.3;
+
+/** Where the target is on a beat, from where it stands, in art pixels. */
+export function targetAt({ path, hop = 0 }: Target, beat: number) {
+  if (!path?.length) {
+    return { x: 0, y: 0 };
+  }
+  const step = Math.floor(beat);
+  const at = (i: number) => path[((i % path.length) + path.length) % path.length];
+  const [fromX, fromY] = at(step - 1);
+  const [toX, toY] = at(step);
+  const p = Math.min(1, (beat - step) / HOP);
+  const eased = p * p * (3 - 2 * p);
+  const x = fromX + (toX - fromX) * eased;
+  const y = fromY + (toY - fromY) * eased - Math.sin(Math.PI * p) * hop;
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+/** Order's colour, and nothing else's. */
+const GOLD = "#f5b835";
 /** A repeatable scatter, so a test sees the same straw twice. */
 const scatter = (seed: number) => {
   const x = Math.sin(seed * 127.1) * 43_758.545;
   return x - Math.floor(x);
 };
 
+/** Gems circling the fighter, one for each combo in the mix, behind and then in front. */
+function orbit(
+  ctx: Ctx,
+  { hero: at, ground, zoom }: Scene,
+  beat: number,
+  { mix, colours }: { mix: number; colours: Array<string> },
+  front: boolean,
+) {
+  if (mix <= 0) {
+    return;
+  }
+  // Never fewer than two, so a mix of two reads as a pair.
+  const count = Math.max(2, colours.length);
+  for (let i = 0; i < count; i++) {
+    const colour = colours[i % colours.length];
+    for (let trail = mix - 1; trail >= 0; trail--) {
+      const angle = ((beat - trail * 0.12) / 4 + i / count) * Math.PI * 2;
+      if (Math.sin(angle) > 0 !== front) {
+        continue;
+      }
+      // Wide of the fighter, but never off the screen.
+      const x = at + Math.cos(angle) * Math.min(33 * zoom, at - 6 * zoom);
+      const y = ground + (-28 + Math.sin(angle) * 12) * zoom;
+      const size = (trail ? 2 : mix > 2 ? 4 : 3) * zoom;
+      const alpha = 1 - trail * 0.3;
+      rect(ctx, x - size, y, size * 2 + zoom, zoom, colour, alpha);
+      rect(ctx, x - size / 2, y - size / 2, size + zoom, size + zoom, colour, alpha);
+      rect(ctx, x, y - size, zoom, size * 2 + zoom, colour, alpha);
+      if (!trail) {
+        rect(ctx, x, y, zoom, zoom, WHITE, 0.9);
+      }
+    }
+  }
+}
+
 /** `calm` keeps the screen still, for people who ask for less motion. */
-export function createStage(hero: Hero, calm = false) {
+export function createStage(hero: Hero, environment: Environment, calm = false) {
+  const { target } = environment;
   const page: PageName = hero === "tank" ? "shield" : "allies";
   const named = (animation: string) => (hero === "tank" ? animation : `archer.${animation}`);
   let effects: Array<Effect> = [];
   let hits: Array<{ from: number; force: number }> = [];
   let pose: Pose | null = null;
-  let shake = { from: -Infinity, force: 0 };
+  let shakes: Array<{ from: number; force: number }> = [];
   let flash = -Infinity;
   let seed = 1;
   let swings = 0;
@@ -68,64 +123,123 @@ export function createStage(hero: Hero, calm = false) {
     pose = { from, parts: parts.map(([animation, ms]) => ({ animation, ms })), hold };
   };
 
+  /** `dy` is measured from the middle of the target. */
   function burst(from: number, animation: string, dx: number, dy: number, ms = 220, size = 1) {
-    add(from, ms, (ctx, p, _age, { dummy, ground, zoom }) => {
-      sprite(ctx, "fx", frameAt("fx", animation, p), dummy + dx * zoom, ground + dy * zoom, {
-        scale: zoom * size,
-      });
+    add(from, ms, (ctx, p, _age, { spot, feet, zoom }) => {
+      const y = feet + (dy - target.middle) * zoom;
+      sprite(ctx, "fx", frameAt("fx", animation, p), spot + dx * zoom, y, { scale: zoom * size });
     });
   }
 
-  /** Bits of straw off the dummy. */
-  function straw(from: number, count: number) {
+  /** Bits off the target. */
+  function bits(from: number, count: number) {
     for (let i = 0; i < count; i++) {
       const n = seed++;
       const vx = (scatter(n) - 0.3) * 70;
       const vy = -30 - scatter(n + 0.5) * 60;
-      add(from, 500, (ctx, p, age, { dummy, ground, zoom }) => {
+      add(from, 500, (ctx, p, age, { spot, feet, zoom }) => {
         const t = age / 1000;
-        const x = dummy + vx * t * zoom;
-        const y = ground + (-28 + vy * t + 160 * t * t) * zoom;
-        rect(ctx, x, y, 2 * zoom, zoom, i % 2 ? "#f5b835" : "#e8c48a", 1 - p);
+        const x = spot + vx * t * zoom;
+        const y = feet + (-target.middle + vy * t + 160 * t * t) * zoom;
+        rect(ctx, x, y, 2 * zoom, zoom, target.bits[i % 2], 1 - p);
       });
     }
   }
 
-  let numbers = 0;
-  function number(from: number, content: string, colour: string, lane: number, big = false) {
-    // One after another they step aside, so a run of hits stays readable.
-    const aside = big ? 0 : (numbers++ % 2 ? 7 : -7) + lane * 14;
-    add(from, big ? 1100 : 750, (ctx, p, age, { dummy, ground, top, width, zoom }) => {
-      const rise = Math.min(1, age / 180);
-      const size = (big ? 2 : 1) * zoom + (age < 90 ? 1 : 0);
-      const high = ground - (big ? 78 : 58) * zoom - rise * 8 * zoom - p * 6 * zoom;
-      const y = Math.max(high, top + (big ? 6 : 5) * size);
-      const art = lettering(content, colour);
-      const beside = dummy + (big ? 34 * (high < y ? 1 : 0) : aside) * zoom;
-      const x = Math.min(beside, width - (art.width * size) / 2 - 1);
-      stamp(ctx, art, x, y, size, p > 0.75 ? (1 - p) * 4 : 1);
+  /** The target takes it: wobble, bits and a spark, bigger the harder it is hit. */
+  function strike(from: number, damage: number, lane: number, spark = "burst") {
+    hits.push({ from, force: Math.min(2, 0.6 + damage * 0.4) });
+    burst(from, spark, -4 + lane * 8, lane * -4, 200, 0.8 + Math.min(1.5, damage) * 0.25);
+    bits(from, 3 + Math.round(Math.min(3, damage) * 2));
+  }
+
+  /** Order: a gold streak goes across and the target is hit a second time, harder. All of it is gold. */
+  function chain(from: number, extra: number) {
+    const flight = 150;
+    add(from, flight + 120, (ctx, _p, age, { hero: at, spot, ground, zoom }) => {
+      for (let i = 0; i < 11; i++) {
+        const along = age / flight - i * 0.07;
+        if (along > 0 && along <= 1) {
+          const x = at + 14 * zoom + (spot - at - 14 * zoom) * along;
+          const y = ground - (24 + Math.sin(Math.PI * along) * 20) * zoom;
+          const size = Math.max(1, 7 - Math.floor(i / 2)) * zoom;
+          rect(ctx, x - size / 2, y - size / 2, size, size, i < 2 ? WHITE : GOLD, 1 - i * 0.07);
+        }
+      }
+    });
+    // A beat of the arm later, so it is heard and seen as one-two.
+    const lands = from + 0.28;
+    hits.push({ from: lands, force: 3 });
+    shakes.push({ from: lands, force: 7 });
+    bits(lands, 12 + Math.round(extra * 3));
+    add(lands, 620, (ctx, p, _age, { spot, feet, top, width, ground, zoom }) => {
+      const y = feet - target.middle * zoom;
+      const grow = 1 - (1 - p) ** 3;
+      // Eight long rays, a ring of sparks and stars thrown up.
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        for (let step = 0; step < 9; step++) {
+          const reach = (8 + grow * 26 + step * 2.5) * zoom;
+          const size = (step < 4 ? 3 : 2) * zoom;
+          const x = spot + Math.cos(angle) * reach;
+          rect(ctx, x, y + Math.sin(angle) * reach, size, size, GOLD, (1 - p) * (1 - step / 12));
+        }
+      }
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2;
+        const reach = (6 + grow * 34) * zoom;
+        const size = (i % 2 ? 2 : 3) * zoom;
+        const x = spot + Math.cos(angle) * reach;
+        rect(ctx, x, y + Math.sin(angle) * reach * 0.8, size, size, LIGHT, 1 - p);
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = spot + (i - 1) * 14 * zoom;
+        stamp(ctx, ownIcon("star"), x, y - (24 + grow * 16) * zoom, zoom + 1, 1 - p * p);
+      }
+      // The room flashes gold round its edges.
+      const edge = calm ? 0 : Math.round(5 * zoom * (1 - p));
+      const tall = ground + 20 * zoom - top;
+      rect(ctx, 0, top, edge, tall, GOLD, 0.8 * (1 - p));
+      rect(ctx, width - edge, top, edge, tall, GOLD, 0.8 * (1 - p));
     });
   }
 
-  /** The dummy takes it: wobble, straw, a spark and a number. */
-  function strike(from: number, damage: number, lane: number, spark = "burst") {
-    hits.push({ from, force: Math.min(2, 0.6 + damage * 0.4) });
-    burst(from, spark, -4, -28, 200);
-    straw(from, 4);
-    number(from, amount(damage), "#f7efd8", lane);
+  /** Combination: a shower in the colours of what has been mixed, more of it for more steps. */
+  function confetti(from: number, { mix, colours }: Scored) {
+    for (let i = 0; i < 10 * mix; i++) {
+      const n = seed++;
+      const vx = (scatter(n) - 0.5) * 150;
+      const vy = -50 - scatter(n + 0.5) * 100;
+      const colour = colours[i % colours.length];
+      add(from, 900, (ctx, p, age, { spot, feet, zoom }) => {
+        const t = age / 1000;
+        const x = spot + vx * t * zoom;
+        const y = feet + (-target.middle + vy * t + 150 * t * t) * zoom;
+        const turned = Math.floor(age / 70 + i) % 2;
+        rect(
+          ctx,
+          x,
+          y,
+          (turned ? 3 : 1) * zoom,
+          (turned ? 1 : 3) * zoom,
+          colour,
+          p > 0.7 ? (1 - p) / 0.3 : 1,
+        );
+      });
+    }
   }
 
   function arrow(from: number, height: number, lands: boolean) {
-    add(from, lands ? FLIGHT : 420, (ctx, p, age, { hero: at, dummy, ground, zoom }) => {
+    add(from, lands ? FLIGHT : 420, (ctx, p, age, { hero: at, spot, ground, zoom }) => {
       const start = at + 24 * zoom;
       const y = ground + height * zoom;
       if (lands) {
-        const x = start + (dummy - 8 * zoom - start) * p;
+        const x = start + (spot - 8 * zoom - start) * p;
         sprite(ctx, "fx", frameAt("fx", "arrow", 0), x, y, { scale: zoom });
       } else {
         // Short and tumbling.
         const t = age / 420;
-        const x = start + (dummy - start) * 0.6 * t;
+        const x = start + (spot - start) * 0.6 * t;
         sprite(ctx, "fx", frameAt("fx", "arrow", 0), x, y + 36 * zoom * t * t, {
           scale: zoom,
           turn: t * 4,
@@ -159,14 +273,19 @@ export function createStage(hero: Hero, calm = false) {
       });
     }
     add(from, 1000, (ctx, p, age, { hero: at, ground, zoom }) => {
-      stamp(
-        ctx,
-        lettering("?!", "#ffe680"),
-        at + 4 * zoom,
-        ground - 62 * zoom,
-        zoom + 1,
-        1 - p * p,
-      );
+      // Seeing stars.
+      for (let i = 0; i < 3; i++) {
+        const angle = age / 140 + (i / 3) * Math.PI * 2;
+        const x = at + Math.cos(angle) * 12 * zoom;
+        stamp(
+          ctx,
+          ownIcon("star"),
+          x,
+          ground + (-56 + Math.sin(angle) * 4) * zoom,
+          zoom,
+          1 - p * p,
+        );
+      }
       if (age < 300) {
         sprite(ctx, "fx", frameAt("fx", "puff", age / 300), at, ground, { scale: zoom });
       }
@@ -238,8 +357,19 @@ export function createStage(hero: Hero, calm = false) {
     }
   }
 
-  function combo(event: Extract<GameEvent, { type: "combo" }>) {
-    const { beat, size, damage } = event;
+  function combo(event: Extract<GameEvent, { type: "combo" }>, reward: Scored) {
+    landing(event, reward);
+    // Last, so that the gold lies over everything else the combo throws.
+    if (event.from) {
+      chain(event.beat + 0.05, event.extra);
+    }
+  }
+
+  function landing(event: Extract<GameEvent, { type: "combo" }>, reward: Scored) {
+    const { beat, size, damage, from, extra } = event;
+    if (reward.mix > 0) {
+      confetti(beat + 0.1, reward);
+    }
     if (size === "small") {
       add(beat, 320, (ctx, p, _age, { hero: at, ground, zoom }) => {
         sprite(ctx, "fx", frameAt("fx", "ring", p), at + 8 * zoom, ground - 24 * zoom, {
@@ -250,13 +380,17 @@ export function createStage(hero: Hero, calm = false) {
       return;
     }
     const crash = size === "crash";
-    shake = { from: beat, force: crash ? 6 : 3 };
+    shakes.push({ from: beat, force: crash ? 6 : 3 });
     if (damage > 0) {
+      // The bigger the whole hit, bonuses and all, the bigger it looks.
+      const weight = 1 + Math.min(12, damage + extra + reward.bonus) / 20;
       hits.push({ from: beat + 0.15, force: crash ? 3 : 2 });
-      number(beat + 0.2, amount(damage), crash ? "#ff8561" : "#ffe680", 0, true);
-      burst(beat + 0.1, "shock", 0, -2, crash ? 420 : 300, crash ? 1.1 : 0.6);
-      burst(beat + 0.1, "pop", 0, -30, 320, crash ? 1.5 : 1);
-      straw(beat + 0.15, crash ? 18 : 8);
+      burst(beat + 0.1, "shock", 0, 26, crash ? 420 : 300, (crash ? 1.1 : 0.6) * weight);
+      // A set-up combo's burst is its gold one.
+      if (!from) {
+        burst(beat + 0.1, "pop", 0, -2, 320, (crash ? 1.3 : 0.9) * weight);
+      }
+      bits(beat + 0.15, crash ? 18 : 8);
     } else {
       // A whole bar held: the shield rings.
       for (const delay of [0, 0.35]) {
@@ -270,15 +404,15 @@ export function createStage(hero: Hero, calm = false) {
     }
     if (crash) {
       flash = beat;
-      add(beat, 800, (ctx, p, age, { dummy, ground, top, zoom }) => {
+      add(beat, 800, (ctx, p, age, { spot, ground, top, zoom }) => {
         const pop = Math.max(0, 1 - age / 140);
         const size = zoom * 2 + Math.round(pop * 2);
         const middle = Math.max(ground - 70 * zoom, top + 12 * zoom);
-        stamp(ctx, ownIcon("cymbal"), dummy - 30 * zoom, middle, size, 1 - p * p);
+        stamp(ctx, ownIcon("cymbal"), spot - 30 * zoom, middle, size, 1 - p * p);
         for (let i = 0; i < 10; i++) {
           const angle = (i / 10) * Math.PI * 2;
           const reach = (8 + p * 34) * zoom;
-          const x = dummy - 30 * zoom + Math.cos(angle) * reach;
+          const x = spot - 30 * zoom + Math.cos(angle) * reach;
           const y = middle + Math.sin(angle) * reach * 0.6;
           stamp(ctx, ownIcon("star"), x, y, zoom, 1 - p);
         }
@@ -320,12 +454,11 @@ export function createStage(hero: Hero, calm = false) {
     event(event: GameEvent) {
       if (event.type === "press") {
         press(event);
-      } else if (event.type === "combo") {
-        combo(event);
       } else if (event.type === "release" && hero === "tank" && event.button === "F") {
         pose = null;
       }
     },
+    combo,
     draw(
       ctx: Ctx,
       layout: Layout,
@@ -334,19 +467,55 @@ export function createStage(hero: Hero, calm = false) {
         beatMs,
         held,
         arrows,
-      }: { beat: number; beatMs: number; held: boolean; arrows: number },
+        level,
+        rose,
+        mix,
+        colours,
+      }: {
+        beat: number;
+        beatMs: number;
+        held: boolean;
+        arrows: number;
+        level: number;
+        rose: number;
+        mix: number;
+        colours: Array<string>;
+      },
     ) {
-      const scene = compose(layout);
-      const { zoom, ground, dummy, hero: at, width } = scene;
-      const age = (beat - shake.from) * beatMs;
-      const jolt = !calm && age >= 0 && age < 220 ? Math.round(shake.force * (1 - age / 220)) : 0;
+      const stood = compose(layout);
+      const { zoom, ground, hero: at, width } = stood;
+      const offset = targetAt(target, beat);
+      // Where the target is now: what is thrown at it goes there.
+      const spot = Math.min(width - 18 * zoom, stood.spot + offset.x * zoom);
+      const scene = { ...stood, spot };
+      let jolt = 0;
+      for (const shake of shakes) {
+        const age = (beat - shake.from) * beatMs;
+        if (!calm && age >= 0 && age < 220) {
+          const by = Math.round(shake.force * (1 - age / 220));
+          jolt = Math.max(jolt, by);
+        }
+      }
       ctx.save();
       if (jolt) {
-        ctx.translate(Math.floor(age / 40) % 2 ? -jolt : jolt, 0);
+        ctx.translate(Math.floor((beat * beatMs) / 40) % 2 ? -jolt : jolt, 0);
       }
-      backdrop(ctx, layout, scene);
+      environment.backdrop(ctx, layout, stood);
+      for (const { every, on, draw } of environment.events ?? []) {
+        const since = (((beat - on) % every) + every) % every;
+        if (since < 1) {
+          draw(ctx, since, stood);
+        }
+      }
+      drawLights(ctx, stood, layout.height, {
+        lights: environment.lights,
+        level,
+        beat,
+        rose,
+        calm,
+      });
 
-      // The dummy, sliced so it can lean from its feet.
+      // The target, sliced so it can lean from its feet.
       let lean = 0;
       let white = 0;
       for (const hit of hits) {
@@ -358,26 +527,31 @@ export function createStage(hero: Hero, calm = false) {
           }
         }
       }
-      const body = dummyPicture();
-      rect(ctx, dummy - 14 * zoom, ground - zoom, 28 * zoom, 3 * zoom, "#120d1f", 0.45);
+      const body = target.picture();
+      const shadow = Math.max(6, 14 + offset.y / 2);
+      rect(ctx, spot - shadow * zoom, ground - zoom, shadow * 2 * zoom, 3 * zoom, "#120d1f", 0.45);
+      const feet = ground + offset.y * zoom;
       for (let row = 0; row < body.height; row++) {
-        const sway = Math.round(lean * ((body.height - row) / body.height) ** 1.5);
+        const sway = Math.round(lean * target.give * ((body.height - row) / body.height) ** 1.5);
         ctx.drawImage(
           body,
           0,
           row,
           body.width,
           1,
-          dummy + (sway - body.width / 2) * zoom,
-          ground + (row - body.height + 1) * zoom,
+          spot + (sway - body.width / 2) * zoom,
+          feet + (row - body.height + 1) * zoom,
           body.width * zoom,
           zoom,
         );
       }
       if (white) {
-        rect(ctx, dummy - 8 * zoom, ground - 36 * zoom, 16 * zoom, 14 * zoom, "#ffffff", 0.55);
+        const y = feet - (target.middle + 8) * zoom;
+        rect(ctx, spot - 8 * zoom, y, 16 * zoom, 14 * zoom, "#ffffff", 0.55);
       }
 
+      const mixed = { mix, colours };
+      orbit(ctx, stood, beat, mixed, false);
       rect(ctx, at - 14 * zoom, ground - zoom, 30 * zoom, 3 * zoom, "#120d1f", 0.45);
       sprite(ctx, page, heroFrame(beat, beatMs, held, arrows), at, ground, { scale: zoom });
       if (hero === "archer") {
@@ -389,11 +563,13 @@ export function createStage(hero: Hero, calm = false) {
       if (hero === "tank" && held) {
         rect(ctx, at + 16 * zoom, ground - 38 * zoom, 2 * zoom, 30 * zoom, COLOUR.F, 0.6);
       }
+      orbit(ctx, stood, beat, mixed, true);
 
+      const moving = { ...scene, feet };
       for (const effect of effects) {
         const since = (beat - effect.from) * beatMs;
         if (since >= 0 && since < effect.ms) {
-          effect.draw(ctx, since / effect.ms, since, scene);
+          effect.draw(ctx, since / effect.ms, since, moving);
         }
       }
       ctx.restore();
@@ -403,19 +579,8 @@ export function createStage(hero: Hero, calm = false) {
       }
       effects = effects.filter((effect) => (beat - effect.from) * beatMs < effect.ms);
       hits = hits.filter((hit) => (beat - hit.from) * beatMs < 900);
+      shakes = shakes.filter((shake) => (beat - shake.from) * beatMs < 220);
     },
   };
 }
 export type Stage = ReturnType<typeof createStage>;
-
-/** The main game's foundry, dimmed so the fighter and the dummy stand out. */
-export function backdrop(ctx: Ctx, layout: Layout, { zoom, ground, width }: Scene) {
-  const kind: PageName = layout.portrait ? "foundry.tall" : "foundry.wide";
-  const cx = Math.round(layout.stage.x + layout.stage.w / 2);
-  const horizon = ground - (layout.portrait ? 30 : 34) * zoom;
-  rect(ctx, -8, 0, width + 16, layout.height, "#1a1330");
-  sprite(ctx, kind, frameAt(kind, "wall", 0), cx, horizon, { scale: zoom });
-  sprite(ctx, kind, frameAt(kind, "rail", 0), cx, horizon, { scale: zoom });
-  sprite(ctx, kind, frameAt(kind, "floor", 0), cx, horizon, { scale: zoom });
-  rect(ctx, -8, 0, width + 16, layout.height, "#120d1f", 0.3);
-}

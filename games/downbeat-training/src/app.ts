@@ -1,26 +1,31 @@
 /** Screens, input and the loop. The sound clock says what beat it is, as in the main game. */
 import { icon } from "../../downbeat-live/src/art.ts";
 import { createTransport } from "../../downbeat-live/src/transport.ts";
-import { dummyPicture, loadArt, ownIcon, portrait } from "./art.ts";
+import { loadArt, ownIcon, portrait } from "./art.ts";
 import type { Button, Hero } from "./combos.ts";
-import { INTROS, SOUNDS } from "./combos.ts";
+import { COMBOS, INTROS, SOUNDS } from "./combos.ts";
 import { BACK } from "./embed.ts";
-import { createEngine, HALF, WINDOW } from "./engine.ts";
+import { createEngine, WINDOW } from "./engine.ts";
 import type { Engine, GameEvent } from "./engine.ts";
 import { canvasBrush, frame, rect, stamp } from "./draw.ts";
+import type { Environment } from "./environment.ts";
+import { ENVIRONMENTS } from "./environments/index.ts";
 import { ghostsFor } from "./ghosts.ts";
 import { lettering, LIGHT, WHITE } from "./groove/brush.ts";
 import { countAt, demo, drawCountdown, drawIntro, LEAD, showing } from "./groove/intro.ts";
 import { across, drawLane } from "./groove/lane.ts";
 import { drawList, listIcon, placeList } from "./groove/list.ts";
+import { createRewards } from "./groove/rewards.ts";
+import type { Rewards } from "./groove/rewards.ts";
 import { computeLayout } from "./layout.ts";
 import type { Layout } from "./layout.ts";
 import { createLesson } from "./lesson.ts";
 import type { Lesson } from "./lesson.ts";
 import { drawPads } from "./pads.ts";
+import { coloursOf, MISSED, score } from "./score.ts";
 import { COLOUR, entryOf, signsFor, strikeEntry } from "./signs.ts";
 import { createSound } from "./sound.ts";
-import { backdrop, compose, createStage } from "./stage.ts";
+import { compose, createStage, targetAt } from "./stage.ts";
 import type { Stage } from "./stage.ts";
 
 export type Screen = "menu" | "play" | "done";
@@ -31,13 +36,12 @@ export interface Choice {
 }
 export interface Start extends Partial<Choice> {
   tutorial?: boolean;
+  /** Another place to play in, by its id. The menu does not offer this. */
+  environment?: string;
   /** Silent clock, moved by `at()`. */
   manual?: boolean;
 }
 
-const TEMPOS = [80, 96, 116];
-/** The tutorial is slow, whatever the menu says. */
-const LESSON_TEMPO = TEMPOS[0];
 /** The tutorial is its own introduction, so it only counts. */
 const COUNT_IN = 4;
 const LEAD_MS = 140;
@@ -95,10 +99,26 @@ interface Played {
 }
 /** A finished combo, from its first tick. */
 interface Band {
+  id: string;
   start: number;
   length: number;
   beat: number;
   crash: boolean;
+  colour: string;
+  /** The combo that set it up, and what that added. */
+  from: string | null;
+  extra: number;
+  /** The mix bonus it was finished with. */
+  mix: number;
+  bonus: number;
+}
+/** The layers the room shows: a change waits for its bar line, then takes half a beat. */
+interface Light {
+  at: number;
+  level: number;
+  before: number;
+  /** The last bar line a layer arrived on. */
+  rose: number;
 }
 
 interface Session {
@@ -109,20 +129,21 @@ interface Session {
   stage: Stage;
   bpm: number;
   played: Array<Played>;
-  finished: Array<Band & { id: string }>;
+  finished: Array<Band>;
   events: Array<GameEvent>;
+  rewards: Rewards;
+  light: Light;
   coachFrom: number;
   /** When the last tutorial idea was learned, and when the whole tutorial was. */
   learned: number;
   over: number;
-  chain: number;
-  chainEnd: number;
 }
 
 /** Tells the page this one is inside that the player is done. */
 const back = () => window.parent.postMessage(BACK, "*");
 
-export async function createApp(canvas: HTMLCanvasElement) {
+/** `usual` is the environment the game opens in: swap it to play the Groove somewhere else. */
+export async function createApp(canvas: HTMLCanvasElement, usual: Environment = ENVIRONMENTS[0]) {
   await loadArt();
   const ctx = canvas.getContext("2d")!;
   const brush = canvasBrush(ctx);
@@ -130,10 +151,11 @@ export async function createApp(canvas: HTMLCanvasElement) {
   const coarse = matchMedia("(pointer: coarse)");
   const probe = $("#safe");
   const transport = createTransport();
-  const sound = createSound(transport);
+  let place = usual;
+  const sound = createSound(transport, place.song);
 
   let screen: Screen = "menu";
-  const choice: Choice = { hero: "tank", tempo: TEMPOS[0], advanced: false };
+  const choice: Choice = { hero: "tank", tempo: place.tempos[0], advanced: false };
   let session = prepare(false);
   let layout: Layout;
   let manual = false;
@@ -153,16 +175,17 @@ export async function createApp(canvas: HTMLCanvasElement) {
       from: tutorial ? -COUNT_IN : LEAD,
       engine: createEngine({ hero, advanced: advanced && !tutorial }),
       lesson: tutorial ? createLesson(hero) : null,
-      stage: createStage(hero, calm.matches),
-      bpm: tutorial ? LESSON_TEMPO : tempo,
+      stage: createStage(hero, place, calm.matches),
+      // The tutorial is slow, whatever the menu says.
+      bpm: tutorial ? place.tempos[0] : tempo,
       played: [],
       finished: [],
       events: [],
+      rewards: createRewards(),
+      light: { at: 0, level: 0, before: 0, rose: -Infinity },
       coachFrom: 0,
       learned: -Infinity,
       over: Infinity,
-      chain: 0,
-      chainEnd: -Infinity,
     };
   }
 
@@ -199,6 +222,27 @@ export async function createApp(canvas: HTMLCanvasElement) {
     return !manual && early > 0 && early < SNAP_MS ? transport.when(tick / 2) : undefined;
   }
 
+  /** A finished combo: what it is worth in the mix, and everything that shows and sounds it. */
+  function finish(event: Extract<GameEvent, { type: "combo" }>) {
+    const { id, start, length, beat, size, from, extra } = event;
+    const reward = score(session.rewards, event)!;
+    const { mix, bonus } = reward;
+    session.stage.combo(event, reward);
+    sound.answer(event, soundAt(beat, Math.round(beat * 2)), mix);
+    session.finished.push({
+      id,
+      start,
+      length,
+      beat,
+      crash: size === "crash",
+      colour: COMBOS.find((combo) => combo.id === id)!.colour,
+      from,
+      extra,
+      mix,
+      bonus,
+    });
+  }
+
   function take(event: GameEvent) {
     // A long session should not grow without end; only the newest are ever read back.
     if (session.events.push(event) > 1000) {
@@ -213,16 +257,13 @@ export async function createApp(canvas: HTMLCanvasElement) {
           button,
           beat,
           until: button === "F" ? null : beat,
-          ok: !["whiff", "dry", "wobble", "fumble"].includes(kind),
+          ok: !MISSED.has(kind),
           perfect: grade === "perfect",
         });
       }
+      score(session.rewards, event);
     } else if (event.type === "combo") {
-      sound.answer(event, soundAt(event.beat, Math.round(event.beat * 2)));
-      const { id, start, length, beat, size } = event;
-      session.finished.push({ id, start, length, beat, crash: size === "crash" });
-      session.chain = Math.floor(start / HALF) * HALF <= session.chainEnd ? session.chain + 1 : 1;
-      session.chainEnd = start + length;
+      finish(event);
     } else if (event.type === "release") {
       const held = session.played.findLast(
         (note) => note.button === event.button && note.until === null,
@@ -249,12 +290,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
   };
 
   function update(beat: number) {
-    for (const event of session.engine.advance(manual ? beat : beat - LAG)) {
+    const settled = manual ? beat : beat - LAG;
+    for (const event of session.engine.advance(settled)) {
       take(event);
     }
-    const half = Math.floor(beat * 2) - (Math.floor(beat * 2) % HALF);
-    if (half > session.chainEnd + HALF) {
-      session.chain = 0;
+    for (const { at, level, before } of session.rewards.advance(settled)) {
+      const { rose } = session.light;
+      session.light = { at, level, before, rose: level > before ? at : rose };
+      sound.setLevel(level, at);
     }
     session.played = session.played.filter((note) => note.until === null || note.until > beat - 6);
     session.finished = session.finished.filter((done) => done.beat > beat - 10);
@@ -297,6 +340,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   const down = (button: Button) => [...holding.values()].includes(button);
 
+  /** The layers the room is lit for, in between while one arrives or leaves. */
+  function lit(beat: number) {
+    const { at, level, before } = session.light;
+    return before + (level - before) * Math.max(0, Math.min(1, (beat - at) * 2));
+  }
+
+  const ghosts = (beat: number) => ghostsFor(session.engine, coach(), beat);
+
   /* --------------------------------- draw --------------------------------- */
 
   function pips(x: number, y: number, total: number, filled: number, size: number) {
@@ -330,9 +381,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
           const from = Math.max(lane.x, at(band.start / 2) - 8);
           const to = Math.min(lane.x + lane.w, at((band.start + band.length) / 2) - 9);
           const fresh = Math.max(0, 1 - (beat - band.beat) / 2);
-          const colour = band.crash ? "#ff8561" : LIGHT;
+          const { colour } = band;
           brush.rect(from, lane.y + 1, to - from, lane.h - 2, colour, 0.07 + fresh * 0.25);
           brush.rect(from, lane.y + lane.h - 3, to - from, 2, colour, 0.9);
+          if (band.from) {
+            // Set up: a gold edge, and two links of a chain where it joins the one before.
+            brush.rect(from, lane.y + 1, to - from, 2, LIGHT, 0.9);
+            const joint = at(band.start / 2) - 9;
+            if (joint > lane.x + 6 && joint < lane.x + lane.w - 6) {
+              for (const left of [joint - 6, joint - 1]) {
+                frame(ctx, left, lane.y + 4, 8, 5, LIGHT);
+              }
+            }
+          }
           if (band.crash && to > lane.x && to < lane.x + lane.w) {
             brush.image(ownIcon("cymbal"), to - 8, lane.y + 7, 1, 0.9);
           }
@@ -347,13 +408,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
           alpha: note.until === null ? 0.95 : 0.55,
         })),
       // Where both are offered on one beat, F is on the left.
-      ghosts: ghostsFor(engine, coach(), beat)
+      ghosts: ghosts(beat)
         .toSorted((a, b) => a.button.localeCompare(b.button))
-        .map(({ button, tick, until, alpha }) => ({
+        .map(({ button, tick, until, alpha, glow }) => ({
           ...signs[button],
           beat: tick / 2,
           until: until / 2,
           alpha,
+          // Pulsing with the half beats.
+          glow: glow ? 1 - ((((beat * 2) % 1) + 1) % 1) * 0.8 : undefined,
         })),
       notes: session.played.map((note) => ({
         ...signs[note.button],
@@ -372,14 +435,16 @@ export async function createApp(canvas: HTMLCanvasElement) {
         }
       },
       shutUntil: engine.lockedUntil / 2,
+      // No numbers along the top: the bar and beat lines say enough.
+      countFrom: Infinity,
     });
   }
 
   function draw(beat: number) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (screen === "menu") {
-      const scene = compose(layout);
-      backdrop(ctx, layout, scene);
+      place.backdrop(ctx, layout, compose(layout));
+      rect(ctx, 0, 0, layout.width, layout.height, "#120d1f", 0.3);
       return;
     }
     const { engine, lesson, stage } = session;
@@ -388,6 +453,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
       beatMs: beatMs(),
       held: down("F"),
       arrows: engine.arrows,
+      level: lit(beat),
+      rose: session.light.rose,
+      mix: session.rewards.mix,
+      colours: coloursOf(session.rewards.recent),
     });
     const taught = coach();
     drawTrack(beat);
@@ -470,7 +539,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     if (gap < 1000) {
       update(beat);
     }
-    sound.pump(session.engine.hero, Math.min(3, Math.floor(session.chain / 2)));
+    sound.pump();
     draw(beat);
   }
 
@@ -488,6 +557,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   async function play(tutorial: boolean, byHand = false) {
     const mine = ++turn;
     sound.stop();
+    sound.use(place.song);
     holding.clear();
     manual = byHand;
     if (!manual) {
@@ -517,10 +587,35 @@ export async function createApp(canvas: HTMLCanvasElement) {
     sound.stop();
     holding.clear();
     manual = false;
+    move(usual);
     session = prepare(false);
     setListing(false);
     show("menu");
     measure();
+  }
+
+  /** Takes the game to another environment, at one of its tempos. */
+  function move(next: Environment) {
+    place = next;
+    if (!place.tempos.includes(choice.tempo)) {
+      choice.tempo = place.tempos[0];
+    }
+  }
+
+  /** The menu's tempo buttons are the environment's. */
+  function tempoButtons() {
+    $(".tempos").replaceChildren(
+      ...usual.tempos.map((tempo) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.tempo = String(tempo);
+        button.setAttribute("aria-label", `${tempo} beats per minute`);
+        const label = document.createElement("i");
+        label.dataset.text = String(tempo);
+        button.append(label);
+        return button;
+      }),
+    );
   }
 
   function pictures() {
@@ -529,7 +624,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
     picture($('[data-hero="tank"] i'), portrait("shield", "attack"));
     picture($('[data-hero="archer"] i'), portrait("allies", "archer.idle"));
-    picture($("#dummy"), dummyPicture());
+    picture($("#mascot"), usual.target.picture());
     picture($('[data-level="basic"] i'), stars(1), 2);
     picture($('[data-level="advanced"] i'), stars(3), 2);
     picture($('[data-icon="learn"]'), ownIcon("learn"), 2);
@@ -560,6 +655,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
+  tempoButtons();
   const on = (selector: string, act: (node: HTMLElement) => void) => {
     for (const node of $$(selector)) {
       node.addEventListener("click", () => {
@@ -682,7 +778,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   /** For agents and tests. */
   return {
-    async start({ tutorial = false, manual: byHand = true, ...change }: Start = {}) {
+    async start({ tutorial = false, manual: byHand = true, environment, ...change }: Start = {}) {
+      move(ENVIRONMENTS.find(({ id }) => id === environment) ?? usual);
       Object.assign(choice, change);
       await play(tutorial, byHand);
     },
@@ -697,16 +794,28 @@ export async function createApp(canvas: HTMLCanvasElement) {
       }
     },
     state() {
-      const { engine, lesson, events, bpm, chain } = session;
+      const { engine, lesson, events, bpm, rewards, finished } = session;
+      const beat = screen === "menu" ? 0 : now();
       return structuredClone({
         screen,
-        beat: screen === "menu" ? 0 : now(),
+        beat,
         bpm,
         hero: engine.hero,
         advanced: engine.advanced,
         arrows: engine.arrows,
         held: down("F"),
-        chain,
+        environment: place.id,
+        /** Layers over the drums: what is owed, what the band plays and how lit the room is. */
+        level: rewards.level,
+        band: sound.level,
+        lit: lit(beat),
+        groove: rewards.groove,
+        mix: rewards.mix,
+        finished,
+        target: targetAt(place.target, beat),
+        glowing: ghosts(beat)
+          .filter(({ glow }) => glow)
+          .map(({ button, tick }) => [button, tick]),
         sounds: sound.played,
         list: listing ? listed() : null,
         intro: screen === "play" ? opening(now()).map(({ id }) => id) : [],
