@@ -9,10 +9,12 @@
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
+// And it resizes the window with the title and then a long build open: the canvas must fill
+// the window after every step, and the build must lay itself out again without overlaps.
 //
 //   vp build && vp preview --port 4173 &
 //   node tools/menu-fit.mjs [--url http://127.0.0.1:4173] [--out DIR] [--sizes a,b]
-//                           [--menus a,b] [--workers N] [--no-gate] [--steer stick|fixed|drag]
+//                           [--menus a,b] [--workers N] [--no-gate] [--no-resize] [--steer stick|fixed|drag]
 //
 // Needs Chrome or Chromium ($CHROME, else google-chrome / chromium on PATH) and no npm
 // packages: it speaks the DevTools protocol over the WebSocket built into Node 22+. WebGL
@@ -907,6 +909,79 @@ async function gateCheck(opts) {
   return results;
 }
 
+// Each run starts at the first size and steps through the rest, at one pixel density.
+const RESIZES = [
+  {
+    name: "desktop 1x",
+    dpr: 1,
+    touch: false,
+    steps: ["1366x768", "1920x1080", "1366x650", "1280x720"],
+  },
+  { name: "desktop 2x", dpr: 2, touch: false, steps: ["1366x768", "1536x730", "1280x720"] },
+  { name: "phone", dpr: 2, touch: true, steps: ["393x681", "852x393", "393x681"] },
+];
+
+async function resizeCheck(opts) {
+  const browser = await launch(true);
+  const results = [];
+  try {
+    for (const run of RESIZES) {
+      const at = (key) => ({ ...SIZES[key], dpr: run.dpr, touch: run.touch });
+      const page = await openPage(browser, at(run.steps[0]), VETERAN);
+      const r = { run: run.name, wrong: [] };
+      const stepThrough = async (menu) => {
+        for (const key of run.steps.slice(1)) {
+          const { w, h, dpr, touch } = at(key);
+          await page.s("Emulation.setDeviceMetricsOverride", {
+            width: w,
+            height: h,
+            deviceScaleFactor: dpr,
+            mobile: touch,
+          });
+          await sleep(1000);
+          await settle(page);
+          await page.waitFor(QUIET, 8000).catch(() => {});
+          const got = await page.evaluate(`(() => {
+            const c = document.querySelector("canvas");
+            const b = c.getBoundingClientRect();
+            return [c.width, c.height, b.width, b.height].map(Math.round).join(" ");
+          })()`);
+          const want = [w * dpr, h * dpr, w, h].join(" ");
+          if (got !== want) {
+            r.wrong.push(`${menu} ${key}: canvas ${got}, not ${want}`);
+          }
+          const probe = await page.evaluate(`${PROBE}([0, 0, 0, 0])`);
+          for (const x of probe.overlaps) {
+            r.wrong.push(`${menu} ${key}: ${x.kind} ${x.a} / ${x.b}`);
+          }
+        }
+      };
+      try {
+        await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
+        await page.waitFor(SETTLED);
+        await page.evaluate("window.__draw = false");
+        await stepThrough("title");
+        for (const step of MENUS["build-long"].steps) {
+          await page.evaluate(`Promise.resolve(${step}).then(() => true)`);
+          await settle(page);
+        }
+        await stepThrough("build-long");
+        r.wrong.push(...page.errors.filter((e) => !NOISE.test(e)));
+      } catch (error) {
+        r.wrong.push(String(error.message ?? error));
+      } finally {
+        await page.close();
+      }
+      r.ok = r.wrong.length === 0;
+      results.push(r);
+      say([`resize ${run.name}: ${r.ok ? "ok" : "FAIL"}`, ...r.wrong.slice(0, 12)].join("\n   "));
+    }
+  } finally {
+    browser.close();
+  }
+  return results;
+}
+
 function describe(r) {
   const views = r.views
     .map((v) => `${v.scene} zoom ${v.zoom.toFixed(2)}${v.scrollable ? " scroll" : ""}`)
@@ -937,6 +1012,8 @@ function describe(r) {
   return lines.join("\n");
 }
 
+const note = (checks) => (checks.length ? (checks.every((c) => c.ok) ? "ok" : "FAIL") : "skipped");
+
 async function main() {
   const args = process.argv.slice(2);
   const opt = (name, def) => {
@@ -950,6 +1027,7 @@ async function main() {
     menus: (opt("menus", "") || Object.keys(MENUS).join(",")).split(","),
     workers: Math.max(1, Number(opt("workers", "1"))),
     gate: !args.includes("--no-gate"),
+    resize: !args.includes("--no-resize"),
     steer: opt("steer", ""),
   };
   fs.mkdirSync(opts.out, { recursive: true });
@@ -980,10 +1058,11 @@ async function main() {
   };
   await Promise.all(Array.from({ length: opts.workers }, worker));
   const gate = opts.gate ? await gateCheck(opts) : [];
+  const resize = opts.resize ? await resizeCheck(opts) : [];
   report.sort((a, b) => `${a.menu} ${a.size}`.localeCompare(`${b.menu} ${b.size}`));
   fs.writeFileSync(
     path.join(opts.out, "report.json"),
-    JSON.stringify({ menus: report, gate }, null, 2),
+    JSON.stringify({ menus: report, gate, resize }, null, 2),
   );
   const failed = report.filter(
     (r) =>
@@ -994,10 +1073,10 @@ async function main() {
       r.fractional.length > 0 ||
       r.errors.length > 0,
   );
-  const gateFailed = gate.filter((g) => !g.ok);
-  const gateNote = gate.length ? (gateFailed.length ? "FAIL" : "ok") : "skipped";
-  say(`\n${report.length} menu checks, ${failed.length} failing; gate ${gateNote}`);
-  process.exitCode = failed.length || gateFailed.length ? 1 : 0;
+  say(
+    `\n${report.length} menu checks, ${failed.length} failing; gate ${note(gate)}; resize ${note(resize)}`,
+  );
+  process.exitCode = failed.length || [...gate, ...resize].some((c) => !c.ok) ? 1 : 0;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
