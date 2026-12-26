@@ -1,17 +1,21 @@
 /** Screens, input and the loop. The sound clock says what beat it is, as in the main game. */
 import { icon } from "../../downbeat-live/src/art.ts";
 import { createTransport } from "../../downbeat-live/src/transport.ts";
-import { dummyPicture, lettering, loadArt, ownIcon, portrait } from "./art.ts";
+import { dummyPicture, loadArt, ownIcon, picture as buttonIcon, portrait } from "./art.ts";
 import type { Button, Hero } from "./combos.ts";
 import { SOUNDS } from "./combos.ts";
 import { createEngine, HALF, WINDOW } from "./engine.ts";
 import type { Engine, GameEvent } from "./engine.ts";
-import { cardRows, drawCards, drawLane, drawPads, frame, rect, stamp } from "./lane.ts";
-import type { Finished, Played } from "./lane.ts";
+import { frame, lettering, rect, stamp } from "./draw.ts";
+import { ghostsFor } from "./ghosts.ts";
+import { drawLane } from "./lane.ts";
+import type { Band, Played, Track } from "./lane.ts";
 import { computeLayout } from "./layout.ts";
 import type { Layout } from "./layout.ts";
 import { createLesson } from "./lesson.ts";
 import type { Lesson } from "./lesson.ts";
+import { drawList, placeList } from "./list.ts";
+import { drawPads } from "./pads.ts";
 import { createSound } from "./sound.ts";
 import { backdrop, compose, createStage } from "./stage.ts";
 import type { Stage } from "./stage.ts";
@@ -83,7 +87,7 @@ interface Session {
   stage: Stage;
   bpm: number;
   played: Array<Played>;
-  finished: Array<Finished>;
+  finished: Array<Band & { id: string }>;
   events: Array<GameEvent>;
   coachFrom: number;
   /** When the last tutorial idea was learned, and when the whole tutorial was. */
@@ -109,6 +113,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let manual = false;
   let clock = -COUNT_IN;
   let turn = 0;
+  /** Is the list of combos open? The game carries on behind it. */
+  let listing = false;
   /** Was the sound clock running when this run started? */
   let audible = false;
   /** Fingers and keys holding each button down, so two of them lift once. */
@@ -136,21 +142,18 @@ export async function createApp(canvas: HTMLCanvasElement) {
   function measure() {
     const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(probe);
     const dpr = devicePixelRatio || 1;
-    layout = computeLayout(
-      {
-        width: innerWidth,
-        height: innerHeight,
-        dpr,
-        touch: coarse.matches || navigator.maxTouchPoints > 0,
-        safe: {
-          top: Number.parseFloat(paddingTop),
-          right: Number.parseFloat(paddingRight),
-          bottom: Number.parseFloat(paddingBottom),
-          left: Number.parseFloat(paddingLeft),
-        },
+    layout = computeLayout({
+      width: innerWidth,
+      height: innerHeight,
+      dpr,
+      touch: coarse.matches || navigator.maxTouchPoints > 0,
+      safe: {
+        top: Number.parseFloat(paddingTop),
+        right: Number.parseFloat(paddingRight),
+        bottom: Number.parseFloat(paddingBottom),
+        left: Number.parseFloat(paddingLeft),
       },
-      (width, card) => cardRows(session.engine.patterns, width, card),
-    );
+    });
     canvas.width = layout.width;
     canvas.height = layout.height;
     canvas.style.width = `${(layout.width * layout.scale) / dpr}px`;
@@ -177,7 +180,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     session.stage.event(event);
     if (event.type === "press") {
       const { kind, button, beat, tick, grade } = event;
-      sound.play(event.sound, { at: soundAt(beat, tick), held: button === "F" });
+      sound.answer(event, soundAt(beat, tick));
       if (kind !== "scramble") {
         session.played.push({
           button,
@@ -188,7 +191,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         });
       }
     } else if (event.type === "combo") {
-      sound.play(SOUNDS[event.size], { level: event.size === "small" ? 0.7 : 1 });
+      sound.answer(event, soundAt(event.beat, Math.round(event.beat * 2)));
       const { id, start, length, beat, size } = event;
       session.finished.push({ id, start, length, beat, crash: size === "crash" });
       session.chain = Math.floor(start / HALF) * HALF <= session.chainEnd ? session.chain + 1 : 1;
@@ -200,9 +203,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (held) {
         held.until = event.beat;
       }
-      if (event.button === "F") {
-        sound.release();
-      }
+      sound.answer(event);
     }
     const { lesson } = session;
     if (lesson && !lesson.done && lesson.take(event)) {
@@ -293,17 +294,18 @@ export async function createApp(canvas: HTMLCanvasElement) {
       held: down("F"),
       arrows: engine.arrows,
     });
-    const view = {
-      hero: engine.hero,
+    const taught = coach();
+    const art = icons();
+    drawLane(ctx, layout.lane, {
       beat,
-      engine,
+      icons: art,
+      holds: ["F"],
       played: session.played,
-      finished: session.finished,
-      coach: coach(),
-    };
-    drawCards(ctx, layout, view);
-    drawLane(ctx, layout, view);
-    drawPads(ctx, layout, engine.hero, { F: down("F"), J: down("J") }, pressedAt, beat, view.coach);
+      ghosts: ghostsFor(engine, taught, beat),
+      bands: session.finished,
+      shutUntil: engine.lockedUntil / 2,
+    });
+    drawPads(ctx, layout, art, { F: down("F"), J: down("J") }, pressedAt, beat, taught);
     const scene = compose(layout);
     if (beat < 0) {
       const count = Math.max(1, Math.min(4, Math.floor(beat + COUNT_IN) + 1));
@@ -321,6 +323,29 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if ((beat - session.learned) * beatMs() < 1400 && beat >= session.learned) {
         stamp(ctx, ownIcon("check"), scene.hero, scene.ground - 70 * scene.zoom, scene.zoom * 2);
       }
+    }
+    if (listing) {
+      const now = Math.max(0, Math.floor((beat + 0.25) * 2));
+      drawList(ctx, list(), {
+        icons: art,
+        live: engine.live(now, beat),
+        done: session.finished.filter((done) => beat - done.beat < 2).map(({ id }) => id),
+        taught: taught?.step.goal ?? null,
+      });
+    }
+  }
+
+  const icons = (): Track["icons"] => {
+    const { hero } = session.engine;
+    return { F: buttonIcon(hero, "F"), J: buttonIcon(hero, "J"), crash: ownIcon("cymbal") };
+  };
+  const list = () => placeList(session.engine.patterns, layout.stage);
+
+  function setListing(open: boolean) {
+    listing = open;
+    $(".combos").setAttribute("aria-pressed", String(open));
+    if (screen === "play") {
+      draw(manual ? clock : transport.heard(performance.now()));
     }
   }
 
@@ -375,6 +400,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       }
     }
     session = prepare(tutorial);
+    setListing(false);
     pressedAt.F = -Infinity;
     pressedAt.J = -Infinity;
     clock = -COUNT_IN;
@@ -394,6 +420,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     holding.clear();
     manual = false;
     session = prepare(false);
+    setListing(false);
     show("menu");
     measure();
   }
@@ -408,6 +435,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     picture($('[data-level="basic"] i'), stars(1), 2);
     picture($('[data-level="advanced"] i'), stars(3), 2);
     picture($('[data-icon="learn"]'), ownIcon("learn"), 2);
+    picture($('[data-icon="list"]'), ownIcon("list"));
     for (const name of ["play", "home"] as const) {
       for (const node of $$(`[data-icon="${name}"]`)) {
         picture(node, icon(name));
@@ -457,6 +485,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   on("#play", () => void play(false));
   on("#free", () => void play(false));
   on(".home", home);
+  on(".combos", () => setListing(!listing));
   on(".mute", () => sound.setMuted(!sound.muted));
 
   canvas.addEventListener("pointerdown", (event) => {
@@ -468,6 +497,13 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const x = ((event.clientX - bounds.left) / bounds.width) * layout.width;
     const y = ((event.clientY - bounds.top) / bounds.height) * layout.height;
     const { pads, keys, width } = layout;
+    if (listing) {
+      const { box } = list();
+      if (x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h) {
+        setListing(false);
+        return;
+      }
+    }
     let button: Button | null = null;
     if (keys) {
       const hit = (["F", "J"] as const).find((each) => {
@@ -494,7 +530,11 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     if (event.key === "Escape") {
-      home();
+      if (listing) {
+        setListing(false);
+      } else {
+        home();
+      }
       return;
     }
     const button = KEYS.get(event.key.toLowerCase());
@@ -566,6 +606,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         held: down("F"),
         chain,
         sounds: sound.played,
+        list: listing ? list() : null,
         lesson: lesson ? { index: lesson.index, count: lesson.count, done: lesson.done } : null,
         events,
         layout,

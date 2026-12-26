@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMBOS, SOUNDS, STRIKES } from "../src/combos.ts";
 import { compile, createEngine, WINDOW } from "../src/engine.ts";
+import { INSTRUMENTS, render } from "../src/instruments.ts";
 import { createLesson } from "../src/lesson.ts";
 import { needed } from "../src/sound.ts";
 import { combos, dealt, inputs, LESSONS, presses, run } from "./player.mjs";
@@ -278,4 +279,19 @@ test("the tutorial moves on as each idea is played, for both fighters", () => {
       ["fumble", 1],
     ],
   );
+});
+
+test("the player's voices are soft, short, ease in and out and never repeat exactly", () => {
+  const rate = 24_000;
+  for (const [name, { length }] of INSTRUMENTS) {
+    const takes = [0, 1].map((take) => render(name, rate, take));
+    for (const samples of takes) {
+      const peak = samples.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      assert.ok(peak > 0 && peak <= 0.37, `${name} peaks at ${peak}`);
+      // No click at either end: it starts and finishes on silence.
+      assert.ok(Math.abs(samples[0]) < 0.01 && samples.at(-1) === 0, name);
+    }
+    assert.ok(name === "draw" || length <= 0.7, `${name} rings for ${length}s`);
+    assert.notDeepEqual(takes[0], takes[1], `${name} is the same every time`);
+  }
 });

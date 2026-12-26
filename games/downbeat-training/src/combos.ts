@@ -11,8 +11,9 @@
  * F is the left button (tank: shield, archer: nock). J is the right one (attack, shoot).
  * `damage` and `sound` have one entry per "x", in time order, F before J on the same step.
  * A list as a damage entry is several hits at once (two arrows: [0.75, 0.75]).
- * A sound is the name of a voice from the main game's drum kit and "+" plays several together.
- * "@" tunes one: a MIDI note for pluck, chime, choir and bass, a playback speed for the rest.
+ * A sound is the name of a voice from `instruments.ts` and "+" plays several together; a voice named
+ * twice is strummed. After "@", pluck, tink, bell and draw take steps up the bar's chord, which keeps
+ * them in tune with the groove, and the rest take a playback speed.
  */
 
 export type Hero = "tank" | "archer";
@@ -43,7 +44,7 @@ export const COMBOS: Array<Combo> = [
     F: "x==.",
     J: "..x.",
     damage: [0, 2],
-    sound: ["guard", "shield+heavy"],
+    sound: ["plate", "knock+tink@2"],
   },
   // Beat 3 stays silent, then "3 &" and 4. It follows a bang on 1 and 2.
   {
@@ -53,10 +54,10 @@ export const COMBOS: Array<Combo> = [
     half: 2,
     J: ".xx.",
     damage: [1.5, 2],
-    sound: ["tomMid+sword", "heavy+tomFloor"],
+    sound: ["drum+tink@1", "knock+tink@3"],
   },
-  { id: "block", hero: "tank", F: "x===", damage: [0], sound: ["guard"] },
-  { id: "wall", hero: "tank", F: "x=== ====", damage: [0], sound: ["guard"] },
+  { id: "block", hero: "tank", F: "x===", damage: [0], sound: ["plate"] },
+  { id: "wall", hero: "tank", F: "x=== ====", damage: [0], sound: ["plate"] },
 
   {
     id: "rattle",
@@ -64,7 +65,7 @@ export const COMBOS: Array<Combo> = [
     advanced: true,
     J: "xxx.",
     damage: [1, 0.5, 1.5],
-    sound: ["sword", "tomHigh", "sword+tomFloor"],
+    sound: ["drum+tink", "drum@1.25", "knock+tink@2"],
   },
   {
     id: "double-bang",
@@ -73,7 +74,7 @@ export const COMBOS: Array<Combo> = [
     F: "x==.",
     J: "..xx",
     damage: [0, 2, 1.5],
-    sound: ["guard", "shield+heavy", "shield+tomFloor"],
+    sound: ["plate", "knock+tink@2", "knock+tink@3"],
   },
   {
     id: "march",
@@ -82,7 +83,7 @@ export const COMBOS: Array<Combo> = [
     crash: true,
     J: "x.x. xxx.",
     damage: [1, 1, 1, 1, 3],
-    sound: ["sword", "sword", "tomHigh", "tomMid", "heavy+tomFloor"],
+    sound: ["drum+tink", "drum+tink@1", "drum@1.25", "drum@1.4", "knock+tink@3"],
   },
   {
     id: "anvil",
@@ -92,7 +93,7 @@ export const COMBOS: Array<Combo> = [
     F: ".... x==.",
     J: "x.x. ..x.",
     damage: [1, 1, 0, 4],
-    sound: ["sword", "sword", "guard", "shield+heavy+odaiko"],
+    sound: ["drum+tink", "drum+tink@1", "plate", "knock+tink@3"],
   },
 
   /* ---- archer ---- */
@@ -102,7 +103,7 @@ export const COMBOS: Array<Combo> = [
     F: "x...",
     J: "..x.",
     damage: [0, 1],
-    sound: ["sticks@1.3", "arrow+pluck@64"],
+    sound: ["tap", "pluck+bow"],
   },
   {
     id: "twin",
@@ -110,7 +111,7 @@ export const COMBOS: Array<Combo> = [
     F: "xx..",
     J: "..x.",
     damage: [0, 0, [0.75, 0.75]],
-    sound: ["sticks@1.3", "sticks@1.7", "arrow+pluck@67+pluck@72"],
+    sound: ["tap", "tap@1.2", "pluck+pluck@2+bow"],
   },
 
   {
@@ -120,7 +121,7 @@ export const COMBOS: Array<Combo> = [
     F: "x...",
     J: ".x..",
     damage: [0, 1],
-    sound: ["sticks@1.3", "arrow+pluck@71"],
+    sound: ["tap", "pluck@1+bow"],
   },
   {
     id: "flurry",
@@ -129,7 +130,7 @@ export const COMBOS: Array<Combo> = [
     F: "x.x.",
     J: ".x.x",
     damage: [0, 1, 0, 1.5],
-    sound: ["sticks@1.3", "arrow+pluck@64", "sticks@1.7", "arrow+pluck@72+tomHigh"],
+    sound: ["tap", "pluck+bow", "tap@1.2", "pluck@2+bow"],
   },
   // Nock two on "1 &", wait, then loose one on 3 and one on 4.
   {
@@ -140,7 +141,7 @@ export const COMBOS: Array<Combo> = [
     F: "xx.. ....",
     J: ".... x.x.",
     damage: [0, 0, 1.5, 3],
-    sound: ["sticks@1.3", "sticks@1.7", "arrow+pluck@67", "arrow+pluck@76+tomFloor"],
+    sound: ["tap", "tap@1.2", "pluck+bow", "pluck@1+pluck@3+bow"],
   },
   // Draw on 1, hold the string all the way, loose on 4.
   {
@@ -151,31 +152,32 @@ export const COMBOS: Array<Combo> = [
     F: "x=== ===.",
     J: ".... ..x.",
     damage: [0, 4],
-    sound: ["sticks@0.8+choir@76", "arrow@0.6+pluck@52+odaiko"],
+    sound: ["tap+draw", "pluck@-3+pluck@1+bow"],
   },
 ];
 
 /** A press that is not part of a combo but still counts: the tank's plain attack on any beat. */
 export const STRIKES: Partial<Record<Hero, { J: string; damage: number; sound: string }>> = {
-  tank: { J: "x.x.", damage: 1, sound: "sword" },
+  tank: { J: "x.x.", damage: 1, sound: "drum+tink" },
 };
 
 /** The other noises. */
 export const SOUNDS = {
-  guard: "guard",
-  nock: "sticks@1.3",
+  /** The shield and the nock while the groove counts in. */
+  guard: "plate",
+  nock: "tap",
   /** A tank's attack off the beat. */
-  whiff: "thud@1.5",
+  whiff: "thud",
   /** A bow with no arrow on it. */
-  dry: "sticks@0.7",
+  dry: "tap@0.7",
   /** An arrow loosed at the wrong time. */
-  wobble: "arrow@0.7+thud",
+  wobble: "sag+bow",
   /** Arrows everywhere. */
-  fumble: "tomHigh+sticks@1.6",
+  fumble: "tap@1.1+tap@0.9+tap@0.75+sag",
   /** Presses while she is picking them up. */
-  scramble: "sticks@2",
-  /** On top of the last press when a combo is finished. */
-  small: "bell",
-  big: "crash+tomFloor",
-  crash: "crash+odaiko+impact",
+  scramble: "tap@1.4",
+  /** A moment after the last press, when a combo is finished. */
+  small: "",
+  big: "bell@2",
+  crash: "shimmer+bell@0+bell@2+bell@3",
 };

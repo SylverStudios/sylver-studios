@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { DESKTOP, launch, PAGE, PHONE } from "./chrome.mjs";
+import { COMBOS } from "../src/combos.ts";
 import { inputs, LESSONS } from "./player.mjs";
 
 const SIZES = [
@@ -35,6 +36,7 @@ after(async () => {
   assert.deepEqual(browser.problems, [], "no runtime errors or network requests");
 });
 
+const fits = (combo, hero, advanced) => combo.hero === hero && (advanced || !combo.advanced);
 const state = () => browser.evaluate("training.state()");
 const start = (options) => browser.evaluate(`training.start(${JSON.stringify(options)})`);
 const at = (beat) => browser.evaluate(`training.at(${beat})`);
@@ -74,7 +76,13 @@ async function touched(list) {
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-test("cards, lane and pads fit every screen without touching each other", async () => {
+const inside = (box, outer) =>
+  box.x >= outer.x &&
+  box.y >= outer.y &&
+  box.x + box.w <= outer.x + outer.w &&
+  box.y + box.h <= outer.y + outer.h;
+
+test("lane, pads and the combo list fit every screen without touching each other", async () => {
   for (const size of SIZES) {
     await browser.open(size);
     const menu =
@@ -87,11 +95,12 @@ test("cards, lane and pads fit every screen without touching each other", async 
     for (const hero of ["tank", "archer"]) {
       for (const advanced of [false, true]) {
         await start({ hero, advanced });
-        const { layout } = await state();
-        const { cards, lane, pads, stage, width, height, scale } = layout;
-        const regions = Object.entries({ stage, cards, lane, ...pads });
+        const { layout, list } = await state();
+        const { lane, pads, stage, width, height, scale } = layout;
+        const what = `${size.name} ${hero}${advanced ? " advanced" : ""}`;
+        const regions = Object.entries({ stage, lane, ...pads });
         for (const [i, [name, box]] of regions.entries()) {
-          const where = `${size.name} ${hero}${advanced ? " advanced" : ""}: ${name}`;
+          const where = `${what}: ${name}`;
           assert.ok(box.x >= 0 && box.y >= 0 && box.w > 0 && box.h > 0, where);
           assert.ok(box.x + box.w <= width && box.y + box.h <= height, `${where} is off screen`);
           for (const [other, next] of regions.slice(i + 1)) {
@@ -99,14 +108,45 @@ test("cards, lane and pads fit every screen without touching each other", async 
           }
         }
         assert.ok(stage.h >= 66, `${size.name}: room for the fighter, got ${stage.h}`);
+        // A note is 15 wide: two of them half a beat apart leave a gap between.
+        assert.ok(lane.beatW / 2 >= 17, `${what}: notes would touch at ${lane.beatW}`);
         if (size.touch) {
           for (const pad of Object.values(pads)) {
             assert.ok(Math.min(pad.w, pad.h) * scale >= 96, `${size.name}: a thumb fits`);
           }
         }
+        assert.equal(list, null, "the list starts closed");
+        await browser.click(".combos");
+        const open = (await state()).list;
+        assert.equal(open.entries.length, COMBOS.filter((c) => fits(c, hero, advanced)).length);
+        assert.ok(inside(open.box, stage), `${what}: the list stays in the room`);
+        for (const [i, entry] of open.entries.entries()) {
+          assert.ok(inside(entry, open.box), `${what}: ${i} leaves the list`);
+          for (const next of open.entries.slice(i + 1)) {
+            assert.ok(!overlaps(entry, next), `${what}: entries overlap`);
+          }
+        }
+        await browser.click(".combos");
+        assert.equal((await state()).list, null);
       }
     }
   }
+});
+
+test("Escape closes the combo list first, and playing goes on behind it", async () => {
+  await browser.open(DESKTOP);
+  await start({ hero: "tank" });
+  await browser.click(".combos");
+  await typed(inputs({ F: "x==.", J: "..x." }, 0));
+  await at(3);
+  let snapshot = await state();
+  assert.deepEqual(found(snapshot), ["bang"]);
+  assert.ok(snapshot.list);
+  await browser.key("keyDown", "Escape");
+  snapshot = await state();
+  assert.deepEqual([snapshot.screen, snapshot.list], ["play", null]);
+  await browser.key("keyDown", "Escape");
+  await onScreen("menu");
 });
 
 test("on a keyboard the tank bangs, finishes late and holds a whole bar", async () => {
@@ -249,9 +289,12 @@ test("the menu starts a live run whose groove and presses follow the sound clock
   await browser.key("keyUp", "f");
   snapshot = await driveTo(1.2);
   assert.deepEqual(found(snapshot), ["bang"]);
+  await browser.click(".combos");
   const before = snapshot.sounds;
   snapshot = await driveTo(4);
-  assert.ok(snapshot.sounds > before, "the groove plays on");
+  assert.ok(snapshot.list, "the list of combos is open");
+  assert.ok(snapshot.sounds > before, "the groove plays on behind it");
+  await browser.click(".combos");
   await browser.click(".mute");
   await browser.key("keyDown", "Escape");
   await onScreen("menu");

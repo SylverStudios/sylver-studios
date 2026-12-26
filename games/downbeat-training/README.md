@@ -20,9 +20,19 @@ quarter of a beat early or late, and is perfect within a tenth.
 **Learn** teaches one idea at a time at 80 BPM. **Play** is free play at 80, 96 or 116 BPM, with the
 basic combos (one star) or all of them (three stars).
 
-On screen: the lane scrolls towards the white line, dashed outlines show where a press would go on a
-combo, and each card above is one combo drawn as its rhythm (teal F on top, gold J below, a star for
-a cymbal crash).
+On screen: one lane scrolls towards the white line, and each note's picture, shape and colour say
+which button it is (teal and angular for F, gold and round for J). A hold is a bar along the lane, and
+a hit during it sits on the bar. Dashed outlines show where a press would go on a combo; one that is
+half of each shape means either button. The list button, top right, shows every combo you have, drawn
+the same way. The music carries on while it is open, and Escape or a tap on the list closes it.
+
+## Sound
+
+The groove is the main game's synthesized kit. The player's own noises are made in code in
+[`src/instruments.ts`](src/instruments.ts): a wood tap for the nock, a plucked string and a light bow
+release for the shot, soft drums and light metal for the tank. They are short, sit under the groove and
+never repeat exactly. The pitched ones follow the chord of the bar, so good playing makes a small tune.
+A finished combo adds only a soft bell, or a brushed cymbal after a fill; the payoff is mostly seen.
 
 ## Combos
 
@@ -54,7 +64,7 @@ starting on beat 1 or beat 3; eight are a whole bar.
 
 Everything above is one entry in [`src/combos.ts`](src/combos.ts): the two rows, one damage and one
 sound for each `x`, and whether it is advanced, follows another combo or ends on a crash. Add or edit
-an entry, build, and it has a card, ghosts and recognition. The tests play every entry as written.
+an entry, build, and it is in the list, has ghosts and is recognised. The tests play every entry as written.
 The tutorial's steps are in [`src/lesson.ts`](src/lesson.ts). Update the tables here too.
 
 ## What it borrows
@@ -62,6 +72,9 @@ The tutorial's steps are in [`src/lesson.ts`](src/lesson.ts). Update the tables 
 From `../downbeat-live/`, without changing it: the sound clock, the synthesized drums and backing
 grids, the icons, and the tank, archer, arena and effect art (lifted out of its stage kit by
 `build.ts`). The dummy and the arrow icons are drawn in `src/art.ts`.
+
+The lane (`src/lane.ts`, `src/draw.ts`) and the player's sounds (`src/instruments.ts`,
+`src/voicing.ts`) know nothing about combos or this room, so the main game can take them.
 
 ## Build and test
 

@@ -3,7 +3,7 @@
  * from its stage kit at build time. Its icons are imported. The dummy and the arrows are drawn here.
  */
 import { PAGES, PALETTE } from "virtual:atlas";
-import { icon, text } from "../../downbeat-live/src/art.ts";
+import { icon } from "../../downbeat-live/src/art.ts";
 import type { Button, Hero } from "./combos.ts";
 
 export type PageName = keyof typeof PAGES;
@@ -165,6 +165,16 @@ const OWN = {
     "......kk......",
     "......kk......",
   ],
+  list: [
+    "tt..wwwwwwww",
+    "tt..wwwwwwww",
+    "............",
+    "gg..wwwwww..",
+    "gg..wwwwww..",
+    "............",
+    "tt..wwwwwwww",
+    "tt..wwwwwwww",
+  ],
   learn: [
     "......kk......",
     "....kkwwkk....",
@@ -206,20 +216,6 @@ export function picture(hero: Hero, button: Button) {
     return icon(button === "F" ? "shield" : "sword");
   }
   return ownIcon(button === "F" ? "nock" : "loose");
-}
-
-export const COLOUR: Record<Button, string> = { F: "#3cc7b2", J: "#f5b835" };
-
-const words = new Map<string, HTMLCanvasElement>();
-/** Small pixel lettering, the main game's. */
-export function lettering(content: string, colour: string) {
-  const id = `${content} ${colour}`;
-  let node = words.get(id);
-  if (!node) {
-    node = text(content, colour);
-    words.set(id, node);
-  }
-  return node;
 }
 
 type Test = (x: number, y: number) => boolean;

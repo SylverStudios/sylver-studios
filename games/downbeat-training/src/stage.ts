@@ -2,11 +2,11 @@
  * The room: the fighter, the dummy and everything a press throws off. All of it is drawn from the
  * beat it happened on, so it looks the same however the frames fall.
  */
-import { COLOUR, dummyPicture, frameAt, lettering, ownIcon, sprite } from "./art.ts";
+import { dummyPicture, frameAt, ownIcon, sprite } from "./art.ts";
 import type { PageName } from "./art.ts";
 import type { Hero } from "./combos.ts";
 import type { GameEvent } from "./engine.ts";
-import { rect, stamp } from "./lane.ts";
+import { COLOUR, lettering, rect, stamp } from "./draw.ts";
 import type { Layout } from "./layout.ts";
 
 type Ctx = CanvasRenderingContext2D;
@@ -21,7 +21,7 @@ interface Effect {
 interface Scene {
   zoom: number;
   ground: number;
-  /** Nothing to be read goes above this: the cards or the buttons are there. */
+  /** Nothing to be read goes above this: the buttons are there. */
   top: number;
   hero: number;
   dummy: number;

@@ -1,38 +1,29 @@
 /**
- * The groove and every noise, from the main game's synthesized drum kit. Nothing is loaded: each
- * voice is rendered once into a buffer.
+ * The training room's sound: the groove, from the main game's synthesized drum kit, and the player's
+ * own voices from `instruments.ts`. Nothing is loaded: every voice is rendered in code.
  */
 import type { Transport } from "../../downbeat-live/src/transport.ts";
 import { COMBOS, SOUNDS, STRIKES } from "./combos.ts";
 import type { Hero } from "./combos.ts";
+import type { GameEvent } from "./engine.ts";
+import { INSTRUMENTS } from "./instruments.ts";
 import { BACKING, FORMS, renderVoice, VOICES } from "./kit.js";
+import { createVoicing, noteFor, parts } from "./voicing.ts";
+import type { Voicing } from "./voicing.ts";
 
 /** How far ahead of the sound card the groove is scheduled. */
 const AHEAD_BEATS = 0.35;
+/** A combo's bell follows its last hit by this much, in seconds. */
+const AFTER = 0.09;
 const CHORDS = FORMS[24][1].chords;
-const PITCHED = new Set(["pluck", "chime", "choir", "bass"]);
+/** The groove's own loudness. */
 const LEVELS = new Map(
   Object.entries({
-    sword: 0.9,
-    heavy: 1,
-    shield: 0.85,
-    guard: 0.75,
-    tomHigh: 0.7,
-    tomMid: 0.75,
-    tomFloor: 0.85,
     sticks: 0.55,
-    thud: 0.5,
-    arrow: 0.8,
-    pluck: 0.6,
-    choir: 0.14,
-    bell: 0.3,
-    crash: 0.45,
-    odaiko: 0.6,
-    impact: 0.45,
-    // The groove's own loudness.
     hat: 0.2,
     hatOpen: 0.13,
     bass: 0.32,
+    choir: 0.14,
     shime: 0.22,
     kane: 0.09,
     shout: 0.22,
@@ -40,84 +31,64 @@ const LEVELS = new Map(
 );
 const GROOVES = { tank: BACKING.shield.attack, archer: BACKING.mace.attack };
 
-/** "shield+pluck@64" as its voices. */
-export function parts(spec: string) {
-  return spec.split("+").map((part) => {
-    const [name, tune] = part.split("@");
-    const pitched = PITCHED.has(name);
-    return {
-      name,
-      midi: pitched ? Number(tune ?? 64) : 0,
-      rate: pitched || !tune ? 1 : Number(tune),
-    };
-  });
-}
+/** The chord under a half beat: one a bar, four bars round. */
+export const chordAt = (tick: number) =>
+  CHORDS[((Math.floor(tick / 8) % CHORDS.length) + CHORDS.length) % CHORDS.length];
 
-/** Every voice and note the game can ask for. */
+/** Every spec the player can set off. Throws on a voice that does not exist. */
 export function needed() {
-  const specs = [
+  const all = [
     ...COMBOS.flatMap((combo) => combo.sound),
     ...Object.values(STRIKES).map((strike) => strike.sound),
     ...Object.values(SOUNDS),
-    ...Object.values(GROOVES).flatMap((groove) =>
-      groove.filter(({ voice }) => voice !== "bass").map(({ voice }) => voice),
-    ),
-    ...CHORDS.flatMap((chord) => [
-      `bass@${chord.root}`,
-      ...chord.pad.map((midi) => `choir@${midi}`),
-    ]),
-    "sticks",
   ];
-  const all = new Map(
-    specs.flatMap(parts).map(({ name, midi }) => [`${name} ${midi}`, { name, midi }]),
-  );
-  for (const { name } of all.values()) {
-    if (!Object.hasOwn(VOICES, name)) {
-      throw new Error(`There is no voice called "${name}"`);
-    }
-  }
-  return [...all.values()];
+  all.forEach(parts);
+  return all;
 }
 
-interface Voice {
-  source: AudioBufferSourceNode;
-  gain: GainNode;
+/** The groove's voices, with the note of the pitched ones. */
+function backing() {
+  return [
+    { name: "sticks", midi: 0 },
+    ...Object.values(GROOVES).flatMap((groove) =>
+      groove.filter(({ voice }) => voice !== "bass").map(({ voice }) => ({ name: voice, midi: 0 })),
+    ),
+    ...CHORDS.flatMap(({ root, pad }) => [
+      { name: "bass", midi: root },
+      ...pad.map((midi) => ({ name: "choir", midi })),
+    ]),
+  ];
 }
-export interface Play {
-  at?: number;
-  level?: number;
+
+export interface Groove {
+  at: number;
+  level: number;
   stopAt?: number;
-  /** Ring on until the button comes up. */
-  held?: boolean;
+  midi?: number;
 }
+
+/** Lets the page breathe between renders. */
+const rest = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve);
+  });
 
 export function createSound(transport: Transport) {
   let master: GainNode | null = null;
+  let voicing: Voicing | null = null;
   let muted = false;
   let cursor = 0;
   let played = 0;
-  const rendered = new Map<string, Array<Float32Array>>();
   const buffers = new Map<string, AudioBuffer>();
-  const live = new Set<Voice>();
-  let holding: Array<Voice> = [];
+  const live = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>();
 
-  function samples(name: string, midi: number, sampleRate: number) {
-    const rate = VOICES[name].rate ?? sampleRate;
-    const id = `${name} ${midi}`;
-    let data = rendered.get(id);
-    if (!data) {
-      const layers = VOICES[name].layers.length;
-      data = renderVoice(name, rate, layers - 1, 0, midi);
-      rendered.set(id, data);
-    }
-    return { rate, data };
-  }
-
-  function buffer(context: AudioContext, name: string, midi: number) {
+  function buffer(context: BaseAudioContext, name: string, midi: number) {
     const id = `${name} ${midi}`;
     let made = buffers.get(id);
     if (!made) {
-      const { rate, data } = samples(name, midi, context.sampleRate);
+      const voice = VOICES[name];
+      const rate = voice.rate ?? context.sampleRate;
+      const data = renderVoice(name, rate, voice.layers.length - 1, 0, midi);
       made = context.createBuffer(data.length, data[0].length, rate);
       for (const [channel, values] of data.entries()) {
         made.copyToChannel(new Float32Array(values), channel);
@@ -127,7 +98,7 @@ export function createSound(transport: Transport) {
     return made;
   }
 
-  function mixer(context: AudioContext) {
+  function mixer(context: BaseAudioContext) {
     if (!master) {
       const limiter = context.createDynamicsCompressor();
       limiter.threshold.value = -6;
@@ -141,38 +112,37 @@ export function createSound(transport: Transport) {
     return master;
   }
 
-  function fade({ source, gain }: Voice, at: number) {
-    gain.gain.setTargetAtTime(0, at, 0.03);
-    source.stop(at + 0.2);
+  function players() {
+    const { context } = transport;
+    if (!context) {
+      return null;
+    }
+    voicing ??= createVoicing(context, mixer(context));
+    return voicing;
   }
 
-  function play(spec: string, { at, level = 1, stopAt, held = false }: Play = {}) {
+  function drum(name: string, { at, level, stopAt, midi = 0 }: Groove) {
     const { context } = transport;
     if (!context) {
       return;
     }
-    const start = Math.max(context.currentTime, at ?? 0);
-    for (const { name, midi, rate } of parts(spec)) {
-      const source = context.createBufferSource();
-      source.buffer = buffer(context, name, midi);
-      source.playbackRate.value = rate;
-      const gain = context.createGain();
-      gain.gain.value = (LEVELS.get(name) ?? 0.5) * level;
-      source.connect(gain).connect(mixer(context));
-      source.start(start);
-      const voice = { source, gain };
-      live.add(voice);
-      played++;
-      source.onended = () => {
-        live.delete(voice);
-        gain.disconnect();
-      };
-      if (held && name === "choir") {
-        holding.push(voice);
-      }
-      if (stopAt) {
-        fade(voice, stopAt);
-      }
+    const start = Math.max(context.currentTime, at);
+    const source = context.createBufferSource();
+    source.buffer = buffer(context, name, midi);
+    const gain = context.createGain();
+    gain.gain.value = (LEVELS.get(name) ?? 0.2) * level;
+    source.connect(gain).connect(mixer(context));
+    source.start(start);
+    const voice = { source, gain };
+    live.add(voice);
+    played++;
+    source.onended = () => {
+      live.delete(voice);
+      gain.disconnect();
+    };
+    if (stopAt) {
+      gain.gain.setTargetAtTime(0, stopAt, 0.03);
+      source.stop(stopAt + 0.2);
     }
   }
 
@@ -181,7 +151,7 @@ export function createSound(transport: Transport) {
     const at = transport.when(beat);
     if (beat < 0) {
       if (Number.isInteger(beat)) {
-        play("sticks", { at, level: 0.8 + (beat + 4) * 0.2 });
+        drum("sticks", { at, level: 0.8 + (beat + 4) * 0.2 });
       }
       return;
     }
@@ -193,15 +163,28 @@ export function createSound(transport: Transport) {
       if (!digit || tier < (layer.tier ?? 0) || (layer.bar ?? bar) !== bar) {
         continue;
       }
-      const spec = layer.voice === "bass" ? `bass@${chord.root}` : layer.voice;
-      play(spec, { at, level: digit / 9 });
+      const midi = layer.voice === "bass" ? chord.root : 0;
+      drum(layer.voice, { at, level: digit / 9, midi });
     }
     if (slot === 0) {
       const stopAt = transport.when(beat + 4);
       for (const midi of chord.pad) {
-        play(`choir@${midi}`, { at, level: 0.3, stopAt });
+        drum("choir", { at, level: 0.3, stopAt, midi });
       }
     }
+  }
+
+  /** A player's sound on a half beat, in the key of that bar. */
+  function play(
+    spec: string,
+    {
+      at,
+      level,
+      tick = 0,
+      held,
+    }: { at?: number; level?: number; tick?: number; held?: boolean } = {},
+  ) {
+    players()?.play(spec, { at, level, tick, held, chord: chordAt(tick).pad });
   }
 
   return {
@@ -210,7 +193,7 @@ export function createSound(transport: Transport) {
     },
     /** How many sounds have been started, for tests. */
     get played() {
-      return played;
+      return played + (voicing?.played ?? 0);
     },
     setMuted(value: boolean) {
       muted = value;
@@ -222,14 +205,26 @@ export function createSound(transport: Transport) {
     /** Renders every voice, a few at a time, so the first press is not late. */
     async warm() {
       const { context } = transport;
-      if (!context) {
+      const player = players();
+      if (!context || !player) {
         return;
       }
-      for (const { name, midi } of needed()) {
+      for (const { name, midi } of backing()) {
         buffer(context, name, midi);
-        await new Promise((resolve) => {
-          setTimeout(resolve);
-        });
+        await rest();
+      }
+      const wanted = new Map<string, { name: string; midi: number }>();
+      for (const { name, tune } of needed().flatMap(parts)) {
+        const notes = INSTRUMENTS.get(name)!.pitched
+          ? Array.from({ length: 32 }, (_, tick) => noteFor(name, chordAt(tick).pad, tick, tune))
+          : [69];
+        for (const midi of notes) {
+          wanted.set(`${name} ${midi}`, { name, midi });
+        }
+      }
+      for (const { name, midi } of wanted.values()) {
+        player.warm(name, midi);
+        await rest();
       }
     },
     start(beat: number) {
@@ -244,24 +239,29 @@ export function createSound(transport: Transport) {
       }
     },
     play,
-    /** The held button came up. */
-    release() {
-      const { context } = transport;
-      if (context) {
-        for (const voice of holding) {
-          fade(voice, context.currentTime);
-        }
+    /** What an event sounds like. `at` holds a press that came a moment early to its beat. */
+    answer(event: GameEvent, at?: number) {
+      if (event.type === "press") {
+        const { tick, button } = event;
+        const level = event.kind === "scramble" ? 0.5 : 1;
+        play(event.sound, { at, level, tick, held: button === "F" });
+      } else if (event.type === "combo") {
+        const now = transport.context?.currentTime ?? 0;
+        const tick = event.start + event.length - 2;
+        play(SOUNDS[event.size], { at: Math.max(at ?? 0, now) + AFTER, tick });
+      } else if (event.type === "release" && event.button === "F") {
+        voicing?.release();
       }
-      holding = [];
     },
     stop() {
       const { context } = transport;
       if (context) {
-        for (const voice of live) {
-          fade(voice, context.currentTime);
+        for (const { source, gain } of live) {
+          gain.gain.setTargetAtTime(0, context.currentTime, 0.03);
+          source.stop(context.currentTime + 0.2);
         }
       }
-      holding = [];
+      voicing?.stop();
     },
   };
 }
