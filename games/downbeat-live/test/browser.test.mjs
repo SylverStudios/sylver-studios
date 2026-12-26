@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { createRun } from "../src/core.ts";
+import { perform } from "./players.mjs";
 
 const PAGE = new URL("../downbeat-live.html", import.meta.url);
 const PHONE = { name: "phone portrait", width: 390, height: 844, touch: true };
@@ -19,6 +21,33 @@ const SIZES = [
 ];
 const TEMPOS = [80, 96, 116];
 const OFFLINE = { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 };
+// The sound clock of a live fight, moved by hand. It moves only towards the beat a test asks for, no
+// more than 90ms a frame, and an input counts as made on the frame the clock stopped at. A slow
+// runner then cannot carry the game past the beat a press is for. The clock starts far ahead of the
+// sound card's, so nothing the game schedules on it falls in the card's past.
+const DRIVE = `(() => {
+  let clock = 1000, last = 0, sampled = 0, target = null;
+  const step = (now) => {
+    if (target !== null) {
+      const left = ((target - playtest.clock().edge) * playtest.state().beatMs) / 1000;
+      if (left > 0) {
+        clock += Math.min(left, Math.max(0, now - last) / 1000, 0.09);
+      } else {
+        target = null;
+      }
+    }
+    last = now;
+    sampled = performance.now();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  Object.defineProperty(AudioContext.prototype, "currentTime", { get: () => clock });
+  AudioContext.prototype.getOutputTimestamp = () => ({ contextTime: clock, performanceTime: performance.now() });
+  for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "pointercancel", "lostpointercapture"]) {
+    addEventListener(type, (event) => Object.defineProperty(event, "timeStamp", { value: sampled }), true);
+  }
+  window.driveTo = (beat) => { target = beat; };
+})()`;
 
 let chrome;
 let profile;
@@ -114,6 +143,29 @@ async function open({ width, height, touch }) {
   await until("Boolean(window.playtest)", "the offline file started");
 }
 
+async function openDriven(size) {
+  const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: DRIVE });
+  try {
+    await open(size);
+  } finally {
+    await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+}
+
+async function driveTo(beat) {
+  await evaluate(`driveTo(${beat})`);
+  for (let edge = -Infinity, still = 0; still < 200;) {
+    const next = await evaluate("playtest.clock().edge");
+    if (next >= beat - 0.001) {
+      return;
+    }
+    still = next > edge ? 0 : still + 1;
+    edge = next;
+    await delay(20);
+  }
+  assert.fail(`the clock stopped short of beat ${beat}`);
+}
+
 const state = (sessionId) => evaluate("playtest.state()", sessionId);
 const reset = (options = {}) =>
   evaluate(
@@ -184,6 +236,8 @@ function assertPress({ inputs }, note, beat) {
 }
 
 async function assertBang() {
+  // A tap a moment early is held until its beat, so the clock has to reach it.
+  await driveTo(1.25);
   await until(
     `playtest.state().view.bars.find(({ index }) => index === 0)?.notes.some(
       ({ beat, key, guarded, state }) => beat === 1 && key === "light" && guarded && state === "hit"
@@ -367,15 +421,17 @@ test("each weapon opens offence, then defence and lands a bang at every tempo", 
 });
 
 test("two real touches can hold Guard and tap Light, then touchCancel releases Guard", async () => {
-  await open(PHONE);
+  await openDriven(PHONE);
   const {
     layout: { pads, scale },
   } = await reset({ manual: false });
   const guard = { ...center(pads.guard, scale), id: 1 };
   const light = { ...center(pads.light, scale), id: 2 };
-  await touch("touchStart", [guard], await atBeat(0));
+  await driveTo(0);
+  await touch("touchStart", [guard]);
   await held(true);
-  await touch("touchStart", [guard, light], await atBeat(1));
+  await driveTo(1);
+  await touch("touchStart", [guard, light]);
   await touch("touchEnd", [light]);
   await assertBang();
   await touch("touchCancel", []);
@@ -392,11 +448,13 @@ test("two real touches can hold Guard and tap Light, then touchCancel releases G
 });
 
 test("holding real F and tapping J lands a bang, then losing window focus releases F", async () => {
-  await open(DESKTOP);
+  await openDriven(DESKTOP);
   await reset({ manual: false });
-  await key("keyDown", "f", await atBeat(0));
+  await driveTo(0);
+  await key("keyDown", "f");
   await held(true);
-  await key("keyDown", "j", await atBeat(1));
+  await driveTo(1);
+  await key("keyDown", "j");
   await key("keyUp", "j");
   await assertBang();
   const blurred = await evaluate(`(() => {
@@ -526,6 +584,18 @@ test("an offline sandbox with no storage can start the lesson and play a note by
     ),
     "SecurityError",
   );
+  // The script runs before the frame is laid out and before input reaches it.
+  await until(
+    `innerWidth === ${PHONE.width} && document.querySelector("#play").getBoundingClientRect().width > 0`,
+    "the frame was laid out",
+    frame,
+  );
+  await evaluate("addEventListener('pointermove', () => { window.reached = true; })", frame);
+  for (let i = 0; i < 200 && !(await evaluate("window.reached === true", frame)); i++) {
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1 + (i % 2), y: 1 });
+    await delay(50);
+  }
+  assert.ok(await evaluate("window.reached", frame), "input reaches the frame");
   const play = await buttonCenter("#play", frame);
   await touch("touchStart", [play]);
   await touch("touchEnd", []);
@@ -551,7 +621,7 @@ test("an offline sandbox with no storage can start the lesson and play a note by
 
 test("crashes are telegraphed and a fatal crash shows the defence hint", async () => {
   await open(PHONE);
-  const { beatMs, layout } = await reset();
+  const { beatMs } = await reset();
   const { cues, events, phase } = await evaluate(`(() => {
     for (let i = 0; i < 480 && playtest.state().screen === "play"; i++) {
       playtest.step(100);
@@ -574,14 +644,187 @@ test("crashes are telegraphed and a fatal crash shows the defence hint", async (
     await evaluate("document.querySelector('#cause').getAttribute('aria-label')"),
     /crash.*defence/i,
   );
+  await assertCardClear("result", "they fell");
+});
+
+/** The presses a scripted player makes in the fight below, as [beat, key, down]. */
+function presses(pick) {
+  const run = createRun({
+    seed: 3,
+    kit: "shield",
+    boss: "gate",
+    bpm: 80,
+    form: 24,
+    lag: 250 / 750,
+  });
+  const list = [];
+  const player = {
+    view: () => run.view(),
+    advance: (beat) => run.advance(beat),
+    press(key, beat) {
+      list.push([beat, key, true]);
+      run.press(key, beat);
+    },
+    release(key, beat) {
+      list.push([beat, key, false]);
+      run.release(key, beat);
+    },
+  };
+  perform(player, { pick });
+  return list;
+}
+
+async function fight(pick) {
+  await reset({ seed: 3, boss: "gate" });
+  await evaluate(`(() => {
+    const to = (beat) => {
+      const { view, beatMs } = playtest.state();
+      playtest.step((beat - view.beat) * beatMs);
+    };
+    for (const [beat, key, down] of ${JSON.stringify(presses(pick))}) {
+      to(beat);
+      playtest[down ? "press" : "release"](key);
+    }
+    for (let beat = 0; beat < 120 && playtest.state().screen === "play"; beat++) {
+      to(beat);
+    }
+  })()`);
+  await onScreen("result");
+}
+
+async function assertCardClear(screen, message) {
+  const { layout } = await state();
   const card = await evaluate(`(() => {
-    const { x, y, width: w, height: h } = document.querySelector('[data-screen="result"] .card').getBoundingClientRect();
+    const { x, y, width: w, height: h } = document.querySelector('section[data-screen="${screen}"] .card').getBoundingClientRect();
     const scale = playtest.state().layout.scale / devicePixelRatio;
     return { x: x / scale, y: y / scale, w: w / scale, h: h / scale };
   })()`);
+  assert.ok(inside(card, layout.width, layout.height), `${message}: the card fits`);
   for (const region of [layout.lane, layout.cards, ...Object.values(layout.pads)]) {
-    assert.ok(!overlaps(card, region), "the result leaves the score and controls clear");
+    assert.ok(!overlaps(card, region), `${message}: the card leaves the score and controls clear`);
   }
+}
+
+test("a skip from the first Play starts the fight", async () => {
+  await open(PHONE);
+  await evaluate("localStorage.clear()");
+  await click("#play");
+  await onScreen("play");
+  assert.equal(await evaluate("document.documentElement.dataset.mode"), "lesson");
+  await click(".skip");
+  await until("document.documentElement.dataset.mode === 'fight'", "the fight");
+});
+
+test("the card after the lesson ignores a thumb on the beat and goes on to the fight", async () => {
+  await openDriven(PHONE);
+  await evaluate("localStorage.clear()");
+  const {
+    layout: { pads, scale },
+  } = await reset({ lesson: true, manual: false });
+  const say = () => evaluate("document.querySelector('#say').textContent");
+  const play = async (moves) => {
+    for (const [beat, type, name] of moves) {
+      await driveTo(beat);
+      await key(type, name);
+    }
+  };
+  await driveTo(-0.5);
+  assert.equal(await say(), "Light on 1");
+  await play([
+    [0, "keyDown", "j"],
+    [0.2, "keyUp", "j"],
+    [1, "keyDown", "j"],
+    [1.2, "keyUp", "j"],
+    [2, "keyDown", "j"],
+    [2.2, "keyUp", "j"],
+    [3, "keyDown", "k"],
+    [3.2, "keyUp", "k"],
+  ]);
+  await driveTo(3.5);
+  assert.equal(await say(), "Hold guard");
+  await play([[4, "keyDown", "f"]]);
+  await driveTo(4.5);
+  assert.equal(await say(), "Tap light");
+  await play([
+    [5, "keyDown", "j"],
+    [5.2, "keyUp", "j"],
+    [5.5, "keyUp", "f"],
+    [6, "keyDown", "f"],
+    [7, "keyDown", "j"],
+    [7.2, "keyUp", "j"],
+    [7.5, "keyDown", "j"],
+    [7.7, "keyUp", "j"],
+    [7.75, "keyUp", "f"],
+    [8, "keyDown", "f"],
+    [9, "keyDown", "j"],
+    [9.2, "keyUp", "j"],
+    [9.5, "keyUp", "f"],
+    [10, "keyDown", "f"],
+    [11, "keyDown", "j"],
+    [11.2, "keyUp", "j"],
+    [11.5, "keyDown", "j"],
+    [11.7, "keyUp", "j"],
+    [11.75, "keyUp", "f"],
+  ]);
+  await evaluate(`(() => {
+    const root = document.documentElement;
+    window.shown = {};
+    window.thumbs = [];
+    new MutationObserver(() => {
+      shown[root.dataset.screen] ??= performance.now();
+    }).observe(root, { attributes: true, attributeFilter: ["data-screen"] });
+    addEventListener("touchstart", () => thumbs.push(root.dataset.screen), true);
+  })()`);
+  await driveTo(18.75);
+  await onScreen("ready");
+  const { events, beatMs } = await state();
+  assert.equal(events.findLast(({ type }) => type === "block")?.actor, "tank");
+  await assertCardClear("ready", "after the lesson");
+  for (let i = 0; i < 3; i++) {
+    await touch("touchStart", [center(pads.light, scale)]);
+    await touch("touchEnd", []);
+    await delay(300);
+  }
+  await until("document.documentElement.dataset.mode === 'fight'", "the fight starts by itself");
+  await onScreen("play");
+  const { shown, thumbs } = await evaluate("({ shown: window.shown, thumbs: window.thumbs })");
+  assert.equal(thumbs[0], "ready", "a thumb landed on the card");
+  assert.ok(shown.play - shown.ready >= 6 * beatMs - 100, "no thumb cut the card short");
+});
+
+test("a won fight and an outlasted one have their own words and leave the controls clear", async () => {
+  for (const [pick, verdict] of [
+    ["reads", "Boss down"],
+    ["defence", "Boss got away"],
+  ]) {
+    await open(PHONE);
+    await fight(pick);
+    assert.equal(await evaluate("document.querySelector('#verdict img').alt"), verdict);
+    await assertCardClear("result", `portrait: ${verdict}`);
+    const { width, height } = SIZES[2];
+    await send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await until("playtest.state().layout.orientation === 'landscape'", "the phone was turned");
+    await assertCardClear("result", `landscape: ${verdict}`);
+  }
+});
+
+test("a result ignores presses for a beat", async () => {
+  await open(PHONE);
+  await reset();
+  const after = await evaluate(`(() => {
+    playtest.step(100_000);
+    document.querySelector('section[data-screen="result"] .home').click();
+    return document.documentElement.dataset.screen;
+  })()`);
+  assert.equal(after, "result");
+  await listening();
+  await click('section[data-screen="result"] .home');
+  await onScreen("menu");
 });
 
 test("calibration reads the time of eight real key presses", async () => {
