@@ -21,6 +21,7 @@ interface Shape {
   ch0: number;
   side: boolean;
   stack: boolean;
+  badgeScale: number;
 }
 
 interface Card {
@@ -32,6 +33,9 @@ interface Card {
   unlocked: boolean;
   spin: number;
 }
+
+/** The widest a badge may be under a card's art, in ui pixels, to stay off the frame and the text. */
+const STACK_BADGE = 46;
 
 export class StrainsScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
@@ -73,10 +77,14 @@ export class StrainsScene extends Phaser.Scene {
     const blocks = STRAINS.map((def, i) => this.cardText(def, unlocked[i] ?? false, cw, side));
     const lead = STRAINS.map((def) => (side ? 6 * u : 10 * u + this.artPx(def, ch0, side)));
     const probe = pixelText(this, 0, 0, "SELECTED", { bold: true, outline: true });
-    const badgeW = probe.width;
+    const stack = side && blocks.some((b) => b.name.width + 3 * u + probe.width > (cw - 62) * u);
+    const full = probe.scaleX;
+    if (stack && probe.width > STACK_BADGE * u) {
+      probe.setScale(Math.max(1, Math.floor((STACK_BADGE * u * full) / probe.width)));
+    }
+    const badgeScale = probe.scaleX;
     const badgeH = probe.height;
     probe.destroy();
-    const stack = side && blocks.some((b) => b.name.width + 3 * u + badgeW > (cw - 62) * u);
     let ch = ch0;
     for (const [i, b] of blocks.entries()) {
       const textH = side && unlocked[i] && b.h > (ch0 - 11) * u ? b.h - b.tagStep : b.h;
@@ -86,7 +94,7 @@ export class StrainsScene extends Phaser.Scene {
         ch = Math.max(ch, Math.ceil((this.artPx(STRAINS[i], ch0, side) + 2 * badgeH) / u) + 2);
       }
     }
-    const shape = { cw, ch, ch0, side, stack };
+    const shape = { cw, ch, ch0, side, stack, badgeScale };
     const gridH = (rows * ch + (rows - 1) * gap) * u;
     const gx = L.w / 2 - ((cols * cw + (cols - 1) * gap) * u) / 2;
     const gy = top + Math.max(0, (bottom - top - gridH) / 2);
@@ -221,7 +229,7 @@ export class StrainsScene extends Phaser.Scene {
     block: TextBlock,
     unlocked: boolean,
   ): Card {
-    const { cw, ch, ch0, side, stack } = shape;
+    const { cw, ch, ch0, side, stack, badgeScale } = shape;
     const u = services.layout.ui;
     const meta = services.save.data.meta;
     const panel = nine(this, "ui.panel", 0, 0, cw, ch);
@@ -264,6 +272,7 @@ export class StrainsScene extends Phaser.Scene {
     const badge = pixelText(this, badgeX, 0, "SELECTED", {
       bold: true,
       outline: true,
+      scale: badgeScale,
       originX: side && !stack ? 1 : 0.5,
     });
     badge.y = Math.round(

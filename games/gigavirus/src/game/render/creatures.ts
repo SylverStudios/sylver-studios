@@ -145,6 +145,8 @@ export class CreatureRenderer {
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
   veiled: ((c: Creature) => boolean) | null = null;
+  /** A body another renderer draws: its sprite, rim and separator stay hidden. */
+  coveredOf: ((c: Creature) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -375,6 +377,11 @@ export class CreatureRenderer {
       }
       v.seen = true;
       this.updateOne(c, v, dt, zoom, dpr, t, pounceWindow);
+      if (this.coveredOf?.(c) === true) {
+        v.body.setVisible(false);
+        v.outline.setVisible(false);
+        v.sep.setVisible(false);
+      }
     }
     for (const [id, v] of this.views) {
       if (!v.seen) {

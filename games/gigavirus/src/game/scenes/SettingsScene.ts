@@ -11,6 +11,7 @@ interface Row {
   disabled?: boolean;
 }
 
+const CREDITS = "Font: Jersey 20 (OFL)\nAudio: elevenlabs.io, Eleven Music";
 const SHAKE_STEPS = [0, 0.5, 1];
 
 function pct(v: number): string {
@@ -134,6 +135,8 @@ export class SettingsScene extends Phaser.Scene {
       }),
     );
     const labelW = Math.max(...labels.map((t) => t.width)) / u;
+    const footer = pixelText(this, L.w / 2, 0, CREDITS, { size: 1, color: 0x4f_7c_76, align: 1 });
+    const creditsW = Math.ceil(footer.width / u);
     const probe = pixelText(this, 0, 0, inRun ? resetText : "ERASE EVERYTHING?", { bold: true });
     const resetW = probe.width / u + (inRun ? 13 : 0);
     probe.destroy();
@@ -143,7 +146,11 @@ export class SettingsScene extends Phaser.Scene {
     const tallH = 36 + (rows.length + 1.5) * pitch + 32;
     const cols = tallH > room && fitsWide ? 2 : 1;
     const perCol = Math.ceil(rows.length / cols);
-    const pw = cols === 2 ? Math.min(420, L.uiW - 10) : Math.min(224, L.uiW - 10);
+    const pw =
+      cols === 2 ? Math.min(420, L.uiW - 10) : Math.min(Math.max(224, creditsW + 20), L.uiW - 10);
+    footer.setMaxWidth((pw - 14) * u);
+    const noteH = Math.ceil(footer.height / u);
+    const backH = Math.max(18, rowTouch);
     const heading = pixelText(this, L.w / 2, 0, "SETTINGS", {
       size: 2,
       bold: true,
@@ -154,7 +161,10 @@ export class SettingsScene extends Phaser.Scene {
     const inkBottom = 14 * u + heading.height / 2 - 2 * heading.scaleY;
     const head = Math.max(36, Math.ceil(inkBottom / u + 1 + rowTouch / 2));
     const lines = cols === 2 ? perCol : rows.length + 1;
-    const tail = pitch / 2 + (cols === 2 ? 40 : 32);
+    const tail = Math.max(
+      pitch / 2 + (cols === 2 ? 40 : 32),
+      pitch / 2 + 4 + backH / 2 + 2 + noteH + 6,
+    );
     const contentH = head + lines * pitch + tail;
     const ph = Math.min(cols === 2 ? contentH : Math.max(225, contentH), room);
     const shown = Math.max(1, Math.min(lines, Math.floor((ph - head - tail) / pitch)));
@@ -194,20 +204,14 @@ export class SettingsScene extends Phaser.Scene {
       buttons.push(btn);
       (listed[i % perCol] ??= []).push(label, btn);
     }
-    const credits = "Font: Jersey 20 (OFL)\nAudio: elevenlabs.io, Eleven Music";
-    const backH = Math.max(18, rowTouch);
     const actW = cols === 2 ? colW - 8 : pw - 24;
     const resetX = cols === 2 ? colLeft(0) + (actW / 2) * u : L.w / 2;
     const backX = cols === 2 ? colLeft(1) + (actW / 2 + 8) * u : L.w / 2;
     const backY = y0 + shown * rowH + 4 * u;
     const backBottom = backY + (backH / 2 + 4) * u;
     const panelInner = cy + (ph / 2 - 6) * u;
-    const footer = pixelText(this, L.w / 2, (backBottom + panelInner) / 2, credits, {
-      size: 1,
-      color: 0x4f_7c_76,
-      maxWidth: (pw - 10) * u,
-      align: 1,
-    });
+    footer.setY(Math.round((backBottom + panelInner) / 2));
+    this.children.bringToTop(footer);
     let timer: Phaser.Time.TimerEvent | null = null;
     const reset: PixelButton = new PixelButton(
       this,
@@ -231,7 +235,7 @@ export class SettingsScene extends Phaser.Scene {
             reset.label.setText("RESET SAVE");
             reset.label.setTint(COLORS.white);
             reset.bg.setTint(0xff_b0_a0);
-            footer.setText(credits);
+            footer.setText(CREDITS);
             footer.setTint(0x4f_7c_76);
           });
           return;

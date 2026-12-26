@@ -16,7 +16,7 @@ import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import { join, joins, popSize } from "../ui/popGroup.ts";
 import type { PopGroup } from "../ui/popGroup.ts";
 import type { HudText } from "../ui/hudSlots.ts";
-import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
+import { cardFloor, layoutStageCard, stageCardFits } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
 import { fitHud } from "../ui/hudFit.ts";
@@ -1564,7 +1564,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         size: 2,
         bold: true,
         outline: true,
-        originX: 1,
+        originX: this.multText.originX,
         originY: 0,
         color: req.color,
       },
@@ -1581,7 +1581,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
     });
     const target = t.scaleX;
-    t.setScale(target * 1.5);
+    const pop = Math.max(1, Math.min(1.5, (L.w - 8 * u) / t.width));
+    t.setScale(target * pop);
     this.tweens.add({ targets: t, scale: target, duration: 180, ease: "Back.Out" });
     this.tweens.add({
       targets: t,
@@ -2081,6 +2082,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       OPENING.ceiling * run.zoom,
       8 * u,
     );
+    let bigLeast = Math.max(1, Math.round(big.scaleX / 2));
     const input = (): CardInput => ({
       top,
       bottom,
@@ -2088,12 +2090,20 @@ export class HudScene extends Phaser.Scene implements HudApi {
       small: small.height,
       big: big.height,
       bigScale: big.scaleX,
-      bigLeast: Math.max(1, Math.round(big.scaleX / 2)),
+      bigLeast,
       bigStep: Math.max(1, Math.round(u)),
       sub: sub.height,
     });
     if (small.height + big.height + sub.height + gap * 2 > bottom - top) {
       sub.setMaxWidth(titleRoom());
+    }
+    if (!stageCardFits(input())) {
+      bigLeast = Math.min(bigLeast, sub.scaleX + 1);
+    }
+    while (sub.scaleX > 1 && !stageCardFits(input())) {
+      sub.setScale(sub.scaleX - 1);
+      sub.setMaxWidth(Math.min(titleRoom(), 220 * u));
+      bigLeast = Math.min(bigLeast, sub.scaleX + 1);
     }
     const card = layoutStageCard(input());
     big.setScale(card.bigScale);

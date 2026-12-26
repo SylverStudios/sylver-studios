@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { OPENING } from "../../sim/opening.ts";
 import { Sim } from "../../sim/sim.ts";
-import { cardFloor, layoutStageCard } from "./cardLayout.ts";
+import { cardFloor, layoutStageCard, stageCardFits } from "./cardLayout.ts";
 
 interface Viewport {
   name: string;
@@ -101,5 +101,12 @@ describe("stage card over the opening", () => {
     expect(tight.bigScale).toBe(4);
     expect(tight.smallY).toBeNull();
     expect(tight.subY + 12).toBe(100);
+  });
+
+  it("says when even the smallest title and the hint overrun the floor", () => {
+    const card = { top: 208, gap: 12, small: 56, big: 196, bigScale: 7, bigLeast: 4, bigStep: 4 };
+    expect(stageCardFits({ ...card, bottom: 365.5, sub: 168 })).toBe(false);
+    expect(stageCardFits({ ...card, bottom: 365.5, sub: 56 })).toBe(false);
+    expect(stageCardFits({ ...card, bottom: 365.5, sub: 56, bigLeast: 2 })).toBe(true);
   });
 });

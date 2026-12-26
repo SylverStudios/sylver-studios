@@ -130,6 +130,12 @@ export function colonyGlow(a: ColonyAttackView, x: number, y: number): number {
   return clamp01(ramp * band * 0.8 + patch * (0.3 + 0.7 * a.u));
 }
 
+/** Whether ColonyFx draws `c` itself: her body, and each chunk of it once she breaks. */
+export function colonyDraws(sim: Sim, c: Creature): boolean {
+  const col = colonyOf(sim.boss);
+  return col !== null && (c.id === col.id || (col.broken() && col.chunkIds().includes(c.id)));
+}
+
 export class ColonyFx {
   private readonly body: Phaser.GameObjects.Graphics;
   private readonly fx: Phaser.GameObjects.Graphics;
