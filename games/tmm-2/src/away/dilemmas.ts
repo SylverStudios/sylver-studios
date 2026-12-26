@@ -76,8 +76,10 @@ export interface Case extends Dilemma {
   year: string;
   /** Which picture hangs on the card. */
   art: string;
-  /** It comes when he has this many of the things of its era, or else between the count and noon. */
+  /** It comes when he has this many of the things of its era. */
   served?: number | undefined;
+  /** Or when this happens: "gift/jet", "hired/pete-hegseth", "gone/elon-musk", "fights/8". */
+  when?: string | undefined;
 }
 
 const card = {
@@ -126,11 +128,12 @@ export const CASES: ReadonlyArray<Case> = parse(
   array(
     object({
       ...card,
-      era: picklist(["first-term", "exile"]),
+      era: picklist(["first-term", "exile", "second-term"]),
       name: string(),
       year: string(),
       art: string(),
       served: optional(number()),
+      when: optional(string()),
     }),
   ),
   caseList,
@@ -139,8 +142,11 @@ const BY_THING = new Map([...DILEMMAS, ...CASES].map((each) => [each.thing, each
 const CASE_BY_ID = new Map(CASES.map((each) => [each.thing, each]));
 
 /** What happens to him after the votes are counted and before he has to go, in order. */
-export const BEFORE_NOON: ReadonlyArray<Case> = CASES.filter(({ served }) => served === undefined);
+export const BEFORE_NOON: ReadonlyArray<Case> = CASES.filter(
+  ({ served, when }) => served === undefined && when === undefined,
+);
 
+export const caseOf = (id: string): Case | undefined => CASE_BY_ID.get(id);
 export const isCase = (id: string): boolean => CASE_BY_ID.has(id);
 
 /** What a card is about: one of his things, or a case. */

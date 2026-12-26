@@ -82,7 +82,7 @@ export abstract class GameScene extends Phaser.Scene {
   protected floor!: Floor;
   protected audio!: AudioDirector;
   protected juice!: Juice;
-  private room!: Room;
+  protected room!: Room;
   protected look!: EraId;
   protected trump!: Trump;
   private cash!: CashReadout;

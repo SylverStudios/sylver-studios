@@ -13,6 +13,7 @@ import { MOMENT_KINDS } from "./moment-kinds.ts";
 import { momentOf } from "./moments.ts";
 import { readingOf } from "./readings.ts";
 import { reading, tell } from "./receipts.ts";
+import { FIGHTS, JUDGES, TRIBUTES_GIVEN } from "./second-term/facts.ts";
 
 let fresh: GameState;
 
@@ -80,6 +81,9 @@ describe("receipts", () => {
         `clipping/${id}`,
         ...quotes.map((_, i) => `clipping/${id}/${i}`),
       ]),
+      ...TRIBUTES_GIVEN.map(({ id }) => `tribute/${id}`),
+      ...FIGHTS.map(({ state }) => `fight/${state}`),
+      ...JUDGES.flatMap(({ id }) => [`blocked/${id}`, `ruled/${id}`]),
     ];
     for (const id of [...kept, ...ACHIEVEMENTS.map((each) => `achievement/${each.id}`)]) {
       const { title = "", parts = [] } = readingOf({ id, paid: 0 }) ?? {};

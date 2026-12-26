@@ -42,8 +42,8 @@ export class EraBar {
   place({ x, y, width, height }: Rect): void {
     this.plate.setPosition(x + 1, y + 1).setSize(width - 2, height - 2);
     const middle = Math.round(x + width / 2);
-    this.name.setPosition(middle, y + (height > 20 ? 7 : Math.round(height / 2)));
-    this.years.setPosition(middle, y + height - 5).setVisible(height > 20);
+    this.name.setPosition(middle, y + (height > 20 ? 6 : Math.round(height / 2)));
+    this.years.setPosition(middle, y + height - 7).setVisible(height > 20);
   }
 
   show(state: GameState): void {

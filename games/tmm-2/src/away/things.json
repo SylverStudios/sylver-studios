@@ -2576,5 +2576,771 @@
       "y": 106
     },
     "lights": ["election-2024"]
+  },
+  {
+    "id": "penguins",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Penguin Tariff",
+    "place": "Antarctica",
+    "year": "2025",
+    "text": "You put a 10% tariff on the Heard and McDonald Islands. Nobody lives there except the penguins.",
+    "date": "2025-04-02",
+    "source": "https://www.bbc.com/news/articles/cly8xlj0485o",
+    "second_source": "https://www.theguardian.com/us-news/2025/apr/03/donald-trump-tariffs-antarctica-uninhabited-heard-mcdonald-islands",
+    "art": "penguins",
+    "at": {
+      "x": 75,
+      "y": 181
+    },
+    "lights": ["penguins"],
+    "steps": ["Penguins: 10%", "Cocos Islands: 10%", "Christmas Island: 10%"]
+  },
+  {
+    "id": "inauguration-2025",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "Sworn In Indoors",
+    "place": "Washington",
+    "year": "2025",
+    "text": "You were sworn in indoors, with four of the richest men in technology behind you.",
+    "date": "2025-01-20",
+    "source": "https://www.nbcnews.com/politics/trump-administration/major-corporate-interests-megadonors-gave-239-million-fund-trumps-inau-rcna202074",
+    "second_source": "https://apnews.com/article/trump-inauguration-tech-billionaires-zuckerberg-musk-wealth-0896bfc3f50d941d62cebc3074267ecd",
+    "art": "inauguration-2025",
+    "at": {
+      "x": 255,
+      "y": 90
+    },
+    "lights": ["inauguration-2025"]
+  },
+  {
+    "id": "gulf",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Gulf of America",
+    "place": "Louisiana",
+    "year": "2025",
+    "text": "You renamed the Gulf of Mexico. Louisiana changed what it teaches in school.",
+    "date": "2025-01-20",
+    "source": "https://doe.louisiana.gov/about/news-releases/release/2025/03/12/louisiana-adds-gulf-of-america-to-k-12-social-studies-standards",
+    "second_source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling",
+    "art": "gulf",
+    "at": {
+      "x": 187,
+      "y": 147
+    },
+    "lights": ["gulf"]
+  },
+  {
+    "id": "canada",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Canada",
+    "place": "Michigan",
+    "year": "2025",
+    "text": "Your tariff on Canada was 25%. You made it 35%, and later 50% on a long list of goods.",
+    "date": "2025-02-01",
+    "source": "https://www.whitehouse.gov/fact-sheets/2025/07/fact-sheet-president-donald-j-trump-amends-duties-to-address-the-flow-of-illicit-drugs-across-our-northern-border/",
+    "second_source": "https://www.dorsey.com/insights/united-states-and-canada-reciprocal-tariff-actions",
+    "art": "canada",
+    "at": {
+      "x": 201,
+      "y": 93
+    },
+    "lights": ["canada"],
+    "steps": ["Canada: 25%", "Canada: 35%", "Canada: 50%"]
+  },
+  {
+    "id": "phone",
+    "era": "second-term",
+    "kind": "product",
+    "name": "The T1 Phone",
+    "place": "America",
+    "year": "2025",
+    "text": "A gold phone, $499. People paid $100 first, and then the small print said there might never be a phone.",
+    "date": "2025-06-16",
+    "source": "https://fortune.com/2026/05/11/trump-mobile-gold-trump-phone-deposits-t1-device-fcc/",
+    "second_source": "https://www.ifixit.com/News/117789/teardown-confirms-the-trump-phone-is-a-gold-painted-htc-u24-pro",
+    "art": "phone",
+    "at": {
+      "x": 268,
+      "y": 161
+    },
+    "lights": ["phone"]
+  },
+  {
+    "id": "lesotho",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Lesotho",
+    "place": "Lesotho",
+    "year": "2025",
+    "text": "You told Congress that nobody had ever heard of Lesotho. A month later you threatened it with 50%.",
+    "date": "2025-04-02",
+    "source": "https://www.npr.org/2025/03/05/nx-s1-5318757/lesotho-africa-trump",
+    "second_source": "https://www.reuters.com/world/africa/despite-tariff-reprieve-lesotho-says-it-is-already-hurting-2025-08-04/",
+    "art": "lesotho",
+    "at": {
+      "x": 130,
+      "y": 182
+    },
+    "lights": ["lesotho"]
+  },
+  {
+    "id": "tesla",
+    "era": "second-term",
+    "kind": "stunt",
+    "name": "The Car Lot",
+    "place": "Washington",
+    "year": "2025",
+    "text": "You turned the White House driveway into a Tesla showroom, and picked a red one.",
+    "date": "2025-03-11",
+    "source": "https://www.pbs.org/newshour/politics/watch-trump-talks-tesla-shopping-with-musk",
+    "art": "tesla",
+    "at": {
+      "x": 283,
+      "y": 88
+    },
+    "lights": ["tesla"]
+  },
+  {
+    "id": "gold-card",
+    "era": "second-term",
+    "kind": "product",
+    "name": "The Gold Card",
+    "place": "Washington",
+    "year": "2025",
+    "text": "For $1 million, a rich person can have a gold card with your face on it, and America with it.",
+    "date": "2025-02-25",
+    "source": "https://www.imidaily.com/intelligence/trump-gold-card-approvals-court-filing/",
+    "second_source": "https://www.nbcnews.com/politics/immigration/ambitions-high-trump-gold-card-visas-approved-rcna613971",
+    "art": "gold-card",
+    "at": {
+      "x": 296,
+      "y": 165
+    },
+    "lights": ["gold-card"]
+  },
+  {
+    "id": "china",
+    "era": "second-term",
+    "kind": "building",
+    "name": "China",
+    "place": "Los Angeles",
+    "year": "2025",
+    "text": "You had promised a tariff of 60% on China. In ten weeks you were at 145%.",
+    "date": "2025-02-01",
+    "source": "https://dataviz.nbcnews.com/projects/20250314-tariff-timeline/",
+    "second_source": "https://politifact.com/truth-o-meter/promises/maga-meter-tracking-donald-trumps-2024-promises/promise/387416/add-a-60-tariff-on-goods-from-china/article/387420/",
+    "art": "china",
+    "at": {
+      "x": 79,
+      "y": 123
+    },
+    "lights": ["china"],
+    "steps": ["China: 10%", "China: 20%", "China: 54%", "China: 104%", "China: 145%"]
+  },
+  {
+    "id": "meme-coin",
+    "era": "second-term",
+    "kind": "product",
+    "name": "The $TRUMP Coin",
+    "place": "The Internet",
+    "year": "2025",
+    "text": "You sold your own coin three days before you became president. It has fallen from about $75 to about a dollar.",
+    "date": "2025-01-17",
+    "source": "https://www.nbcnews.com/tech/crypto/trumps-crypto-dinner-cost-1-million-seat-average-rcna207802",
+    "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/trump-dinner-meme-coins-cost-b3087228.html",
+    "art": "meme-coin",
+    "at": {
+      "x": 166,
+      "y": 183
+    },
+    "lights": ["meme-coin"]
+  },
+  {
+    "id": "pope",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "The Pope",
+    "place": "Washington",
+    "year": "2025",
+    "text": "The Pope had died. You said that you would like the job, and posted a picture of yourself in it.",
+    "date": "2025-05-02",
+    "source": "https://www.bbc.com/news/articles/cdrg8zkz8d0o",
+    "art": "pope",
+    "at": {
+      "x": 231,
+      "y": 113
+    },
+    "lights": ["pope"]
+  },
+  {
+    "id": "airport",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Trump Airport",
+    "place": "Florida",
+    "year": "2026",
+    "text": "Palm Beach put your name on its airport. Your own company had already filed for the trademark.",
+    "date": "2026-07-09",
+    "source": "https://www.npr.org/2026/07/09/nx-s1-5825868/trump-airport-florida-pbi-trademark",
+    "second_source": "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/",
+    "art": "airport",
+    "at": {
+      "x": 247,
+      "y": 157
+    },
+    "lights": ["airport"]
+  },
+  {
+    "id": "switzerland",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Switzerland",
+    "place": "Switzerland",
+    "year": "2025",
+    "text": "You charged Switzerland 39%. Its businessmen brought you a gold bar and a Rolex. Ten days later it was 15%.",
+    "date": "2025-08",
+    "source": "https://www.bbc.com/news/articles/ce8zkrplpdyo",
+    "second_source": "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
+    "art": "switzerland",
+    "at": {
+      "x": 172,
+      "y": 66
+    },
+    "lights": ["switzerland"]
+  },
+  {
+    "id": "parade",
+    "era": "second-term",
+    "kind": "stunt",
+    "name": "Birthday Parade",
+    "place": "Washington",
+    "year": "2025",
+    "text": "The Army turned 250 on the day that you turned 79. It gave you a parade with tanks, and it drizzled.",
+    "date": "2025-06-14",
+    "source": "https://www.usatoday.com/story/news/nation/2025/07/22/how-much-army-spent-june-parade-trump/85324989007/",
+    "second_source": "https://www.nbcnews.com/politics/donald-trump/trump-presides-military-parade-turmoil-home-abroad-rcna212834",
+    "art": "parade",
+    "at": {
+      "x": 234,
+      "y": 137
+    },
+    "lights": ["parade"]
+  },
+  {
+    "id": "brazil",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Brazil",
+    "place": "Brazil",
+    "year": "2025",
+    "text": "You put 50% on Brazil because it was trying its former president. Orange juice was excused.",
+    "date": "2025-07-30",
+    "source": "https://www.reuters.com/world/americas/trump-hits-brazil-with-tariffs-sanctions-key-sectors-excluded-2025-07-30/",
+    "second_source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/",
+    "art": "brazil",
+    "at": {
+      "x": 219,
+      "y": 184
+    },
+    "lights": ["brazil"]
+  },
+  {
+    "id": "coin",
+    "era": "second-term",
+    "kind": "product",
+    "name": "The Trump Dollar",
+    "place": "Philadelphia",
+    "year": "2026",
+    "text": "A dollar with your face on it. A roll of 25 costs $61.",
+    "date": "2026-09-02",
+    "source": "https://www.cnn.com/2026/09/02/politics/trump-coins-out-of-stock",
+    "second_source": "https://www.coinnews.net/2026/12/18/2026-trump-1-coin-error-two-designs/",
+    "art": "coin",
+    "at": {
+      "x": 221,
+      "y": 69
+    },
+    "lights": ["coin"]
+  },
+  {
+    "id": "kennedy-center",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Trump Kennedy Ctr.",
+    "place": "Washington",
+    "year": "2025",
+    "text": "Your name went up on the Kennedy Center, above his.",
+    "date": "2025-12-19",
+    "source": "https://www.cnn.com/2025/12/19/politics/kennedy-center-trump-sign",
+    "second_source": "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center",
+    "art": "kennedy-center",
+    "at": {
+      "x": 294,
+      "y": 142
+    },
+    "lights": ["kennedy-center"]
+  },
+  {
+    "id": "movies",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Foreign Movies",
+    "place": "Hollywood",
+    "year": "2025",
+    "text": "You promised a 100% tariff on every movie made outside America. You did not say how it would work.",
+    "date": "2025-09-29",
+    "source": "https://www.pbs.org/newshour/nation/trump-takes-tariff-war-to-the-movies-by-announcing-100-tax-on-foreign-made-films",
+    "art": "movies",
+    "at": {
+      "x": 79,
+      "y": 101
+    },
+    "lights": ["movies"]
+  },
+  {
+    "id": "un-escalator",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "The Escalator",
+    "place": "New York",
+    "year": "2025",
+    "text": "The escalator at the United Nations stopped with you on it. The UN thinks that your own cameraman did it.",
+    "date": "2025-09-23",
+    "source": "https://www.npr.org/2025/09/25/nx-s1-5553272/trump-escalator-united-nations-investigation",
+    "second_source": "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+    "art": "un-escalator",
+    "at": {
+      "x": 254,
+      "y": 115
+    },
+    "lights": ["un-escalator"]
+  },
+  {
+    "id": "battleship",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Trump Battleship",
+    "place": "Maine",
+    "year": "2025",
+    "text": "You ordered a new kind of battleship, and named the whole class after yourself.",
+    "date": "2025-12-22",
+    "source": "https://www.cbo.gov/publication/62644",
+    "second_source": "https://www.pressherald.com/2025/12/22/bath-iron-works-eager-to-build-trumps-battleship/",
+    "art": "battleship",
+    "at": {
+      "x": 276,
+      "y": 112
+    },
+    "lights": ["battleship"]
+  },
+  {
+    "id": "solar",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Solar Panels",
+    "place": "Cambodia",
+    "year": "2025",
+    "text": "Some solar panels from Cambodia got a tariff of 3,521%.",
+    "date": "2025-04-21",
+    "source": "https://www.bbc.com/news/articles/c5ygdv47vlzo",
+    "art": "solar",
+    "at": {
+      "x": 82,
+      "y": 146
+    },
+    "lights": ["solar"]
+  },
+  {
+    "id": "trumprx",
+    "era": "second-term",
+    "kind": "building",
+    "name": "TrumpRx",
+    "place": "Washington",
+    "year": "2026",
+    "text": "More people liked the government's new medicine website before they were told its name.",
+    "date": "2026-02-05",
+    "source": "https://yougov.com/en-us/articles/54126-many-americans-like-the-concept-of-trumprx-but-the-name-turns-off-some-of-them",
+    "art": "trumprx",
+    "at": {
+      "x": 271,
+      "y": 136
+    },
+    "lights": ["trumprx"]
+  },
+  {
+    "id": "presidential-walk",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "Walk of Fame",
+    "place": "Washington",
+    "year": "2025",
+    "text": "You hung up pictures of the presidents. For Biden you hung a picture of a machine that signs things.",
+    "date": "2025-09",
+    "source": "https://www.washingtonexaminer.com/news/white-house/4828003/who-will-be-next-trump-question-presidential-walk-of-fame/",
+    "second_source": "https://www.usatoday.com/story/news/politics/2026/12/08/white-house-empty-frame-trump-walk-of-fame/93146160007/",
+    "art": "presidential-walk",
+    "at": {
+      "x": 221,
+      "y": 161
+    },
+    "lights": ["presidential-walk"]
+  },
+  {
+    "id": "vanities",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Bathroom Vanities",
+    "place": "North Carolina",
+    "year": "2025",
+    "text": "You put a tariff on bathroom vanities. On New Year's Eve you put off making it bigger.",
+    "date": "2025-09",
+    "source": "https://apnews.com/article/trump-kitchen-cabinets-furniture-tariffs-a89ea5c044af3c2ac8ffcb481e0150ef",
+    "art": "vanities",
+    "at": {
+      "x": 254,
+      "y": 138
+    },
+    "lights": ["vanities"]
+  },
+  {
+    "id": "arch",
+    "era": "second-term",
+    "kind": "building",
+    "name": "The Arch",
+    "place": "Washington",
+    "year": "2025",
+    "text": "A reporter asked who the arch was for. You said, \"Me.\"",
+    "date": "2025-10-15",
+    "source": "https://time.com/7326081/trump-president-arch-washington-project-construction/",
+    "second_source": "https://www.npr.org/2026/12/07/nx-s1-6067974/trump-arch-tiktok-settlement-money",
+    "art": "arch",
+    "at": {
+      "x": 300,
+      "y": 123
+    },
+    "lights": ["arch"]
+  },
+  {
+    "id": "honors",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "The Host",
+    "place": "Washington",
+    "year": "2025",
+    "text": "You hosted the Kennedy Center Honors yourself. Fewer people watched than ever before.",
+    "date": "2025-12",
+    "source": "https://www.hollywoodreporter.com/tv/tv-news/kennedy-center-honors-ratings-drop-trump-1236461533/",
+    "art": "honors",
+    "at": {
+      "x": 261,
+      "y": 69
+    },
+    "lights": ["honors"]
+  },
+  {
+    "id": "world-liberty",
+    "era": "second-term",
+    "kind": "building",
+    "name": "World Liberty",
+    "place": "Abu Dhabi",
+    "year": "2025",
+    "text": "Four days before you took office, a sheikh's men paid $500 million for nearly half of your family's coin company.",
+    "date": "2025-01-16",
+    "source": "https://fortune.com/2026/02/02/world-liberty-financial-spy-sheikh-500-million-trump-family-conflicts-of-interest/",
+    "second_source": "https://www.cnbc.com/2026/12/16/trump-crypto-world-liberty-financial-losses.html",
+    "art": "world-liberty",
+    "at": {
+      "x": 103,
+      "y": 187
+    },
+    "lights": ["world-liberty"]
+  },
+  {
+    "id": "park-pass",
+    "era": "second-term",
+    "kind": "building",
+    "name": "The Park Pass",
+    "place": "Montana",
+    "year": "2026",
+    "text": "You put your face on the pass for the national parks. People covered it with stickers.",
+    "date": "2026-01",
+    "source": "https://www.npr.org/2026/01/09/nx-s1-5672341/national-park-updates-guidelines-stop-visitors-defacing-trump-picture-pass",
+    "second_source": "https://biologicaldiversity.org/w/news/press-releases/trumps-face-booted-from-2027-national-parks-pass-2026-12-17/",
+    "art": "park-pass",
+    "at": {
+      "x": 128,
+      "y": 78
+    },
+    "lights": ["park-pass"]
+  },
+  {
+    "id": "doj-banner",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "The Banner",
+    "place": "Washington",
+    "year": "2026",
+    "text": "You hung your face on the Justice Department, many floors high.",
+    "date": "2026-02",
+    "source": "https://www.politico.com/news/2026/07/24/trump-banners-doj-cost-01009924",
+    "art": "doj-banner",
+    "at": {
+      "x": 173,
+      "y": 91
+    },
+    "lights": ["doj-banner"]
+  },
+  {
+    "id": "library",
+    "era": "second-term",
+    "kind": "building",
+    "name": "The Library",
+    "place": "Miami",
+    "year": "2026",
+    "text": "Your library will be a tower with 47 floors, a ballroom and a gold statue of you.",
+    "date": "2026-03-30",
+    "source": "https://thehill.com/homenews/administration/5808314-trump-presidential-library-miami-first-look/",
+    "second_source": "https://www.cbsnews.com/miami/news/trump-miami-presidential-library-lawsuit-dismissed-federal-judge/",
+    "art": "library",
+    "at": {
+      "x": 268,
+      "y": 183
+    },
+    "lights": ["library"]
+  },
+  {
+    "id": "accounts",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Trump Accounts",
+    "place": "America",
+    "year": "2026",
+    "text": "Every new baby gets $1,000 from the government, in an account with your name on it.",
+    "date": "2026-07-04",
+    "source": "https://www.whitehouse.gov/releases/2026/12/trump-accounts-top-13-billion-as-president-trump-urges-parents-to-claim-their-childrens-accounts-today/",
+    "second_source": "https://www.whitehouse.gov/releases/2025/12/landmark-dell-gift-supercharges-trump-accounts-for-americas-kids/",
+    "art": "accounts",
+    "at": {
+      "x": 155,
+      "y": 146
+    },
+    "lights": ["accounts"]
+  },
+  {
+    "id": "fifty-five",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "Fifty-Five Posts",
+    "place": "Washington",
+    "year": "2026",
+    "text": "You posted 55 times in three hours, starting after ten at night.",
+    "date": "2026-05-11",
+    "source": "https://www.snopes.com/fact-check/trump-55-posts-3-hours/",
+    "art": "fifty-five",
+    "at": {
+      "x": 211,
+      "y": 136
+    },
+    "lights": ["fifty-five"]
+  },
+  {
+    "id": "pool",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Reflecting Pool",
+    "place": "Washington",
+    "year": "2026",
+    "text": "You painted the Reflecting Pool blue. Then it turned green.",
+    "date": "2026-04",
+    "source": "https://www.usatoday.com/story/news/state/washington-dc/2026/11/02/trumps-reflecting-pool-renovation-is-complete-what-happens-now/92560111007/",
+    "second_source": "https://hardhatreport.com/story/reflecting-pool-reopens-liner-failure-16-million/",
+    "art": "pool",
+    "at": {
+      "x": 302,
+      "y": 71
+    },
+    "lights": ["pool"],
+    "steps": ["$1.5 million", "$14.7 million", "$16.4 million"]
+  },
+  {
+    "id": "ufc",
+    "era": "second-term",
+    "kind": "stunt",
+    "name": "Fight on the Lawn",
+    "place": "Washington",
+    "year": "2026",
+    "text": "You turned 80, so there was a cage fight on the White House lawn.",
+    "date": "2026-06-14",
+    "source": "https://www.ufc.com/news/ufc-freedom-250-delivers-34-million-total-global-viewers",
+    "second_source": "https://www.espn.com/mma/story/_/id/49070789/ufc-white-house-america-250-years-old",
+    "art": "ufc",
+    "at": {
+      "x": 195,
+      "y": 170
+    },
+    "lights": ["ufc"]
+  },
+  {
+    "id": "board-of-peace",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Board of Peace",
+    "place": "Davos",
+    "year": "2026",
+    "text": "A country can sit on your Board of Peace for good, for $1 billion. The chairman is you, by name.",
+    "date": "2026-01-19",
+    "source": "https://www.npr.org/2026/01/19/nx-s1-5681395/trumps-board-of-peace-requires-nations-pay-1-billion-for-permanent-membership",
+    "art": "board-of-peace",
+    "at": {
+      "x": 199,
+      "y": 67
+    },
+    "lights": ["board-of-peace"]
+  },
+  {
+    "id": "statue",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Don Colossus",
+    "place": "Doral",
+    "year": "2026",
+    "text": "A gold statue of you, 15 feet high, at your own golf course. Some people selling a coin paid for it.",
+    "date": "2026-05",
+    "source": "https://www.usatoday.com/story/sports/golf/2026/05/01/trump-national-doral-miami-golden-trump-statue/89887376007/",
+    "second_source": "https://www.theguardian.com/us-news/2026/dec/15/trump-branded-g20-summit-miami-resorts",
+    "art": "statue",
+    "at": {
+      "x": 247,
+      "y": 184
+    },
+    "lights": ["statue"]
+  },
+  {
+    "id": "world-cup",
+    "era": "second-term",
+    "kind": "stunt",
+    "name": "World Cup Final",
+    "place": "New Jersey",
+    "year": "2026",
+    "text": "You walked out to hand over the World Cup, and the crowd booed.",
+    "date": "2026-07-19",
+    "source": "https://www.nytimes.com/athletic/7455328/2026/07/19/trump-booed-world-cup-final/",
+    "second_source": "https://www.bbc.com/sport/football/articles/cewqq5q8v41o",
+    "art": "world-cup",
+    "at": {
+      "x": 243,
+      "y": 67
+    },
+    "lights": ["world-cup"]
+  },
+  {
+    "id": "golf",
+    "era": "second-term",
+    "kind": "building",
+    "name": "People's Golf Course",
+    "place": "Washington",
+    "year": "2026",
+    "text": "You wanted a public golf course in Washington knocked down for a better one. A storm wrecked it, and you called that an act of God.",
+    "date": "2026",
+    "source": "https://www.politico.com/news/2026/12/13/east-potomac-golf-course-ruling",
+    "art": "golf",
+    "at": {
+      "x": 133,
+      "y": 115
+    },
+    "lights": ["golf"]
+  },
+  {
+    "id": "truth-api",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Truth, Early",
+    "place": "New York",
+    "year": "2026",
+    "text": "Traders pay up to $100,000 a month to see your posts a moment before everybody else.",
+    "date": "2026-08",
+    "source": "https://www.bbc.com/news/articles/ce3q5nxpgk1o",
+    "art": "truth-api",
+    "at": {
+      "x": 278,
+      "y": 71
+    },
+    "lights": ["truth-api"]
+  },
+  {
+    "id": "lake",
+    "era": "second-term",
+    "kind": "building",
+    "name": "Lake America",
+    "place": "New York",
+    "year": "2026",
+    "text": "You stopped getting on with Ontario, so you renamed Lake Ontario.",
+    "date": "2026-08-27",
+    "source": "https://abc7ny.com/story/trump-administration-hit-lawsuit-renaming-lake-ontario-heres-what-know/20184330/",
+    "art": "lake",
+    "at": {
+      "x": 229,
+      "y": 91
+    },
+    "lights": ["lake"]
+  },
+  {
+    "id": "love-me",
+    "era": "second-term",
+    "kind": "moment",
+    "name": "Love Me",
+    "place": "Washington",
+    "year": "2026",
+    "text": "Your government ran television ads about how good you are. The song was called \"Love Me.\"",
+    "date": "2026-09",
+    "source": "https://www.motherjones.com/politics/2026/09/trump-ad-white-house-psa-midterm-republican-love-me-public-funds/",
+    "second_source": "https://www.yahoo.com/news/politics/articles/trump-hit-lawsuit-using-taxpayer-204131881.html",
+    "art": "love-me",
+    "at": {
+      "x": 307,
+      "y": 97
+    },
+    "lights": ["love-me"]
+  },
+  {
+    "id": "ballroom",
+    "era": "second-term",
+    "kind": "building",
+    "name": "The Ballroom",
+    "place": "Washington",
+    "year": "2025",
+    "text": "You said it would not touch the building that was there. Then you knocked down the East Wing.",
+    "date": "2025-07-31",
+    "source": "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/",
+    "second_source": "https://www.npr.org/2025/08/23/nx-s1-5509554/rose-garden-paved",
+    "art": "ballroom",
+    "at": {
+      "x": 207,
+      "y": 113
+    },
+    "lights": ["ballroom"],
+    "steps": ["$200 million", "$300 million", "$400 million"]
+  },
+  {
+    "id": "hat-2028",
+    "era": "second-term",
+    "kind": "finale",
+    "name": "TRUMP 2028 Hat",
+    "place": "America",
+    "year": "2025",
+    "text": "\"I'm not joking,\" you said in 2025, about a third term. The Constitution says no. In July 2026 you put this hat on at a dinner and said that you would run for a fourth. That was a joke.",
+    "date": "2025-04",
+    "source": "https://www.trumpstore.com/trump-2028-hat",
+    "second_source": "https://www.theguardian.com/us-news/video/2026/jul/25/donald-trump-dons-trump-2028-hat-and-jokes-about-fourth-term-video",
+    "art": "hat-2028",
+    "at": {
+      "x": 166,
+      "y": 123
+    },
+    "lights": []
   }
 ]

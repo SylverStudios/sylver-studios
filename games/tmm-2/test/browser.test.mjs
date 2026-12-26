@@ -646,12 +646,26 @@ const momentsUp = (page) =>
 /** Somebody who has been at work for so many seconds. */
 const atWork = (id, served) => ({ cabinet: { [id]: { served } }, working: [id] });
 
+/** Where the next state to pick a fight with stands on the map at 1280 by 720. */
+const CALIFORNIA = [452, 340];
+
 /** Where each kind of moment comes from. Between them they bring up every one there is. */
 const momentMakers = (things) => {
   const calm = { visitors: { seed: 7, wait: 900 } };
   const rich = { cash: 1e6, lifetimeEarned: 1e6, clicks: 50 };
   const before = (era) =>
     things.filter((each) => each.era === era && each.kind !== "finale").map(({ id }) => id);
+  const lastEra = (own) => ({
+    ...rich,
+    era: "second-term",
+    cash: 1e20,
+    lifetimeEarned: 1e20,
+    mechanics: {
+      ...calm,
+      works: { seed: 7, done: before("second-term").slice(0, 25) },
+      "second-term": { fights: ["Maine"], ...own },
+    },
+  });
   return [
     {
       state: { ...atWork("fred-trump", 130), cash: 1e6, mechanics: { ...begun, ...calm } },
@@ -677,10 +691,20 @@ const momentMakers = (things) => {
       kinds: ["goodbye"],
       steps: ["1", ...Array(8).fill(""), ...Array(6).fill("Space")],
     },
+    {
+      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 64, arch: 6 } }),
+      kinds: ["tribute", "blocked", "ruled"],
+      steps: ["", ...Array(9).fill("e")],
+    },
+    {
+      state: lastEra({ wait: 900, judges: { "kennedy-center": 999, china: 999, arch: 999 } }),
+      kinds: ["fight"],
+      steps: [...Array(4).fill(""), CALIFORNIA],
+    },
   ];
 };
 
-test("MORE on every kind of moment opens its story", { timeout: 180_000 }, async () => {
+test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
     await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
   );
@@ -701,6 +725,9 @@ test("MORE on every kind of moment opens its story", { timeout: 180_000 }, async
           };
           window.dispatchEvent(new Event("pagehide"));
         });
+      } else if (Array.isArray(step)) {
+        await page.mouse.click(...step);
+        await page.mouse.move(150, 420);
       } else if (step !== "") {
         await page.keyboard.press(step);
       }
