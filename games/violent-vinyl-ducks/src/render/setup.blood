@@ -82,6 +82,7 @@ pub fn layouts() -> Vec<Layout> {
     all
 }
 
+@derive(Copy)
 pub struct Quality {
     priv tier: u32 = 0
     priv samples: u32 = 0

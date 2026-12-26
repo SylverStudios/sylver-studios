@@ -31,8 +31,8 @@ void main() {
     vec2 dir = grouped ? vec2(sin(angle),cos(angle)) : normalize(at_world.xz);
     float reach = grouped ? 9.3 : max(8.8,length(at_world.xz)-1.2);
     float arc = smoothstep(0.70,0.84,dot(eye.xz/range,dir));
-    float height = grouped ? 0.70 : 0.41;
-    float fade = arc * smoothstep(reach-1.2,reach,range)*(1.0-smoothstep(height-0.14,height,eye.y/range));
+    float height = grouped ? 0.70 : (length(at_world.xz) < 12.3 ? 0.19 : 0.39);
+    float fade = arc * smoothstep(reach-1.2,reach,range)*(1.0-smoothstep(height-0.056,height,eye.y/range));
     if (fade > fract(52.982*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00584))))) discard;
   }
   if (dot(n,v) < 0.0) n = -n;
@@ -88,7 +88,7 @@ vec3 sky(vec3 dir) {
   float toward = max(dot(dir, sun.xyz), 0.0);
   c += sun_color.rgb * (0.10 * pow(toward, 12.0) + 6.0 * smoothstep(0.9993, 0.9997, toward));
   vec3 cell = dir*91.0;
-  float star = step(0.985, hash(floor(cell))) * (1.0-smoothstep(0.04,0.26,length(fract(cell)-0.5)));
+  float star = step(0.967, hash(floor(cell))) * (1.0-smoothstep(0.04,0.26,length(fract(cell)-0.5)));
   return c + star * sun.w * smoothstep(0.01, 0.24, dir.y) * 2.75;
 }
 
@@ -189,10 +189,18 @@ void main() {
   vec3 c = texture(tex1, uv).rgb;
   if (eye.y < water.x) {
     vec4 p = inverse_view_proj * vec4(uv*2.0-1.0, texture(tex2,uv).r*2.0-1.0,1.0);
-    float dist = length(p.xyz / p.w - eye.xyz);
-    vec3 clear = exp(-dist * vec3(0.46,0.106,0.074));
-    vec3 deep = vec3(0.01,0.39,0.51) * (sky_low.rgb + sun_color.rgb * 0.12);
-    c = mix(c,c*clear+deep*(1.0-clear),smoothstep(0.0,0.15,water.x-eye.y));
+    vec3 delta = p.xyz / p.w - eye.xyz;
+    float dist = length(delta);
+    vec3 dir = delta/max(dist,0.001);
+    vec3 clear = exp(-dist * vec3(0.27,0.12,0.065));
+    vec3 deep = vec3(0.003,0.15,0.32) * (sky_low.rgb + sun_color.rgb * 0.12);
+    vec2 across = normalize(vec2(sun.z,-sun.x));
+    float beam = dot(dir.xz,across);
+    float angle = atan(beam,dot(dir.xz,sun.xz)-sun.y*dir.y);
+    float a = 0.55 + 0.22*sin(angle*33.0+eye.w*0.54) + 0.15*sin(angle*88.0-eye.w*1.05) + 0.10*cos(angle*149.0+eye.w);
+    float shaft = pow(max(a,0.0),3.0)*smoothstep(0.0,3.5,dist)*smoothstep(-0.35,0.97,dir.y);
+    vec3 underwater = c * clear + deep * (1.0-clear) + vec3(0.046,0.104,0.14)*sun_color.rgb*shaft;
+    c = mix(c,underwater,smoothstep(0.0,0.15,water.x-eye.y));
   }
   c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
   c *= 1.0 - 0.22 * pow(length(uv - 0.5) * 1.35, 3.0);

@@ -203,6 +203,9 @@ priv fn board(mut m: models.Mesh) {
     m.tube([v(0.84,0.0,-0.57),v(0.84,1.34,-0.57)],0.045,matte(WOOD))
     box_at(mut m,v(0.84,1.26,-0.57),v(1.06,0.38,0.067),CREAM)
     lettering(mut m,v(0.84,1.26,-0.53),"NO DIVING",0.027,CORAL)
+    let sign = models.Mesh {}
+    lettering(mut sign,math.Vec3.ZERO,"NO DIVING",0.027,CORAL)
+    m.add(sign,place(v(0.84,1.26,-0.61),math.Vec3.Z.neg()))
 }
 
 priv fn ladder(mut m: models.Mesh) {
@@ -337,7 +340,7 @@ priv fn cabana() -> models.Mesh {
 }
 
 priv fn lettering(mut m: models.Mesh, at: math.Vec3, text: str, unit: f32, color: u32) {
-    let mut_x = -(text.len().to_f32()*4.0-2.0)*0.5
+    let pen = -(text.len().to_f32()*4.0-2.0)*0.5
     for c in text.chars() {
         let glyph: u32 = match c {
             'D' => 0x6B6E
@@ -354,11 +357,11 @@ priv fn lettering(mut m: models.Mesh, at: math.Vec3, text: str, unit: f32, color
         }
         for bit in 0..15u32 {
             if (glyph >> (14-bit)) & 1 == 0 { continue }
-            let x = mut_x + (bit%3).to_f32()
+            let x = pen + (bit%3).to_f32()
             let y = 2.0f32 - (bit/3).to_f32()
             box_at(mut m,at.add(v(x*unit,y*unit,0.0)),v(unit,unit,unit*0.37),color)
         }
-        mut_x += 4.0
+        pen += 4.0
     }
 }
 

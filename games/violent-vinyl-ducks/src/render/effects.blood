@@ -204,4 +204,10 @@ priv fn effects(mut d: Drops, world: sim.World) {
             puff(mut d,BUBBLE,p,velocity,0.029,1.7,AQUA)
         }
     }
+    if world.tick%3 == 0 && level > -2.64 {
+        let plume = radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.36)
+        let radius = d.rng.range_f32(0.009,0.036)
+        let velocity = plume.scale(0.28).add(v(0.0,0.37,0.0))
+        puff(mut d,BUBBLE,sim.DRAIN.add(plume),velocity,radius,2.63,AQUA)
+    }
 }

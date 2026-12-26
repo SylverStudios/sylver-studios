@@ -86,14 +86,14 @@ void main() {
   distortion.y += n.y*0.03;
   vec2 bent = clamp(uv + distortion * 0.111, 0.001, 0.999);
   if (!gl_FrontFacing) {
-    vec3 through = texture(tex1,clamp(uv-distortion*0.35,0.002,0.998)).rgb;
+    vec3 through = texture(tex1,clamp(uv-distortion*0.56,0.002,0.998)).rgb;
     float cosine = max(dot(-n,v),0.0);
-    float window = smoothstep(0.51,0.68,cosine);
-    vec3 underside = vec3(0.026,0.23,0.37) * (sky_low.rgb + sun_color.rgb*0.17);
+    float window = smoothstep(0.37,0.52,cosine);
+    vec3 underside = vec3(0.002,0.083,0.17) * (sky_low.rgb + sun_color.rgb*0.17);
     vec3 shaft = sky(refract(-v,-n,1.32)) * 0.19;
     float lace = sin(8.0*q.x+sin(q.y*6.0+t))+cos(8.4*q.y+cos(q.x*7.0-t));
     float shafts = pow(max(dot(-v,sun.xyz),0.0),11.0);
-    float light = 0.085 * (1.0-smoothstep(0.0,0.24,abs(lace))) + 0.9*abs(n.x);
+    float light = 0.047 * (1.0-smoothstep(0.0,0.21,abs(lace))) + 0.53*abs(n.x);
     vec3 c = mix(underside*(0.85+light*3.0),through+shaft,window);
     c += sun_color.rgb*(light*0.26 + shafts*(0.095+0.045*sin(23.0*q.x+lace)));
     color_out = vec4(c,1.0);
@@ -116,15 +116,24 @@ void main() {
   vec3 reflected = mix(sky(reflect(-v, n)), mirror.rgb,mirror.a);
   c = mix(c,reflected,fresnel);
   float glint = pow(max(dot(n, normalize(v + sun.xyz)), 0.0), 600.0);
-  float fleck = 0.5 + 0.25*sin(q.x*53.0 + t*1.9 + cos(q.y*55.0)) + 0.25*sin(q.y*48.0+t*2.8);
+  vec2 foamUV = q * 41.0 + sin(q.yx*24.0+t*1.92) + 2.6*cos(q.xy*8.5+t*0.74);
+  float fleck = 0.5 + 0.25*sin(foamUV.x) + 0.25*sin(foamUV.y);
   float foam = ripple.w + (1.0-smoothstep(0.0,0.11,ripple.z))*0.8;
   foam += pull * (smoothstep(0.64,1.0,cos(spiral+0.5*fleck)) + 1.0-smoothstep(0.24,0.66,r));
   foam += (1.0-smoothstep(0.01,0.10,thick))*0.54;
   foam += drain.w*(1.0-smoothstep(0.32,2.2,r))*smoothstep(0.52,1.0,cos(12.0*r-6.8*t));
   foam += crust.y * (1.68-0.78*bloom);
   if (crust.x > 0.001) {
-    vec2 cell = fract(q*mat2(4.0,1.5,-2.0,3.5));
-    float crack = step(min(min(cell.x,cell.y),abs(cell.x-cell.y)),0.043);
+    vec2 point = q*3.66;
+    float near = 10.0, next = 10.0;
+    for (int x=-1; x<=1; x++) for (int y=-1; y<=1; y++) {
+      vec2 cell = floor(point)+vec2(x,y);
+      vec2 delta = cell+vec2(hash(vec3(cell,3)),hash(vec3(cell,7)))-point;
+      float d = dot(delta,delta);
+      next = min(next,max(near,d));
+      near = min(near,d);
+    }
+    float crack = 1.0-smoothstep(0.0,0.058,next-near);
     vec3 ice = vec3(0.27,0.88,1.0) + (crack+1.0-crust.x)*0.5;
     c = mix(c,ice*(sky_low.rgb+vec3(0.24)),smoothstep(0.14,0.64,crust.x)*0.84);
   }

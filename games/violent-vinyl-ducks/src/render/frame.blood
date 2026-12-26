@@ -109,7 +109,6 @@ pub fn Frame.instance4(mut f: Frame, v: math.Vec4) {
 }
 
 /// Values every shader can read. The order matches the `Frame` block in `shaders.blood`.
-@derive(Copy)
 pub struct Uniforms {
     pub view_proj: math.Mat4
     pub inverse_view_proj: math.Mat4

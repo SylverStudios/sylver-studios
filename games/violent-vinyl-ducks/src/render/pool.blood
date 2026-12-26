@@ -109,11 +109,17 @@ priv fn sheet(
     radius: (f32, f32) -> f32, height: (f32, f32) -> f32,
 ) {
     let piece = models.Mesh {}
+    let spokes: Vec<math.Vec3> = []
+    for k in 0..AROUND + 1 {
+        let (s, c) = std.f32.sin_cos(k.to_f32() / AROUND.to_f32() * std.f32.TAU)
+        spokes.push(v(s,reach(s,c),c))
+    }
     for ring in 0..rings + 1 {
-        for k in 0..AROUND + 1 {
-            let (s, c) = std.f32.sin_cos(k.to_f32() / AROUND.to_f32() * std.f32.TAU)
-            let r = radius(ring.to_f32() / rings.to_f32(), reach(s, c))
-            piece.corner(math.Vec3.new(r * s, height(r * s, r * c), r * c), math.Vec3.Y, paint)
+        for spoke in spokes {
+            let r = radius(ring.to_f32() / rings.to_f32(), spoke.y)
+            let x = r * spoke.x
+            let z = r * spoke.z
+            piece.corner(v(x,height(x,z),z), math.Vec3.Y, paint)
         }
     }
     piece.weave(0, AROUND + 1, rings + 1)
