@@ -15,8 +15,8 @@ import type { Trump } from "../ui/trump.ts";
 /** Whatever map is lying on the table. */
 export interface TableMap {
   readonly titleBounds: Rect | null;
-  /** Takes its name away while something would cover part of it, and the names of the places on it while a story is over them. */
-  hideNames: (title: boolean, places: boolean) => void;
+  /** Takes its name away while something would cover part of it, and the name of each place that is covered. */
+  hideNames: (title: boolean, isCovered: (place: Rect) => boolean) => void;
   /** What was last found under a finger or the mouse. */
   readonly pointed: { area: Rect } | null;
   dress: (id: EraId) => void;

@@ -7,9 +7,9 @@ import type { Stage } from "../stage/stage.ts";
 import type { Page } from "../ui/overlays.ts";
 import { pager } from "../ui/pager.ts";
 import { dilemmaOf } from "./dilemmas.ts";
-import { CHAPTERS, chapterOf, readingOf } from "./readings.ts";
+import { CHAPTERS, chapterOf, entryOf, readingOf } from "./readings.ts";
 import type { Chapter, Item, Reading } from "./readings.ts";
-import { look, reading } from "./receipts.ts";
+import { read, reading } from "./receipts.ts";
 import { PAPER, print } from "./sheet.ts";
 
 const TAB = 17;
@@ -36,13 +36,13 @@ const EMPTY: Readonly<Record<Chapter, string>> = {
 };
 
 export interface Book {
-  /** Opens RECEIPTS at the list he looked at last, or where there is something new. */
+  /** Opens RECEIPTS at the list he looked at last, unless only another has something new. */
   show: () => void;
 }
 
 interface Entry {
-  /** Everything it is made of, so that looking at it looks at all of that. */
-  items: ReadonlyArray<Item>;
+  /** The latest of what it is made of, which is what it tells. */
+  id: string;
   reading: Reading;
   /** The small line under its name. */
   under: string;
@@ -70,7 +70,7 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
   const mine = book.filter(({ id }) => chapterOf(id) === chapter).toReversed();
   const groups = new Map<string, Array<Item>>();
   for (const item of mine) {
-    const key = chapter === "cronies" ? item.id.split("/")[1]! : item.id;
+    const key = entryOf(item.id);
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return [...groups.values()].flatMap((items) => {
@@ -81,17 +81,17 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
     }
     if (chapter === "cronies") {
       const { name } = person(last.id.split("/")[1]!);
-      return { items, reading: words, under: exit(last.id), name };
+      return { id: last.id, reading: words, under: exit(last.id), name };
     }
     if (chapter === "posted") {
-      return { items, reading: words, under: words.kicker, name: words.parts[0]!.text };
+      return { id: last.id, reading: words, under: words.kicker, name: words.parts[0]!.text };
     }
     const [, thing = "", which] = last.id.split("/");
     const under =
       chapter === "decided"
         ? `YOU: ${dilemmaOf(thing)?.answers[Number(which)]?.says.toUpperCase() ?? ""}`
         : words.kicker;
-    return { items, reading: words, under };
+    return { id: last.id, reading: words, under };
   });
 }
 
@@ -101,13 +101,10 @@ export function receipts(stage: Stage): Book {
   let chapter: Chapter = "bought";
   let open: number | null = null;
   let sheet = 0;
-  /** What was new when he opened it keeps its dot until he closes it. */
-  let fresh: ReadonlySet<string> = new Set();
-
-  const isNew = ({ items }: Entry): boolean => items.some(({ id }) => fresh.has(id));
 
   const page: Page = (card, area) => {
-    const { book } = reading.of(stage.state);
+    const { book, unread } = reading.of(stage.state);
+    const isNew = ({ id }: Entry): boolean => unread.includes(id);
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
       card.add(thing);
       return thing;
@@ -121,6 +118,10 @@ export function receipts(stage: Stage): Book {
     ) => add(scene.add.bitmapText(x, y, font, words).setTint(tint));
     const go = (where: number | null): void => {
       open = where;
+      const opened = where === null ? undefined : all[where];
+      if (opened) {
+        stage.act((state) => read(state, opened.id));
+      }
       audio.play("ui-press", 0.4);
       overlays.build();
     };
@@ -186,9 +187,22 @@ export function receipts(stage: Stage): Book {
       }
     };
     /** The pager prints in the colors of the velvet, so it gets a strip of that. */
-    const turn = (now: number, pages: number, to: (page: number) => void): void => {
+    const turn = (now: number, size: number, to: (page: number) => void): void => {
       add(scene.add.rectangle(edge - 70, top + 1, 74, HEAD, PALETTE.velvet).setOrigin(0));
-      pager(scene, card, { right: edge, y: top + 5 }, { page: now, pages }, to);
+      pager(
+        scene,
+        card,
+        { right: edge, y: top + 5 },
+        { page: now, pages: Math.ceil(all.length / size) },
+        to,
+      );
+      // Which way there is something new.
+      if (all.slice(0, now * size).some(isNew)) {
+        mark(edge - 66, top + 5);
+      }
+      if (all.slice((now + 1) * size).some(isNew)) {
+        mark(edge, top + 5);
+      }
     };
 
     const one = open === null ? undefined : all[open];
@@ -196,7 +210,7 @@ export function receipts(stage: Stage): Book {
       say(inner.x, inner.y, `< ALL ${NAMES[chapter]}`, PALETTE.crimson, "label-plain");
       press({ x: area.x, y: top, width: 130, height: 26 }, () => go(null));
       if (all.length > 1) {
-        turn(open, all.length, go);
+        turn(open, 1, go);
       }
       const room = inner.height - HEAD;
       const { root } = print(scene, one.reading, inner.width, room);
@@ -220,7 +234,7 @@ export function receipts(stage: Stage): Book {
     sheet = Math.min(sheet, sheets - 1);
     say(inner.x, inner.y, "NEWEST FIRST", PALETTE.brown, "label-plain");
     if (sheets > 1) {
-      turn(sheet, sheets, (turned) => {
+      turn(sheet, each, (turned) => {
         sheet = turned;
         go(null);
       });
@@ -256,13 +270,12 @@ export function receipts(stage: Stage): Book {
   overlays.fill("receipts", page);
   return {
     show: () => {
-      const now = reading.of(stage.state);
-      fresh = new Set(now.fresh);
-      const latest = now.fresh.at(-1);
-      chapter = chapterOf(latest ?? "") ?? chapter;
+      const chapters = reading.of(stage.state).unread.map(chapterOf);
+      if (!chapters.includes(chapter)) {
+        chapter = chapters.at(-1) ?? chapter;
+      }
       open = null;
       sheet = 0;
-      stage.act((state) => look(state, ...now.fresh));
       overlays.show("receipts");
     },
   };
