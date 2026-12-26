@@ -1,0 +1,175 @@
+namespace models
+
+priv const NAVY: Paint = Paint { color: 0x101432, gloss: 0.7 }
+priv const WOOD: Paint = Paint { color: 0x9A4324, gloss: 0.49 }
+priv const OAK: Paint = Paint { color: 0xDD8B42, gloss: 0.46 }
+priv const PINK: Paint = Paint { color: 0xFF52A3, gloss: 0.91, through: 0.46 }
+priv const ICE: Paint = Paint { color: 0x88EBFF, gloss: 0.98, through: 0.9, glow: 0.36 }
+
+pub fn Mesh.brim(mut m: Mesh, y: f32, r: f32, paint: Paint) {
+    m.oval(p(0.0,y,0.05),p(r,0.041,r),math.Quat.IDENTITY,paint,24)
+}
+
+pub fn Mesh.bow(mut m: Mesh, at: math.Vec3, size: f32, paint: Paint) {
+    for s in SIDES {
+        m.oval(at.add(p(s*0.095,0.0,0.0).scale(size)),p(0.10,0.073,0.038).scale(size),rz(s*0.21),paint,12)
+    }
+    m.dot(at,0.054*size,GOLD)
+}
+
+pub fn Mesh.medal(mut m: Mesh, at: math.Vec3) {
+    m.block(at,p(0.039,0.071,0.01),rz(0.06),RED)
+    m.block(at.add(p(0.0,0.0,0.011)),p(0.012,0.071,0.003),rz(0.06),CREAM)
+    m.rod(at.add(p(0.0,-0.052,-0.01)),at.add(p(0.0,-0.052,0.023)),0.054,GOLD)
+}
+
+pub fn Mesh.glasses(mut m: Mesh, paint: Paint) {
+    for s in SIDES {
+        m.hoop(p(0.203*s,0.302,0.319),ry(0.58*s).mul(rx(1.57)),0.102,0.011,paint)
+        m.rod(p(s*0.286,0.307,0.27),p(0.342*s,0.32,0.017),0.01,paint)
+    }
+    m.rod(p(-0.124,0.303,0.375),p(0.124,0.303,0.375),0.011,paint)
+}
+
+priv fn knight(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    h.oval(p(0.0,0.383,-0.044),p(0.36,0.274,0.342),rx(-0.1),STEEL,24)
+    h.brim(0.445,0.388,GOLD)
+    h.oval(p(0.0,0.71,-0.095),p(0.08,0.123,0.242),rx(0.18),RED,16)
+    h.oval(p(0.0,0.669,-0.276),p(0.076,0.09,0.196),rx(-0.82),RED,14)
+    h.dot(p(0.0,0.636,0.041),0.077,GOLD)
+    for s in SIDES {
+        h.rod(p(s*0.31,0.277,0.04),p(s*0.37,0.277,0.04),0.099,GOLD)
+        h.dot(p(0.37*s,0.277,0.04),0.05,NAVY)
+        b.oval(p(s*0.419,0.167,-0.041),p(0.121,0.174,0.28),rx(0.09),STEEL,16)
+        for j in 0..3u32 { b.dot(p(0.528*s,0.181,0.056-0.094*j.to_f32()),0.021,GOLD) }
+    }
+    w.spindle(p(0.0,0.0,-0.21),p(0.0,0.0,1.43),0.081,0.011,CREAM,16)
+    for j in 0..7u32 {
+        let t = j.to_f32()
+        w.spindle(p(0.0,0.0,t*0.18),p(0.0,0.0,t*0.18+0.085),0.075-t*0.0077,0.072-t*0.0077,RED,16)
+    }
+    w.spindle(p(0.0,0.0,1.32),p(0.0,0.0,1.61),0.047,0.002,STEEL,12)
+    w.spindle(p(0.0,0.0,-0.1),p(0.0,0.0,0.102),0.183,0.055,GOLD,16)
+    b.rod(p(0.34,0.166,0.06),p(0.501,0.166,0.06),0.249,NAVY)
+    b.rod(p(0.499,0.166,0.06),p(0.52,0.166,0.06),0.209,GOLD)
+    b.dot(p(0.536,0.17,0.064),0.068,RED)
+    return p(-0.399,0.213,0.195)
+}
+
+priv fn boxer(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    h.spindle(p(0.0,0.395,0.054),p(0.0,0.484,0.054),0.325,0.271,CREAM,24)
+    h.spindle(p(0.0,0.418,0.054),p(0.0,0.46,0.054),0.318,0.293,RED,24)
+    for s in SIDES {
+        h.oval(p(s*0.337,0.277,0.049),p(0.075,0.181,0.14),rx(0.07),RED,16)
+        h.dot(p(s*0.389,0.271,0.074),0.057,CREAM)
+    }
+    b.oval(p(0.315,0.161,0.373),p(0.158,0.18,0.152),rx(0.3),RED,14)
+    b.rod(p(-0.337,0.157,0.079),p(-0.409,0.188,0.338),0.144,NAVY)
+    w.rod(p(0.0,0.0,-0.112),p(0.0,0.0,0.026),0.151,CREAM)
+    w.rod(p(0.0,0.0,-0.094),p(0.0,0.0,-0.049),0.155,RED)
+    w.oval(p(0.0,0.04,0.144),p(0.22,0.23,0.205),rx(0.25),RED,20)
+    w.oval(p(-0.14,-0.055,0.096),p(0.11,0.141,0.11),rz(0.41),RED,14)
+    w.block(p(0.0,0.149,-0.057),p(0.067,0.012,0.041),math.Quat.IDENTITY,NAVY)
+    w.block(p(0.0,0.162,-0.057),p(0.009,0.003,0.026),math.Quat.IDENTITY,CREAM)
+    let spring: Vec<math.Vec3> = []
+    for j in 0..=60u32 {
+        let t = j.to_f32()/60.0
+        let (x,y) = std.f32.sin_cos(t*std.f32.TAU*5.0)
+        spring.push(p(-0.413+x*0.093,0.23+y*0.093,0.298+t*0.352))
+    }
+    b.tube(spring,0.027,Paint { print: 4, ..STEEL })
+    return p(-0.413,0.23,0.747)
+}
+
+priv fn saw(mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    h.brim(0.416,0.382,pvc(0xFF8B0C))
+    h.oval(p(0.0,0.427,0.036),p(0.333,0.225,0.331),rx(0.04),pvc(0xFFC107),20)
+    h.block(p(0.0,0.602,0.041),p(0.042,0.053,0.174),rx(0.06),pvc(0xFF900B))
+    h.rod(p(0.0,0.529,0.325),p(0.0,0.529,0.367),0.067,INK)
+    h.rod(p(0.0,0.529,0.367),p(0.0,0.529,0.38),0.05,lit(0xFFDC73))
+    h.rod(p(0.0,0.137,0.25),p(0.0,0.137,0.503),0.109,INK)
+    w.spindle(p(0.0,-0.021,0.0),p(0.0,0.021,0.0),0.304,0.304,STEEL,36)
+    for i in 0..18u32 {
+        let q = ry(i.to_f32()*std.f32.TAU/18.0)
+        w.block(q.mul_vec3(p(0.0,0.0,0.304)),p(0.036,0.019,0.051),q.mul(ry(0.63)),STEEL)
+        if i%3 == 0 {
+            let at = q.mul_vec3(p(0.0,0.0,0.217))
+            w.rod(at.sub(p(0.0,0.022,0.0)),at.add(p(0.0,0.023,0.0)),0.027,NAVY)
+        }
+    }
+    w.rod(p(0.0,-0.041,0.0),p(0.0,0.044,0.0),0.124,RED)
+    w.spindle(p(0.0,-0.059,0.0),p(0.0,0.069,0.0),0.058,0.058,GOLD,6)
+    return p(0.0,0.143,0.553)
+}
+
+priv fn abbess(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    h.oval(p(0.0,0.249,-0.062),p(0.422,0.417,0.345),rx(-0.12),NAVY,24)
+    h.oval(p(0.0,0.246,0.042),p(0.385,0.381,0.267),rx(-0.12),CREAM,24)
+    h.brim(0.468,0.365,CREAM)
+    h.hoop(p(0.0,0.734,0.013),rx(0.23),0.257,0.028,lit(0xFFBE08))
+    b.oval(p(0.0,0.197,0.27),p(0.366,0.117,0.288),rx(0.2),CREAM,20)
+    b.block(p(0.0,0.124,0.578),p(0.021,0.117,0.013),math.Quat.IDENTITY,GOLD)
+    b.block(p(0.0,0.164,0.578),p(0.073,0.021,0.014),math.Quat.IDENTITY,GOLD)
+    for s in SIDES {
+        h.oval(p(s*0.238,0.054,-0.166),p(0.215,0.405,0.184),rx(0.43),NAVY,16)
+        w.oval(p(s*0.526,0.017,0.0),p(0.095,0.297,0.162),rz(-s*0.47),NAVY,14)
+        w.dot(p(s*0.633,0.246,-0.01),0.086,CREAM)
+        w.rod(p(s*0.633,0.251,0.04),p(s*0.635,0.407,0.079),0.029,CREAM)
+    }
+    return p(0.0,0.183,-0.047)
+}
+
+priv fn volcano(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    let lava = lit(0xFF4203)
+    for s in SIDES {
+        h.oval(p(s*0.159,0.405,0.301),p(0.128,0.035,0.034),ry(0.36*s).mul(rz(s*0.24)),lava,12)
+    }
+    for i in 0..8u32 {
+        let q = ry(i.to_f32()*std.f32.TAU/8.0)
+        b.spindle(q.mul_vec3(p(0.0,0.084,0.402)),q.mul_vec3(p(0.0,0.34,0.412)),0.122,0.047,INK,5)
+        w.spindle(q.mul_vec3(p(0.0,-0.41,0.202)),q.mul_vec3(p(0.0,0.026,0.163)),0.161,0.09,pvc(0x4B2936),6)
+        w.rod(q.mul_vec3(p(0.077,-0.249,0.283)),q.mul_vec3(p(0.068,0.058,0.21)),0.026,lava)
+    }
+    w.rod(p(0.0,-0.18,0.0),p(0.0,0.057,0.0),0.189,lit(0xFF9B04))
+    w.dot(p(-0.087,0.134,0.015),0.075,lava)
+    w.dot(p(0.057,0.224,0.023),0.045,lava)
+    return p(0.0,0.783,-0.299)
+}
+
+priv fn admiral(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    h.brim(0.413,0.363,NAVY)
+    h.spindle(p(0.0,0.412,0.049),p(0.0,0.563,0.049),0.29,0.376,CREAM,24)
+    h.brim(0.57,0.379,CREAM)
+    h.brim(0.464,0.337,GOLD)
+    h.dot(p(0.0,0.534,0.405),0.062,GOLD)
+    for s in SIDES {
+        h.oval(p(s*0.136,0.185,0.426),p(0.141,0.041,0.05),rz(s*0.24),CREAM,14)
+        b.block(p(s*0.403,0.248,-0.019),p(0.113,0.038,0.161),rz(-s*0.24),GOLD)
+        b.medal(p(s*0.188,0.094,0.507))
+        w.rod(p(0.28*s,0.0,-0.23),p(0.28*s,0.0,0.211),0.146,NAVY)
+        for t in SIDES { w.rod(p(0.28*s,0.0,0.161*t),p(0.28*s,0.0,0.208*t),0.153,STEEL) }
+        w.dot(p(0.28*s,0.0,-0.233),0.046,RED)
+    }
+    w.block(p(0.0,-0.097,0.0),p(0.439,0.056,0.241),math.Quat.IDENTITY,WOOD)
+    return p(0.0,0.344,-0.371)
+}
+
+priv fn count(mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    for s in SIDES {
+        b.oval(p(s*0.322,0.333,-0.267),p(0.215,0.469,0.068),rz(-s*0.438),RED,16)
+        b.oval(p(s*0.344,0.342,-0.325),p(0.234,0.515,0.071),rz(-s*0.438),NAVY,16)
+        h.spindle(p(s*0.103,0.165,0.506),p(s*0.125,0.009,0.514),0.033,0.002,CREAM,10)
+    }
+    h.oval(p(0.0,0.459,0.069),p(0.325,0.167,0.304),rx(0.09),NAVY,20)
+    h.spindle(p(0.0,0.493,0.3),p(0.0,0.309,0.405),0.126,0.001,NAVY,8)
+    b.bow(p(0.0,0.246,0.535),0.81,RED)
+    b.spindle(p(0.0,0.024,0.43),p(0.0,0.024,0.59),0.223,0.215,GOLD,24)
+    b.spindle(p(0.0,0.024,0.59),p(0.0,0.024,0.595),0.183,0.183,NAVY,24)
+    for j in 0..12u32 {
+        let q = rz(j.to_f32()*std.f32.TAU/12.0)
+        b.block(p(0.0,0.024,0.605).add(q.mul_vec3(p(0.0,0.149,0.0))),p(0.009,0.021,0.008),q,lit(0xFFDB7B))
+    }
+    w.block(p(0.0,0.066,0.0),p(0.012,0.086,0.016),math.Quat.IDENTITY,RED)
+    w.dot(math.Vec3.ZERO,0.026,GOLD)
+    return p(0.0,0.024,0.624)
+}

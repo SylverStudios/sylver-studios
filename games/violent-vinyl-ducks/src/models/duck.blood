@@ -76,16 +76,54 @@ priv fn Mesh.cowlick(mut m: Mesh, skin: Paint) {
     m.oval(p(0.047, 0.547, 0.037), p(0.056, 0.051, 0.111), ry(-0.35).mul(rx(0.35)), skin, 12)
 }
 
+priv fn outfit(kind: sim.Kind, mut b: Mesh, mut h: Mesh, mut w: Mesh) -> math.Vec3 {
+    match kind {
+        .Gerald => math.Vec3.ZERO
+        .SirLoinOfBeak => knight(mut b, mut h, mut w)
+        .Southpaw => boxer(mut b, mut h, mut w)
+        .Buzzbill => saw(mut h, mut w)
+        .MotherSuperior => abbess(mut b, mut h, mut w)
+        .Quackatoa => volcano(mut b, mut h, mut w)
+        .DepthCharles => admiral(mut b, mut h, mut w)
+        .CountDown => count(mut b, mut h, mut w)
+        .MallardReaction => chef(mut b, mut h, mut w)
+        .BillDue => clerk(mut b, mut h, mut w)
+        .SwanLake => dancer(mut b, mut h, mut w)
+        .LongBillSilver => pirate(mut b, mut h, mut w)
+        .Quackuum => vacuum(mut b, mut h, mut w)
+        .SunnySide => sun(mut b, mut h, mut w)
+        .Pinprick => cushion(mut b, mut h, mut w)
+        .ColdDuck => cold(mut b, mut h, mut w)
+        .Poltergoose => specter(mut b, mut h, mut w)
+        .PolarBill => magnet(mut b, mut h, mut w)
+        .TrojanDuck => trojan(mut b, mut h, mut w)
+        .Quackapult => siege(mut b, mut h, mut w)
+        .DrFeelgoose => therapy(mut b, mut h, mut w)
+        .BathBomb => bath(mut b, mut h, mut w)
+        .Tiny => baby(mut b, mut h, mut w)
+        .Goosifer => devil(mut b, mut h, mut w)
+    }
+}
+
 priv fn duck(kind: sim.Kind) -> Model {
     let body = Mesh {}
     let head = Mesh {}
     let skin = pvc(SHELL[kind.index()])
     body.hull(skin)
-    head.face(skin)
-    head.bill()
-    head.cowlick(skin)
+    head.face(match kind {
+        .MotherSuperior | .DrFeelgoose | .DepthCharles | .PolarBill | .Quackapult => pvc(0xFFBE1B)
+        .CountDown => pvc(0xDCBAEA)
+        .Goosifer => RED
+        .LongBillSilver => pvc(0xF79D29)
+        _ => skin
+    })
+    if !(kind is .Buzzbill | .Quackuum) { head.bill() }
+    if kind is .Gerald | .Pinprick | .PolarBill { head.cowlick(skin) }
+    let weapon = Mesh {}
+    let pivot = outfit(kind, mut body, mut head, mut weapon)
     let parts: Vec<Part> = []
     parts.push(Part { joint: .Body, pivot: math.Vec3.ZERO, mesh: move body })
     parts.push(Part { joint: .Head, pivot: NECK, mesh: move head })
+    if !weapon.vertices.is_empty() { parts.push(Part { joint: .Weapon, pivot, mesh: move weapon }) }
     Model { parts: move parts }
 }

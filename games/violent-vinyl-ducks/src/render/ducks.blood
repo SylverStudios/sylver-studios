@@ -155,7 +155,11 @@ priv fn instance(mut f: Frame, part: DuckPart, d: sim.Duck, at: math.Vec3, rot: 
     f.instance4(math.Vec4.new(m.x_axis.y, m.y_axis.y, m.z_axis.y, at.y))
     f.instance4(math.Vec4.new(m.x_axis.z, m.y_axis.z, m.z_axis.z, at.z))
     f.instance4(math.Vec4.new(turn.x, turn.y, turn.z, turn.w))
-    f.instance4(part.pivot.extend(1.0))
+    let pivot = part.pivot
+    if part.joint is .Weapon && (d.kind is .Buzzbill | .ColdDuck | .Tiny | .Quackuum) {
+        pivot = math.Vec3.new(0.0, 0.23, 0.205).add(turn.mul_vec3(pivot))
+    }
+    f.instance4(pivot.extend(1.0))
     f.instance4(math.Vec4.new(d.look, 0.0, blink, if silhouette { -1.0 } else { 0.0 }))
     f.instance4(math.Vec4.new(d.air, d.heat, 0.0, seed))
 }

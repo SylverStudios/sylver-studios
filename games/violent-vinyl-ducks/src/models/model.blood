@@ -2,7 +2,7 @@ namespace models
 
 /// A part of a duck that moves by itself.
 @derive(Copy, Eq)
-pub enum Joint { Body, Head }
+pub enum Joint { Body, Head, Weapon }
 
 /// A mesh and the point it turns around. Its corners are relative to that point.
 pub struct Part {
@@ -17,7 +17,14 @@ pub struct Model { pub parts: Vec<Part> = [] }
 pub fn Joint.rotation(j: Joint, duck: sim.Duck) -> math.Quat {
     match j {
         .Body => math.Quat.IDENTITY
-        .Head => math.Quat.from_rotation_y(duck.look)
+        .Head => ry(duck.look).mul(rx(-duck.nod))
+        .Weapon => match duck.kind {
+            .SirLoinOfBeak => rx(-0.93)
+            .Buzzbill | .ColdDuck | .Tiny | .Quackuum => ry(duck.look).mul(rx(-duck.nod))
+            .Quackapult => rx(-0.56)
+            .Goosifer => rz(-0.23)
+            _ => math.Quat.IDENTITY
+        }
     }
 }
 
