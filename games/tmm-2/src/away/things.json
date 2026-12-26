@@ -2593,7 +2593,8 @@
       "x": 75,
       "y": 181
     },
-    "lights": ["penguins"]
+    "lights": ["penguins"],
+    "steps": ["Penguins: 10%", "Cocos Islands: 10%", "Christmas Island: 10%"]
   },
   {
     "id": "inauguration-2025",
@@ -2647,7 +2648,8 @@
       "x": 201,
       "y": 93
     },
-    "lights": ["canada"]
+    "lights": ["canada"],
+    "steps": ["Canada: 25%", "Canada: 35%", "Canada: 50%"]
   },
   {
     "id": "phone",
@@ -2736,7 +2738,8 @@
       "x": 79,
       "y": 123
     },
-    "lights": ["china"]
+    "lights": ["china"],
+    "steps": ["China: 10%", "China: 20%", "China: 54%", "China: 104%", "China: 145%"]
   },
   {
     "id": "meme-coin",
@@ -3160,7 +3163,8 @@
       "x": 302,
       "y": 71
     },
-    "lights": ["pool"]
+    "lights": ["pool"],
+    "steps": ["$1.5 million", "$14.7 million", "$16.4 million"]
   },
   {
     "id": "ufc",
@@ -3318,7 +3322,8 @@
       "x": 207,
       "y": 113
     },
-    "lights": ["ballroom"]
+    "lights": ["ballroom"],
+    "steps": ["$200 million", "$300 million", "$400 million"]
   },
   {
     "id": "hat-2028",
@@ -3327,10 +3332,10 @@
     "name": "TRUMP 2028 Hat",
     "place": "America",
     "year": "2025",
-    "text": "Your own store sells it for $55. The Constitution says that you may not run again. \"I'm not joking,\" you said, about a third term.",
+    "text": "\"I'm not joking,\" you said in 2025, about a third term. The Constitution says no. In July 2026 you put this hat on at a dinner and said that you would run for a fourth. That was a joke.",
     "date": "2025-04",
     "source": "https://www.trumpstore.com/trump-2028-hat",
-    "second_source": "https://www.nbcnews.com/politics/donald-trump/trump-third-term-white-house-methods-rcna198752",
+    "second_source": "https://www.theguardian.com/us-news/video/2026/jul/25/donald-trump-dons-trump-2028-hat-and-jokes-about-fourth-term-video",
     "art": "hat-2028",
     "at": {
       "x": 166,

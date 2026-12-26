@@ -57,6 +57,7 @@ import {
   offersBriefly,
   adds,
   addsBriefly,
+  grewTo,
   moreTip,
   MORE_TIP,
   priceBriefly,
@@ -505,11 +506,7 @@ export class AwayScene extends GameScene {
       });
       this.announce(at, (upgradeFor(thing.id)?.name ?? "").toUpperCase(), PALETTE.gold);
     } else {
-      this.announce(
-        at,
-        `${thing.name.toUpperCase()} X${stakeIn(this.session.state, thing)}`,
-        PALETTE.gold,
-      );
+      this.announce(at, grewTo(this.session.state, thing), PALETTE.gold);
     }
   }
 

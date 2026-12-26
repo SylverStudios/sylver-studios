@@ -17,7 +17,7 @@ import { defineSlot } from "../../economy/mechanic.ts";
 import { FIGHTS, isTribute, tributeOf } from "./facts.ts";
 
 /** Seconds until somebody brings the first tribute, and from one to the next. */
-export const TRIBUTES = { first: 14, every: 32 };
+export const TRIBUTES = { first: 14, every: 26 };
 /** How many percent more everything he owns pays for each state he has picked a fight with. */
 export const FIGHT_FAME = 4;
 

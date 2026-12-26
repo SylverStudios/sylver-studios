@@ -429,6 +429,12 @@ export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
 
 const times = (count: number): string => (count === 1 ? "once more" : `${count} more times`);
 
+/** What it has come to, now that he has put more into it. */
+export function grewTo(state: GameState, thing: Thing): string {
+  const stake = stakeIn(state, thing);
+  return (thing.steps?.[stake - 1] ?? `${thing.name} X${stake}`).toUpperCase();
+}
+
 /** What the shop says about putting more into something of his, or about its upgrade. */
 export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
   const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
@@ -439,11 +445,13 @@ export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Ti
     };
   }
   const has = stakeIn(state, thing);
+  const step = thing.steps?.[has];
+  const real = step ? ` Next is ${step}, as it really was.` : "";
   const next =
     has < needs ? ` Put money in ${times(needs - has)}, and an upgrade comes up for sale.` : "";
   return {
     title: `More of ${thing.name}`,
-    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${next}`,
+    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${real}${next}`,
   };
 }
 
