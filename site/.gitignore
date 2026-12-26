@@ -21,3 +21,6 @@ _data/catalog.json
 # Dev artifacts
 request.json
 screenshots/
+
+# Wrangler (npx wrangler dev)
+.wrangler
