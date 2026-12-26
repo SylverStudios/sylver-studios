@@ -19,12 +19,12 @@ export class Press {
   private readonly note: Phaser.GameObjects.BitmapText;
   private readonly zone: Phaser.GameObjects.Zone;
   private readonly hop = new Spring(1, 520, 15);
-  private readonly colour: number;
+  private readonly color: number;
   private size = { width: 10, height: 10 };
   private ready = true;
 
-  constructor(scene: Phaser.Scene, colour: number, tips: Tips, press: () => void) {
-    this.colour = colour;
+  constructor(scene: Phaser.Scene, color: number, tips: Tips, press: () => void) {
+    this.color = color;
     this.plate = scene.add.graphics();
     this.label = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
     this.note = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
@@ -86,7 +86,7 @@ export class Press {
       .fillRect(left, top, width, height)
       .fillStyle(this.ready ? PALETTE.gold : 0x6a_5a_50)
       .fillRect(left + 1, top + 1, width - 2, height - 2)
-      .fillStyle(this.ready ? this.colour : 0x3a_30_30)
+      .fillStyle(this.ready ? this.color : 0x3a_30_30)
       .fillRect(left + 2, top + 2, width - 4, height - 5)
       .fillStyle(0xff_ff_ff, this.ready ? 0.22 : 0.06)
       .fillRect(left + 2, top + 2, width - 4, 1);

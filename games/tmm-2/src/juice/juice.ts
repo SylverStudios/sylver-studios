@@ -15,7 +15,7 @@ export const DEPTH = {
   frame: 23,
   pins: 24,
   trumpInFront: 26,
-  cabinet: 27,
+  cronies: 27,
   /** Under everything that is printed, so a burst never hides his cash, a price or the news. */
   money: 27.5,
   counter: 28,
@@ -113,12 +113,12 @@ export class Juice {
     this.scene.anims.globalTimeScale = 0;
   }
 
-  flash(colour = 0xff_ff_ff, alpha = 0.7, ms = 220): void {
+  flash(color = 0xff_ff_ff, alpha = 0.7, ms = 220): void {
     this.scene.tweens.killTweensOf(this.flashRect);
     this.flashRect
       .setPosition(-40, -40)
       .setSize(this.scene.scale.width + 80, this.scene.scale.height + 80)
-      .setFillStyle(colour)
+      .setFillStyle(color)
       .setAlpha(this.settings.reducedMotion ? alpha * 0.3 : alpha);
     this.scene.tweens.add({
       targets: this.flashRect,
@@ -256,10 +256,10 @@ export class Juice {
     this.spareWords.push(label);
   }
 
-  ring(x: number, y: number, radius: number, colour = 0xff_e2_7a): void {
+  ring(x: number, y: number, radius: number, color = 0xff_e2_7a): void {
     const ring = this.scene.add
       .circle(x, y, radius)
-      .setStrokeStyle(3, colour)
+      .setStrokeStyle(3, color)
       .setDepth(DEPTH.money)
       .setScale(0.15);
     this.scene.tweens.add({

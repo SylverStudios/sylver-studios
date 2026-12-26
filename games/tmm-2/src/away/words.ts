@@ -479,12 +479,12 @@ function doesNow(state: GameState, thing: Thing): string {
         : office && works.of(state).left
           ? "It stopped paying at noon on January 20."
           : works.of(state).shares[id] === 0
-            ? "It is not yours any more."
+            ? "It is not yours anymore."
             : "";
     case "product":
       return left > 0
         ? `It pays ${perSecond(pays)}, and less all the time. ${fame}`
-        : `Nobody buys it any more. ${fame}`;
+        : `Nobody buys it anymore. ${fame}`;
     case "stunt":
       return left > 0
         ? `It pays you ${shortMoney(lump)} in ${left} seconds. ${fame}`

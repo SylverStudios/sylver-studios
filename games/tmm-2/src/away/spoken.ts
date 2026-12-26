@@ -5,7 +5,7 @@ import list from "./spoken.json";
 /**
  * What he says about it, where there is a recording that fits. The names are "thing/plaza-hotel", and
  * "outcome/plaza-hotel/1/0" for an answer and what came of it, and "tribute/jet" for a present. What he says about his cronies is in
- * `src/mechanics/cabinet/assets.ts`.
+ * `src/mechanics/cronies/assets.ts`.
  */
 export const SPOKEN = parse(
   record(

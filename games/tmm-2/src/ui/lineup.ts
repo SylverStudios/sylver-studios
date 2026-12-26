@@ -13,12 +13,12 @@ import {
   PEOPLE,
   person,
   stayOf,
-} from "../economy/cabinet.ts";
+} from "../economy/cronies.ts";
 import {
   applicants,
   canAfford,
+  cronyOf,
   hire,
-  member,
   needsChair,
   personPrice,
   secondsLeft,
@@ -89,8 +89,8 @@ const CELL = { bars: 7, width: 64, height: 62 };
 /** A photograph goes up once whoever is on it has left. */
 const GONE_MS = { fired: 2100, left: 1700, jail: 2700, sink: 1700 };
 
-/** The seats, by who is in them. */
-type Seats = ReadonlyArray<string | null>;
+/** The chairs, by which crony is in them. */
+type Taken = ReadonlyArray<string | null>;
 
 type Look = "hidden" | "next" | "offered" | "working" | "chance" | "gone";
 
@@ -186,7 +186,7 @@ export class Lineup {
   private time = 0;
   /** Who stood where the last time everybody was given a place. */
   private arranged = "";
-  private seats: Seats = Array<null>(CHAIRS).fill(null);
+  private taken: Taken = Array<null>(CHAIRS).fill(null);
   private readonly chairs: ReadonlyArray<Phaser.GameObjects.Image>;
   private readonly lights: ReadonlyArray<Phaser.GameObjects.Rectangle>;
   /** Whoever is at the door, while he makes up his mind whose chair they get. */
@@ -216,19 +216,19 @@ export class Lineup {
     this.counter = strip(DESK, counterKey(FIRST_LOOK));
     this.lip = strip(7, lipKey(FIRST_LOOK));
     this.step = strip(TALL / 2, counterKey(FIRST_LOOK))
-      .setDepth(DEPTH.cabinet + 0.25)
+      .setDepth(DEPTH.cronies + 0.25)
       .setTint(0x9a_84_84);
-    this.chairs = this.seats.map(() =>
+    this.chairs = this.taken.map(() =>
       scene.add
         .image(0, 0, chair(scene))
         .setOrigin(0.5, 1)
-        .setDepth(DEPTH.cabinet + 0.265),
+        .setDepth(DEPTH.cronies + 0.265),
     );
-    this.lights = this.seats.map(() =>
+    this.lights = this.taken.map(() =>
       scene.add
         .rectangle(0, 0, 10, TALL + 6, PALETTE.gold)
         .setOrigin(0.5, 1)
-        .setDepth(DEPTH.cabinet + 0.26)
+        .setDepth(DEPTH.cronies + 0.26)
         .setVisible(false),
     );
     const words = scene.add
@@ -353,20 +353,20 @@ export class Lineup {
   }
 
   /** Everybody keeps the chair they have. Whoever stands without one, from an old save, gets the next that is free, or at once if it is time to fire them. */
-  private seat(): Seats {
+  private sit(): Taken {
     const { working } = this.state;
     const sitting = working.filter((id) => canGo(person(id), this.state.era));
-    const seats = this.seats.map((id) => (id !== null && sitting.includes(id) ? id : null));
+    const taken = this.taken.map((id) => (id !== null && sitting.includes(id) ? id : null));
     const ready = (id: string): boolean => standing(this.state, id) === "chance";
-    const without = sitting.filter((id) => !seats.includes(id));
+    const without = sitting.filter((id) => !taken.includes(id));
     for (const id of without.toSorted((a, b) => Number(ready(b)) - Number(ready(a)))) {
-      const free = seats.indexOf(null);
-      const at = free >= 0 || !ready(id) ? free : seats.findIndex((each) => !ready(each!));
+      const free = taken.indexOf(null);
+      const at = free >= 0 || !ready(id) ? free : taken.findIndex((each) => !ready(each!));
       if (at >= 0) {
-        seats[at] = id;
+        taken[at] = id;
       }
     }
-    return seats;
+    return taken;
   }
 
   /**
@@ -386,15 +386,15 @@ export class Lineup {
     const those = (ids: ReadonlyArray<string>, look: Look): Array<Crony> =>
       ids.flatMap((id) => this.cronies.find((each) => each.id === id && each.look === look) ?? []);
     const all = this.cronies.map(({ id }) => id);
-    this.seats = this.seat();
-    const seated = this.seats.map((id) => this.cronies.find((each) => each.id === id) ?? null);
+    this.taken = this.sit();
+    const sitters = this.taken.map((id) => this.cronies.find((each) => each.id === id) ?? null);
     const last = [...those(all, "offered"), ...those(all, "next")];
     const photos = those(gone.map(({ id }) => id).toReversed(), "gone");
     const wall = !NO_WALL.has(this.state.era);
     const glimpsed = wall ? [] : photos.filter(({ glimpseMs }) => glimpseMs > 0).slice(0, 1);
-    const front = [...seated, ...last, ...glimpsed];
+    const front = [...sitters, ...last, ...glimpsed];
     const behind = working.flatMap((id) =>
-      this.seats.includes(id) ? [] : (this.cronies.find((each) => each.id === id) ?? []),
+      this.taken.includes(id) ? [] : (this.cronies.find((each) => each.id === id) ?? []),
     );
     // The chairs never move, whoever comes and goes at the door.
     const width = Math.min(PLACE, room / Math.max(FRONT, front.length));
@@ -452,7 +452,7 @@ export class Lineup {
       .setPosition(x - width / 2, this.top - (front ? TALL : TALL + high))
       .setSize(width, high);
     const depth =
-      DEPTH.cabinet +
+      DEPTH.cronies +
       (front ? 0.3 : 0) +
       this.cronies.indexOf(crony) / 10_000 -
       (REACHES.has(crony.id) ? 0.01 : 0) -
@@ -460,8 +460,8 @@ export class Lineup {
     crony.sprite.setDepth(depth);
     crony.shape.setDepth(depth);
     crony.question.setDepth(depth + 0.00005);
-    crony.photo.setDepth(DEPTH.cabinet + (front ? 0.36 : 0.1));
-    crony.alarm.setDepth(DEPTH.cabinet + (front ? 0.27 : -0.1));
+    crony.photo.setDepth(DEPTH.cronies + (front ? 0.36 : 0.1));
+    crony.alarm.setDepth(DEPTH.cronies + (front ? 0.27 : -0.1));
   }
 
   /** What somebody wears for what they are now. */
@@ -517,7 +517,7 @@ export class Lineup {
         return;
       }
       const sure = this.isArmed(id);
-      const along = Math.min(1, member(state, id).served / stayOf(def, state.era));
+      const along = Math.min(1, cronyOf(state, id).served / stayOf(def, state.era));
       const pays = severance(state, id);
       title.setText(`+${tightMoney(pays)}`).setTint(PALETTE.gold);
       // To the dollar, unless it would lie over whoever is next to them.
@@ -634,7 +634,7 @@ export class Lineup {
   /** Whoever could be fired to make room for this one, if what that pays is enough. */
   private openings(id: string): ReadonlyArray<string> {
     return needsChair(this.state, id)
-      ? this.seats.flatMap((each) =>
+      ? this.taken.flatMap((each) =>
           each !== null && hire(this.state, id, each) !== null ? [each] : [],
         )
       : [];
@@ -774,7 +774,7 @@ export class Lineup {
     return this.scene.add
       .sprite(x, y, personSheet(id))
       .setOrigin(0.5, 1)
-      .setDepth(DEPTH.cabinet + 0.4);
+      .setDepth(DEPTH.cronies + 0.4);
   }
 
   /** There was no chair, so they let the next one try. */
@@ -784,7 +784,7 @@ export class Lineup {
     const body = scene.add
       .sprite(from.x, from.y, personSheet(id), PERSON_FRAMES.stand)
       .setOrigin(0.5, 1)
-      .setDepth(DEPTH.cabinet + 0.28);
+      .setDepth(DEPTH.cronies + 0.28);
     if (this.actions.calm()) {
       this.fade(body, 0);
       return;
@@ -831,7 +831,7 @@ export class Lineup {
     const { scene } = this;
     const body = this.double(id, GONE_MS.jail).play(`${id}-shock`);
     const { x, y } = body;
-    const cell = scene.add.container(x, y).setDepth(DEPTH.cabinet + 0.4);
+    const cell = scene.add.container(x, y).setDepth(DEPTH.cronies + 0.4);
     const calm = this.actions.calm();
     const bars = scene.add.container(0, calm ? 0 : -160);
     const step = CELL.width / (CELL.bars - 1);
@@ -933,7 +933,7 @@ export class Lineup {
     const calm = this.actions.calm();
     const beat = calm ? 0 : Math.sin(this.time * 0.009);
     this.lights.forEach((light, i) => {
-      const id = this.seats[i];
+      const id = this.taken[i];
       const on = typeof id === "string" && this.canMakeWay(id);
       light.setVisible(on).setAlpha(0.72 + 0.22 * beat);
       this.chairs[i]!.setTint(this.choosing !== null && !on ? 0x80_78_80 : 0xff_ff_ff);

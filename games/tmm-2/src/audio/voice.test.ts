@@ -4,7 +4,7 @@ import { ERAS } from "../economy/eras.ts";
 import { ALL_LINES, CHATTER, poolOf, Voice, VOICE_CLIPS } from "./voice.ts";
 import type { Situation } from "./voice.ts";
 import { SPOKEN } from "../away/spoken.ts";
-import cabinet from "../mechanics/cabinet/assets.ts";
+import cronies from "../mechanics/cronies/assets.ts";
 
 /** About Ghislaine Maxwell and James Comey, and kept for stories of their own. Nobody else may be sent off with them. */
 const KEPT = ["wish-her-well", "showboat"];
@@ -37,7 +37,7 @@ test("every line has a recording, and every recording has a source", () => {
   const captioned = new Set(shipped.flatMap(listed).map(({ file }) => file));
   const said = [
     ...Object.values(SPOKEN).map(({ clip }) => clip),
-    ...Object.values(cabinet.voice!).flatMap(({ clips: his = [] }) => his),
+    ...Object.values(cronies.voice!).flatMap(({ clips: his = [] }) => his),
   ];
   expect(said.filter((clip) => !captioned.has(`${clip}.mp3`))).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import type { PersonDef } from "../cabinet.ts";
+import type { PersonDef } from "../cronies.ts";
 
 /** One Scaramucci, which is also a unit of time. */
 const SCARAMUCCI = 11;
@@ -31,7 +31,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/bush-out",
+    farewell: "cronies/bush-out",
     ended: {
       text: "Billy said that he was embarrassed and ashamed, and he lost his job. You said that it was locker room talk, and you got one.",
       date: "2016-10-17",
@@ -58,8 +58,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     job: { kind: "boost", target: "property", times: 2, label: "INCOME" },
     shelfLife: Infinity,
     hired: ["THE GOOD SOLDIER", "HE AGREES WITH EVERYTHING YOU HAVEN'T SAID YET."],
-    bark: "cabinet/pence",
-    farewell: "cabinet/pence-out",
+    bark: "cronies/pence",
+    farewell: "cronies/pence-out",
     quote: {
       text: "Mike Pence is an innocent man. He never did anything knowingly dishonest in his life. Leave him alone!!!",
       date: "2023-01-24",
@@ -104,8 +104,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://twitter.com/realDonaldTrump/status/949498795074736129",
       ],
     },
-    bark: "cabinet/bannon",
-    farewell: "cabinet/bannon-out",
+    bark: "cronies/bannon",
+    farewell: "cronies/bannon-out",
     quote: {
       text: "Sloppy Steve Bannon, who cried when he got fired and begged for his job. Now Sloppy Steve has been dumped like a dog by almost everyone. Too bad!",
       date: "2018-01-05",
@@ -159,7 +159,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/mooch-out",
+    farewell: "cronies/mooch-out",
     quote: {
       text: "I barely knew him until his 11 days of gross incompetence-made a fool of himself, bad on TV.",
       date: "2019-08-19",
@@ -213,8 +213,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
       ],
     },
-    bark: "cabinet/rudy",
-    farewell: "cabinet/rudy-out",
+    bark: "cronies/rudy",
+    farewell: "cronies/rudy-out",
     quote: {
       text: "He may seem a little rough around the edges sometimes, but he is also a great guy and wonderful lawyer.",
       date: "2019-10-12",
@@ -318,7 +318,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/tillerson-out",
+    farewell: "cronies/tillerson-out",
     ended: {
       text: "You fired Rex in a tweet on March 13, 2018. The tweet began with the name of the man who got his job.",
       date: "2018-03-13",
@@ -365,7 +365,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/bornstein-out",
+    farewell: "cronies/bornstein-out",
     ended: {
       text: "He signed the letter that called you the healthiest individual ever elected. In 2018 he said that you had dictated it.",
       date: "2018-05-01",

@@ -1,7 +1,7 @@
 import type { PropertyId } from "../../economy/balance.ts";
 import { DENOMINATIONS } from "../../economy/balance.ts";
-import { person, stayOf } from "../../economy/cabinet.ts";
-import { member, standing } from "../../economy/economy.ts";
+import { person, stayOf } from "../../economy/cronies.ts";
+import { cronyOf, standing } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
@@ -65,7 +65,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
   Object.entries({
     "self-made": { when: (state) => statistics.of(state).clicks >= WITHDRAWALS },
     "first-in-his-class": { on: (_, event) => heard(event, "statistics", "opened") },
-    countersue: { when: ({ cabinet }) => "roy-cohn" in cabinet },
+    countersue: { when: ({ cronies }) => "roy-cohn" in cronies },
     "reduce-reuse-re-nail": { when: ({ properties }) => properties.tenement.upgrades > 0 },
     "a-small-loan": { when: (state) => standing(state, "fred-trump") === "chance" },
     "john-barron": { on: (_, event) => event.type === "walk" && event.person === "john-barron" },
@@ -165,7 +165,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
         if (event.type !== "fire") {
           return false;
         }
-        const late = member(state, event.person).served - stayOf(person(event.person), state.era);
+        const late = cronyOf(state, event.person).served - stayOf(person(event.person), state.era);
         return late >= 0 && late <= SECONDS.noTime;
       },
     },

@@ -64,7 +64,7 @@ export class Marks {
         .fillRect(this.corner.x - width - 1, y - 1, width + 2, TALL + 2)
         .fillStyle(PALETTE.gold)
         .fillRect(this.corner.x - width, y, width, TALL)
-        .fillStyle(tag.colour)
+        .fillStyle(tag.color)
         .fillRect(this.corner.x - width + 1, y + 1, width - 2, TALL - 2);
     });
     this.ice.clear();

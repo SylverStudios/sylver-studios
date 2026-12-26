@@ -4,8 +4,8 @@ import type { GameEvent, Mechanic } from "./mechanic.ts";
 
 const modules = import.meta.glob<{ default: Mechanic }>("../mechanics/*/model.ts", { eager: true });
 
-/** They take turns by the name of their folder, but visitors go right after the Cabinet. The balance depends on it. */
-const turn = (path: string): string => path.replace("/visitors/", "/cabinet/visitors/");
+/** They take turns by the name of their folder, but visitors go right after the cronies. The balance depends on it. */
+const turn = (path: string): string => path.replace("/visitors/", "/cronies/visitors/");
 
 let installed: ReadonlyArray<Mechanic> | null = null;
 

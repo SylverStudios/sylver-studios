@@ -9,11 +9,11 @@ import type { Rect } from "../../layout.ts";
 import { FULL, SAFE } from "./model.ts";
 
 /** What a bar of trouble looks like as it goes up. */
-const COLOURS = [
-  { from: 0, colour: 0xe8_b4_3a },
-  { from: 35, colour: 0xff_8a_2a },
-  { from: SAFE, colour: 0xff_4a_2a },
-  { from: 90, colour: 0xff_f0_c0 },
+const COLORS = [
+  { from: 0, color: 0xe8_b4_3a },
+  { from: 35, color: 0xff_8a_2a },
+  { from: SAFE, color: 0xff_4a_2a },
+  { from: 90, color: 0xff_f0_c0 },
 ];
 /** Room for a word in front of the number. */
 const ROOMY = 100;
@@ -94,10 +94,10 @@ export class Meter {
     const left = x + 4;
     const room = width - 8;
     const top = y + height - 7;
-    const colour = COLOURS.findLast(({ from }) => this.shown >= from)!.colour;
+    const color = COLORS.findLast(({ from }) => this.shown >= from)!.color;
     const full = Math.round((room * this.shown) / FULL);
     this.bar.clear().fillStyle(PALETTE.ink).fillRect(left, top, room, 4);
-    this.bar.fillStyle(colour).fillRect(left, top, full, 4);
+    this.bar.fillStyle(color).fillRect(left, top, full, 4);
     this.bar.fillStyle(0xff_ff_ff, 0.45).fillRect(left, top, full, 1);
     this.bar
       .fillStyle(PALETTE.gold, 0.9)
@@ -111,7 +111,7 @@ export class Meter {
         (2.4 + Math.sin(this.time * 0.011 + i * 1.7) * 1.8) *
         (i % 2 ? 1 : 0.6);
       if (tongue > 0.6) {
-        this.bar.fillStyle(i % 2 ? colour : 0xff_c8_3a, 0.9);
+        this.bar.fillStyle(i % 2 ? color : 0xff_c8_3a, 0.9);
         this.bar.fillRect(left + i, top - Math.round(tongue), 2, Math.round(tongue));
       }
     }

@@ -96,8 +96,8 @@ export const silhouette = (scene: Phaser.Scene, id: string): string =>
 export const photograph = (scene: Phaser.Scene, id: string): string =>
   once(scene, `photograph-${id}`, PHOTO, (context) => {
     const { width, height, edge } = PHOTO;
-    const box = (colour: string, x: number, y: number, wide: number, tall: number): void => {
-      context.fillStyle = colour;
+    const box = (color: string, x: number, y: number, wide: number, tall: number): void => {
+      context.fillStyle = color;
       context.fillRect(x, y, wide, tall);
     };
     box("#26100a", 0, 0, width, height);

@@ -15,7 +15,7 @@ interface Size {
 const MARGIN = 2;
 
 /**
- * Where words centred on a point may float without leaving the screen or crossing print that is read.
+ * Where words centered on a point may float without leaving the screen or crossing print that is read.
  * They go to the right of `beside`, as far past its edge as they would have been short of it.
  */
 export function settle(

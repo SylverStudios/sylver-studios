@@ -16,7 +16,7 @@ const comesUp = (moment: string): boolean =>
 
 /**
  * His recordings, kept as the small files they arrive as. Decoded, they would take ten times the
- * memory, so each is decoded as he says it and dropped afterwards.
+ * memory, so each is decoded as he says it and dropped afterward.
  */
 export class Recordings {
   private readonly files = new Map<string, ArrayBuffer>();

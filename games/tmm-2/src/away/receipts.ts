@@ -170,7 +170,7 @@ function hear(state: GameState, event: GameEvent): GameState {
         const page = PAGES.get(event.what);
         return page ? tell(state, `${page}/${event.who}`, event.paid) : state;
       }
-      const ending = event.from === "cabinet" ? ENDINGS.get(event.what) : undefined;
+      const ending = event.from === "cronies" ? ENDINGS.get(event.what) : undefined;
       return ending && event.who
         ? tell(state, `${ending}/${event.who}/${state.era}`, event.paid)
         : state;

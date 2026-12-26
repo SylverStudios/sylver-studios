@@ -21,7 +21,7 @@ const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   era,
   cash: 1_000_000,
   mintTier: 6,
-  cabinet: { "fred-trump": { served: 40 } },
+  cronies: { "fred-trump": { served: 40 } },
   working: ["fred-trump"],
   ...patch,
 });
@@ -199,7 +199,7 @@ describe("each one does something else", () => {
 
   it("starts his cronies again from the day he hired them", () => {
     for (const id of ["jesus", "shoes"]) {
-      expect(pressed(meet(id), 1).cabinet["fred-trump"]?.served).toBe(0);
+      expect(pressed(meet(id), 1).cronies["fred-trump"]?.served).toBe(0);
     }
   });
 

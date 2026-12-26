@@ -266,7 +266,7 @@ export class ShopButton {
     return this.rect;
   }
 
-  get centre(): Point {
+  get center(): Point {
     return { x: this.rect.x + this.rect.width / 2, y: this.rect.y + this.rect.height / 2 };
   }
 
@@ -413,7 +413,7 @@ export class ShopButton {
     this.ink();
   }
 
-  /** Prints it in this era's colours, or faded while it costs too much. */
+  /** Prints it in this era's colors, or faded while it costs too much. */
   private ink(): void {
     const { ready } = this;
     const { title, price, good } = this.inks;
@@ -471,7 +471,7 @@ export class ShopButton {
     const pressed = this.heldMs >= 0 ? 2 : 0;
     this.root
       .setScale(this.scale.update(deltaMs))
-      .setPosition(this.centre.x + this.shiver.update(deltaMs), this.centre.y + pressed);
+      .setPosition(this.center.x + this.shiver.update(deltaMs), this.center.y + pressed);
     this.icon.setScale(this.iconHop.update(deltaMs));
     const popped = this.pop.update(deltaMs);
     this.owned.setScale(popped);

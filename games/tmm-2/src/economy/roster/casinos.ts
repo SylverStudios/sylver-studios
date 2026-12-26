@@ -1,4 +1,4 @@
-import type { PersonDef } from "../cabinet.ts";
+import type { PersonDef } from "../cronies.ts";
 
 export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
   {
@@ -28,8 +28,8 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.nytimes.com/1991/03/21/nyregion/trumps-settle-she-gets-14-million-plus.html",
       ],
     },
-    bark: "cabinet/ivana",
-    farewell: "cabinet/ivana-out",
+    bark: "cronies/ivana",
+    farewell: "cronies/ivana-out",
     quote: {
       text: "I think that putting a wife to work is a very dangerous thing",
       date: "1994-03-10",
@@ -87,7 +87,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/allen-out",
+    farewell: "cronies/allen-out",
     quote: {
       text: "Allen Weisselberg is a CRIME VICTIM, and so am I.",
       date: "2023-01-19",
@@ -195,7 +195,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
-    farewell: "cabinet/tony-out",
+    farewell: "cronies/tony-out",
     ended: {
       text: "Tony got half of the advance and half of the royalties for The Art of the Deal. In 2016 he said that he had put lipstick on a pig.",
       date: "2016-07-25",
@@ -243,7 +243,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.theguardian.com/us-news/2020/aug/16/robert-trump-brother-of-president-donald-trump-dies-aged-71",
       ],
     },
-    bark: "cabinet/robert",
+    bark: "cronies/robert",
     ended: {
       text: "Robert walked out over the Taj Mahal in 1990. The family's biographer says he never worked for you again.",
       date: "1990-04",

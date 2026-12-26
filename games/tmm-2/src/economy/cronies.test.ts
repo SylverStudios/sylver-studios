@@ -9,7 +9,7 @@ import {
   PEOPLE,
   person,
   stayOf,
-} from "./cabinet.ts";
+} from "./cronies.ts";
 import {
   advance,
   applicants,
@@ -17,10 +17,10 @@ import {
   click,
   closeEra,
   createGame,
+  cronyOf,
   estate,
   fire,
   hire,
-  member,
   nextUpgrade,
   personPrice,
   propertyPrice,
@@ -31,9 +31,9 @@ import {
 import type { GameState } from "./economy.ts";
 import { era, ERAS } from "./eras.ts";
 import type { EraId } from "./eras.ts";
-import { deserialize } from "./save.ts";
+import { deserialize, SAVE_VERSION } from "./save.ts";
 import { heat } from "../mechanics/heat/model.ts";
-import { DROPS_OFF } from "../mechanics/cabinet/model.ts";
+import { DROPS_OFF } from "../mechanics/cronies/model.ts";
 
 /** A game in this era with these people at work, for so many seconds. */
 const office = (now: EraId, people: Readonly<Record<string, number>> = {}): GameState => ({
@@ -41,7 +41,7 @@ const office = (now: EraId, people: Readonly<Record<string, number>> = {}): Game
   era: now,
   cash: 1000,
   properties: estate({ tenement: 100 }),
-  cabinet: Object.fromEntries(Object.entries(people).map(([id, served]) => [id, { served }])),
+  cronies: Object.fromEntries(Object.entries(people).map(([id, served]) => [id, { served }])),
   working: Object.keys(people),
 });
 const ready = (now: EraId, id: string): number => stayOf(person(id), now);
@@ -220,7 +220,7 @@ describe("the chance to fire somebody", () => {
 
   it("waits while nobody is watching", () => {
     const later = advance(open, 3600, { watching: false });
-    expect(member(later, "roy-cohn").served).toBe(roy);
+    expect(cronyOf(later, "roy-cohn").served).toBe(roy);
     expect(later.cash - open.cash).toBeCloseTo(rates(open).perSecond * 3600);
   });
 
@@ -298,14 +298,14 @@ it("carries over an old save: whoever had a seat still works, whoever was away h
   )!;
   expect(state.working).toEqual(["mike-pence", "rudy-giuliani"]);
   expect(state.gone).toEqual([{ id: "steve-bannon", how: "left" }]);
-  expect(member(state, "mike-pence")).toEqual({ served: 40 });
+  expect(cronyOf(state, "mike-pence")).toEqual({ served: 40 });
   expect(standing(state, "omarosa")).toBe("available");
 });
 
 it("throws nobody out of an old save with more people than chairs", () => {
   const people = ["roy-cohn", "ivana-trump", "john-barron", "fred-trump", "louise-sunshine"];
   const { line: _, ...before } = office("casinos", Object.fromEntries(people.map((id) => [id, 5])));
-  const { state } = deserialize(JSON.stringify({ version: 5, state: before }))!;
+  const { state } = deserialize(JSON.stringify({ version: SAVE_VERSION, state: before }))!;
   expect(advance(state, 40).working).toEqual(people);
   expect(hire(rich(state), applicants(state).offered!.id, "roy-cohn")).toBeNull();
 });

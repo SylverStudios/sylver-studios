@@ -17,7 +17,7 @@ export interface Lines {
   eras?: Readonly<Partial<Record<EraId, ReadonlyArray<string>>>>;
   /** The era it can first happen in, so nothing is fetched for it before. From the start, unless given. */
   from?: EraId;
-  /** It is all over with that era too, so nothing is fetched for it afterwards. */
+  /** It is all over with that era too, so nothing is fetched for it afterward. */
   only?: boolean;
   /** How long he must have been silent before this is worth saying. */
   quietMs: number;

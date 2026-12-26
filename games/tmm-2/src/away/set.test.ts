@@ -8,7 +8,7 @@ const PLAYS = [
   "away",
   "scenes",
   "ui",
-  ...["achievements", "cabinet", "posting", "statistics", "visitors"].map(
+  ...["achievements", "cronies", "posting", "statistics", "visitors"].map(
     (id) => `mechanics/${id}`,
   ),
 ];

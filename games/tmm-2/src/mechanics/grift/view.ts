@@ -62,7 +62,7 @@ const view: MakeView = (stage) => {
 
   const refuse = (id: string): void => {
     const { state } = stage;
-    const { x, y } = buttons.get(id)!.centre;
+    const { x, y } = buttons.get(id)!.center;
     const why = isRunning(state, id)
       ? "STILL SELLING THE LAST LOT"
       : isFull(state)

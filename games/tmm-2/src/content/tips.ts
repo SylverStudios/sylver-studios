@@ -1,8 +1,8 @@
-import { canGo, isAround, leavingOf, person, stayOf } from "../economy/cabinet.ts";
-import type { PersonDef } from "../economy/cabinet.ts";
+import { canGo, isAround, leavingOf, person, stayOf } from "../economy/cronies.ts";
+import type { PersonDef } from "../economy/cronies.ts";
 import {
   clickShare,
-  member,
+  cronyOf,
   needsChair,
   nextDenomination,
   personPrice,
@@ -79,7 +79,7 @@ function gain(state: GameState, id: string): string {
 function deedOf(state: GameState, { id, deeds = [], ...def }: PersonDef): string | undefined {
   const stay = stayOf({ id, ...def }, state.era);
   const each = (Number.isFinite(stay) ? stay : 300) / deeds.length;
-  return deeds[Math.floor(member(state, id).served / each) % deeds.length]?.note;
+  return deeds[Math.floor(cronyOf(state, id).served / each) % deeds.length]?.note;
 }
 
 export const TIPS = {

@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { isAround, PEOPLE } from "../economy/cabinet.ts";
+import { isAround, PEOPLE } from "../economy/cronies.ts";
 import type { EraId } from "../economy/eras.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { loadedAssets } from "../mechanics/assets.ts";
@@ -63,7 +63,7 @@ export const FONT_SIZE = {
 };
 export type FontKey = keyof typeof FONT_SIZE;
 
-/** Colours the game paints with in code: the map, the text tints and the light show. */
+/** Colors the game paints with in code: the map, the text tints and the light show. */
 export const PALETTE = {
   gold: 0xff_d5_4a,
   goldDark: 0xa8_69_0f,

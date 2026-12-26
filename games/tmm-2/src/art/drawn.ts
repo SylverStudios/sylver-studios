@@ -17,8 +17,8 @@ type Draw = (ctx: CanvasRenderingContext2D, frame: number) => void;
 
 const INK = "#260e14";
 
-function box(ctx: CanvasRenderingContext2D, colour: string, ...rects: Array<Array<number>>): void {
-  ctx.fillStyle = colour;
+function box(ctx: CanvasRenderingContext2D, color: string, ...rects: Array<Array<number>>): void {
+  ctx.fillStyle = color;
   for (const [x = 0, y = 0, w = 0, h = 0] of rects) {
     ctx.fillRect(x, y, w, h);
   }
@@ -95,8 +95,8 @@ const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void =
 const seal: Draw = (ctx) => {
   box(ctx, "#7a0d16", [10, 26, 8, 16], [24, 26, 8, 16]);
   box(ctx, "#c4141f", [11, 26, 5, 14], [26, 26, 5, 14]);
-  const disc = (radius: number, colour: string): void => {
-    ctx.fillStyle = colour;
+  const disc = (radius: number, color: string): void => {
+    ctx.fillStyle = color;
     for (let y = -radius; y <= radius; y++) {
       const half = Math.round(Math.sqrt(radius ** 2 - y ** 2));
       ctx.fillRect(21 - half, 17 + y, half * 2, 1);
@@ -121,7 +121,7 @@ const seal: Draw = (ctx) => {
   box(ctx, "#fff3b0", [12, 6, 4, 1], [9, 9, 2, 3]);
 };
 
-/** A tileable lip and shadow that sits on the counter of the Cabinet. */
+/** A tileable lip and shadow that sits on the counter in front of his cronies. */
 const lip = (ctx: CanvasRenderingContext2D, { light, middle, dark }: Metal): void => {
   box(ctx, INK, [0, 0, 32, 1], [0, 6, 32, 1]);
   box(ctx, light, [0, 1, 32, 1]);
@@ -198,7 +198,7 @@ const LEAVES = [
 ];
 
 /**
- * The rim of a card, with a coloured band along its foot: ready, pointed at, too expensive. The
+ * The rim of a card, with a colored band along its foot: ready, pointed at, too expensive. The
  * middle stays clear for what it is made of.
  */
 function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look): void {
@@ -282,11 +282,11 @@ function scatter(count: number, put: (random: () => number) => void): void {
 /** Paints a tile of what something is made of. */
 function fill(ctx: CanvasRenderingContext2D, stuff: Stuff, marble: CanvasImageSource): void {
   const { width, height } = ctx.canvas;
-  const flecks = (colours: ReadonlyArray<string>, share: number, longest: number): void =>
+  const flecks = (colors: ReadonlyArray<string>, share: number, longest: number): void =>
     scatter(width * height * share, (random) => {
-      const colour = colours[Math.floor(random() * colours.length)]!;
+      const color = colors[Math.floor(random() * colors.length)]!;
       const long = 1 + Math.floor(random() * longest);
-      box(ctx, colour, [Math.floor(random() * width), Math.floor(random() * height), long, 1]);
+      box(ctx, color, [Math.floor(random() * width), Math.floor(random() * height), long, 1]);
     });
   switch (stuff.kind) {
     case "paper":
