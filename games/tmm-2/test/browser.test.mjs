@@ -321,6 +321,142 @@ const room = (page) =>
     );
   });
 
+/** Whoever is moving up the line: how far across the page they are, and how much of them shows. */
+const coming = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return Object.fromEntries(
+      (document.body.dataset.coming || "")
+        .split(" ")
+        .filter(Boolean)
+        .map((each) => {
+          const [id, , x, shown] = each.split(/[/@,]/);
+          return [id, { at: x * zoom, shown: Number(shown) }];
+        }),
+    );
+  });
+
+/** Watches the line move up, until it has. */
+async function movingUp(page) {
+  const seen = [];
+  for (let i = 0; i < 40 && (seen.length === 0 || Object.keys(seen.at(-1)).length > 0); i++) {
+    await play(page, 0.04);
+    const now = await coming(page);
+    if (seen.length > 0 || Object.keys(now).length > 0) {
+      seen.push(now);
+    }
+  }
+  return seen.slice(0, -1);
+}
+
+for (const [how, viewport, options] of [
+  ["a mouse", { width: 1280, height: 720 }, {}],
+  ["less motion", { width: 390, height: 664 }, { reducedMotion: "reduce", hasTouch: true }],
+]) {
+  test(
+    `with ${how}, the next in line is revealed on the way to the door, and hired only once there`,
+    { timeout: 90_000 },
+    async () => {
+      const { page, errors, context } = await openStill(viewport, fredAt(0), options);
+      await page.keyboard.press("Enter");
+      await play(page, 1);
+      assert.deepEqual(await coming(page), {}, "nobody moves up in a save that has just been read");
+      const before = await room(page);
+      const [door, y] = before["roy-cohn"].at;
+      const behind = before["john-barron"].at[0];
+      const press = () =>
+        options.hasTouch ? page.touchscreen.tap(door, y) : page.mouse.click(door, y);
+      await press();
+      await press();
+      await play(page, 0.2);
+      await press();
+      const session = await context.newCDPSession(page);
+      const finger = (type, touchPoints) =>
+        session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      if (options.hasTouch) {
+        await finger("touchStart", [{ x: door, y }]);
+      }
+      const way = await movingUp(page);
+      if (options.hasTouch) {
+        await finger("touchEnd", []);
+      }
+      const { working } = await savedState(page);
+      assert.deepEqual(working, ["fred-trump", "roy-cohn"], "one press hires one of them");
+      const [john, louise] = ["john-barron", "louise-sunshine"].map((id) =>
+        way.map((each) => each[id]),
+      );
+      for (const each of [john, louise]) {
+        assert.ok(each.length > 2);
+        assert.ok(each[0].shown < 0.6 && each.at(-1).shown > 0.8);
+        assert.ok(each.every(({ shown }, i) => i === 0 || shown >= each[i - 1].shown));
+      }
+      if (options.reducedMotion) {
+        assert.ok(
+          john.every(({ at }) => Math.abs(at - door) < 2),
+          "nobody travels",
+        );
+      } else {
+        assert.ok(john[0].at > door + 20 && john[0].at <= behind + 2);
+        assert.ok(
+          john.some(({ at, shown }) => at > door + 20 && shown > 0.3),
+          "seen on the way",
+        );
+        assert.ok(Math.abs(john.at(-1).at - door) < 8);
+      }
+      await play(page, 0.5);
+      await press();
+      assert.equal((await savedState(page)).working.at(-1), "john-barron");
+      assert.deepEqual(errors, []);
+      await context.close();
+    },
+  );
+}
+
+test(
+  "the line moves up when somebody gives up, and stops with the last",
+  {
+    timeout: 90_000,
+  },
+  async () => {
+    const chairs = ["roy-cohn", "john-barron", "louise-sunshine"];
+    const left = ["abe-beame", "stanley-friedman", "barbara-res", "andy-warhol", "ivana-trump"];
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      {
+        ...fredAt(0),
+        state: {
+          ...fredAt(0).state,
+          cash: 1e6,
+          cronies: Object.fromEntries(chairs.map((id) => [id, { served: 20 }])),
+          working: chairs,
+          gone: left.map((id) => ({ id, how: "left" })),
+          line: { turns: {}, seconds: 28 },
+        },
+      },
+    );
+    await page.keyboard.press("Enter");
+    const way = await movingUp(page);
+    assert.equal(way[0]["matthew-calamari"].shown, 0, "he waits until the door is clear");
+    assert.equal(way[0]["fred-trump"].shown, 0, "who goes behind him");
+    await play(page, 0.5);
+    const now = await room(page);
+    assert.equal(now["matthew-calamari"].look, "offered");
+    assert.equal(now["fred-trump"].look, "next");
+    await page.keyboard.press("g");
+    await page.keyboard.press("r");
+    const last = await movingUp(page);
+    assert.deepEqual(Object.keys(last[0]), ["fred-trump"], "nobody is left to come in behind him");
+    await play(page, 0.5);
+    const { gone, working } = await savedState(page);
+    assert.equal(gone.at(-1).id, "roy-cohn");
+    assert.equal(working.at(-1), "matthew-calamari");
+    assert.equal((await room(page))["fred-trump"].look, "offered");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 for (const [how, viewport, options] of [
   ["a mouse", { width: 1280, height: 720 }, {}],
   ["a finger", { width: 320, height: 568 }, { hasTouch: true, scale: 2 }],
@@ -364,7 +500,15 @@ for (const [how, viewport, options] of [
       const { working, gone } = await savedState(page);
       assert.deepEqual(working, ["roy-cohn", "louise-sunshine", "fred-trump"]);
       assert.deepEqual(gone, [{ id: "john-barron", how: "fired" }]);
+      const next = (await room(page))["abe-beame"].at[0];
+      const waits = (await coming(page))["abe-beame"];
+      assert.equal(waits.shown, 0, "the line waits until the chair is empty");
+      assert.ok(waits.at > next + 20);
+      await press("fred-trump");
+      await press("fred-trump");
+      assert.equal((await savedState(page)).gone.length, 1, "those presses were for John Barron");
       await play(page, 4);
+      assert.deepEqual(await coming(page), {});
       await press("roy-cohn");
       assert.equal((await savedState(page)).gone.length, 1);
       await press("roy-cohn");
