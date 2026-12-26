@@ -36,6 +36,11 @@ export function layoutStageCard(i: CardInput): CardLayout {
   return { smallY, bigY, subY, bigScale, height };
 }
 
+/** Whether the title, at its smallest, and the line under it fit above the floor. */
+export function stageCardFits(i: CardInput): boolean {
+  return (i.big * i.bigLeast) / i.bigScale + i.gap + i.sub <= i.bottom - i.top;
+}
+
 export function cardFloor(
   playerY: number,
   playerR: number,

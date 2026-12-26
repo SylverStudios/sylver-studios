@@ -1,10 +1,12 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { COLONY, colonyOf } from "../../sim/colony.ts";
 import type { ColonyAttackView, ColonyBoss, ColonyPatchView } from "../../sim/colony.ts";
 import { clamp01, smoothstep, wrapAngle } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature } from "../../sim/types.ts";
 import { services } from "../services.ts";
+import { SEPARATOR_COLOR } from "./creatures.ts";
+import type { CreatureRim } from "./creatures.ts";
 import { COLONY_CELLS, COLONY_CHUNKS, COLONY_PX } from "./colonyCells.ts";
 
 /**
@@ -138,9 +140,20 @@ export function colonyGlow(a: ColonyAttackView, x: number, y: number): number {
   return clamp01(ramp * band * 0.8 + patch * (0.3 + 0.7 * a.u));
 }
 
-/** One body on screen, hers or a chunk's: mat, halo, cells, and a lit twin over each cell. */
+/** Whether ColonyFx draws `c` itself: her body, and each chunk of it once she breaks. */
+export function colonyDraws(sim: Sim, c: Creature): boolean {
+  const col = colonyOf(sim.boss);
+  return col !== null && (c.id === col.id || (col.broken() && col.chunkIds().includes(c.id)));
+}
+
+/**
+ * One body on screen, hers or a chunk's: mat, halo, cells, and a lit twin over each cell. Behind them, its
+ * silhouette twice, grown for the outline and for the dark separator inside it.
+ */
 class BodyView {
   readonly root: Phaser.GameObjects.Container;
+  readonly outline: Silhouette;
+  readonly sep: Silhouette;
   readonly mat: Phaser.GameObjects.Image;
   readonly halo: Phaser.GameObjects.Graphics;
   readonly cells: ReadonlyArray<Phaser.GameObjects.Image>;
@@ -151,11 +164,17 @@ class BodyView {
     world: Phaser.GameObjects.Layer,
     readonly layout: ReadonlyArray<Placed>,
   ) {
+    this.outline = silhouette(scene, layout);
+    this.sep = silhouette(scene, layout);
     this.mat = scene.add.image(0, 0, MAT);
     this.halo = scene.add.graphics();
     this.cells = layout.map((p) => scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)));
     this.lit = layout.map((p) => scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)));
     this.root = scene.add.container(0, 0, [
+      this.outline.mat,
+      ...this.outline.cells,
+      this.sep.mat,
+      ...this.sep.cells,
       this.mat,
       this.halo,
       ...layout.flatMap((_, i) => [this.cells[i], this.lit[i]]),
@@ -163,6 +182,29 @@ class BodyView {
     this.root.setVisible(false);
     world.add(this.root);
   }
+}
+
+interface Silhouette {
+  mat: Phaser.GameObjects.Image;
+  cells: ReadonlyArray<Phaser.GameObjects.Image>;
+}
+
+function flat(o: Phaser.GameObjects.Image): Phaser.GameObjects.Image {
+  return o.setTintMode(Phaser.TintModes.FILL);
+}
+
+function silhouette(scene: Phaser.Scene, layout: ReadonlyArray<Placed>): Silhouette {
+  return {
+    mat: flat(scene.add.image(0, 0, MAT)),
+    cells: layout.map((p) => flat(scene.add.image(0, 0, CELLS, cellFrame(LOOK.rest, p.cell)))),
+  };
+}
+
+/** Grows a copy of `o` by `by` world units on every side. */
+function growFrom(o: Phaser.GameObjects.Image, copy: Phaser.GameObjects.Image, by: number): void {
+  copy.setVisible(o.visible);
+  copy.setPosition(o.x, o.y);
+  copy.setDisplaySize(o.displayWidth + 2 * by, o.displayHeight + 2 * by);
 }
 
 function cellFrame(look: number, cell: number): string {
@@ -203,7 +245,7 @@ export class ColonyFx {
     world.add(this.fx);
   }
 
-  draw(sim: Sim, zoom: number): void {
+  draw(sim: Sim, zoom: number, rimOf: (id: number) => CreatureRim | null): void {
     const B = this.body;
     const F = this.fx;
     B.clear();
@@ -229,7 +271,9 @@ export class ColonyFx {
         const n = sim.creatureById(id);
         if (n && n.alive) {
           top = Math.max(top, n.r);
-          this.drawBody(sim, this.chunkView(i, n, n === m), n, [], null);
+          const view = this.chunkView(i, n, n === m);
+          this.drawBody(sim, view, n, [], null);
+          this.drawRim(view, rimOf(n.id));
           i++;
         }
       }
@@ -241,6 +285,7 @@ export class ColonyFx {
     B.setDepth(1000 - m.r + 0.001);
     this.drawBuds(col, sim, css);
     this.drawBody(sim, this.whole, m, warns, col.patchView(sim.time));
+    this.drawRim(this.whole, rimOf(m.id));
     for (const v of views) {
       if (v.kind === "streamer") {
         this.drawRope(v, css);
@@ -439,6 +484,22 @@ export class ColonyFx {
         H.fillStyle(mix(COL.cell, COL.streamGlow, 0.85), 1);
         H.fillCircle(ca * s, sa * s, r);
       }
+    }
+  }
+
+  /** The live outline every creature carries, in the colour and width the creature renderer gave this body. */
+  private drawRim(view: BodyView, rim: CreatureRim | null): void {
+    const paint = (s: Silhouette, by: number, color: number): void => {
+      growFrom(view.mat, s.mat, by);
+      s.mat.setTint(color);
+      s.cells.forEach((copy, i) => {
+        growFrom(view.cells[i], copy, by);
+        copy.setTint(color);
+      });
+    };
+    if (rim) {
+      paint(view.sep, rim.sep, SEPARATOR_COLOR);
+      paint(view.outline, rim.sep + rim.ring, rim.color);
     }
   }
 

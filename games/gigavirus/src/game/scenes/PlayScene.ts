@@ -32,7 +32,7 @@ import { FleckSprites, ParallaxSpecks } from "../render/ambience.ts";
 import { REACH_FLECKS, ReachFlecks } from "../render/reachFlecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
-import { ColonyFx } from "../render/colonyFx.ts";
+import { ColonyFx, colonyDraws } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
 import { BuddingFx, buddingSound } from "../render/budding.ts";
@@ -337,6 +337,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.calmOf = (c) => this.sim.giantQuiet(c);
+    this.creatures.coveredOf = (c) => colonyDraws(this.sim, c);
     this.creatures.inertOf = (c) => {
       const boss = this.sim.bossCreature();
       return boss &&
@@ -2060,7 +2061,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     this.dishTells.draw(this.sim, this.camDir.effectiveZoom);
-    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom);
+    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom, (id) => this.creatures.rimOf(id));
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 

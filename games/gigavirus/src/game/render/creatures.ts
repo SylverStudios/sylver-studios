@@ -37,6 +37,13 @@ interface BendRopes {
   body: Phaser.GameObjects.Rope;
 }
 
+/** An outline another renderer draws: its colour, and its separator's and ring's widths in world units. */
+export interface CreatureRim {
+  color: number;
+  sep: number;
+  ring: number;
+}
+
 export interface CreatureVisual {
   id: number;
   body: Phaser.GameObjects.Sprite;
@@ -67,6 +74,7 @@ export interface CreatureVisual {
   skin: string;
   skinFrame: number;
   tucked: boolean;
+  rim: CreatureRim | null;
 }
 
 export const TELL_CSS = 4.6;
@@ -82,7 +90,7 @@ function ropePoints(): Array<{ x: number; y: number }> {
 const MIN_OUTLINE_CSS = 2.5;
 const SEPARATOR_CSS = 1.25;
 const MIN_HAZARD_CSS = 5;
-const SEPARATOR_COLOR = 0x08_05_0b;
+export const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
 /** A part she takes back ends as her own crimson tissue, not food. */
@@ -145,6 +153,8 @@ export class CreatureRenderer {
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
   veiled: ((c: Creature) => boolean) | null = null;
+  /** A body another renderer draws, with the outline from `rimOf`: its sprite, rim and separator stay hidden. */
+  coveredOf: ((c: Creature) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -227,6 +237,7 @@ export class CreatureRenderer {
       skin: "",
       skinFrame: 0,
       tucked: false,
+      rim: null,
     };
     this.views.set(c.id, v);
     return v;
@@ -345,6 +356,10 @@ export class CreatureRenderer {
     this.dying.push(v);
   }
 
+  rimOf(id: number): CreatureRim | null {
+    return this.views.get(id)?.rim ?? null;
+  }
+
   update(
     creatures: ReadonlyArray<Creature>,
     dt: number,
@@ -375,6 +390,11 @@ export class CreatureRenderer {
       }
       v.seen = true;
       this.updateOne(c, v, dt, zoom, dpr, t, pounceWindow);
+      if (this.coveredOf?.(c) === true) {
+        v.body.setVisible(false);
+        v.outline.setVisible(false);
+        v.sep.setVisible(false);
+      }
     }
     for (const [id, v] of this.views) {
       if (!v.seen) {
@@ -582,6 +602,11 @@ export class CreatureRenderer {
     const R = Math.max(1, art.outlineRadii[v.skinFrame] ?? art.outlineRadius);
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
+    v.rim = {
+      color: lerpColor(SEPARATOR_COLOR, color, alpha),
+      sep: sepTexels * scale,
+      ring: ringTexels * scale + (0.03 + v.pop * 0.35) * c.r,
+    };
     const o = v.outline;
     o.setVisible(!tucked);
     o.setPosition(c.x, c.y);
