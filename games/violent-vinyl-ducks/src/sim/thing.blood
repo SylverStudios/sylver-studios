@@ -60,4 +60,9 @@ pub struct Thing {
     priv hunting: Option<u32> = Option.None
 }
 
+/// A thing on its own, for tests and pictures. In a match the world makes them.
+pub fn Thing.new(id: u32, kind: ThingKind, body: Body, from: math.Vec3) -> Thing {
+    Thing { id, kind, body, before: body.pose, from }
+}
+
 pub fn Thing.pose(t: Thing, blend: f32) -> Pose { t.before.blend(t.body.pose, blend) }

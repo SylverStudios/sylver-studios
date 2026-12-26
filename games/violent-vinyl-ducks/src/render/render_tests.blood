@@ -65,7 +65,7 @@ test "loose toys batch by kind with a separate handle for each net and paw" {
     let b = sim.Body.new(math.Vec3.ZERO,0.0,0.5,1.0)
     for kind in models.PROPS {
         for i in 0..2u32 {
-            w.things.push(sim.Thing { kind, body: b, before: b.pose, id: i, from: math.Vec3.X })
+            w.things.push(sim.Thing.new(i, kind, b, math.Vec3.X))
         }
     }
     let batches: Vec<Batch> = []
