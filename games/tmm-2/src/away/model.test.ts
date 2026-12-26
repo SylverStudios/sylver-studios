@@ -406,11 +406,11 @@ const asExile = (done: ReadonlyArray<string>, waiting: ReadonlyArray<string>): G
 
 /** He has won, and the states are on their way back. */
 /** Everything in his second term but the hat, and every fight picked. */
-const second = (): GameState =>
-  FIGHTS.reduce((state) => must(pickFight(state)), {
-    ...almost(during("second-term")),
-    cash: 1e30,
-  });
+const second = (): GameState => {
+  const rich = { ...almost(during("second-term")), cash: 1e30 };
+  const picked = FIGHTS.reduce((state) => must(pickFight(state)), rich);
+  return works.put(picked, { waiting: [] });
+};
 
 const returning = (): GameState => {
   const asking = wait(own(almost(during("exile")), "election-2024"), OPENS_AFTER + 1);

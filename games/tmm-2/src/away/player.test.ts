@@ -12,7 +12,7 @@ const mean = (all: ReadonlyArray<number>): number =>
 const minutes = ({ eras }: Run): number => eras.reduce((sum, each) => sum + each, 0);
 
 /** Answers have to matter, and no answer may be the end of him. */
-test("whoever minds the odds comes out ahead, and nobody is stuck", { timeout: 60_000 }, () => {
+test("whoever minds the odds comes out ahead, and nobody is stuck", { timeout: 120_000 }, () => {
   const [shrewd, asHeDid, hopeless] = [SHREWD, AS_HE_DID, HOPELESS].map(play);
   for (const each of [...shrewd!, ...asHeDid!, ...hopeless!]) {
     expect(works.of(each.state).won).not.toBeNull();

@@ -6,7 +6,7 @@ import { tightMoney } from "../economy/format.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { dateline } from "../mechanics/visitors/words.ts";
-import { BEFORE_NOON, subjectOf } from "./dilemmas.ts";
+import { caseOf, subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import type { Item } from "./readings.ts";
 import { fightWith, judgeOf, tributeOf } from "./second-term/facts.ts";
@@ -81,9 +81,9 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
     }
     case "served": {
       const { name, year } = subjectOf(which);
-      const late = BEFORE_NOON.some(({ thing }) => thing === which);
+      const inCourt = caseOf(which)?.era === "exile";
       return {
-        name: late ? year : "You've been served",
+        name: inCourt ? "You've been served" : year,
         words: name.toUpperCase(),
         at: "card",
         which,

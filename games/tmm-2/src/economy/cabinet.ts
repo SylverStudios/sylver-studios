@@ -5,7 +5,6 @@ import { APPRENTICE_PEOPLE } from "./roster/apprentice.ts";
 import { CASINO_PEOPLE } from "./roster/casinos.ts";
 import { EXILE_PEOPLE } from "./roster/exile.ts";
 import { FIRST_TERM_PEOPLE } from "./roster/first-term.ts";
-import { GOLDEN_AGE_PEOPLE } from "./roster/golden-age.ts";
 import { SECOND_TERM_PEOPLE } from "./roster/second-term.ts";
 import { TRUST_FUND_KIDS } from "./roster/trust-fund-kid.ts";
 
@@ -80,6 +79,8 @@ export interface PersonDef {
   job: Job;
   /** Seconds at work before you can fire them, in an era that is full of people. Infinity if you never can. */
   shelfLife: number;
+  /** From this era on he holds an office that nobody can fire him from. */
+  elected?: EraId;
   /** Family can never be fired. Once their time is up they walk out by themselves, and nobody warns you. */
   family?: true;
   /** The real thing was exactly this long, so it is in every era, and so is the chance to fire them. */
@@ -116,7 +117,6 @@ export const PEOPLE: ReadonlyArray<PersonDef> = [
   ...FIRST_TERM_PEOPLE,
   ...EXILE_PEOPLE,
   ...SECOND_TERM_PEOPLE,
-  ...GOLDEN_AGE_PEOPLE,
 ];
 
 /** The most in the room at once, counting whoever is for hire and whoever is next. The others wait until somebody leaves. */
@@ -164,7 +164,10 @@ export const around = (era: EraId): ReadonlyArray<PersonDef> =>
   PEOPLE.filter((def) => isAround(def, era));
 
 /** How long somebody works in this era before you can fire them. Nobody comes back, so where there are few of them they stay longer. */
-export function stayOf({ shelfLife, exact }: PersonDef, era: EraId): number {
+export function stayOf({ shelfLife, exact, elected }: PersonDef, era: EraId): number {
+  if (elected && reached(era, elected)) {
+    return Infinity;
+  }
   return exact
     ? shelfLife
     : shelfLife * Math.min(PACE.most, Math.max(1, PACE.people / around(era).length));

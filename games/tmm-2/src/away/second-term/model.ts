@@ -1,10 +1,12 @@
 import { earn, rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
+import type { GameEvent } from "../../economy/mechanic.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { visitors } from "../../mechanics/visitors/slot.ts";
 import { CLICKS } from "../balance.ts";
 import { give, keyOf, without } from "../buffs.ts";
+import { CASES } from "../dilemmas.ts";
 import { progress, isDone, isHeld, works } from "../model.ts";
 import { FIGHTS, JUDGES, tributeOf, TRIBUTES_GIVEN } from "./facts.ts";
 import type { Fight, Judge } from "./facts.ts";
@@ -114,6 +116,37 @@ function hearCases(state: GameState, seconds: number): GameState {
   }, state);
 }
 
+/** What just happened, as a card that waits for it puts it. */
+function happened(state: GameState, event: GameEvent): string | null {
+  if (event.type === "hire") {
+    return `hired/${event.person}`;
+  }
+  if (event.type === "fire" || event.type === "walk") {
+    return `gone/${event.person}`;
+  }
+  if (event.type !== "mechanic" || event.from !== secondTerm.id) {
+    return null;
+  }
+  return event.what === "taken"
+    ? `gift/${event.who}`
+    : event.what === "fight"
+      ? `fights/${secondTerm.of(state).fights.length}`
+      : null;
+}
+
+/** Brings whatever card was waiting for this, once. */
+function serve(state: GameState, event: GameEvent): GameState {
+  const what = state.era === ERA ? happened(state, event) : null;
+  const { waiting, answers, open } = works.of(state);
+  const known = new Set([...waiting, ...answers.map(({ thing }) => thing), open?.thing]);
+  const next = CASES.filter(
+    ({ when, thing }) => what !== null && when === what && !known.has(thing),
+  );
+  return next.length > 0
+    ? works.put(state, { waiting: [...waiting, ...next.map(({ thing }) => thing)] })
+    : state;
+}
+
 /** Somebody comes in with something, and goes out with it again if he does not take it. */
 function receive(state: GameState, seconds: number): GameState {
   const { now, left, wait, missed } = secondTerm.of(state);
@@ -149,6 +182,7 @@ export default defineMechanic(secondTerm, {
         secondTerm.of(state).taken.reduce((sum, id) => sum + (tributeOf(id).works ?? 0), 0) / 100,
     },
   ],
+  react: serve,
   advance(state, seconds, watching) {
     return watching && !isHeld(state) && works.of(state).won === null
       ? receive(hearCases(state, seconds), seconds)

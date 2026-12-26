@@ -209,6 +209,13 @@ export const VOICE_LINES = {
     from: "first-term",
     ...MOMENT,
   },
+  "card/case-liberation": { clips: ["tariff-beautiful-word"], from: "second-term", ...MOMENT },
+  "card/case-free-plane": { clips: ["stupid-person-plane"], from: "second-term", ...MOMENT },
+  "card/case-group-chat": { clips: ["dont-know-signal"], from: "second-term", ...MOMENT },
+  "card/case-elon": { clips: ["elon-very-disappointed"], from: "second-term", ...MOMENT },
+  "card/case-tariff-ruling": { clips: ["ashamed-of-court"], from: "second-term", ...MOMENT },
+  "card/case-dividend": { clips: ["two-dolls"], from: "second-term", ...MOMENT },
+  "card/ballroom": { clips: ["beautiful-sound"], from: "second-term", ...MOMENT },
   "card/case-georgia": { clips: ["find-votes"], from: "first-term", ...MOMENT },
 } satisfies Record<string, Lines>;
 

@@ -103,5 +103,12 @@
     "does": "It is hers, but it is on your wall. Your fame counts double.",
     "target": "fame",
     "multiplier": 2
+  },
+  {
+    "id": "dip",
+    "name": "A GREAT TIME TO BUY",
+    "does": "Everybody does as you say. Everything you make goes up by half.",
+    "target": "all",
+    "multiplier": 1.5
   }
 ]
