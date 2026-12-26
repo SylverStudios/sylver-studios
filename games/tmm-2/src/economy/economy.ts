@@ -15,9 +15,11 @@ import {
   isAround,
   leavingOf,
   priceIn,
+  PATIENCE,
   PAYOFF,
+  canGo,
   person,
-  ROOM,
+  CHAIRS,
   SECONDS_PER_WITHDRAWAL,
   stayOf,
 } from "./cabinet.ts";
@@ -60,7 +62,7 @@ export interface Gone {
   how: "fired" | "left";
 }
 
-/** You can fire somebody only while their `chance` is open. Those who are `gone` do not come back in this era. */
+/** Firing somebody pays best while their `chance` is open. Those who are `gone` do not come back in this era. */
 export type Standing = "working" | "chance" | "available" | "gone";
 
 export interface GameState {
@@ -74,6 +76,8 @@ export interface GameState {
   working: ReadonlyArray<string>;
   /** Who has left in this era, the latest last. */
   gone: ReadonlyArray<Gone>;
+  /** Who has stood at the door in vain, and how often, and for how long whoever is there now has. */
+  line: { turns: Readonly<Record<string, number>>; seconds: number };
   properties: Record<PropertyId, PropertyState>;
   /** Names of the states that have turned gold, in order. */
   gilded: ReadonlyArray<string>;
@@ -106,6 +110,7 @@ export function createGame(): GameState {
     cabinet: {},
     working: [],
     gone: [],
+    line: { turns: {}, seconds: 0 },
     properties: estate(),
     gilded: [],
     effects: [],
@@ -196,15 +201,20 @@ function withMember(state: GameState, id: string, patch: Partial<Member>): GameS
   return { ...state, cabinet: { ...state.cabinet, [id]: { ...member(state, id), ...patch } } };
 }
 
-/** Everyone of this era who has yet to turn up, cheapest first. */
+const turnsOf = ({ line }: GameState, { id }: PersonDef): number => line.turns[id] ?? 0;
+
+/** Everyone of this era who has yet to be hired: cheapest first, but whoever has stood at the door in vain goes behind the others. */
 const waiting = (state: GameState): Array<PersonDef> =>
   around(state.era)
     .filter(({ id }) => standing(state, id) === "available")
-    .toSorted((a, b) => priceIn(a, state.era) - priceIn(b, state.era));
+    .toSorted(
+      (a, b) =>
+        turnsOf(state, a) - turnsOf(state, b) || priceIn(a, state.era) - priceIn(b, state.era),
+    );
 
-/** Whoever is for hire now, and whoever comes after them. Neither turns up while there is no room. */
+/** Whoever is at the door, and whoever comes after them. */
 export function applicants(state: GameState) {
-  const [offered, next] = waiting(state).slice(0, Math.max(0, ROOM - state.working.length));
+  const [offered, next] = waiting(state);
   return { ...(offered && { offered }), ...(next && { next }) };
 }
 
@@ -212,6 +222,41 @@ export function applicants(state: GameState) {
 export function staff(state: GameState): Array<PersonDef> {
   return state.working.map(person);
 }
+
+/** Whether every chair is taken. An old save may have more people than chairs, and they all stay. */
+export const isFull = (state: GameState): boolean =>
+  staff(state).filter((def) => canGo(def, state.era)).length >= CHAIRS;
+
+/** Whether somebody has to be fired before this one can start. */
+export const needsChair = (state: GameState, id: string): boolean =>
+  canGo(person(id), state.era) && isFull(state);
+
+/** Nobody waits for ever where there is no chair for them, or no money while somebody cheaper is waiting. */
+function queue(state: GameState, seconds: number): GameState {
+  const { turns, seconds: stood } = state.line;
+  const [offered, ...others] = waiting(state);
+  const price = offered ? personPrice(state, offered.id) : 0;
+  const inVain =
+    offered !== undefined &&
+    others.length > 0 &&
+    (needsChair(state, offered.id) ||
+      (!has(state, price) && others.some(({ id }) => personPrice(state, id) < price)));
+  if (!inVain) {
+    return stood === 0 ? state : { ...state, line: { turns, seconds: 0 } };
+  }
+  return stood + seconds < PATIENCE - DRIFT
+    ? { ...state, line: { turns, seconds: stood + seconds } }
+    : {
+        ...state,
+        line: { turns: { ...turns, [offered.id]: turnsOf(state, offered) + 1 }, seconds: 0 },
+      };
+}
+
+/** You have asked whoever is at the door to wait while you make up your mind. */
+export const askToWait = (state: GameState): GameState => ({
+  ...state,
+  line: { ...state.line, seconds: 0 },
+});
 
 /** Some people get better with time, in this many steps, so that no single frame matters. */
 const PHASES = 10;
@@ -346,14 +391,16 @@ function applause(state: GameState, id: string): number {
     .reduce((product, def) => product * boost(state, def), 1);
 }
 
-/** The burst of cash that firing someone pays, in what you make in a second: the longer they served and the longer you dare to wait, the more it is. */
+/** The burst of cash that firing someone pays, in what you make in a second: the longer they served and the longer you dare to wait, the more it is. Too early, it is not much. */
 export function severance(state: GameState, id: string): number {
-  if (standing(state, id) !== "chance") {
+  const def = person(id);
+  if (!state.working.includes(id) || !canGo(def, state.era)) {
     return 0;
   }
-  const waited = 1 - secondsLeft(state, id) / chanceFor(person(id));
-  const share = PAYOFF.opens + (PAYOFF.closes - PAYOFF.opens) * waited;
-  const served = Math.max(PAYOFF.least, member(state, id).served);
+  const ripe = standing(state, id) === "chance";
+  const waited = ripe ? 1 - secondsLeft(state, id) / chanceFor(def) : 0;
+  const share = ripe ? PAYOFF.opens + (PAYOFF.closes - PAYOFF.opens) * waited : PAYOFF.early;
+  const served = Math.max(ripe ? PAYOFF.least : 0, member(state, id).served);
   return rates(state).perSecond * served * share * applause(state, id);
 }
 
@@ -399,15 +446,26 @@ export function click(state: GameState): GameState {
   return emit({ ...paid, clicks: state.clicks + 1 }, { type: "click" });
 }
 
-/** Hires whoever is for hire. Null for anybody else, or when the check would bounce. */
-export function hire(state: GameState, id: string): GameState | null {
-  const paid = applicants(state).offered?.id === id ? spend(state, personPrice(state, id)) : null;
+/**
+ * Hires whoever is at the door. Null for anybody else, or when the check would bounce, or while there is
+ * no chair for them. `instead` is fired first, to make room, and what that pays helps to pay for this.
+ */
+export function hire(state: GameState, id: string, instead?: string): GameState | null {
+  const room = instead === undefined ? state : fire(state, instead);
+  if (!room || applicants(state).offered?.id !== id || needsChair(room, id)) {
+    return null;
+  }
+  const paid = spend(room, personPrice(state, id));
   return (
     paid &&
-    emit(withMember({ ...paid, working: [...paid.working, id] }, id, { served: 0 }), {
-      type: "hire",
-      person: id,
-    })
+    emit(
+      withMember(
+        { ...paid, working: [...paid.working, id], line: { ...paid.line, seconds: 0 } },
+        id,
+        { served: 0 },
+      ),
+      { type: "hire", person: id },
+    )
   );
 }
 
@@ -430,9 +488,9 @@ export const dismiss = (state: GameState, id: string): GameState =>
     ? withMember(state, id, { served: stayOf(person(id), state.era) + chanceFor(person(id)) })
     : state;
 
-/** Fires someone and pays out. Null unless the chance is open. */
+/** Fires someone and pays out, whenever you like. Null for those who can never go, and while he has something to decide. */
 export function fire(state: GameState, id: string): GameState | null {
-  if (standing(state, id) !== "chance") {
+  if (!state.working.includes(id) || !canGo(person(id), state.era) || isHeld(state)) {
     return null;
   }
   const paid = severance(state, id);
@@ -537,6 +595,7 @@ function retire(state: GameState): GameState {
     ...state,
     working: state.working.filter((id) => staying.includes(id) || !around.includes(id)),
     gone: [],
+    line: { turns: {}, seconds: 0 },
   });
   return state.working
     .filter((id) => !around.includes(id))
@@ -602,6 +661,7 @@ export function advance(
       ...openMechanics(current).map((mechanic) =>
         Math.max(SHORTEST_STEP, mechanic.nextChange?.(current, watching) ?? Infinity),
       ),
+      serving ? Math.max(SHORTEST_STEP, PATIENCE - current.line.seconds) : Infinity,
     );
     const income = rates(current);
     const paid: GameState = {
@@ -620,7 +680,7 @@ export function advance(
     };
     current = openMechanics(paid).reduce(
       (aged, mechanic) => mechanic.advance?.(aged, span, watching) ?? aged,
-      serving ? serve(paid, span) : paid,
+      serving ? queue(serve(paid, span), span) : paid,
     );
     left -= span;
   }

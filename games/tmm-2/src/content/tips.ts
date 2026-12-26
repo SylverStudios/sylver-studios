@@ -1,8 +1,9 @@
-import { isAround, leavingOf, person, stayOf } from "../economy/cabinet.ts";
+import { canGo, isAround, leavingOf, person, stayOf } from "../economy/cabinet.ts";
 import type { PersonDef } from "../economy/cabinet.ts";
 import {
   clickShare,
   member,
+  needsChair,
   nextDenomination,
   personPrice,
   rates,
@@ -110,7 +111,7 @@ export const TIPS = {
     if (place === "available") {
       return {
         title: def.name,
-        body: `Hire ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.`,
+        body: `Hire ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.${needsChair(state, id) ? " Every chair is taken, so somebody has to go first." : ""}`,
       };
     }
     if (place === "chance") {
@@ -122,7 +123,13 @@ export const TIPS = {
     }
     if (place === "working") {
       const deed = deedOf(state, def);
-      return { title: def.name, body: `${pitch(def)}${gain(state, id)}.\n\n${deed ?? truth}` };
+      const pays = canGo(def, state.era)
+        ? ` Fire ${them} now for ${shortMoney(severance(state, id))}, or for much more in ${clock(secondsLeft(state, id))}.`
+        : "";
+      return {
+        title: def.name,
+        body: `${pitch(def)}${gain(state, id)}.${pays}\n\n${deed ?? truth}`,
+      };
     }
     const next = ERAS[eraIndex(state.era) + 1];
     const early = !leavingOf(def, state.era) && next !== undefined && isAround(def, next.id);

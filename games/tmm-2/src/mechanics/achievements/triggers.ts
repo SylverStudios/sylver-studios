@@ -162,11 +162,11 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "stupid-escalator": { when: caught("un-escalator") },
     "half-a-scaramucci": {
       on(state, event) {
-        return (
-          event.type === "fire" &&
-          member(state, event.person).served - stayOf(person(event.person), state.era) <=
-            SECONDS.noTime
-        );
+        if (event.type !== "fire") {
+          return false;
+        }
+        const late = member(state, event.person).served - stayOf(person(event.person), state.era);
+        return late >= 0 && late <= SECONDS.noTime;
       },
     },
     "seventeen-seventy-six": {
