@@ -25,6 +25,38 @@ const nextVisible = (bar) => `(() => {
   return next.left >= lane.left && next.right <= lane.right;
 })()`;
 
+// The test drives the game's clock. It moves only while the test is waiting for something, no more
+// than 90ms a frame, and stops on the frame where that thing is true. A stalled frame or a slow
+// runner then cannot carry a cue past the hit line between two looks.
+const DRIVE = `(() => {
+  let audio = null, clock = null, last = 0, wanted = null, spent = 0;
+  const step = (now) => {
+    if (wanted) {
+      if (wanted()) {
+        wanted = null;
+      } else if (clock !== null) {
+        const moved = Math.min(Math.max(0, now - last), 90) / 1000;
+        clock = Math.min(audio.currentTime, clock + moved);
+        spent += moved;
+      }
+    }
+    last = now;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  AudioContext.prototype.getOutputTimestamp = function () {
+    audio = this;
+    clock ??= this.currentTime;
+    return { contextTime: clock, performanceTime: performance.now() };
+  };
+  window.drive = {
+    to(expression) { spent = 0; wanted = new Function("return " + expression); },
+    state: () => ({ arrived: !wanted, spent }),
+    now: () => clock * 1000,
+    sync() { clock = null; },
+  };
+})()`;
+
 test(
   "offline rolling score: tempo, real E/R and hands, distinct backing, cooldown and narrow preview",
   { timeout: 48_000 },
@@ -92,14 +124,14 @@ test(
         return value.result.value;
       };
       const until = async (expression) => {
-        const deadline = Date.now() + 4900;
-        while (Date.now() < deadline) {
-          if (await evaluate(expression)) {
-            return;
-          }
+        await evaluate(`drive.to(${JSON.stringify(expression)})`);
+        const deadline = Date.now() + 20_000;
+        let state = { arrived: false, spent: 0 };
+        while (!state.arrived && state.spent < 6 && Date.now() < deadline) {
           await delay(11);
+          state = await evaluate("drive.state()");
         }
-        assert.fail(expression);
+        assert.ok(state.arrived, `after ${state.spent.toFixed(1)}s of play: ${expression}`);
       };
       const key = async (value) => {
         const code = value === "Escape" ? value : `Key${value.toUpperCase()}`;
@@ -146,6 +178,11 @@ test(
         downloadThroughput: 0,
         uploadThroughput: 0,
       });
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: DRIVE });
+      const play = async (id) => {
+        await evaluate("drive.sync()");
+        await click(id);
+      };
       await viewport(1280, 720);
       await send("Page.navigate", { url: new URL("../tank-rolling.html", import.meta.url).href });
       await until(`document.querySelector('[data-bar="2"]')`);
@@ -183,7 +220,7 @@ test(
         return item;
       };
     })()`);
-      await click("start");
+      await play("start");
       await until(near(1, 0));
       await key("e");
       await until(`${mode("brace")} && ${note(1, 0, "hit")}`);
@@ -221,13 +258,13 @@ test(
       await viewport(390, 844);
       await click("mace");
       await selectTempo(96);
-      await click("practice");
+      await play("practice");
       await until(note(1, 0, "miss"));
       await until(near(1, 1));
-      const wAt = await evaluate("performance.now()");
+      const wAt = await evaluate("drive.now()");
       await key("w");
       await until(near(1, 1.5));
-      const qAt = await evaluate("performance.now()");
+      const qAt = await evaluate("drive.now()");
       await key("q");
       await until(note(1, 1.5, "hit"));
       assert.equal(await evaluate(`Boolean(${note(1, 1, "hit")})`), true);
@@ -238,7 +275,7 @@ test(
       await capture("04-rolling-phone-maces");
       await key("Escape");
       await selectTempo(116);
-      await click("practice");
+      await play("practice");
       await until(near(1, 0));
       await key("q");
       await until(note(1, 0, "hit"));
