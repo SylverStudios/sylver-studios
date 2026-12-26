@@ -1,0 +1,57 @@
+name: Website
+
+# Builds sylverstudios.dev and uploads it to Netlify. From main it goes live. Run by hand on any
+# other branch, it goes to a preview address, printed in the log. Pull requests are only built.
+on:
+  push:
+    branches: [main]
+    paths: [site/**, games/**, pnpm-lock.yaml, .github/workflows/site.yml]
+  pull_request:
+    branches: [main]
+    paths: [site/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.ref }}
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "2.7"
+          bundler-cache: true
+          working-directory: site
+      - run: npm install -g pnpm@12.11.2
+      - run: pnpm install --frozen-lockfile
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+        env:
+          JEKYLL_ENV: production
+      - name: Upload to Netlify
+        if: github.event_name != 'pull_request'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        # Uploaded from outside the repository, or Netlify's tool takes the pnpm workspace for the site.
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "NETLIFY_AUTH_TOKEN is not set, so nothing was uploaded."
+            exit 0
+          fi
+          mkdir "$RUNNER_TEMP/upload"
+          mv site/_site site/functions site/node_modules "$RUNNER_TEMP/upload"
+          cd "$RUNNER_TEMP/upload"
+          npx --yes netlify-cli@27.33.0 deploy --no-build --dir _site --functions functions ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
