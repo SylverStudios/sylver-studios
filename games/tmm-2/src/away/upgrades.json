@@ -628,5 +628,19 @@
     "text": "Three of your family's coin businesses lost 88% of their paper value in 2026.",
     "date": "2026-12-16",
     "source": "https://www.cnbc.com/2026/12/16/trump-crypto-world-liberty-financial-losses.html"
+  },
+  {
+    "thing": "brazil",
+    "name": "Excused",
+    "text": "In November 2025 you let certain Brazilian farm goods off as well.",
+    "date": "2025-11",
+    "source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/"
+  },
+  {
+    "thing": "vanities",
+    "name": "Upholstery",
+    "text": "Sofas pay 25% too. You put off making that bigger, also on New Year's Eve.",
+    "date": "2025-12-31",
+    "source": "https://apnews.com/article/trump-kitchen-cabinets-furniture-tariffs-a89ea5c044af3c2ac8ffcb481e0150ef"
   }
 ]
