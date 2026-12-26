@@ -77,3 +77,25 @@ test "sustained slow frames reduce the work without counting a hidden tab" {
     for _i in 0..1440u32 { let _ = q.sample(sim.DT) }
     assert q.pixels(1080) == 810
 }
+
+test "a whole brawl fits the particle pool and every burst expires" {
+    let d = Drops.new()
+    let at = v(0.0,0.27,0.0)
+    for burst in [sim.Burst.Steam,.Column,.Midnight,.Smoke,.Shards,.Foam,.Cannonball,.Confetti] {
+        let before = d.all.len()
+        outburst(mut d,burst,at,1.0,0.0)
+        assert d.all.len() > before
+    }
+    for _i in 0..24u32 { d.splash(at,9.0) }
+    assert d.all.len() == MOST_DROPS
+    for _i in 0..180u32 { d.step(0.0,sim.DT) }
+    assert d.all.is_empty()
+}
+
+test "the scene fits the host uniform buffer including wakes and ice" {
+    let r = Renderer.new()
+    let w = world_with_ducks()
+    r.draw(w,VIEW,0.5,1280,720)
+    assert r.frame.commands[0] == UNIFORMS
+    assert r.frame.commands[1] * 4 <= 1024
+}

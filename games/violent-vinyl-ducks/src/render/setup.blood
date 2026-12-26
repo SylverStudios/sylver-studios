@@ -69,9 +69,10 @@ pub fn layouts() -> Vec<Layout> {
         9, 4, 0, 80,
         10, 4, 0, 96,
     ] })
-    all.push(Layout { id: DROP_LAYOUT, stride: 32, instanced: true, attributes: [
+    all.push(Layout { id: DROP_LAYOUT, stride: 48, instanced: true, attributes: [
         4, 4, 0, 0,
         5, 4, 0, 16,
+        6, 4, 0, 32,
     ] })
     all
 }

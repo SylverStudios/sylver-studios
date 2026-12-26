@@ -45,14 +45,8 @@ pub fn Renderer.meshes(mut r: Renderer) -> Vec<Upload> {
 
 /// Reacts to what just happened. Call it after every step of the world.
 pub fn Renderer.react(mut r: Renderer, world: sim.World) {
-    for e in world.events {
-        match e {
-            .Splashed { at, speed, .. } => r.drops.splash(math.Vec3.new(at.x, world.pool.level, at.z), speed)
-            .Bumped { at, speed, .. } => if speed > 0.8 { r.drops.splash(at, speed) }
-            _ => {}
-        }
-    }
     r.drops.step(world.pool.level, sim.DT)
+    effects(mut r.drops,world)
 }
 
 /// Fills `frame` with one picture. `blend` is how far time has moved through the latest step, 0 to 1.
@@ -149,6 +143,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.raster(solid)
     r.frame.program(DUCK_PROGRAM)
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
+    draw_drops(r.drops, mut r.frame, right, up, true)
     r.frame.resolve(SCENE_TARGET)
     r.frame.texture(1, SCENE_TARGET, .Color)
     r.frame.texture(2, SCENE_TARGET, .Depth)
@@ -156,7 +151,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.program(WATER_PROGRAM)
     r.frame.params([right.extend(0.0), up.extend(0.0)])
     r.frame.draw(WATER_MESH)
-    draw_drops(r.drops, mut r.frame, right, up)
+    draw_drops(r.drops, mut r.frame, right, up, false)
     r.frame.resolve(SCENE_TARGET)
 
     r.frame.target(0, math.Vec4.ZERO)
