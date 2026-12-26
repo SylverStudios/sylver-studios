@@ -12,6 +12,8 @@ interface Row {
 }
 
 const CREDITS = "Font: Jersey 20 (OFL)\nAudio: elevenlabs.io, Eleven Music";
+/** The heading's distance below the panel's top edge, past its frame, in ui pixels. */
+const HEAD_CLEAR = 8;
 const SHAKE_STEPS = [0, 0.5, 1];
 
 function pct(v: number): string {
@@ -158,7 +160,8 @@ export class SettingsScene extends Phaser.Scene {
       color: COLORS.aqua,
       fit: (pw - 24) * u,
     });
-    const inkBottom = 14 * u + heading.height / 2 - 2 * heading.scaleY;
+    const headY = Math.max(14 * u, HEAD_CLEAR * u + heading.height / 2 - 2 * heading.scaleY);
+    const inkBottom = headY + heading.height / 2 - 2 * heading.scaleY;
     const head = Math.max(36, Math.ceil(inkBottom / u + 1 + rowTouch / 2));
     const lines = cols === 2 ? perCol : rows.length + 1;
     const tail = Math.max(
@@ -176,7 +179,7 @@ export class SettingsScene extends Phaser.Scene {
       this.children.bringToTop(t);
     }
     const top = cy - (ph / 2) * u;
-    heading.setY(top + 14 * u);
+    heading.setY(top + headY);
     this.children.bringToTop(heading);
     const buttons: Array<PixelButton> = [];
     const rowH = pitch * u;

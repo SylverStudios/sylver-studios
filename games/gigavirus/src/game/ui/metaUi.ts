@@ -248,8 +248,12 @@ export function menuHeader(
   const u = L.ui;
   const top = L.safe.top + 6 * u;
   const rowY = top + 8 * u;
-  const back = new PixelButton(scene, L.safe.left + 6 * u + 20 * u, rowY, "< BACK", onBack, {
-    width: 40,
+  const probe = pixelText(scene, 0, 0, "< BACK", { bold: true, outline: true });
+  const backW = Math.max(40, Math.ceil(probe.width / u) + 8);
+  probe.destroy();
+  const backX = L.safe.left + (6 + backW / 2) * u;
+  const back = new PixelButton(scene, backX, rowY, "< BACK", onBack, {
+    width: backW,
     height: 16,
     color: 0xb8_ff_f0,
   });
@@ -262,7 +266,7 @@ export function menuHeader(
   });
   const counter =
     dna === null ? null : new DnaCounter(scene, L.w - L.safe.right - 8 * u, rowY, dna, 1);
-  const leftEdge = back.x + 28 * u;
+  const leftEdge = back.x + (backW / 2 + 8) * u;
   const rightEdge = counter ? counter.root.x - counter.width - 8 * u : L.w - L.safe.right - 8 * u;
   let bottom = rowY + 12 * u;
   if (t.width > rightEdge - leftEdge) {
