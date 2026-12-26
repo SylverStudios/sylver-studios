@@ -152,8 +152,52 @@ pub struct Duck {
     pub ally: Option<u32> = Option.None
     /// The flamingo it is sitting on: a `Thing.id`.
     pub riding: Option<u32> = Option.None
+    /// Seconds for which it slides on ice or foam and cannot get a grip.
+    pub slip: f32 = 0.0
+    /// Hanging from the net, on its way out.
+    pub netted: bool = false
     /// Opponents it has flattened in this match.
     pub defeats: u32 = 0
+    priv mind: Mind = Mind {}
+}
+
+/// What an idle duck is up to.
+@derive(Copy, Eq)
+priv enum Goal { Drift, Hunt, Flee }
+
+/// What only the simulation needs to know about a duck.
+@derive(Copy)
+priv struct Mind {
+    /// Seconds until it may attack again.
+    wait: f32 = 3.0
+    goal: Goal = Goal.Drift
+    goal_left: f32 = 0.0
+    /// Where it is strolling to, or which way it charges or flies.
+    spot: math.Vec3 = math.Vec3.ZERO
+    /// Seconds or radians that the current act keeps track of.
+    timer: f32 = 0.0
+    /// Shots fired in this strike, bills served, midnights survived.
+    count: u32 = 0
+    /// This strike has already hit someone.
+    landed: bool = false
+    last_by: Option<u32> = Option.None
+    last_cause: Cause = Cause.Leak
+    since_hurt: f32 = 100.0
+    /// Seconds until bumping into it can hurt again.
+    sore: f32 = 0.0
+    /// Seconds for which it is a projectile, and whose.
+    flung: f32 = 0.0
+    flung_by: Option<u32> = Option.None
+    /// Seconds left with its ally.
+    truce: f32 = 0.0
+    /// Repair patches in stock.
+    patches: u32 = 2
+    /// It has shown the others what it is. The Trojan Duck starts out a gift.
+    revealed: bool = true
+    /// It stands on the tiles.
+    grounded: bool = false
+    /// Seconds since it last began a session, a clock or a load.
+    clock: f32 = 0.0
 }
 
 /// Radius of a duck of size 1, in metres.
@@ -170,6 +214,11 @@ pub fn Duck.lift(d: Duck) -> f32 { 0.35f32 + 0.65f32 * d.air }
 
 /// Where the duck is `t` of the way through the current step.
 pub fn Duck.pose(d: Duck, t: f32) -> Pose { d.before.blend(d.body.pose, t) }
+
+/// Which way it faces, level with the water, one unit long.
+pub fn Duck.forward(d: Duck) -> math.Vec3 {
+    across(d.body.pose.rot.mul_vec3(math.Vec3.Z)).try_normalize() ?? math.Vec3.Z
+}
 
 /// Still in the fight, rather than flying about empty or lying on the tiles.
 pub fn Duck.alive(d: Duck) -> bool { !(d.act is .Deflating | .Flat) }

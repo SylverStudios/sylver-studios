@@ -1,0 +1,48 @@
+namespace play
+
+test "every match keeps the rules and ends with one winner" (seed: u64) {
+    assert check(1, seed * 1000 + 17, sim.EVERYONE) == ""
+}
+
+test "one match after another keeps the rules" {
+    assert check(3, 5, sim.EVERYONE) == ""
+}
+
+test "any two ducks settle it" {
+    for i in 0..sim.KINDS.len() / 2 {
+        let a = sim.KINDS[i]
+        let b = sim.KINDS[i + 12]
+        assert check(1, i + 3, bit(a) | bit(b)) == ""
+    }
+}
+
+test "every pool event keeps the rules" {
+    for what in [sim.Incident.CatPaw, .BeachBall, .WaveMachine, .Flamingo, .PoolRobot, .Guest] {
+        let w = sim.World.new(21)
+        for _i in 0..2300u64 { w.step() }
+        w.start_incident(what)
+        for _i in 0..2400u64 {
+            w.step()
+            assert wrong(w) == ""
+        }
+    }
+}
+
+test "everyone but Gerald fights" {
+    for k in sim.KINDS {
+        if k is .Gerald { continue }
+        let other: sim.Kind = if k is .Southpaw { .Buzzbill } else { .Southpaw }
+        let third: sim.Kind = if k is .SwanLake { .Buzzbill } else { .SwanLake }
+        let hits: u64 = 0
+        for seed in 1..=3u64 {
+            let w = sim.World.with_cast(seed, bit(k) | bit(other) | bit(third) | bit(.LongBillSilver))
+            for _i in 0..9000u64 {
+                w.step()
+                for e in w.events {
+                    if e is .Hit { by, .. } && by is .Some(id) && w.find(id) is .Some(i) { if w.ducks[i].kind == k { hits += 1 } }
+                }
+            }
+        }
+        assert hits > 0
+    }
+}

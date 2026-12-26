@@ -54,6 +54,10 @@ pub struct Thing {
     pub span: f32 = 10.0
     /// Where it is attached, for `CatPaw` and `Net`.
     pub from: math.Vec3 = math.Vec3.ZERO
+    /// Seconds or steps its behaviour keeps track of.
+    priv timer: f32 = 0.0
+    priv count: u32 = 0
+    priv hunting: Option<u32> = Option.None
 }
 
 pub fn Thing.pose(t: Thing, blend: f32) -> Pose { t.before.blend(t.body.pose, blend) }

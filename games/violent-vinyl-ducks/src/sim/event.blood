@@ -28,6 +28,8 @@ pub enum Cause {
     /// Dragged onto something sharp by Polar Bill.
     Magnet
     Stowaway
+    /// Talking it through with Dr. Feelgoose. It lets a lot out.
+    Feelings
     Fizz
     /// Tiny arrived, turned round, or breathed out.
     Tiny
@@ -61,6 +63,8 @@ pub enum Burst {
     Smoke
     /// Ice breaking apart.
     Shards
+    /// Polar Bill's magnet turning round: everything leaves in a ring.
+    Ring
     /// Bath Bomb fizzing over.
     Foam
     /// A guest arriving.

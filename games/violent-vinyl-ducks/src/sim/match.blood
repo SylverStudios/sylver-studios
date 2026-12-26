@@ -1,0 +1,242 @@
+namespace sim
+
+// The shape of a match: who arrives when, what the pool does, and when it is over.
+
+/// Ducks that arrive while everyone is still polite.
+priv const FIRST_DUCKS: u32 = 9
+/// The most that take part in one match.
+priv const MOST_DUCKS: u32 = 16
+priv const MOST_AT_ONCE: u64 = 12
+/// Seconds of brawl after which nobody else arrives, and after which the plug comes out regardless.
+priv const LAST_CALL: f32 = 125.0
+priv const PATIENCE: f32 = 165.0
+priv const SQUEAK_SECONDS: f32 = 6.5
+priv const WINNER_SECONDS: f32 = 11.0
+priv const CLEAR_SECONDS: f32 = 17.0
+
+/// How often Goosifer comes, out of 1.
+priv const GOOSIFER: f32 = 0.06
+
+/// Who comes to this match, and in which order. The last one in the list comes first.
+priv fn fill_queue(mut w: World) {
+    w.queue.clear()
+    for k in KINDS {
+        if w.cast == EVERYONE && k is .Goosifer | .Gerald { continue }
+        if w.cast == EVERYONE || (w.cast >> k.index().to_u32()) & 1 == 1 { w.queue.push(k) }
+    }
+    w.rng.shuffle(mut w.queue)
+    if w.cast != EVERYONE { return }
+    // Gerald is nearly always early. Nobody knows who invites him.
+    let early = w.queue.len() - w.rng.below(8)
+    if w.rng.unit_f32() < 0.85 { invite(mut w, .Gerald, early) }
+    let late = w.queue.len() - (10 + w.rng.below(3))
+    if w.rng.unit_f32() < GOOSIFER { invite(mut w, .Goosifer, late) }
+}
+
+/// Puts a kind into the queue at a place.
+priv fn invite(mut w: World, kind: Kind, place: u64) {
+    w.queue.push(kind)
+    let i = w.queue.len() - 1
+    while i > place {
+        let other = w.queue[i - 1]
+        w.queue[i] = other
+        w.queue[i - 1] = kind
+        i -= 1
+    }
+}
+
+priv fn begin_phase(mut w: World, phase: Phase) {
+    w.phase = phase
+    w.phase_tick = 0
+    w.events.push(.PhaseBegan { phase })
+}
+
+/// Nobody else is coming.
+priv fn closed(w: World) -> bool {
+    w.queue.is_empty() || w.arrived >= MOST_DUCKS || w.phase is .Plug | .Winner | .Refill || (w.phase is .Brawl && w.phase_time() > LAST_CALL)
+}
+
+priv fn drop_duck(mut w: World) {
+    // A ghost needs somebody to have fallen.
+    let at = w.queue.len()
+    let found: Option<u64> = .None
+    while at > 0 && found is .None {
+        at -= 1
+        if !(w.queue[at] is .Poltergoose) || w.fallen >= 3 || w.cast != EVERYONE { found = .Some(at) }
+    }
+    let .Some(k) = found else { return }
+    let kind = w.queue[k]
+    w.queue.retain { q => q != kind }
+    let place = math.Vec3.ZERO
+    let room: f32 = -1.0
+    for _k in 0..5u64 {
+        // Of a few places, the one with the most room.
+        let x = w.rng.range_f32(-8.0, 9.0)
+        let z = w.rng.range_f32(-5.5, 6.0)
+        let near = shore(x, z).distance - 0.9
+        for d in w.ducks {
+            if d.alive() { near = std.f32.min(near, across(d.body.pose.at).distance(math.Vec3.new(x, 0.0, z)) - 1.0) }
+        }
+        if near > room {
+            room = near
+            place = math.Vec3.new(x, 0.0, z)
+        }
+    }
+    let duck = Duck.new(w.next_id, kind, math.Vec3.new(place.x, 7.0, place.z), w.rng.range_f32(0.0, std.f32.TAU))
+    duck.mind.wait = w.rng.range_f32(1.5, 4.5)
+    duck.mind.revealed = !(kind is .TrojanDuck)
+    duck.mind.clock = w.rng.range_f32(0.0, 12.0)
+    duck.gaze = math.Vec3.new(place.x, 0.0, place.z)
+    w.next_id = if w.next_id == std.u32.MAX { 0 } else { w.next_id + 1 }
+    w.arrived += 1
+    w.since_arrival = 0.0
+    w.ducks.push(duck)
+    w.events.push(.Dropped { duck: duck.id })
+    // Old scores.
+    for i in 0..w.ducks.len() {
+        let d = w.ducks[i]
+        if !d.alive() || d.kind == kind { continue }
+        if w.grudge(kind, d.kind) >= 0.4 { w.events.push(.Grudged { duck: duck.id, against: d.id, old: true }) }
+        if w.grudge(d.kind, kind) >= 0.4 { w.events.push(.Grudged { duck: d.id, against: duck.id, old: true }) }
+    }
+}
+
+/// Moves the match along.
+priv fn direct(mut w: World) {
+    let t = w.phase_time()
+    w.since_arrival += DT
+    let alive = w.alive()
+    match w.phase {
+        .Calm => {
+            let last = w.arrived >= FIRST_DUCKS || closed(w)
+            if !last && w.since_arrival > 2.4 && t > 2.5 { drop_duck(mut w) }
+            // One duck alone has nobody to fall out with. It just floats, for as long as anyone looks.
+            if last && w.since_arrival > 6.0 && alive > 1 { take_offence(mut w) }
+        }
+        .Squeak => if t >= SQUEAK_SECONDS {
+            begin_phase(mut w, .Brawl)
+            plan_incidents(mut w)
+            for i in 0..w.ducks.len() {
+                w.ducks[i].mind.goal_left = 0.0
+                if w.offended == .Some(w.ducks[i].id) { w.ducks[i].mind.wait = 0.0 }
+            }
+        }
+        .Brawl => {
+            let shut = closed(w)
+            if !shut {
+                let few: f32 = if alive <= 3 { 1.5 } else if alive < 8 { 6.0 } else { 15.0 }
+                if alive < MOST_AT_ONCE && w.since_arrival > few { drop_duck(mut w) }
+            }
+            run_incidents(mut w, t)
+            if shut && alive == 2 { final_two(mut w) }
+            if shut && alive <= 1 {
+                crown(mut w)
+            } else if t > PATIENCE || (shut && alive <= 3) {
+                pull(mut w)
+            }
+        }
+        .Plug => {
+            run_incidents(mut w, 0.0)
+            if alive == 2 { final_two(mut w) }
+            if alive <= 1 { crown(mut w) }
+        }
+        .Winner => if t >= WINNER_SECONDS && w.pool.level <= EMPTY_LEVEL + 0.01 { clear_up(mut w) }
+        .Refill => if t >= CLEAR_SECONDS && w.pool.plug is .In { w.over = true }
+    }
+    let evil = false
+    for d in w.ducks { if d.kind is .Goosifer && d.alive() { evil = true } }
+    let sky: f32 = if evil && !(w.phase is .Refill) { 1.0 } else { 0.0 }
+    w.omen += std.f32.clamp(sky - w.omen, -0.4f32 * DT, 0.4f32 * DT)
+    w.pool.dye = std.f32.max(w.pool.dye - 0.012f32 * DT, 0.0)
+}
+
+/// Someone was bumped once too often.
+priv fn take_offence(mut w: World) {
+    let who: Option<u64> = .None
+    let by: Option<u64> = .None
+    if w.last_bump is .Some(pair) {
+        who = w.find(pair.0)
+        by = w.find(pair.1)
+    }
+    let mild = if who is .Some(i) { w.ducks[i].kind is .Gerald | .Tiny | .DrFeelgoose | .Pinprick } else { true }
+    if mild || by is .None {
+        // Then whoever minds most, at whoever is nearest.
+        let most: f32 = -1.0
+        for i in 0..w.ducks.len() {
+            let v = w.ducks[i].kind.stats().vanity
+            if v > most {
+                most = v
+                who = .Some(i)
+            }
+        }
+        if who is .Some(i) { by = nearest(w, i, 100.0) }
+    }
+    begin_phase(mut w, .Squeak)
+    let .Some(i) = who else { return }
+    let .Some(j) = by else { return }
+    if i == j { return }
+    let a = w.ducks[i]
+    let b = w.ducks[j]
+    w.offended = .Some(a.id)
+    w.ducks[i].target = .Some(b.id)
+    w.ducks[i].anger = 1.0
+    w.events.push(.Squeaked { duck: a.id, by: b.id })
+    w.events.push(.Quacked { duck: a.id, mood: .Offended })
+    resent(mut w, a.kind, b.kind, 0.5, a.id, b.id)
+}
+
+priv fn final_two(mut w: World) {
+    if w.two { return }
+    let a: Option<u32> = .None
+    let b: Option<u32> = .None
+    for d in w.ducks {
+        if !d.alive() { continue }
+        if a is .None { a = .Some(d.id) } else { b = .Some(d.id) }
+    }
+    let .Some(x) = a else { return }
+    let .Some(y) = b else { return }
+    w.two = true
+    w.events.push(.FinalTwo { a: x, b: y })
+}
+
+priv fn pull(mut w: World) {
+    begin_phase(mut w, .Plug)
+    w.pool.pull_plug()
+    w.events.push(.PlugPulled)
+}
+
+/// One left.
+priv fn crown(mut w: World) {
+    begin_phase(mut w, .Winner)
+    if !(w.pool.plug is .Out) {
+        w.pool.pull_plug()
+        w.events.push(.PlugPulled)
+    }
+    w.pool.hurry = 1.0
+    for i in 0..w.ducks.len() {
+        if !w.ducks[i].alive() { continue }
+        let_go(mut w, i)
+        idle(mut w, i)
+        w.ducks[i].target = .None
+        w.ducks[i].riding = .None
+        if !(w.ducks[i].kind is .CountDown) { w.ducks[i].weapon.amount = 0.0 }
+        w.ducks[i].air = std.f32.max(w.ducks[i].air, 0.06)
+        let id = w.ducks[i].id
+        let mood: Mood = if w.ducks[i].kind is .Gerald { .Calm } else { .Triumphant }
+        w.events.push(.Won { duck: id })
+        w.events.push(.Quacked { duck: id, mood })
+    }
+    for t in mut w.things { if !(t.kind is .BeachBall | .Flamingo) { t.progress = 1.0 } }
+    end_incident(mut w)
+}
+
+priv fn clear_up(mut w: World) {
+    begin_phase(mut w, .Refill)
+    w.pool.refill()
+    w.hour += 1.0
+    w.events.push(.LightMoved { hour: w.hour })
+    w.things.clear()
+    let edge = math.Vec3.new(-3.0, 0.5, -9.0)
+    spawn(mut w, .Net, edge.add(math.Vec3.new(0.0, 4.0, 0.0)), math.Vec3.ZERO, 0.6, CLEAR_SECONDS - 0.5, .None, .None)
+    for t in mut w.things { t.from = edge }
+}

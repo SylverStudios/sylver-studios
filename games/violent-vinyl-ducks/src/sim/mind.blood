@@ -1,0 +1,415 @@
+namespace sim
+
+// What goes on in a duck's head: whom it watches, fears, resents and goes after.
+
+/// Paddles towards `want`, a velocity, and turns to face `face`. `push` is how hard it can paddle.
+fn Duck.steer(mut d: Duck, want: math.Vec3, face: math.Vec3, push: f32, turn: f32) {
+    let grip: f32 = if d.wet { 1.0 } else if d.mind.grounded { 0.7 } else { 0.0 }
+    if grip == 0.0 { return }
+    if d.slip > 0.0 { grip *= 0.25 }
+    let soft = 1.0f32 - 0.45f32 * std.f32.max(d.heat, 0.0) - 0.25f32 * std.f32.max(-d.heat, 0.0)
+    let gap = across(want.sub(d.body.vel))
+    let most = push * grip * soft * DT
+    let size = gap.length()
+    if size > 0.0001 { d.body.vel = d.body.vel.add(gap.scale(std.f32.min(most, size) / size)) }
+    if turn <= 0.0 { return }
+    let f = d.forward()
+    let off = std.f32.atan2(f.z * face.x - f.x * face.z, f.x * face.x + f.z * face.z)
+    let rate = std.f32.clamp(off * 4.0, -turn, turn)
+    d.body.spin.y += (rate - d.body.spin.y) * std.f32.min(7.0f32 * DT, 1.0) * grip
+}
+
+/// Turns the head and the eyes to `Duck.gaze`, at the speed of a neck.
+priv fn turn_head(mut d: Duck) {
+    let ahead = d.body.pose.rot.conjugate().mul_vec3(d.gaze.sub(d.body.pose.at))
+    let side = std.f32.clamp(std.f32.atan2(ahead.x, ahead.z), -1.35, 1.35)
+    let up = std.f32.clamp(std.f32.atan2(ahead.y, std.f32.hypot(ahead.x, ahead.z)), -0.5, 0.7)
+    let speed = std.f32.min((5.0f32 + 8.0f32 * d.fear) * DT, 1.0)
+    d.look += (side - d.look) * speed
+    d.nod += (up - d.nod) * speed
+}
+
+/// The attack most likely to land on duck `i`, if one is on its way.
+priv fn threat_to(w: World, i: u64) -> Option<u64> {
+    let me: Option<u32> = .Some(w.ducks[i].id)
+    let best: Option<u64> = .None
+    let soon: f32 = 100.0
+    for j in 0..w.ducks.len() {
+        let d = w.ducks[j]
+        if j == i || !(d.act is .Winding | .Striking) { continue }
+        let s = d.kind.stats()
+        let far = gap(w, i, j)
+        // Midnight, waves and eruptions are for everyone.
+        let mine = d.target == me || (d.kind is .CountDown | .Tiny | .BathBomb && far < s.reach + 2.0)
+        if !mine || far > s.reach + 4.0 { continue }
+        let left = if d.act is .Winding { d.left() } else { 0.0 }
+        if left < soon {
+            soon = left
+            best = .Some(j)
+        }
+    }
+    best
+}
+
+/// How much duck `i` would like to go for duck `j`. Below 0 is never.
+priv fn appeal(w: World, i: u64, j: u64) -> f32 {
+    let me = w.ducks[i]
+    let you = w.ducks[j]
+    if i == j || !you.solid() { return -1.0 }
+    if me.haunted_by is .Some(_) { return 20.0f32 - gap(w, i, j) }
+    if me.ally == .Some(you.id) { return -1.0 }
+    if you.haunted_by == .Some(me.id) { return -1.0 }
+    let s = me.kind.stats()
+    let far = gap(w, i, j)
+    let score = 3.0f32 - far * 0.22
+    score += w.grudge(me.kind, you.kind) * (2.0f32 + 4.0f32 * s.spite)
+    // Bullies like them weak, the brave do not care.
+    score += (1.0f32 - you.air) * 1.6 * (1.2f32 - s.nerve)
+    if you.target == .Some(me.id) { score += 0.6f32 + 1.2f32 * s.spite }
+    if me.target == .Some(you.id) { score += 1.1 }
+    if you.act is .Frozen | .Stunned | .Reading { score += 0.7 }
+    // Enough people are after that one already.
+    for d in w.ducks { if d.target == .Some(you.id) && d.id != me.id && d.alive() { score -= 0.7 } }
+    // A gift is a gift, until it opens.
+    if you.kind is .TrojanDuck && !you.mind.revealed { score -= 4.0 }
+    if you.kind is .Goosifer { score += 6.0 }
+    if you.kind is .Tiny { score -= 3.2 }
+    if you.kind is .Gerald { score -= 0.8 }
+    if you.kind is .DrFeelgoose { score -= 0.7 }
+    if you.kind is .Poltergoose { score -= 1.6 }
+    if you.act is .Talking { score -= 2.0 }
+    let taste: f32 = match me.kind {
+        // A knight wants a worthy opponent and room for a run-up.
+        .SirLoinOfBeak => you.air * 1.5 + (if far > 3.0 { 1.2 } else { -0.8 })
+        .Southpaw => if across(you.gaze.sub(me.body.pose.at)).length() < 0.8 { 2.0 } else { 0.0 }
+        // Someone has sinned.
+        .MotherSuperior => you.defeats.to_f32() * 1.2 + you.anger
+        // He goes where the money is.
+        .BillDue => you.defeats.to_f32() * 0.8 + (if you.act is .Reading { -4.0 } else { 0.0 })
+        .Quackuum => if you.size < me.size { 1.5f32 - you.size } else { -2.5 }
+        .MallardReaction => 1.0f32 - you.heat * 2.0
+        .SunnySide => if you.act is .Frozen { -2.0 } else { you.heat }
+        .ColdDuck => 1.0f32 + you.heat - (if you.act is .Frozen { 5.0 } else { 0.0 })
+        // The loneliest one, the one that looks least angry.
+        .Pinprick => 2.0f32 - you.anger * 2.0 - you.fear
+        .PolarBill => you.kind.stats().metal * 2.0
+        // The further the better.
+        .Quackapult => far * 0.4
+        .DrFeelgoose => you.anger * 3.0
+        .Poltergoose => you.air * 2.0 + you.body.mass * 0.4
+        .CountDown => crowd(w, j, 3.5) * 0.7
+        .Goosifer => you.air * 2.0
+        _ => 0.0
+    }
+    std.f32.max(score + taste, 0.01)
+}
+
+/// How many ducks are within `reach` of duck `i`.
+priv fn crowd(w: World, i: u64, reach: f32) -> f32 {
+    let n: f32 = 0.0
+    for j in 0..w.ducks.len() { if j != i && w.ducks[j].solid() && gap(w, i, j) < reach { n += 1.0 } }
+    n
+}
+
+priv fn choose_target(mut w: World, i: u64) {
+    let best: Option<u32> = .None
+    let most: f32 = 0.0
+    for j in 0..w.ducks.len() {
+        let a = appeal(w, i, j)
+        if a <= 0.0 { continue }
+        let score = a + w.rng.range_f32(0.0, 1.3)
+        if score > most {
+            most = score
+            best = .Some(w.ducks[j].id)
+        }
+    }
+    w.ducks[i].target = best
+}
+
+/// Somewhere in the pool to drift to.
+priv fn choose_spot(mut w: World, i: u64) {
+    for _k in 0..6u64 {
+        let x = w.rng.range_f32(-9.0, 10.0)
+        let z = w.rng.range_f32(-7.0, 7.5)
+        if shore(x, z).distance > 1.2 {
+            w.ducks[i].mind.spot = math.Vec3.new(x, 0.0, z)
+            return
+        }
+    }
+    w.ducks[i].mind.spot = math.Vec3.ZERO
+}
+
+/// Ambles towards its spot at `share` of full speed.
+priv fn stroll(mut w: World, i: u64, share: f32) {
+    let to = across(w.ducks[i].mind.spot.sub(w.ducks[i].body.pose.at))
+    if to.length() < 0.8 || w.ducks[i].mind.goal_left <= 0.0 {
+        choose_spot(mut w, i)
+        w.ducks[i].mind.goal_left = w.rng.range_f32(4.0, 9.0)
+        return
+    }
+    let way = to.normalize_or_zero()
+    let speed = w.ducks[i].kind.stats().speed * share
+    w.ducks[i].steer(way.scale(speed), way, 1.2, 1.4)
+}
+
+/// Every step, for every duck that is still in it: feelings fade, eyes find something, and an idle duck decides.
+priv fn think(mut w: World, i: u64) {
+    let s = w.ducks[i].kind.stats()
+    let d = w.ducks[i]
+    d.anger = std.f32.max(d.anger - (0.10f32 - 0.07f32 * s.spite) * DT, 0.0)
+    let floor = (1.0f32 - s.nerve) * (1.0f32 - d.air) * 0.5
+    d.fear += (floor - d.fear) * std.f32.min(0.35f32 * DT, 1.0)
+    d.mind.wait = std.f32.max(d.mind.wait - DT, 0.0)
+    d.mind.goal_left -= DT
+    d.mind.since_hurt = std.f32.min(d.mind.since_hurt + DT, 1000.0)
+    w.ducks[i] = d
+
+    let threat: Option<u64> = if w.phase is .Brawl | .Plug { threat_to(w, i) } else { .None }
+    look_about(mut w, i, threat)
+    if d.kind is .CountDown { run_clock(mut w, i) }
+    if !(w.ducks[i].act is .Idle) || w.ducks[i].riding is .Some(_) && w.ducks[i].mind.wait > 0.0 {
+        if w.ducks[i].act is .Idle { stroll(mut w, i, 0.8) }
+        return
+    }
+    match w.phase {
+        .Calm | .Winner | .Refill => stroll(mut w, i, 0.45)
+        // Everyone stops, and stares.
+        .Squeak => w.ducks[i].steer(math.Vec3.ZERO, across(w.ducks[i].gaze.sub(w.ducks[i].body.pose.at)).try_normalize() ?? w.ducks[i].forward(), 1.5, 2.0)
+        .Brawl | .Plug => scheme(mut w, i, threat)
+    }
+}
+
+/// Eyes go to whatever is about to hurt, then to the target, then to whatever moves.
+priv fn look_about(mut w: World, i: u64, threat: Option<u64>) {
+    let d = w.ducks[i]
+    let at = d.body.pose.at
+    let seen = d.gaze
+    if w.phase is .Squeak && w.offended is .Some(id) && w.find(id) is .Some(j) {
+        seen = if j == i { w.ducks[target_of(w, i) ?? i].body.pose.at } else { w.ducks[j].body.pose.at }
+        if j != i { d.fear = std.f32.max(d.fear, 0.35) }
+    } else if threat is .Some(j) && !(d.kind is .Tiny) {
+        seen = w.ducks[j].body.pose.at
+        // The eyes widen as the strike comes closer.
+        let near = 1.0f32 - std.f32.min(w.ducks[j].left() / 1.2, 1.0)
+        let most = 1.05f32 - d.kind.stats().nerve * 0.5
+        d.fear = std.f32.max(d.fear, near * most)
+    } else if target_of(w, i) is .Some(j) && !(d.act is .Idle && d.kind is .Tiny) {
+        seen = w.ducks[j].body.pose.at.add(math.Vec3.new(0.0, 0.3, 0.0))
+    } else if w.tick % 40 == (i * 7) % 40 {
+        // Bored: somewhere ahead, or at a neighbour.
+        seen = if w.rng.unit_f32() < 0.55 && anyone(mut w, i, 6.0) is .Some(j) { w.ducks[j].body.pose.at.add(math.Vec3.new(0.0, 0.3, 0.0)) }
+            else { at.add(d.forward().scale(4.0)).add(math.Vec3.new(w.rng.range_f32(-2.5, 2.5), w.rng.range_f32(-0.6, 1.4), w.rng.range_f32(-2.5, 2.5))) }
+    }
+    if !(d.act is .Deflating | .Flat) { d.gaze = seen }
+    turn_head(mut d)
+    w.ducks[i] = d
+}
+
+/// The clock in Count Down's chest. It never stops, and midnight does not wait for a good moment.
+priv const CLOCK_SECONDS: f32 = 38.0
+
+priv fn run_clock(mut w: World, i: u64) {
+    if !(w.phase is .Brawl | .Plug) || w.ducks[i].act is .Striking { return }
+    let before = w.ducks[i].mind.clock
+    let now = before + DT
+    w.ducks[i].mind.clock = now
+    w.ducks[i].weapon.amount = std.f32.min(now / CLOCK_SECONDS, 1.0)
+    let left = std.f32.max(CLOCK_SECONDS - now, 0.0)
+    if std.f32.floor(CLOCK_SECONDS - before) > std.f32.floor(left) { w.events.push(.Ticked { duck: w.ducks[i].id, left: left.to_u32() }) }
+    let wind = w.ducks[i].kind.stats().wind
+    if left <= wind && !(w.ducks[i].act is .Winding) {
+        thaw(mut w, i)
+        if w.ducks[i].act is .Held { let_go(mut w, i) }
+        begin_attack(mut w, i)
+        w.ducks[i].span = std.f32.max(left, 0.2)
+    }
+}
+
+/// Decides what to do next in a fight.
+priv fn scheme(mut w: World, i: u64, threat: Option<u64>) {
+    let d = w.ducks[i]
+    let s = d.kind.stats()
+    let at = d.body.pose.at
+    if d.kind is .Gerald {
+        // No plan. Now and then he wanders over to have a look.
+        stroll(mut w, i, 0.9)
+        return
+    }
+    if d.kind is .Tiny {
+        stroll(mut w, i, 1.0)
+        if d.mind.wait <= 0.0 {
+            w.ducks[i].target = .None
+            begin_attack(mut w, i)
+        }
+        return
+    }
+    // Threats: the timid get out of the way, and some of the brave step aside too.
+    if threat is .Some(j) && w.ducks[j].act is .Winding && !(d.kind is .TrojanDuck) {
+        let away = towards(w, i, j).neg()
+        let side = math.Vec3.new(away.z, 0.0, -away.x)
+        let bend: f32 = if d.look > 0.0 { 1.0 } else { -1.0 }
+        let shy = 1.15f32 - s.nerve
+        if d.fear > 0.35 && shy > 0.25 {
+            w.ducks[i].steer(away.add(side.scale(bend)).normalize_or_zero().scale(s.speed * (0.7f32 + shy)), away.neg(), 3.5, 3.0)
+            return
+        }
+    }
+    if d.mind.goal_left <= 0.0 { decide(mut w, i) }
+    if w.ducks[i].act is .Patching { return }
+    match w.ducks[i].mind.goal {
+        .Drift => stroll(mut w, i, 0.7)
+        .Flee => {
+            let from: Option<u64> = if w.ducks[i].mind.last_by is .Some(id) { w.find(id) } else { .None }
+            let away = if from is .Some(j) { if j == i { d.forward() } else { towards(w, i, j).neg() } } else { d.forward() }
+            let edge = shore(at.x, at.z)
+            // Along the wall rather than into it.
+            if edge.distance < 1.6 { away = away.add(math.Vec3.new(edge.inward.x, 0.0, edge.inward.y).scale(1.2)).normalize_or_zero() }
+            w.ducks[i].steer(away.scale(s.speed * 1.35), away, 4.0, 4.0)
+        }
+        .Hunt => hunt(mut w, i)
+    }
+}
+
+priv fn decide(mut w: World, i: u64) {
+    let d = w.ducks[i]
+    let s = d.kind.stats()
+    w.ducks[i].mind.goal_left = w.rng.range_f32(2.5, 5.5)
+    if d.fear > 0.42 + 0.55 * s.nerve && w.alive() > 2 && !(d.haunted_by is .Some(_)) {
+        w.ducks[i].mind.goal = .Flee
+        w.ducks[i].mind.goal_left = w.rng.range_f32(1.6, 3.4)
+        w.ducks[i].target = .None
+        w.events.push(.Quacked { duck: d.id, mood: .Alarmed })
+        return
+    }
+    // A quiet moment is for repairs.
+    if d.leaking() > 0.0 && d.mind.patches > 0 && d.mind.since_hurt > 2.5 && nearest(w, i, 2.4) is .None && w.rng.unit_f32() < 0.45 + 0.4 * s.patience {
+        w.ducks[i].begin(.Patching, 2.4)
+        return
+    }
+    choose_target(mut w, i)
+    if w.ducks[i].target is .None || w.rng.unit_f32() < s.patience * 0.22 {
+        w.ducks[i].mind.goal = .Drift
+        choose_spot(mut w, i)
+        return
+    }
+    w.ducks[i].mind.goal = .Hunt
+    make_friends(mut w, i)
+}
+
+/// Two ducks after the same third one may notice how much they have in common.
+priv fn make_friends(mut w: World, i: u64) {
+    let d = w.ducks[i]
+    if d.ally is .Some(_) || w.alive() < 5 || d.kind is .Pinprick | .Poltergoose | .Goosifer { return }
+    for j in 0..w.ducks.len() {
+        let e = w.ducks[j]
+        if j == i || !e.solid() || e.ally is .Some(_) || e.kind is .Gerald | .Tiny | .Goosifer | .Poltergoose { continue }
+        if !(d.target == e.target) || gap(w, i, j) > 6.0 { continue }
+        if w.grudge(d.kind, e.kind) > 0.3 || w.grudge(e.kind, d.kind) > 0.3 || w.rng.unit_f32() > 0.2 { continue }
+        let seconds = w.rng.range_f32(14.0, 28.0)
+        w.ducks[i].ally = .Some(e.id)
+        w.ducks[j].ally = .Some(d.id)
+        w.ducks[i].mind.truce = seconds
+        w.ducks[j].mind.truce = seconds
+        w.events.push(.Allied { a: d.id, b: e.id })
+        return
+    }
+}
+
+/// Alliances run out. The spiteful end them the unpleasant way.
+priv fn keep_truce(mut w: World, i: u64) {
+    let .Some(id) = w.ducks[i].ally else { return }
+    w.ducks[i].mind.truce -= DT
+    let friend = w.find(id)
+    let gone = if friend is .Some(j) { !w.ducks[j].alive() } else { true }
+    if !gone && w.ducks[i].mind.truce > 0.0 && w.alive() > 3 { return }
+    w.ducks[i].ally = .None
+    let .Some(j) = friend else { return }
+    if w.ducks[j].ally == .Some(w.ducks[i].id) { w.ducks[j].ally = .None }
+    if gone || !(w.ducks[i].act is .Idle) { return }
+    let spite = w.ducks[i].kind.stats().spite
+    if w.rng.unit_f32() < spite {
+        w.ducks[i].target = .Some(id)
+        w.ducks[i].mind.goal = .Hunt
+        w.ducks[i].mind.goal_left = 6.0
+        w.ducks[i].mind.wait = 0.0
+        w.ducks[i].anger = std.f32.max(w.ducks[i].anger, 0.6)
+        w.events.push(.Betrayed { duck: w.ducks[i].id, ally: id })
+        resent(mut w, w.ducks[j].kind, w.ducks[i].kind, 0.5, id, w.ducks[i].id)
+    }
+}
+
+/// Whether there is room for one more attack. Only a few happen at once, so that each can be followed:
+/// the one that took offence goes first, and it builds from there.
+priv fn may_attack(w: World, i: u64) -> bool {
+    if w.ducks[i].haunted_by is .Some(_) { return true }
+    let busy: u64 = 0
+    for d in w.ducks { if d.act is .Winding | .Striking && !(d.kind is .CountDown | .Tiny) { busy += 1 } }
+    let t = w.phase_time()
+    let slots: u64 = if w.phase is .Plug { 2 } else if t < 5.0 { if w.offended == .Some(w.ducks[i].id) { 1 } else { 0 } } else if t < 45.0 { 2 } else { 3 }
+    busy < slots
+}
+
+/// Goes after the target, each in its own way, and attacks when it is ready.
+priv fn hunt(mut w: World, i: u64) {
+    let .Some(j) = target_of(w, i) else {
+        w.ducks[i].mind.goal_left = 0.0
+        return
+    }
+    let d = w.ducks[i]
+    let s = d.kind.stats()
+    let far = gap(w, i, j) - d.body.radius - w.ducks[j].body.radius
+    let way = towards(w, i, j)
+    let side = math.Vec3.new(way.z, 0.0, -way.x)
+    let turn: f32 = if (i + w.fallen.to_u64()) % 2 == 0 { 1.0 } else { -1.0 }
+    let aligned = way.dot(d.forward())
+    let speed = s.speed * (0.8f32 + 0.5f32 * d.anger)
+
+    // How close it wants to be, and whether it may start.
+    let want: f32 = match d.kind {
+        .SirLoinOfBeak => 4.5
+        .Southpaw => 1.0
+        .Buzzbill | .SwanLake | .Pinprick => 1.2
+        .MallardReaction | .ColdDuck => 1.3
+        .Quackuum | .BathBomb | .DrFeelgoose => 1.6
+        .CountDown => 0.6
+        .Poltergoose => 1.0
+        _ => s.reach * 0.55
+    }
+    let close: f32 = match d.kind {
+        // He needs a run-up.
+        .SirLoinOfBeak => 1.8
+        _ => 0.0
+    }
+    let night = d.kind is .SunnySide && w.sunlight() < 0.2
+    let ready = d.mind.wait <= 0.0 && far < s.reach && far > close && !(d.kind is .CountDown) && !night && may_attack(w, i)
+    let facing: f32 = match d.kind {
+        .LongBillSilver => -1.0
+        .SirLoinOfBeak => 0.92
+        .SwanLake | .PolarBill | .TrojanDuck | .DrFeelgoose | .BathBomb | .DepthCharles | .MotherSuperior | .Quackatoa => -1.0
+        _ => 0.75
+    }
+    if d.kind is .LongBillSilver {
+        // He turns his side to them.
+        let broad = side.scale(turn)
+        w.ducks[i].steer(broad.scale(speed * 0.5).add(way.scale(std.f32.clamp(far - want, -1.0, 1.0) * speed)), broad, 2.5, 2.5)
+        if ready && d.forward().dot(way).abs() < 0.3 { begin_attack(mut w, i) }
+        return
+    }
+    if ready && aligned > facing {
+        begin_attack(mut w, i)
+        return
+    }
+    if night && far < 0.7 && d.mind.wait <= 0.0 {
+        // No sun. He hits them with the glass.
+        w.ducks[i].mind.wait = w.rng.range_f32(1.6, 2.8)
+        w.events.push(.Quacked { duck: d.id, mood: .Offended })
+        w.ducks[i].body.vel = w.ducks[i].body.vel.add(way.scale(2.0))
+        hurt(mut w, j, Blow { by: .Some(d.id), cause: .Bump, at: near_side(w, i, j), toward: way, power: 0.07, shove: 3.0, mark: .Dent, size: 0.5 })
+        return
+    }
+    // In, or out, or around.
+    let reach_for = std.f32.clamp((far - want) * 1.2, -1.0, 1.0)
+    let around = (1.0f32 - reach_for.abs()) * 0.6
+    let go = way.scale(reach_for).add(side.scale(around * turn))
+    w.ducks[i].steer(go.scale(speed), way, 3.2, 3.0)
+}

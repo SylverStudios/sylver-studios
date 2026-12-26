@@ -34,12 +34,30 @@ pub struct World {
     priv rng: std.rand.Rng
     priv next_id: u32 = 0
     priv next_thing: u32 = 0
-    /// Who is still to arrive, in order, last first.
+    /// Who is still to arrive, last first.
     priv queue: Vec<Kind> = []
     /// Kinds allowed in: one bit for each `Kind.index`.
     priv cast: u32 = 0
-    /// The plug came out since the last step.
-    priv pulled: bool = false
+    /// `tick` when this match began, and the grudges it began with: see `World.ticket`.
+    priv start: u64 = 0
+    priv memory: str = ""
+    /// The match has not taken its first step yet.
+    priv fresh: bool = true
+    /// The match is done, and the next step starts another.
+    priv over: bool = false
+    priv arrived: u32 = 0
+    priv fallen: u32 = 0
+    /// Seconds since the last duck arrived.
+    priv since_arrival: f32 = 100.0
+    /// The one that starts it.
+    priv offended: Option<u32> = Option.None
+    priv last_bump: Option<(u32, u32)> = Option.None
+    /// The last two have been announced.
+    priv two: bool = false
+    priv incidents: [Option<Plan>; 2] = [Option.None, Option.None]
+    priv incident_left: f32 = 0.0
+    /// Someone asked for sudden death.
+    priv pull_now: bool = false
 }
 
 /// The set of kinds that lets everyone in.
@@ -51,7 +69,7 @@ pub fn World.new(seed: u64) -> World { World.with_cast(seed, EVERYONE) }
 /// The same, but only some kinds take part, for looking at them. `cast` has one bit for each `Kind.index`.
 pub fn World.with_cast(seed: u64, cast: u32) -> World {
     let w = World { seed, cast, rng: std.rand.seeded(seed), grudges: Vec.filled<f32>(KINDS.len() * KINDS.len(), 0.0) }
-    w.fill_queue()
+    fill_queue(mut w)
     w
 }
 
@@ -77,86 +95,38 @@ pub fn World.alive(w: World) -> u64 {
     n
 }
 
-/// Starts sudden death.
-pub fn World.pull_plug(mut w: World) {
-    w.pool.pull_plug()
-    w.pulled = true
-}
-
-fn World.fill_queue(mut w: World) {
-    w.queue.clear()
-    for k in KINDS {
-        if w.cast == EVERYONE || (w.cast >> k.index().to_u32()) & 1 == 1 { w.queue.push(k) }
-    }
-    w.rng.shuffle(mut w.queue)
-}
-
-fn World.begin_phase(mut w: World, phase: Phase) {
-    w.phase = phase
-    w.phase_tick = 0
-    w.events.push(.PhaseBegan { phase })
-}
-
-fn World.drop_duck(mut w: World) {
-    let .Some(kind) = (try w.queue.pop()).ok() else { return }
-    let angle = w.rng.range_f32(0.0, std.f32.TAU)
-    let far = w.rng.range_f32(1.5, 5.5)
-    let yaw = w.rng.range_f32(0.0, std.f32.TAU)
-    let at = math.Vec3.new(far * std.f32.cos(angle), 4.5, far * std.f32.sin(angle))
-    let duck = Duck.new(w.next_id, kind, at, yaw)
-    w.next_id += 1
-    w.ducks.push(duck)
-    w.events.push(.Dropped { duck: duck.id })
-}
+/// Starts sudden death now, instead of when the match would.
+pub fn World.pull_plug(mut w: World) { if w.phase is .Calm | .Squeak | .Brawl { w.pull_now = true } }
 
 /// Advances the game by one fixed step.
 pub fn World.step(mut w: World) {
     w.events.clear()
-    if w.tick == 0 {
+    if w.over { next_match(mut w) }
+    if w.fresh {
+        w.fresh = false
         w.events.push(.MatchBegan { number: w.number })
         w.events.push(.PhaseBegan { phase: w.phase })
     }
-    if w.pulled { w.events.push(.PlugPulled) }
-    w.pulled = false
-    rehearse(mut w)
+    if w.pull_now {
+        w.pull_now = false
+        if w.alive() > 1 { pull(mut w) }
+    }
+    direct(mut w)
     let was_full = w.pool.plug is .In
+    let was_empty = w.pool.level <= EMPTY_LEVEL
     w.pool.step(DT)
     if !was_full && w.pool.plug is .In { w.events.push(.PoolFull) }
+    if !was_empty && w.pool.level <= EMPTY_LEVEL { w.events.push(.Drained) }
+    for i in 0..w.ducks.len() {
+        if w.ducks[i].alive() && !w.ducks[i].netted { act(mut w, i) }
+        if w.ducks[i].alive() && !w.ducks[i].netted { think(mut w, i) }
+        if w.ducks[i].alive() { keep_truce(mut w, i) }
+        if w.ducks[i].alive() { wear(mut w, i) }
+    }
+    step_things(mut w)
     move_ducks(mut w)
     w.tick += 1
     w.phase_tick += 1
-}
-
-priv fn move_ducks(mut w: World) {
-    let time = w.time()
-    let count = w.ducks.len()
-    for i in 0..count {
-        let d = w.ducks[i]
-        d.before = d.body.pose
-        d.body.step(w.pool, time, d.lift(), DT)
-        let at = d.body.pose.at
-        let speed = d.body.keep_in()
-        if speed > 0.4 { w.events.push(.HitWall { duck: d.id, at, speed }) }
-        let wet = w.pool.surface(at.x, at.z, time) > at.y - 0.5f32 * d.body.radius
-        if wet && !d.wet && d.body.vel.y < -1.0 {
-            w.events.push(.Splashed { duck: d.id, at, speed: -d.body.vel.y })
-        }
-        d.wet = wet
-        w.ducks[i] = d
-    }
-    for i in 0..count {
-        for j in i + 1..count {
-            let a = w.ducks[i].body
-            let b = w.ducks[j].body
-            let speed = collide(mut a, mut b)
-            w.ducks[i].body = a
-            w.ducks[j].body = b
-            if speed > 0.15 {
-                let at = a.pose.at.lerp(b.pose.at, 0.5)
-                w.events.push(.Bumped { a: w.ducks[i].id, b: w.ducks[j].id, at, speed })
-            }
-        }
-    }
 }
 
 /// A number that differs if anything about the ducks or the water differs, for replay tests.

@@ -3,7 +3,7 @@ namespace sim
 /// Metres. The pool sits around the origin, y is up, and full water is y = 0.
 pub const DRAIN: math.Vec3 = math.Vec3 { x: 1.0, y: -3.4, z: -0.6 }
 
-/// The lowest the water falls before the pool starts to refill.
+/// The lowest the water falls.
 pub const EMPTY_LEVEL: f32 = -2.6
 
 priv const SHALLOW: f32 = -1.5
@@ -48,6 +48,8 @@ pub struct Pool {
     pub swell: f32 = 0.0
     /// Colour from Bath Bomb, 0 to 1.
     pub dye: f32 = 0.0
+    /// Drains faster once there is nobody left to fight, 0 to 1.
+    priv hurry: f32 = 0.0
 }
 
 priv fn outline(x: f32, z: f32) -> f32 {
@@ -90,6 +92,12 @@ pub fn Pool.current(p: Pool, x: f32, z: f32) -> math.Vec2 {
 
 pub fn Pool.pull_plug(mut p: Pool) { p.plug = .Out }
 
+/// The plug goes back in and the water comes back. Without this an empty pool stays empty.
+pub fn Pool.refill(mut p: Pool) {
+    p.plug = .Refilling
+    p.hurry = 0.0
+}
+
 pub fn Pool.step(mut p: Pool, dt: f32) {
     let open = p.plug is .Out
     let whirl: f32 = if open { 1.0 } else { 0.0 }
@@ -97,11 +105,8 @@ pub fn Pool.step(mut p: Pool, dt: f32) {
     match p.plug {
         .In => {}
         .Out => {
-            p.level += EMPTY_LEVEL / DRAIN_SECONDS * dt
-            if p.level <= EMPTY_LEVEL {
-                p.level = EMPTY_LEVEL
-                p.plug = .Refilling
-            }
+            p.level += EMPTY_LEVEL / DRAIN_SECONDS * (1.0f32 + 4.0f32 * p.hurry) * dt
+            if p.level <= EMPTY_LEVEL { p.level = EMPTY_LEVEL }
         }
         .Refilling => {
             p.level -= EMPTY_LEVEL / REFILL_SECONDS * dt

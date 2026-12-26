@@ -1,0 +1,64 @@
+namespace play
+
+priv fn name(w: sim.World, id: u32) -> str {
+    let .Some(i) = w.find(id) else { return "someone" }
+    w.ducks[i].kind.title()
+}
+
+priv fn maybe(w: sim.World, id: Option<u32>) -> str { if id is .Some(x) { name(w, x) } else { "nobody" } }
+
+priv fn percent(x: f32) -> u64 { std.f32.round(x * 100.0).to_u64() }
+
+/// A variant's name without its type.
+priv fn plain(text: str) -> str {
+    let at: u64 = 0
+    for i in 0..text.len() { if text.byte(i) == '.' { at = i + 1 } }
+    text[at..].clone()
+}
+
+/// Tells one match, event by event, leaving out the splashes.
+priv fn story(seed: u64, number: u64) -> str {
+    let w = sim.World.new(seed)
+    let out = ""
+    let steps: u64 = 0
+    while w.number.to_u64() <= number && steps < 3_000_000 {
+        w.step()
+        steps += 1
+        if w.number.to_u64() != number { continue }
+        for e in w.events {
+            let line = tell(w, e)
+            if !line.is_empty() { out.push("${pad(plain(std.text.show(w.phase)), 13)} ${pad(tenths(w.phase_time()), 6)}  ${line}\n") }
+        }
+    }
+    out
+}
+
+priv fn tell(w: sim.World, e: sim.Event) -> str {
+    match e {
+        .MatchBegan { number } => "MATCH ${number}, ticket ${w.ticket()}"
+        .PhaseBegan { phase } => "== ${plain(std.text.show(phase))}"
+        .Squeaked { duck, by } => "${name(w, duck)} takes offence at ${name(w, by)}"
+        .Drained => "the pool is empty"
+        .FinalTwo { a, b } => "FINAL TWO: ${name(w, a)} and ${name(w, b)}"
+        .Won { duck } => "WINNER: ${name(w, duck)}"
+        .Dropped { duck } => "+ ${name(w, duck)}"
+        .Readied { duck, target, .. } => "${name(w, duck)} winds up at ${maybe(w, target)}"
+        .Hit { duck, by, cause, .. } => {
+            let air = if w.find(duck) is .Some(i) { percent(w.ducks[i].air) } else { 0 }
+            "    ${plain(std.text.show(cause))} hits ${name(w, duck)}, by ${maybe(w, by)}: ${air}% left"
+        }
+        .Missed { duck, by, .. } => "    ${name(w, by)} misses ${name(w, duck)}"
+        .Patched { duck, .. } => "${name(w, duck)} patches itself"
+        .FrozeSolid { duck, .. } => "${name(w, duck)} freezes solid"
+        .Defeated { duck, by, cause, .. } => "*** ${name(w, duck)} is out: ${plain(std.text.show(cause))}, by ${maybe(w, by)}"
+        .Taken { duck, by } => "${name(w, by)} takes ${name(w, duck)}"
+        .Released { duck, by } => "${name(w, by)} lets go of ${name(w, duck)}"
+        .Grudged { duck, against, old } => "${name(w, duck)} ${if old { "still resents" } else { "now resents" }} ${name(w, against)}"
+        .Allied { a, b } => "${name(w, a)} and ${name(w, b)} team up"
+        .Betrayed { duck, ally } => "${name(w, duck)} betrays ${name(w, ally)}"
+        .IncidentBegan { incident, .. } => "## ${plain(std.text.show(incident))}"
+        .IncidentEnded { incident } => "## end of ${plain(std.text.show(incident))}"
+        .PlugPulled => "the plug comes out"
+        _ => ""
+    }
+}

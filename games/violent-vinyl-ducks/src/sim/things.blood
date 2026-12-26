@@ -1,0 +1,415 @@
+namespace sim
+
+// How loose things move and whom they hurt.
+
+/// More than this and new ones are left out, so nothing can pile up over hours.
+priv const MOST_THINGS: u64 = 72
+
+priv fn spawn(mut w: World, kind: ThingKind, at: math.Vec3, vel: math.Vec3, radius: f32, span: f32, owner: Option<u32>, target: Option<u32>) {
+    if w.things.len() >= MOST_THINGS { return }
+    let mass: f32 = match kind { .BeachBall => 2.5, .Flamingo => 1.5, .Ice => 1.5, _ => 0.2 }
+    let body = Body.new(at, std.f32.atan2(vel.x, vel.z), radius, mass)
+    body.vel = vel
+    let id = w.next_thing
+    w.next_thing = if id == std.u32.MAX { 0 } else { id + 1 }
+    w.things.push(Thing { id, kind, body, before: body.pose, owner, target, span: std.f32.max(span, DT) })
+    w.events.push(.ThingAppeared { thing: id })
+}
+
+priv fn step_things(mut w: World) {
+    let count = w.things.len()
+    for i in 0..count {
+        w.things[i].before = w.things[i].body.pose
+        w.things[i].progress = std.f32.min(w.things[i].progress + DT / w.things[i].span, 1.0)
+        w.things[i].timer += DT
+        step_thing(mut w, i)
+        let b = w.things[i].body
+        if !b.pose.at.is_finite() || !b.vel.is_finite() || b.pose.at.length() > 60.0 {
+            w.things[i].body = Body.new(math.Vec3.ZERO, 0.0, b.radius, b.mass)
+            w.things[i].before = w.things[i].body.pose
+            w.things[i].progress = 1.0
+        }
+    }
+    for d in mut w.ducks {
+        if d.riding is .Some(id) {
+            let found = false
+            for t in w.things { if t.id == id && t.progress < 1.0 { found = true } }
+            if !found { d.riding = .None }
+        }
+    }
+    w.things.retain { t => t.progress < 1.0 }
+}
+
+/// The first solid duck that touches a thing, other than its owner.
+priv fn touched(w: World, i: u64, extra: f32) -> Option<u64> {
+    let t = w.things[i]
+    for j in 0..w.ducks.len() {
+        let d = w.ducks[j]
+        if !d.solid() || t.owner == .Some(d.id) { continue }
+        if d.body.pose.at.distance(t.body.pose.at) < d.body.radius + t.body.radius + extra { return .Some(j) }
+    }
+    .None
+}
+
+/// Under gravity alone.
+priv fn Body.fall(mut b: Body) {
+    b.vel.y -= GRAVITY * DT
+    b.pose.at = b.pose.at.add(b.vel.scale(DT))
+    b.pose.rot = b.pose.rot.integrate(b.spin, DT).normalize_or_identity()
+}
+
+/// The direction from a thing to a duck, and how far that is.
+priv fn way_to(w: World, i: u64, j: u64) -> (math.Vec3, f32) {
+    let to = w.ducks[j].body.pose.at.sub(w.things[i].body.pose.at)
+    (to.try_normalize() ?? math.Vec3.Y, to.length())
+}
+
+/// Finds the duck a thing is after, or gives it another one.
+priv fn prey(mut w: World, i: u64) -> Option<u64> {
+    if w.things[i].target is .Some(id) && w.find(id) is .Some(j) { if w.ducks[j].solid() { return .Some(j) } }
+    let best: Option<u64> = .None
+    let near: f32 = 9.0
+    for j in 0..w.ducks.len() {
+        if !w.ducks[j].solid() || w.things[i].owner == .Some(w.ducks[j].id) { continue }
+        let (_way, far) = way_to(w, i, j)
+        if far < near {
+            near = far
+            best = .Some(j)
+        }
+    }
+    w.things[i].target = if best is .Some(j) { .Some(w.ducks[j].id) } else { .None }
+    best
+}
+
+priv fn step_thing(mut w: World, i: u64) {
+    let t = w.things[i]
+    let at = t.body.pose.at
+    let water = w.pool.surface(at.x, at.z, w.time())
+    let ground = floor_height(at.x, at.z)
+    let edge = shore(at.x, at.z)
+    match t.kind {
+        .LavaBomb => {
+            w.things[i].body.fall()
+            let hit = touched(w, i, 0.05)
+            if hit is .Some(j) {
+                hurt(mut w, j, Blow { by: t.owner, cause: .Lava, at, toward: t.body.vel.normalize_or_zero(), power: 0.10, shove: 1.5, heat: 0.45, mark: .Scorch, size: 0.8 })
+            }
+            if hit is .Some(_) || at.y < std.f32.max(water, ground) {
+                if hit is .None { blast(mut w, at, 1.4, 0.05, 2.0, .Lava, t.owner, .Steam) }
+                w.things[i].progress = 1.0
+            }
+        }
+        .Cannonball => {
+            w.things[i].body.fall()
+            if touched(w, i, 0.02) is .Some(j) {
+                let toward = t.body.vel.normalize_or_zero()
+                hurt(mut w, j, Blow { by: t.owner, cause: .Cannonball, at, toward, power: 0.115, shove: 4.0, mark: if w.rng.unit_f32() < 0.5 { .Dent } else { .Puncture }, size: 0.5 })
+                w.things[i].progress = 1.0
+                return
+            }
+            if at.y < std.f32.max(water, ground) || edge.distance < 0.0 && at.y < 0.6 {
+                w.events.push(.Went { burst: .Column, by: t.owner, at, power: 0.12 })
+                w.things[i].progress = 1.0
+            }
+        }
+        .Duckling | .Stowaway => {
+            let afloat = at.y < std.f32.max(water, ground) + 0.35
+            if !afloat {
+                w.things[i].body.fall()
+                return
+            }
+            let way = edge.inward.extend(0.0)
+            let vel = math.Vec3.new(way.x, 0.0, way.y).scale(0.3)
+            if prey(mut w, i) is .Some(j) {
+                let (to, far) = way_to(w, i, j)
+                // They come in from behind and to the side, bobbing.
+                let weave = std.f32.sin(t.timer * 5.0 + t.body.radius * 90.0 + t.span * 40.0)
+                vel = across(to).normalize_or_zero().scale(if t.kind is .Duckling { 3.0 } else { 2.5 })
+                vel = vel.add(math.Vec3.new(-vel.z, 0.0, vel.x).scale(0.35f32 * weave))
+                if far < w.ducks[j].body.radius + 0.3 && t.count < 3 {
+                    w.things[i].count += 1
+                    let stab = t.kind is .Stowaway
+                    hurt(mut w, j, Blow {
+                        by: t.owner, cause: if stab { .Stowaway } else { .Duckling }, at, toward: across(to).normalize_or_zero()
+                        power: if stab { 0.034 } else { 0.034 }, shove: 0.7
+                        mark: if t.count == 0 && w.rng.unit_f32() < 0.35 { .Puncture } else { .None }, size: 0.3
+                    })
+                    w.things[i].body.vel = across(to).normalize_or_zero().scale(-3.6).add(math.Vec3.new(0.0, 2.4, 0.0))
+                    w.things[i].body.pose.at.y = std.f32.max(water, ground) + 0.36
+                    if t.count >= 2 { w.things[i].progress = 1.0 }
+                    return
+                }
+            }
+            let b = t.body
+            b.vel = b.vel.lerp(vel, 0.07)
+            b.vel.y = 0.0
+            b.pose.at = b.pose.at.add(b.vel.scale(DT))
+            b.pose.at.y = std.f32.max(water, ground + 0.1) + 0.04
+            b.pose.rot = math.Quat.from_rotation_y(std.f32.atan2(b.vel.x, b.vel.z))
+            w.things[i].body = b
+            keep_thing_in(mut w, i)
+        }
+        .DepthCharge => {
+            if at.y > water {
+                w.things[i].body.fall()
+            } else {
+                let b = t.body
+                b.vel = b.vel.lerp(math.Vec3.new(0.0, -0.9, 0.0), 0.12)
+                b.pose.at = b.pose.at.add(b.vel.scale(DT))
+                b.pose.at.y = std.f32.max(b.pose.at.y, ground + 0.24)
+                w.things[i].body = b
+            }
+            keep_thing_in(mut w, i)
+            if t.progress >= 1.0 {
+                blast(mut w, math.Vec3.new(at.x, std.f32.max(water, ground), at.z), 2.7, 0.2, 7.5, .DepthCharge, t.owner, .Column)
+            }
+        }
+        .Paperwork => {
+            let .Some(j) = prey(mut w, i) else {
+                w.things[i].progress = 1.0
+                return
+            }
+            let (to, far) = way_to(w, i, j)
+            let b = t.body
+            b.vel = b.vel.lerp(to.scale(5.5).add(math.Vec3.new(0.0, std.f32.sin(t.timer * 9.0) * 1.5, 0.0)), 0.09)
+            b.pose.at = b.pose.at.add(b.vel.scale(DT))
+            b.pose.at.y = std.f32.max(b.pose.at.y, water + 0.15)
+            b.pose.rot = math.Quat.from_rotation_y(std.f32.atan2(b.vel.x, b.vel.z))
+            w.things[i].body = b
+            if far > w.ducks[j].body.radius + 0.35 { return }
+            w.things[i].progress = 1.0
+            // Every reminder costs more than the last.
+            let served: f32 = if t.owner is .Some(id) && w.find(id) is .Some(o) { w.ducks[o].mind.count.to_f32() } else { 1.0 }
+            let fee = 0.05f32 + 0.015f32 * std.f32.min(served, 6.0)
+            hurt(mut w, j, Blow { by: t.owner, cause: .Paperwork, at, toward: across(to).normalize_or_zero(), power: fee, mark: if w.rng.unit_f32() < 0.5 { .Puncture } else { .None }, size: 0.35 })
+            if w.ducks[j].solid() && !(w.ducks[j].act is .Frozen | .Striking) && !(w.ducks[j].kind is .Tiny | .CountDown) {
+                w.ducks[j].begin(.Reading, w.rng.range_f32(3.0, 4.5))
+                w.ducks[j].target = t.owner
+            }
+        }
+        .Hellfire => {
+            let b = t.body
+            let aim = b.vel
+            if prey(mut w, i) is .Some(j) {
+                let (to, _far) = way_to(w, i, j)
+                aim = to.scale(7.0)
+            }
+            b.vel = b.vel.lerp(aim, 0.05)
+            b.pose.at = b.pose.at.add(b.vel.scale(DT))
+            b.pose.at.y = std.f32.max(b.pose.at.y, std.f32.max(water, ground) + 0.2)
+            w.things[i].body = b
+            if touched(w, i, 0.05) is .Some(j) {
+                w.things[i].progress = 1.0
+                hurt(mut w, j, Blow { by: t.owner, cause: .Hellfire, at, toward: b.vel.normalize_or_zero(), power: 0.15, shove: 4.0, heat: 0.6, mark: .Scorch, size: 1.0 })
+                w.events.push(.Went { burst: .Steam, by: t.owner, at, power: 0.6 })
+            }
+        }
+        .Ice | .Foam => {
+            let flow = w.pool.current(at.x, at.z)
+            let b = t.body
+            let drift = math.Vec3.new(flow.x, 0.0, flow.y)
+            b.vel = b.vel.lerp(drift, 0.03)
+            b.pose.at = b.pose.at.add(b.vel.scale(DT))
+            b.pose.at.y = std.f32.max(water, ground)
+            w.things[i].body = b
+            keep_thing_in(mut w, i)
+            if !pulse(w) { return }
+            for j in 0..w.ducks.len() {
+                let d = w.ducks[j]
+                if !d.solid() || t.owner == .Some(d.id) { continue }
+                if across(d.body.pose.at.sub(at)).length() > t.body.radius { continue }
+                w.ducks[j].slip = 0.5
+                if t.kind is .Ice {
+                    w.ducks[j].heat = std.f32.max(d.heat - 0.05, -0.8)
+                } else {
+                    w.ducks[j].dye = std.f32.min(d.dye + 0.08, 1.0)
+                    if w.tick % 60 == 0 { hurt(mut w, j, Blow { by: t.owner, cause: .Fizz, at: d.body.pose.at.add(math.Vec3.new(0.0, -0.3, 0.0)), toward: math.Vec3.Y, power: 0.035 }) }
+                }
+            }
+        }
+        .BeachBall => {
+            if t.progress > 0.93 {
+                // The wind has it.
+                w.things[i].body.vel = w.things[i].body.vel.lerp(math.Vec3.new(5.0, 7.0, 3.0), 0.03)
+                w.things[i].body.pose.at = at.add(w.things[i].body.vel.scale(DT))
+                return
+            }
+            let b = t.body
+            b.step(w.pool, w.time(), 1.3, DT)
+            let _hit = b.keep_in()
+            w.things[i].body = b
+            for j in 0..w.ducks.len() {
+                if !w.ducks[j].solid() { continue }
+                let ball = w.things[i].body
+                let duck = w.ducks[j].body
+                let speed = collide(mut ball, mut duck)
+                w.things[i].body = ball
+                w.ducks[j].body = duck
+                if speed > 1.6 && w.ducks[j].mind.sore <= 0.0 {
+                    w.ducks[j].mind.sore = 0.6
+                    let (to, _far) = way_to(w, i, j)
+                    hurt(mut w, j, Blow { cause: .BeachBall, at: w.ducks[j].body.pose.at.sub(to.scale(duck.radius)), toward: to, power: std.f32.min(speed * 0.02, 0.09), mark: .Dent, size: 0.7 })
+                }
+            }
+        }
+        .Flamingo => {
+            let b = t.body
+            b.step(w.pool, w.time(), 1.0, DT)
+            let _hit = b.keep_in()
+            w.things[i].body = b
+            for j in 0..w.ducks.len() {
+                let d = w.ducks[j]
+                if d.riding == .Some(t.id) {
+                    if d.solid() {
+                        // The rider sits still, and the bird goes where the rider paddles.
+                        w.things[i].body.vel = w.things[i].body.vel.lerp(across(d.body.vel), 0.05)
+                        w.ducks[j].body.pose.at = b.pose.at.add(math.Vec3.new(0.0, 0.42, 0.0))
+                        w.ducks[j].body.vel.y = 0.0
+                    }
+                    return
+                }
+            }
+            if t.timer < 1.5 { return }
+            for j in 0..w.ducks.len() {
+                let d = w.ducks[j]
+                if !d.solid() || d.act is .Deflating || d.kind is .Tiny || d.riding is .Some(_) { continue }
+                if across(d.body.pose.at.sub(at)).length() < 1.0 {
+                    w.ducks[j].riding = .Some(t.id)
+                    w.things[i].timer = 0.0
+                    w.events.push(.Quacked { duck: d.id, mood: .Triumphant })
+                    return
+                }
+            }
+        }
+        .PoolRobot => step_robot(mut w, i)
+        .CatPaw => step_paw(mut w, i)
+        .Guest => {
+            w.things[i].body.fall()
+            if at.y < std.f32.max(water, ground) {
+                w.things[i].progress = 1.0
+                blast(mut w, math.Vec3.new(at.x, water, at.z), 4.6, 0.17, 9.0, .Guest, .None, .Cannonball)
+            }
+        }
+        .Net => step_net(mut w, i)
+    }
+}
+
+priv fn keep_thing_in(mut w: World, i: u64) {
+    let at = w.things[i].body.pose.at
+    let edge = shore(at.x, at.z)
+    if edge.distance < 0.25 {
+        let push = math.Vec3.new(edge.inward.x, 0.0, edge.inward.y)
+        w.things[i].body.pose.at = at.add(push.scale(0.25f32 - edge.distance))
+        let into = w.things[i].body.vel.dot(push)
+        if into < 0.0 { w.things[i].body.vel = w.things[i].body.vel.sub(push.scale(into)) }
+    }
+}
+
+/// The robot crawls about the tiles, rises under a duck, spins it, and goes back to work.
+priv fn step_robot(mut w: World, i: u64) {
+    let t = w.things[i]
+    let at = t.body.pose.at
+    let ground = floor_height(at.x, at.z) + 0.25
+    let water = w.pool.surface(at.x, at.z, w.time())
+    let leaving = t.progress > 0.92
+    let .Some(j) = prey(mut w, i) else { return }
+    let d = w.ducks[j].body
+    let to = across(d.pose.at.sub(at))
+    let far = to.length()
+    let b = t.body
+    let rising = far < 1.1 && t.timer > 3.0 && !leaving
+    let speed: f32 = if rising { 1.0 } else { 1.7 }
+    let way = to.try_normalize() ?? math.Vec3.X
+    b.vel = b.vel.lerp(way.scale(speed), 0.05)
+    b.pose.at = b.pose.at.add(across(b.vel).scale(DT))
+    let height = if rising { water - 0.1 } else { ground }
+    b.pose.at.y += std.f32.clamp(height - b.pose.at.y, -1.6f32 * DT, 2.6f32 * DT)
+    b.pose.at.y = std.f32.max(b.pose.at.y, floor_height(b.pose.at.x, b.pose.at.z) + 0.2)
+    b.pose.rot = math.Quat.from_rotation_y(std.f32.atan2(b.vel.x, b.vel.z))
+    w.things[i].body = b
+    keep_thing_in(mut w, i)
+    if rising && b.pose.at.distance(d.pose.at) < d.radius + 0.5 {
+        w.things[i].timer = 0.0
+        w.things[i].target = .None
+        let turn = w.rng.range_f32(0.0, std.f32.TAU)
+        let up = math.Vec3.new(std.f32.sin(turn) * 0.5, 1.0, std.f32.cos(turn) * 0.5).normalize_or_zero()
+        hurt(mut w, j, Blow { cause: .PoolRobot, at: d.pose.at.sub(math.Vec3.new(0.0, d.radius, 0.0)), toward: up, power: 0.13, shove: 6.0, mark: .Puncture, size: 0.5 })
+        w.ducks[j].body.spin.y += 12.0
+        if anyone_else(mut w, j) is .Some(k) { w.things[i].target = .Some(w.ducks[k].id) }
+    }
+}
+
+priv fn anyone_else(mut w: World, j: u64) -> Option<u64> { anyone(mut w, j, 20.0) }
+
+/// A cat leans in from the poolside and bats at whoever drifts by.
+priv fn step_paw(mut w: World, i: u64) {
+    let t = w.things[i]
+    let inward = math.Vec3.new(shore(t.from.x, t.from.z).inward.x, 0.0, shore(t.from.x, t.from.z).inward.y)
+    let rest = t.from.add(inward.scale(0.3)).add(math.Vec3.new(0.0, 0.9, 0.0))
+    let there = rest
+    let ending = t.progress > 0.9 || t.progress < 0.08
+    if ending { there = t.from.sub(inward.scale(1.2)).add(math.Vec3.new(0.0, 1.0, 0.0)) }
+    let near: f32 = 3.6
+    let who: Option<u64> = .None
+    for j in 0..w.ducks.len() {
+        let far = across(w.ducks[j].body.pose.at.sub(t.from)).length()
+        if w.ducks[j].solid() && far < near && !(w.ducks[j].kind is .Tiny) {
+            near = far
+            who = .Some(j)
+        }
+    }
+    // Draw back, wait, then swat.
+    let phase = std.f32.rem_euclid(t.timer, 1.7)
+    let swing = phase > 1.3
+    if who is .Some(j) && !ending {
+        w.things[i].target = .Some(w.ducks[j].id)
+        let duck = w.ducks[j].body.pose.at
+        there = if swing { duck.add(math.Vec3.new(0.0, 0.25, 0.0)) } else { duck.lerp(rest, 0.45).add(math.Vec3.new(0.0, 1.1, 0.0)) }
+    }
+    let b = t.body
+    let was = b.pose.at
+    b.pose.at = b.pose.at.lerp(there, if swing { 0.24 } else { 0.07 })
+    b.vel = b.pose.at.sub(was).scale(60.0)
+    b.pose.rot = math.Quat.from_rotation_y(std.f32.atan2(inward.x, inward.z))
+    w.things[i].body = b
+    if !swing { w.things[i].count = 0 }
+    if swing && t.count == 0 && !ending && who is .Some(j) {
+        if b.pose.at.distance(w.ducks[j].body.pose.at) > w.ducks[j].body.radius + 0.35 { return }
+        w.things[i].count = 1
+        let turn = w.rng.range_f32(-0.7, 0.7)
+        let side = math.Vec3.new(inward.z, 0.0, -inward.x)
+        let toward = inward.add(side.scale(turn)).add(math.Vec3.new(0.0, 0.5, 0.0)).normalize_or_zero()
+        hurt(mut w, j, Blow { cause: .CatPaw, at: near_edge(w, j, inward), toward, power: 0.12, shove: 8.0, mark: .Puncture, size: 0.45 })
+    }
+}
+
+priv fn near_edge(w: World, j: u64, inward: math.Vec3) -> math.Vec3 {
+    w.ducks[j].body.pose.at.sub(inward.scale(w.ducks[j].body.radius))
+}
+
+/// The net visits every skin, and the winner last, and carries them all away.
+priv fn step_net(mut w: World, i: u64) {
+    let t = w.things[i]
+    let at = t.body.pose.at
+    let best: Option<u64> = .None
+    let near: f32 = 1000.0
+    for j in 0..w.ducks.len() {
+        if w.ducks[j].netted { continue }
+        let far = w.ducks[j].body.pose.at.distance(at) + (if w.ducks[j].alive() { 50.0 } else { 0.0 })
+        if far < near {
+            near = far
+            best = .Some(j)
+        }
+    }
+    let out = t.progress > 0.86 || best is .None
+    let there = t.from.add(math.Vec3.new(0.0, 4.0, 0.0))
+    if !out && best is .Some(j) { there = w.ducks[j].body.pose.at }
+    let to = there.sub(at)
+    let b = t.body
+    let pace: f32 = if out { 9.0 } else { 7.5 }
+    b.vel = b.vel.lerp(to.normalize_or_zero().scale(std.f32.min(pace, 2.0f32 + to.length() * 4.0)), 0.16)
+    b.pose.at = b.pose.at.add(b.vel.scale(DT))
+    b.pose.at.y = std.f32.max(b.pose.at.y, floor_height(b.pose.at.x, b.pose.at.z) + 0.15)
+    w.things[i].body = b
+    if !out && best is .Some(j) && to.length() < 0.7 { w.ducks[j].netted = true }
+}

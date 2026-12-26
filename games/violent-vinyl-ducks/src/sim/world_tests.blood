@@ -6,8 +6,14 @@ fn after(seed: u64, steps: u64) -> World {
     w
 }
 
+fn only(kinds: [Kind]) -> u32 {
+    let cast: u32 = 0
+    for k in kinds { cast |= 1u32 << k.index().to_u32() }
+    cast
+}
+
 test "the same seed gives the same match" {
-    assert after(7, 1200).fingerprint() == after(7, 1200).fingerprint()
+    assert after(7, 6000).fingerprint() == after(7, 6000).fingerprint()
 }
 
 test "another seed gives another match" {
@@ -15,32 +21,85 @@ test "another seed gives another match" {
 }
 
 test "ducks float upright inside the pool" {
-    let w = after(3, 1800)
-    assert w.ducks.len() == 10
+    let w = after(3, 1500)
+    assert w.phase is .Calm
+    assert w.ducks.len() == FIRST_DUCKS.to_u64()
     for d in w.ducks {
         let at = d.body.pose.at
         assert shore(at.x, at.z).distance > 0.0
-        assert (at.y - w.pool.surface(at.x, at.z, w.time())).abs() < 0.6
+        assert (at.y - w.pool.surface(at.x, at.z, w.time())).abs() < 0.6 * std.f32.max(d.size, 1.0)
         assert d.body.pose.rot.mul_vec3(math.Vec3.Y).y > 0.8
     }
 }
 
-test "the current carries ducks around" {
-    let w = after(3, 1200)
+test "ducks drift around" {
+    let w = after(3, 900)
     let before = w.ducks[0].body.pose.at
-    for _i in 0..600u64 { w.step() }
+    for _i in 0..500u64 { w.step() }
     assert w.ducks[0].body.pose.at.distance(before) > 0.5
 }
 
-test "pulling the plug empties the pool and it refills" {
-    let w = after(3, 600)
+test "pulling the plug brings sudden death, a winner and a full pool" {
+    let w = after(3, 1800)
     w.pull_plug()
     let lowest: f32 = 0.0
-    for _i in 0..60 * STEPS_PER_SECOND {
+    let winners: u64 = 0
+    let steps: u64 = 0
+    while w.number == 1 && steps < 200 * STEPS_PER_SECOND {
         w.step()
+        steps += 1
         lowest = std.f32.min(lowest, w.pool.level)
+        for e in w.events { if e is .Won { .. } { winners += 1 } }
     }
+    assert w.number == 2
+    assert winners == 1
     assert lowest == EMPTY_LEVEL
     assert w.pool.level == 0.0
     assert w.pool.plug is .In
+}
+
+test "a lone duck floats for ever" {
+    let w = World.with_cast(4, only([.SwanLake]))
+    for _i in 0..9000u64 { w.step() }
+    assert w.phase is .Calm
+    assert w.ducks.len() == 1
+    assert w.ducks[0].air == 1.0
+}
+
+test "a ticket starts a later match again, grudges and all" {
+    let w = World.new(11)
+    let steps: u64 = 0
+    while w.number < 2 && steps < 600 * STEPS_PER_SECOND {
+        w.step()
+        steps += 1
+    }
+    assert w.number == 2
+    let ticket = w.ticket()
+    assert ticket.contains(".")
+    let .Some(again) = World.from_ticket(ticket, EVERYONE) else { assert false }
+    // The world has already taken the first step of its new match.
+    again.step()
+    assert again.fingerprint() == w.fingerprint()
+    for _i in 0..5000u64 {
+        w.step()
+        again.step()
+    }
+    assert again.fingerprint() == w.fingerprint()
+}
+
+test "nonsense is not a ticket" {
+    for text in ["", "duck", "1.2", "1.0.0.", "1.2.3.ab", "1.2.3.zz9", "1.2.3.ab0", "-4"] {
+        assert World.from_ticket(text, EVERYONE) is .None
+    }
+    assert World.from_ticket("42", EVERYONE) is .Some(_)
+}
+
+test "marks make way for worse ones" {
+    let d = Duck.new(0, .Gerald, math.Vec3.ZERO, 0.0)
+    for _i in 0..WOUNDS { d.mark(.Dent, math.Vec3.X, 0.5) }
+    d.mark(.Split, math.Vec3.Y, 1.0)
+    let splits: u64 = 0
+    for m in d.wounds { if m.mark is .Split { splits += 1 } }
+    assert splits == 1
+    assert d.leaking() == 1.0
 }

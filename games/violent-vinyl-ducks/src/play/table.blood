@@ -1,0 +1,135 @@
+namespace play
+
+/// No match should take this long, in seconds.
+priv const TOO_LONG: u64 = 900
+
+/// How one kind did over many matches.
+@derive(Copy)
+priv struct Record {
+    played: f32 = 0.0
+    won: f32 = 0.0
+    /// Matches it would have won if every duck were as good.
+    fair: f32 = 0.0
+    defeats: f32 = 0.0
+    alive: f32 = 0.0
+    hits: f32 = 0.0
+    suffered: f32 = 0.0
+    alone: f32 = 0.0
+}
+
+priv const CAUSES: [sim.Cause; 33] = [
+    .Lance, .Punch, .Saw, .Duckling, .Lava, .DepthCharge, .Midnight, .Torch, .Paperwork, .Blades, .Cannonball
+    .Swallowed, .Flung, .Sunbeam, .Pin, .Cold, .Shattered, .Haunted, .Magnet, .Stowaway, .Feelings, .Fizz, .Tiny
+    .Hellfire, .Bump, .CatPaw, .BeachBall, .WaveMachine, .Flamingo, .PoolRobot, .Guest, .Drain, .Leak
+]
+
+/// Text padded on the left to `width`.
+priv fn pad(text: str, width: u64) -> str {
+    let out = ""
+    let i = text.len()
+    while i < width {
+        out.push(" ")
+        i += 1
+    }
+    out.push(text)
+    out
+}
+
+/// A number with one decimal.
+priv fn tenths(x: f32) -> str {
+    let n = std.f32.round(x * 10.0).to_u64()
+    "${n / 10}.${n % 10}"
+}
+
+priv fn seconds(steps: f32) -> f32 { steps * sim.DT }
+
+/// Plays `count` matches one after another, grudges and all, and prints how every kind did.
+priv fn table(count: u64, seed: u64) -> str {
+    let all: Vec<Record> = Vec.filled<Record>(sim.KINDS.len(), Record {})
+    let causes: Vec<f32> = Vec.filled<f32>(CAUSES.len() + 1, 0.0)
+    let phases: Vec<f32> = Vec.filled<f32>(6, 0.0)
+    let took: Vec<f32> = []
+    let incidents: f32 = 0.0
+    let grudges: f32 = 0.0
+    let allies: f32 = 0.0
+    let betrayals: f32 = 0.0
+    let missed: f32 = 0.0
+    let drains: f32 = 0.0
+    let w = sim.World.new(seed)
+    let steps: f32 = 0.0
+    let done: u64 = 0
+    let guard: u64 = 0
+    while done < count {
+        guard += 1
+        assert guard < TOO_LONG * sim.STEPS_PER_SECOND
+        w.step()
+        steps += 1.0
+        phases[phase_index(w.phase)] += 1.0
+        for d in w.ducks { if d.alive() && w.phase is .Brawl | .Plug { all[d.kind.index()].alive += 1.0 } }
+        for e in w.events {
+            match e {
+                .Dropped { duck } => if w.find(duck) is .Some(i) { all[w.ducks[i].kind.index()].played += 1.0 }
+                .Hit { duck, by, .. } => {
+                    if w.find(duck) is .Some(i) { all[w.ducks[i].kind.index()].suffered += 1.0 }
+                    if by is .Some(id) && w.find(id) is .Some(i) { all[w.ducks[i].kind.index()].hits += 1.0 }
+                }
+                .Defeated { by, cause, .. } => {
+                    let at = CAUSES.len()
+                    for i in 0..CAUSES.len() { if CAUSES[i] == cause { at = i } }
+                    causes[at] += 1.0
+                    if by is .Some(id) && w.find(id) is .Some(i) { all[w.ducks[i].kind.index()].defeats += 1.0 }
+                }
+                .Won { duck } => {
+                    let share = 1.0f32 / w.ducks.len().to_f32()
+                    for d in w.ducks { all[d.kind.index()].fair += share }
+                    if w.find(duck) is .Some(i) { all[w.ducks[i].kind.index()].won += 1.0 }
+                }
+                .IncidentBegan { .. } => incidents += 1.0
+                .Grudged { old, .. } => if !old { grudges += 1.0 }
+                .Allied { .. } => allies += 1.0
+                .Betrayed { .. } => betrayals += 1.0
+                .Missed { .. } => missed += 1.0
+                .Drained => drains += 1.0
+                .PhaseBegan { phase } => if phase is .Calm && steps > 1.0 {
+                    took.push(seconds(steps))
+                    steps = 0.0
+                    done += 1
+                    guard = 0
+                }
+                _ => {}
+            }
+        }
+    }
+    let n = count.to_f32()
+    let out = "duck               played    won  of fair  defeats  hits  suffered  alive s\n"
+    let order: Vec<u64> = []
+    for i in 0..all.len() { order.push(i) }
+    order.sort_by { a, b => if ratio(all[a]) > ratio(all[b]) { Ordering.Less } else if ratio(all[a]) < ratio(all[b]) { Ordering.Greater } else { a.cmp(b) } }
+    for i in order {
+        let r = all[i]
+        let games = std.f32.max(r.played, 1.0)
+        out.push(pad(sim.KINDS[i].title(), 16))
+        out.push(pad("${r.played.to_u64()}", 9))
+        out.push(pad("${r.won.to_u64()}", 7))
+        out.push(pad(tenths(ratio(r)), 9))
+        out.push(pad(tenths(r.defeats / games), 9))
+        out.push(pad(tenths(r.hits / games), 6))
+        out.push(pad(tenths(r.suffered / games), 10))
+        out.push(pad(tenths(seconds(r.alive / games)), 9))
+        out.push("\n")
+    }
+    took.sort_by { a, b => if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal } }
+    out.push("\nmatch length: shortest ${tenths(took[0])}, middle ${tenths(took[took.len() / 2])}, longest ${tenths(took[took.len() - 1])} seconds\n")
+    out.push("seconds in each phase: calm ${tenths(seconds(phases[0] / n))}, squeak ${tenths(seconds(phases[1] / n))}, brawl ${tenths(seconds(phases[2] / n))}, plug ${tenths(seconds(phases[3] / n))}, winner ${tenths(seconds(phases[4] / n))}, refill ${tenths(seconds(phases[5] / n))}\n")
+    out.push("for each match: ${tenths(incidents / n)} pool events, ${tenths(grudges / n)} grudges, ${tenths(allies / n)} alliances, ${tenths(betrayals / n)} betrayals, ${tenths(missed / n)} misses\n")
+    out.push("causes for each match:")
+    for i in 0..CAUSES.len() { if causes[i] > 0.0 { out.push(" ${plain(std.text.show(CAUSES[i]))} ${tenths(causes[i] * 10.0 / n)}") } }
+    out.push(" (in tenths of a defeat)\n")
+    out
+}
+
+priv fn ratio(r: Record) -> f32 { if r.fair > 0.0 { r.won / r.fair } else { 0.0 } }
+
+priv fn phase_index(p: sim.Phase) -> u64 {
+    match p { .Calm => 0, .Squeak => 1, .Brawl => 2, .Plug => 3, .Winner => 4, .Refill => 5 }
+}

@@ -1,0 +1,494 @@
+namespace sim
+
+// What every duck does to the others. A wind-up everyone can read, a strike, a recovery.
+
+/// Steps between the bites of anything that hurts for as long as it touches: four a second.
+priv const PULSE: u64 = 15
+
+priv fn pulse(w: World) -> bool { w.tick % PULSE == 0 }
+
+/// The sun's strength for Sunny Side: none at night.
+pub fn World.sunlight(w: World) -> f32 {
+    let h = std.f32.rem_euclid(w.hour, 3.0)
+    std.f32.clamp((h - 2.0).abs() * 1.4 - 0.15, 0.0, 1.0)
+}
+
+priv fn target_of(w: World, i: u64) -> Option<u64> {
+    let .Some(id) = w.ducks[i].target else { return .None }
+    let .Some(j) = w.find(id) else { return .None }
+    if j != i && w.ducks[j].solid() { .Some(j) } else { .None }
+}
+
+/// The nearest duck that can be touched, up to `reach` metres away.
+priv fn nearest(w: World, i: u64, reach: f32) -> Option<u64> {
+    let best: Option<u64> = .None
+    let near = reach
+    for j in 0..w.ducks.len() {
+        if j == i || !w.ducks[j].solid() { continue }
+        let far = gap(w, i, j)
+        if far < near {
+            near = far
+            best = .Some(j)
+        }
+    }
+    best
+}
+
+/// Points the weapon at the target.
+priv fn take_aim(mut w: World, i: u64) {
+    let .Some(j) = target_of(w, i) else { return }
+    let to = w.ducks[j].body.pose.at.sub(w.ducks[i].body.pose.at)
+    w.ducks[i].weapon.aim = to.try_normalize() ?? w.ducks[i].forward()
+    w.ducks[i].weapon.reach = to.length()
+}
+
+/// The middle of the side of duck `j` that faces duck `i`.
+priv fn near_side(w: World, i: u64, j: u64) -> math.Vec3 {
+    w.ducks[j].body.pose.at.sub(towards(w, i, j).scale(w.ducks[j].body.radius))
+}
+
+priv fn begin_attack(mut w: World, i: u64) {
+    let s = w.ducks[i].kind.stats()
+    let hurry: f32 = if w.ducks[i].haunted_by is .Some(_) { 0.6 } else { 1.0 }
+    w.ducks[i].begin(.Winding, s.wind * w.rng.range_f32(0.92, 1.15) * hurry)
+    w.ducks[i].mind.landed = false
+    w.ducks[i].mind.timer = 0.0
+    if !(w.ducks[i].kind is .BillDue | .CountDown | .BathBomb) { w.ducks[i].mind.count = 0 }
+    take_aim(mut w, i)
+    if w.ducks[i].kind is .Quackapult { load(mut w, i) }
+    let d = w.ducks[i]
+    w.events.push(.Readied { duck: d.id, target: d.target, seconds: d.span })
+}
+
+/// Quackapult takes whatever is nearest, friends included.
+priv fn load(mut w: World, i: u64) {
+    let .Some(j) = nearest(w, i, 2.6) else { return }
+    if w.ducks[j].kind is .Tiny | .Quackapult || w.ducks[i].target == .Some(w.ducks[j].id) { return }
+    take(mut w, i, j)
+}
+
+/// Duck `j` goes inside, or on top of, duck `i`.
+priv fn take(mut w: World, i: u64, j: u64) {
+    let_go(mut w, j)
+    w.ducks[j].begin(.Held, 6.0)
+    w.ducks[j].holder = .Some(w.ducks[i].id)
+    w.ducks[j].riding = .None
+    w.ducks[j].target = .None
+    w.events.push(.Taken { duck: w.ducks[j].id, by: w.ducks[i].id })
+}
+
+priv fn held_by(w: World, i: u64) -> Option<u64> {
+    for j in 0..w.ducks.len() {
+        if w.ducks[j].holder == .Some(w.ducks[i].id) && !(w.ducks[j].kind is .Poltergoose) { return .Some(j) }
+    }
+    .None
+}
+
+/// Throws duck `j` at `spot`, to come down there.
+priv fn fling(mut w: World, i: u64, j: u64, spot: math.Vec3) {
+    let from = w.ducks[i].body.pose.at.add(math.Vec3.new(0.0, 0.6, 0.0))
+    let vel = lob(from, spot, 1.0)
+    w.ducks[j].body.pose.at = from
+    release(mut w, j, vel)
+    w.ducks[j].body.spin = math.Vec3.new(w.rng.range_f32(-6.0, 6.0), 4.0, w.rng.range_f32(-6.0, 6.0))
+    w.ducks[j].mind.flung = 1.6
+    w.ducks[j].mind.flung_by = .Some(w.ducks[i].id)
+}
+
+/// The velocity that carries something from one place to another in about `seconds`.
+priv fn lob(from: math.Vec3, to: math.Vec3, seconds: f32) -> math.Vec3 {
+    let d = to.sub(from)
+    math.Vec3.new(d.x / seconds, d.y / seconds + 0.5f32 * GRAVITY * seconds, d.z / seconds)
+}
+
+/// Somewhere to throw at: the target, or else open water.
+priv fn mark_of(w: World, i: u64) -> math.Vec3 {
+    if target_of(w, i) is .Some(j) { return w.ducks[j].body.pose.at }
+    w.ducks[i].body.pose.at.add(w.ducks[i].forward().scale(4.0))
+}
+
+/// The moment the strike starts.
+priv fn strike(mut w: World, i: u64) {
+    let s = w.ducks[i].kind.stats()
+    take_aim(mut w, i)
+    w.ducks[i].begin(.Striking, s.strike)
+    let d = w.ducks[i]
+    let id: Option<u32> = .Some(d.id)
+    let at = d.body.pose.at
+    let ahead = d.forward()
+    w.events.push(.Struck { duck: d.id, target: d.target })
+    match d.kind {
+        .SirLoinOfBeak => w.ducks[i].mind.spot = ahead
+        .MotherSuperior => {
+            for k in 0..5u64 {
+                let side = k.to_f32() * 0.5 - 1.0
+                let vel = d.weapon.aim.scale(2.0).add(math.Vec3.new(-ahead.z * side, 1.5, ahead.x * side))
+                spawn(mut w, .Duckling, at.add(ahead.scale(0.5)), vel, 0.16, w.rng.range_f32(7.0, 9.0), id, d.target)
+            }
+        }
+        .DepthCharles => {
+            for k in 0..2u64 {
+                let spread = math.Vec3.new(w.rng.range_f32(-0.9, 0.9), 0.0, w.rng.range_f32(-0.9, 0.9))
+                let there = mark_of(w, i).add(spread)
+                spawn(mut w, .DepthCharge, at.add(math.Vec3.new(0.0, 0.7, 0.0)), lob(at, there, 0.7), 0.24, 1.7f32 + k.to_f32() * 0.35, id, d.target)
+            }
+        }
+        .CountDown => {
+            w.ducks[i].mind.clock = 0.0
+            w.ducks[i].mind.count += 1
+            blast(mut w, at, 3.6, 0.40, 7.0, .Midnight, id, .Midnight)
+            // Twelve strokes take it out of him.
+            hurt(mut w, i, Blow { cause: .Midnight, at, toward: math.Vec3.Y, power: 0.17, mark: .Split, size: 0.35 })
+        }
+        .BillDue => {
+            w.ducks[i].mind.count += 1
+            spawn(mut w, .Paperwork, at.add(math.Vec3.new(0.0, 0.6, 0.0)), d.weapon.aim.scale(4.0), 0.25, 3.0, id, d.target)
+        }
+        .TrojanDuck => let_out(mut w, i, 6)
+        .Quackapult => {
+            let there = mark_of(w, i)
+            if held_by(w, i) is .Some(j) {
+                fling(mut w, i, j, there)
+            } else {
+                for k in 0..3u64 {
+                    let off = math.Vec3.new(w.rng.range_f32(-0.6, 0.6), 0.0, w.rng.range_f32(-0.6, 0.6))
+                    let from = at.add(math.Vec3.new(0.0, 0.9, 0.0))
+                    spawn(mut w, .Cannonball, from, lob(from, there.add(off), 1.0f32 + k.to_f32() * 0.12), 0.2, 4.0, id, .None)
+                }
+            }
+        }
+        .DrFeelgoose => {
+            for j in 0..w.ducks.len() {
+                let p = w.ducks[j]
+                if j == i || !p.solid() || p.kind is .Tiny || gap(w, i, j) > 4.8 || p.act is .Frozen | .Striking { continue }
+                w.ducks[j].begin(.Talking, s.strike + w.rng.range_f32(-0.4, 0.6))
+                w.ducks[j].target = .Some(d.id)
+            }
+        }
+        .BathBomb => {
+            w.ducks[i].mind.count += 1
+            w.events.push(.Went { burst: .Foam, by: id, at, power: 0.5 })
+            foam(mut w, at, id, 2.7)
+        }
+        .Tiny => blast(mut w, at, 6.0, 0.045, 5.0, .Tiny, id, .Column)
+        .SunnySide => w.ducks[i].mind.spot = mark_of(w, i).add(math.Vec3.new(w.rng.range_f32(-1.2, 1.2), 0.0, w.rng.range_f32(-1.2, 1.2)))
+        .Poltergoose => {
+            let .Some(j) = target_of(w, i) else { return }
+            if gap(w, i, j) > 4.6 || w.ducks[j].haunted_by is .Some(_) || w.ducks[j].kind is .Tiny | .Gerald { return }
+            take(mut w, j, i)
+            w.ducks[j].haunted_by = id
+            w.ducks[j].begin(.Stunned, 0.7)
+            w.ducks[j].mind.wait = 0.0
+        }
+        _ => {}
+    }
+}
+
+/// The Trojan Duck's hatch: six small friends with one idea.
+priv fn let_out(mut w: World, i: u64, count: u64) {
+    let d = w.ducks[i]
+    w.ducks[i].mind.revealed = true
+    for k in 0..count {
+        let (s, c) = std.f32.sin_cos(k.to_f32() * std.f32.TAU / count.to_f32())
+        let vel = math.Vec3.new(s * 2.2, 2.4, c * 2.2)
+        spawn(mut w, .Stowaway, d.body.pose.at.add(math.Vec3.new(s * 0.3, 0.5, c * 0.3)), vel, 0.2, w.rng.range_f32(10.0, 13.0), .Some(d.id), .None)
+    }
+}
+
+priv fn foam(mut w: World, at: math.Vec3, by: Option<u32>, radius: f32) {
+    spawn(mut w, .Foam, at, math.Vec3.ZERO, radius, 7.0, by, .None)
+    w.pool.dye = std.f32.min(w.pool.dye + 0.35, 1.0)
+}
+
+/// Hurts everyone in front of a duck, within `reach` metres and inside a cone.
+priv fn spray(mut w: World, i: u64, reach: f32, narrow: f32, power: f32, heat: f32, cause: Cause, mark: Mark) {
+    let aim = across(w.ducks[i].weapon.aim).try_normalize() ?? w.ducks[i].forward()
+    let id = w.ducks[i].id
+    for j in 0..w.ducks.len() {
+        if j == i || !w.ducks[j].solid() { continue }
+        let far = gap(w, i, j) - w.ducks[j].body.radius
+        if far > reach || towards(w, i, j).dot(aim) < narrow { continue }
+        w.ducks[i].mind.landed = true
+        hurt(mut w, j, Blow { by: .Some(id), cause, at: near_side(w, i, j), toward: aim, power, shove: 0.5, heat, mark, size: 0.5 })
+    }
+}
+
+priv fn approach(mut w: World, i: u64, speed: f32, push: f32) {
+    let aim = if target_of(w, i) is .Some(j) { towards(w, i, j) } else { w.ducks[i].forward() }
+    w.ducks[i].steer(aim.scale(speed), aim, push, 5.0)
+}
+
+/// One step of a strike.
+priv fn striking(mut w: World, i: u64) {
+    let d = w.ducks[i]
+    let at = d.body.pose.at
+    let id: Option<u32> = .Some(d.id)
+    let p = d.progress
+    match d.kind {
+        .SirLoinOfBeak => {
+            // Straight on, whatever happens.
+            let way = d.mind.spot
+            w.ducks[i].steer(way.scale(7.0), way, 16.0, 9.0)
+            w.ducks[i].weapon.aim = way
+            w.ducks[i].weapon.amount = 1.0
+            if d.mind.landed { return }
+            let tip = at.add(way.scale(1.25))
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                if across(w.ducks[j].body.pose.at.sub(tip)).length() > w.ducks[j].body.radius + 0.25 { continue }
+                if (w.ducks[j].body.pose.at.y - at.y).abs() > 1.2 { continue }
+                w.ducks[i].mind.landed = true
+                w.ducks[i].progress = std.f32.max(p, 0.8)
+                hurt(mut w, j, Blow { by: id, cause: .Lance, at: near_side(w, i, j), toward: way, power: 0.27, shove: 5.0, mark: .Puncture, size: 0.75 })
+                return
+            }
+            if shore(tip.x, tip.z).distance < 0.15 && p > 0.15 {
+                w.ducks[i].begin(.Stunned, 1.8)
+                w.ducks[i].body.vel = way.scale(-2.5)
+                w.events.push(.HitWall { duck: d.id, at: tip, speed: 6.0 })
+                hurt(mut w, i, Blow { cause: .Bump, at: tip, toward: way.neg(), power: 0.05, mark: .Dent, size: 0.6 })
+            }
+        }
+        .Southpaw => {
+            let out = if p < 0.35 { p / 0.35 } else { 1.0f32 - (p - 0.35) / 0.65 }
+            w.ducks[i].weapon.amount = out
+            if d.mind.landed { return }
+            let aim = across(d.weapon.aim).try_normalize() ?? d.forward()
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                let to = across(w.ducks[j].body.pose.at.sub(at))
+                let along = to.dot(aim)
+                let aside = to.sub(aim.scale(along)).length()
+                if along < 0.0 || along > out * 2.6 + w.ducks[j].body.radius || aside > w.ducks[j].body.radius + 0.2 { continue }
+                w.ducks[i].mind.landed = true
+                hurt(mut w, j, Blow { by: id, cause: .Punch, at: near_side(w, i, j), toward: aim.add(math.Vec3.new(0.0, 0.35, 0.0)).normalize_or_zero(), power: 0.17, shove: 8.5, mark: .Dent, size: 0.9 })
+                break
+            }
+            // Every punch sends him backwards too.
+            if p < 0.35 { w.ducks[i].body.vel = w.ducks[i].body.vel.sub(aim.scale(26.0f32 * DT)) }
+        }
+        .Buzzbill => {
+            approach(mut w, i, 3.4, 9.0)
+            take_aim(mut w, i)
+            w.ducks[i].weapon.amount = 1.0
+            if !pulse(w) { return }
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                let far = gap(w, i, j) - d.body.radius - w.ducks[j].body.radius
+                let way = towards(w, i, j)
+                if far > 0.4 || way.dot(d.forward()) < 0.45 { continue }
+                w.ducks[i].mind.count += 1
+                let mark: Mark = if w.ducks[i].mind.count == 5 { .Split } else if w.ducks[i].mind.count == 1 { .Puncture } else { .None }
+                hurt(mut w, j, Blow { by: id, cause: .Saw, at: near_side(w, i, j), toward: way, power: 0.042, shove: 0.6, mark, size: 0.45 })
+            }
+        }
+        .Quackatoa => {
+            w.ducks[i].weapon.amount = 1.0f32 - p
+            w.ducks[i].jolt = std.f32.max(d.jolt, 0.3)
+            if p * 7.0 > d.mind.count.to_f32() && d.mind.count < 7 {
+                w.ducks[i].mind.count += 1
+                let there = mark_of(w, i).add(math.Vec3.new(w.rng.range_f32(-1.7, 1.7), 0.0, w.rng.range_f32(-1.7, 1.7)))
+                let from = at.add(math.Vec3.new(0.0, d.body.radius * 1.4, 0.0))
+                let vel = lob(from, there, w.rng.range_f32(1.1, 1.6))
+                spawn(mut w, .LavaBomb, from, vel, 0.17, 6.0, id, .None)
+            }
+        }
+        .LongBillSilver => {
+            w.ducks[i].weapon.amount = 1.0
+            if p * 4.0 > d.mind.count.to_f32() && d.mind.count < 4 {
+                let n = d.mind.count.to_f32()
+                w.ducks[i].mind.count += 1
+                let ahead = d.forward()
+                let right = math.Vec3.new(ahead.z, 0.0, -ahead.x)
+                let sides: [f32; 2] = [-1.0, 1.0]
+                for side in sides {
+                    let port = at.add(ahead.scale(0.45f32 - n * 0.3)).add(right.scale(side * 0.8)).add(math.Vec3.new(0.0, 0.25, 0.0))
+                    let vel = right.scale(side * w.rng.range_f32(9.0, 11.5)).add(math.Vec3.new(0.0, w.rng.range_f32(1.2, 2.6), 0.0)).add(ahead.scale(w.rng.range_f32(-0.9, 0.9)))
+                    spawn(mut w, .Cannonball, port, vel, 0.13, 3.0, id, .None)
+                    w.events.push(.Went { burst: .Smoke, by: id, at: port, power: 0.4 })
+                }
+                w.ducks[i].body.spin = w.ducks[i].body.spin.add(ahead.scale(1.2))
+            }
+        }
+        .MallardReaction => {
+            approach(mut w, i, 1.4, 5.0)
+            take_aim(mut w, i)
+            w.ducks[i].weapon.amount = 1.0
+            w.ducks[i].weapon.reach = 2.5
+            if pulse(w) { spray(mut w, i, 2.4, 0.72, 0.026, 0.24, .Torch, if d.mind.landed { .None } else { .Scorch }) }
+        }
+        .ColdDuck => {
+            approach(mut w, i, 1.2, 4.0)
+            take_aim(mut w, i)
+            w.ducks[i].weapon.amount = 1.0
+            if pulse(w) {
+                spray(mut w, i, 3.3, 0.6, 0.017, -0.30, .Cold, if d.mind.landed { .None } else { .Frost })
+                if d.mind.count % 2 == 0 {
+                    let there = at.add(across(d.weapon.aim).scale(1.0f32 + p * 2.0))
+                    spawn(mut w, .Ice, there, across(d.weapon.aim).scale(0.4), 0.8, 11.0, id, .None)
+                }
+                w.ducks[i].mind.count += 1
+            }
+        }
+        .SwanLake => {
+            let aim = if target_of(w, i) is .Some(j) { towards(w, i, j) } else { d.forward() }
+            let side = math.Vec3.new(aim.z, 0.0, -aim.x)
+            let way = aim.scale(3.0).add(side.scale(1.8f32 * std.f32.cos(p * std.f32.TAU)))
+            w.ducks[i].steer(way, d.forward(), 9.0, 0.0)
+            w.ducks[i].body.spin.y = 15.0f32 * std.f32.sin(p * std.f32.PI)
+            w.ducks[i].weapon.amount = std.f32.sin(p * std.f32.PI)
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() || w.ducks[j].mind.sore > 0.0 { continue }
+                if gap(w, i, j) > 0.95 + w.ducks[j].body.radius || p < 0.1 || p > 0.92 { continue }
+                w.ducks[j].mind.sore = 0.5
+                hurt(mut w, j, Blow { by: id, cause: .Blades, at: near_side(w, i, j), toward: towards(w, i, j), power: 0.085, shove: 3.0, mark: .Puncture, size: 0.3 })
+            }
+        }
+        .Quackuum => {
+            w.ducks[i].weapon.amount = 1.0
+            take_aim(mut w, i)
+            let ahead = d.forward()
+            w.ducks[i].steer(math.Vec3.ZERO, across(w.ducks[i].weapon.aim).normalize_or_zero(), 3.0, 3.0)
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                let far = gap(w, i, j)
+                let way = towards(w, i, j)
+                if far > 5.2 || way.dot(ahead) < 0.55 { continue }
+                w.ducks[j].body.vel = w.ducks[j].body.vel.sub(way.scale(15.0f32 * (1.0f32 - far / 5.4) * DT / std.f32.max(w.ducks[j].body.mass, 0.8)))
+                w.ducks[j].fear = std.f32.min(w.ducks[j].fear + DT, 1.0)
+                if far > d.body.radius + w.ducks[j].body.radius + 0.12 { continue }
+                if w.ducks[j].size < d.size && !(w.ducks[j].kind is .Gerald) {
+                    take(mut w, i, j)
+                    hurt_held(mut w, j, id, 0.06, .Swallowed)
+                    w.ducks[i].begin(.Recovering, d.kind.stats().recover)
+                    w.ducks[i].mind.timer = 1.0
+                    return
+                }
+                if pulse(w) { hurt(mut w, j, Blow { by: id, cause: .Swallowed, at: near_side(w, i, j), toward: way.neg(), power: 0.03 }) }
+            }
+        }
+        .SunnySide => {
+            let sun = w.sunlight()
+            if target_of(w, i) is .Some(j) {
+                let to = across(w.ducks[j].body.pose.at.sub(d.mind.spot))
+                let step = std.f32.min(to.length(), 2.3f32 * DT)
+                w.ducks[i].mind.spot = across(d.mind.spot).add(to.normalize_or_zero().scale(step)).add(math.Vec3.new(0.0, w.ducks[j].body.pose.at.y, 0.0))
+            }
+            let spot = w.ducks[i].mind.spot
+            let to = spot.sub(at)
+            w.ducks[i].weapon.aim = to.try_normalize() ?? d.forward()
+            w.ducks[i].weapon.reach = to.length()
+            w.ducks[i].weapon.amount = sun
+            w.ducks[i].steer(math.Vec3.ZERO, across(to).normalize_or_zero(), 2.0, 3.0)
+            if !pulse(w) { return }
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                if across(w.ducks[j].body.pose.at.sub(spot)).length() > w.ducks[j].body.radius + 0.15 { continue }
+                let first = !w.ducks[i].mind.landed
+                w.ducks[i].mind.landed = true
+                hurt(mut w, j, Blow { by: id, cause: .Sunbeam, at: near_side(w, i, j).add(math.Vec3.new(0.0, 0.2, 0.0)), toward: towards(w, i, j), power: 0.034f32 * sun, heat: 0.2f32 * sun, mark: if first { .Scorch } else { .None }, size: 0.6 })
+            }
+        }
+        .Pinprick => {
+            // Arms out, slowly, hoping.
+            approach(mut w, i, 1.9, 4.0)
+            take_aim(mut w, i)
+            w.ducks[i].weapon.amount = 1.0
+            let .Some(j) = target_of(w, i) else { return }
+            if gap(w, i, j) > d.body.radius + w.ducks[j].body.radius + 0.14 { return }
+            w.ducks[i].progress = 1.0
+            w.ducks[i].fear = std.f32.max(d.fear, 0.5)
+            hurt(mut w, j, Blow { by: id, cause: .Pin, at: near_side(w, i, j), toward: towards(w, i, j), power: 0.08, shove: 1.6, mark: .Puncture, size: 0.95 })
+        }
+        .PolarBill => {
+            w.ducks[i].weapon.amount = 1.0
+            for j in 0..w.ducks.len() {
+                if j == i || !w.ducks[j].solid() { continue }
+                let metal = w.ducks[j].kind.stats().metal
+                if metal < 0.15 { continue }
+                let far = gap(w, i, j)
+                let way = towards(w, i, j)
+                if far > 8.5 { continue }
+                w.ducks[j].body.vel = w.ducks[j].body.vel.sub(way.scale(13.0f32 * metal * (1.15f32 - far / 8.5) * DT))
+                // It works, and the saws arrive.
+                if metal >= 0.4 && far < d.body.radius + w.ducks[j].body.radius + 0.12 && w.ducks[j].mind.sore <= 0.0 {
+                    w.ducks[j].mind.sore = 0.8
+                    hurt(mut w, i, Blow { by: .Some(w.ducks[j].id), cause: .Magnet, at: near_side(w, j, i), toward: way.neg(), power: 0.055f32 * metal, mark: .Puncture, size: 0.3 })
+                    if !w.ducks[i].alive() { return }
+                }
+            }
+        }
+        .Goosifer => {
+            w.ducks[i].weapon.amount = 1.0
+            w.ducks[i].steer(math.Vec3.ZERO, across(d.weapon.aim).normalize_or_zero(), 3.0, 3.0)
+            if p * 3.0 > d.mind.count.to_f32() && d.mind.count < 3 {
+                w.ducks[i].mind.count += 1
+                let whom = if d.mind.count == 0 { target_of(w, i) } else { anyone(mut w, i, 11.0) }
+                let who: Option<u32> = if whom is .Some(j) { .Some(w.ducks[j].id) } else { d.target }
+                let up = at.add(math.Vec3.new(0.0, 1.1, 0.0))
+                spawn(mut w, .Hellfire, up, d.forward().scale(3.0).add(math.Vec3.new(0.0, 3.0, 0.0)), 0.22, 4.0, id, who)
+            }
+        }
+        .BathBomb => {
+            w.ducks[i].weapon.amount = std.f32.min(d.mind.count.to_f32() * 0.2, 1.0)
+            let whole = d.kind.stats().size
+            let least = whole * (1.0f32 - 0.09f32 * std.f32.min(d.mind.count.to_f32(), 5.0))
+            w.ducks[i].size = std.f32.max(d.size - 0.09f32 * whole * DT / d.span, least)
+            w.ducks[i].body.radius = DUCK_RADIUS * w.ducks[i].size
+            approach(mut w, i, 1.6, 4.0)
+        }
+        .DrFeelgoose => {
+            w.ducks[i].weapon.amount = std.f32.sin(p * std.f32.PI)
+            w.ducks[i].steer(math.Vec3.ZERO, d.forward(), 2.0, 1.0)
+        }
+        _ => {}
+    }
+}
+
+/// Air lost by a duck that nothing outside can touch.
+priv fn hurt_held(mut w: World, j: u64, by: Option<u32>, power: f32, cause: Cause) {
+    hurt(mut w, j, Blow { by, cause, at: w.ducks[j].body.pose.at.add(math.Vec3.new(0.0, 0.3, 0.0)), toward: math.Vec3.NEG_Y, power, mark: .Dent, size: 0.5 })
+}
+
+/// Any solid duck within `reach`, picked by chance.
+priv fn anyone(mut w: World, i: u64, reach: f32) -> Option<u64> {
+    let found: Option<u64> = .None
+    let seen: f32 = 0.0
+    for j in 0..w.ducks.len() {
+        if j == i || !w.ducks[j].solid() || gap(w, i, j) > reach { continue }
+        seen += 1.0
+        if w.rng.unit_f32() * seen < 1.0 { found = .Some(j) }
+    }
+    found
+}
+
+/// The strike is over.
+priv fn finish_strike(mut w: World, i: u64) {
+    let d = w.ducks[i]
+    w.ducks[i].begin(.Recovering, d.kind.stats().recover)
+    match d.kind {
+        // The other pole. Everything he collected leaves at once.
+        .PolarBill => blast(mut w, d.body.pose.at, 4.2, 0.15, 8.0, .Magnet, .Some(d.id), .Ring)
+        .DrFeelgoose => w.ducks[i].mind.goal_left = 0.0
+        _ => {}
+    }
+}
+
+/// One step of catching breath.
+priv fn recovering(mut w: World, i: u64) {
+    let d = w.ducks[i]
+    let keeps = d.kind is .CountDown | .BathBomb
+    if !keeps { w.ducks[i].weapon.amount *= 1.0f32 - 3.5f32 * DT }
+    if d.kind is .Quackuum && d.mind.timer > 0.0 {
+        w.ducks[i].size = d.kind.stats().size * 1.22
+        if d.progress > 0.45 {
+            w.ducks[i].mind.timer = 0.0
+            w.ducks[i].size = d.kind.stats().size
+            let .Some(j) = held_by(w, i) else { return }
+            let there = if anyone(mut w, i, 9.0) is .Some(k) { w.ducks[k].body.pose.at } else { d.body.pose.at.add(d.forward().scale(5.0)) }
+            w.ducks[i].jolt = 0.8
+            w.events.push(.Struck { duck: d.id, target: .None })
+            fling(mut w, i, j, there)
+        }
+    }
+}

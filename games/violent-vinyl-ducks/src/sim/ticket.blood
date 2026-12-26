@@ -1,0 +1,114 @@
+namespace sim
+
+// From one match to the next, and how to name a match so that it can be played again.
+
+/// Scrambles a number into one that looks unrelated.
+@overflow(wrap)
+priv fn scramble(seed: u64) -> u64 {
+    let z: u64 = seed + 11400714819323198485
+    z = (z ^ (z >> 30)) * 13787848793156543929
+    z = (z ^ (z >> 27)) * 10723151780598845931
+    z ^ (z >> 31)
+}
+
+/// Between matches everyone calms down, and keeps at most one grudge: its nemesis.
+/// Grudges are kept in ninths, so that a ticket holds them exactly.
+priv fn cool_off(mut w: World) {
+    let n = KINDS.len()
+    for from in 0..n {
+        let worst: f32 = 0.0
+        let who: u64 = 0
+        for to in 0..n {
+            let g = w.grudges[from * n + to]
+            w.grudges[from * n + to] = 0.0
+            if g > worst {
+                worst = g
+                who = to
+            }
+        }
+        let kept = std.f32.round(worst * 0.75 * 9.0)
+        if kept >= 4.0 { w.grudges[from * n + who] = std.f32.min(kept, 9.0) / 9.0 }
+    }
+}
+
+priv fn next_match(mut w: World) {
+    cool_off(mut w)
+    let seed = scramble(w.seed) >> 24
+    let number = if w.number == std.u32.MAX { 1 } else { w.number + 1 }
+    open_match(mut w, seed, number)
+}
+
+/// Everything a match depends on is set here, so that a ticket can start the same one again.
+priv fn open_match(mut w: World, seed: u64, number: u32) {
+    w.seed = seed
+    w.number = number
+    w.rng = std.rand.seeded(seed)
+    w.tick = w.tick % (CLOCK * STEPS_PER_SECOND)
+    w.start = w.tick
+    w.phase = .Calm
+    w.phase_tick = 0
+    w.hour = (number - 1).to_f32()
+    w.omen = 0.0
+    w.pool = Pool {}
+    w.ducks.clear()
+    w.things.clear()
+    w.incident = .None
+    w.incident_left = 0.0
+    w.incidents = [Option.None, Option.None]
+    w.arrived = 0
+    w.fallen = 0
+    w.since_arrival = 100.0
+    w.offended = .None
+    w.last_bump = .None
+    w.two = false
+    w.pull_now = false
+    w.fresh = true
+    w.over = false
+    w.memory = write_grudges(w)
+    fill_queue(mut w)
+}
+
+/// Three characters for each grudge: who, against whom, and how badly.
+priv fn write_grudges(w: World) -> str {
+    let out = ""
+    for from in 0..KINDS.len() {
+        for to in 0..KINDS.len() {
+            let g = std.f32.round(w.grudges[from * KINDS.len() + to] * 9.0)
+            if g < 1.0 { continue }
+            out.push_byte('a' + from.to_u8())
+            out.push_byte('a' + to.to_u8())
+            out.push_byte('0' + std.f32.min(g, 9.0).to_u8())
+        }
+    }
+    out
+}
+
+/// Names the current match, to put in an address. The first match is just its seed. A later one also
+/// says which match it was, the clock, and who resented whom.
+pub fn World.ticket(w: World) -> str {
+    if w.number == 1 && w.start == 0 && w.memory.is_empty() { return "${w.seed}" }
+    "${w.seed}.${w.number}.${w.start}.${w.memory}"
+}
+
+/// Starts the match a ticket names, or nothing if it is not a ticket. A plain number is one too.
+pub fn World.from_ticket(ticket: str, cast: u32) -> Option<World> {
+    let parts = ticket.split(".")
+    if parts.len() != 1 && parts.len() != 4 { return .None }
+    let .Some(seed) = (try std.num.parse_u64(parts[0])).ok() else { return .None }
+    let w = World.with_cast(seed, cast)
+    if parts.len() == 1 { return .Some(w) }
+    let .Some(number) = (try std.num.parse_u64(parts[1])).ok() else { return .None }
+    let .Some(start) = (try std.num.parse_u64(parts[2])).ok() else { return .None }
+    let code = parts[3].clone()
+    if number == 0 || number > 4_000_000_000 || code.len() % 3 != 0 { return .None }
+    for i in 0..code.len() / 3 {
+        let from = code.byte(i * 3)
+        let to = code.byte(i * 3 + 1)
+        let much = code.byte(i * 3 + 2)
+        if from < 'a' || from > 'x' || to < 'a' || to > 'x' || much < '1' || much > '9' { return .None }
+        w.grudges[(from - 'a').to_u64() * KINDS.len() + (to - 'a').to_u64()] = (much - '0').to_f32() / 9.0
+    }
+    w.tick = start
+    open_match(mut w, seed, number.to_u32())
+    .Some(w)
+}

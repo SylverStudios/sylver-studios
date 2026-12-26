@@ -1,0 +1,127 @@
+namespace sim
+
+// What the pool does to everyone, once or twice in a match.
+
+priv const INCIDENTS: [Incident; 6] = [.CatPaw, .BeachBall, .WaveMachine, .Flamingo, .PoolRobot, .Guest]
+
+/// An incident and the second of the brawl at which it starts.
+@derive(Copy)
+priv struct Plan { incident: Incident, at: f32 }
+
+priv fn plan_incidents(mut w: World) {
+    let first = w.rng.below(INCIDENTS.len())
+    let second = (first + 1 + w.rng.below(INCIDENTS.len() - 1)) % INCIDENTS.len()
+    w.incidents[0] = .Some(Plan { incident: INCIDENTS[first], at: w.rng.range_f32(18.0, 60.0) })
+    let more = w.rng.unit_f32() < 0.6
+    if more { w.incidents[1] = .Some(Plan { incident: INCIDENTS[second], at: w.rng.range_f32(80.0, 130.0) }) }
+}
+
+/// `t` is seconds of brawl so far. Nothing new starts at 0.
+priv fn run_incidents(mut w: World, t: f32) {
+    if w.incident is .Some(what) {
+        w.incident_left -= DT
+        if what is .WaveMachine {
+            let much = std.f32.clamp(w.incident_left * 0.5, 0.0, 1.0)
+            w.pool.swell += std.f32.clamp(much - w.pool.swell, -0.5f32 * DT, 0.35f32 * DT)
+            make_waves(mut w)
+        }
+        if w.incident_left <= 0.0 { end_incident(mut w) }
+        return
+    }
+    if t <= 0.0 { return }
+    for k in 0..w.incidents.len() {
+        if w.incidents[k] is .Some(plan) && t >= plan.at {
+            w.incidents[k] = .None
+            begin_incident(mut w, plan.incident)
+            return
+        }
+    }
+}
+
+priv fn end_incident(mut w: World) {
+    if w.incident is .Some(what) { w.events.push(.IncidentEnded { incident: what }) }
+    w.incident = .None
+    w.incident_left = 0.0
+}
+
+/// Starts a pool event now, for looking at one. A match plans its own.
+pub fn World.start_incident(mut w: World, what: Incident) {
+    end_incident(mut w)
+    begin_incident(mut w, what)
+}
+
+/// The middle of the busiest part of the pool.
+priv fn busiest(w: World) -> math.Vec3 {
+    let best = math.Vec3.ZERO
+    let most: f32 = -1.0
+    for i in 0..w.ducks.len() {
+        if !w.ducks[i].solid() { continue }
+        let n = crowd(w, i, 3.5)
+        if n > most {
+            most = n
+            best = across(w.ducks[i].body.pose.at)
+        }
+    }
+    best
+}
+
+/// The nearest point on the edge of the pool.
+priv fn poolside(from: math.Vec3) -> math.Vec3 {
+    let p = from
+    for _i in 0..12u64 {
+        let edge = shore(p.x, p.z)
+        if edge.distance.abs() < 0.02 { break }
+        let way = if edge.inward.length_sq() > 0.1 { edge.inward } else { math.Vec2.X }
+        p = p.sub(math.Vec3.new(way.x, 0.0, way.y).scale(edge.distance))
+    }
+    math.Vec3.new(p.x, 0.25, p.z)
+}
+
+priv fn begin_incident(mut w: World, what: Incident) {
+    let spot = busiest(w)
+    let last = w.things.len()
+    let seconds: f32 = 14.0
+    match what {
+        .CatPaw => {
+            spot = poolside(spot)
+            spawn(mut w, .CatPaw, spot.add(math.Vec3.new(0.0, 1.0, 0.0)), math.Vec3.ZERO, 0.4, 14.0, .None, .None)
+            if w.things.len() > last { w.things[last].from = spot }
+        }
+        .BeachBall => {
+            spawn(mut w, .BeachBall, math.Vec3.new(spot.x * 0.6, 10.0, spot.z * 0.6), math.Vec3.new(1.0, 0.0, 0.5), 2.2, 30.0, .None, .None)
+            seconds = 30.0
+        }
+        .WaveMachine => {}
+        .Flamingo => {
+            spawn(mut w, .Flamingo, math.Vec3.new(spot.x * -0.5, 3.0, spot.z * -0.5), math.Vec3.ZERO, 0.85, 40.0, .None, .None)
+            seconds = 40.0
+        }
+        .PoolRobot => {
+            let at = poolside(spot.neg()).lerp(math.Vec3.ZERO, 0.15)
+            spawn(mut w, .PoolRobot, math.Vec3.new(at.x, floor_height(at.x, at.z) + 0.25, at.z), math.Vec3.ZERO, 0.45, 28.0, .None, .None)
+            seconds = 28.0
+        }
+        .Guest => {
+            let from = math.Vec3.new(spot.x - 3.0, 9.0, spot.z - 1.5)
+            spawn(mut w, .Guest, from, lob(from, spot, 1.5), 0.8, 4.0, .None, .None)
+            seconds = 3.0
+        }
+    }
+    w.incident = .Some(what)
+    w.incident_left = seconds
+    w.events.push(.IncidentBegan { incident: what, at: spot })
+}
+
+/// Everyone surges the same way, then back, and some of them meet the wall.
+priv fn make_waves(mut w: World) {
+    let time = w.time()
+    let swell = w.pool.swell
+    for i in 0..w.ducks.len() {
+        let d = w.ducks[i]
+        if !d.wet || !d.solid() { continue }
+        let push = std.f32.sin(d.body.pose.at.x * 0.55 - time * std.f32.TAU * 0.4) * 9.0 * swell * DT
+        w.ducks[i].body.vel.x += push
+        w.ducks[i].body.vel.z += push * 0.35
+        if !(d.kind is .Tiny) { w.ducks[i].fear = std.f32.max(d.fear, 0.4f32 * swell) }
+    }
+}

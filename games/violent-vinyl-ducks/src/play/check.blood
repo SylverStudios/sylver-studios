@@ -1,0 +1,56 @@
+namespace play
+
+/// Says what is wrong with the world right now, or nothing. These must hold at every step of every match.
+priv fn wrong(w: sim.World) -> str {
+    let standing: u64 = 0
+    for d in w.ducks {
+        let at = d.body.pose.at
+        let who = d.kind.title()
+        if !at.is_finite() || !d.body.vel.is_finite() || !d.body.spin.is_finite() || !d.body.pose.rot.is_finite() { return "$who has an invalid pose" }
+        if !d.gaze.is_finite() || !d.weapon.aim.is_finite() || !d.weapon.reach.is_finite() || !d.weapon.amount.is_finite() { return "$who has an invalid weapon or gaze" }
+        for x in [d.air, d.progress, d.fear, d.anger, d.jolt, d.dye] { if !(x >= 0.0 && x <= 1.0) { return "$who has a number outside 0 to 1" } }
+        if !(d.heat >= -1.0 && d.heat <= 1.0) { return "$who has an impossible temperature" }
+        if !(d.size > 0.2 && d.size < 4.0) || !(d.span > 0.0) || !d.look.is_finite() || !d.nod.is_finite() { return "$who has an invalid shape" }
+        if d.netted { continue }
+        if at.y < sim.DRAIN.y - 0.2 || at.y > 16.0 { return "$who is at height ${tenths(at.y.abs())}" }
+        // A deflating duck may fly over the poolside. Everyone else stays in.
+        let room: f32 = if d.act is .Deflating { -4.5 } else if d.act is .Held { -1.5 } else { -0.05 }
+        if sim.shore(at.x, at.z).distance < room { return "$who left the pool while ${plain(std.text.show(d.act))}" }
+        if d.alive() { standing += 1 }
+        if d.holder is .Some(id) && w.find(id) is .None { return "$who is held by nobody" }
+    }
+    for i in 0..w.ducks.len() { for j in i + 1..w.ducks.len() { if w.ducks[i].kind == w.ducks[j].kind { return "two of a kind" } } }
+    if standing == 0 && w.phase is .Brawl | .Plug | .Winner { return "nobody is left" }
+    if standing > 1 && w.phase is .Winner { return "more than one winner" }
+    if w.things.len() > 200 || w.events.len() > 400 { return "things or events pile up" }
+    for t in w.things {
+        let at = t.body.pose.at
+        if !at.is_finite() || !t.body.pose.rot.is_finite() || !(t.progress >= 0.0 && t.progress <= 1.0) { return "${plain(std.text.show(t.kind))} has an invalid pose" }
+        if at.length() > 61.0 { return "${plain(std.text.show(t.kind))} is lost" }
+    }
+    ""
+}
+
+/// Plays matches and stops at the first step at which something is wrong. Empty when nothing is.
+priv fn check(count: u64, seed: u64, cast: u32) -> str {
+    let w = sim.World.with_cast(seed, cast)
+    let winners: u64 = 0
+    let steps: u64 = 0
+    while w.number.to_u64() <= count {
+        let number = w.number
+        w.step()
+        steps += 1
+        for e in w.events { if e is .Won { .. } { winners += 1 } }
+        let fault = wrong(w)
+        if fault.is_empty() && steps > TOO_LONG * sim.STEPS_PER_SECOND { fault = "it never ends" }
+        if fault.is_empty() && w.number != number && winners != 1 { fault = "$winners winners" }
+        if !fault.is_empty() { return "${w.ticket()} at ${plain(std.text.show(w.phase))} ${tenths(w.phase_time())}: $fault" }
+        if w.number != number {
+            winners = 0
+            steps = 0
+        }
+    }
+    ""
+}
+
+priv fn bit(k: sim.Kind) -> u32 { 1u32 << k.index().to_u32() }

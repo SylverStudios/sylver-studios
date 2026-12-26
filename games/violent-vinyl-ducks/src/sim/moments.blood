@@ -36,6 +36,8 @@ pub struct Moment {
     pub worth: f32
     /// Seconds until it happens. 0 is now.
     pub seconds: f32
+    /// It may decide the match.
+    pub last: bool = false
 }
 
 /// Lists one moment for each duck worth looking at, best first: what is interesting now and what is about to be.
