@@ -10,6 +10,11 @@ export interface Game {
   readonly controls: ReadonlyArray<Control>;
   /** Where the game's own build is served, such as /play/tmm-2/. */
   readonly address: string;
+  /**
+   * The picture the game made for link previews, when its build has a share.png. The site serves a
+   * copy at /games/<slug>/share.png, the address the games name in their own pages.
+   */
+  readonly share?: { readonly src: string; readonly width: number; readonly height: number };
 }
 
 export type Control = "keyboard" | "mouse" | "touch";

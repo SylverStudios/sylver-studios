@@ -8,6 +8,20 @@ import type { Game } from "../src/domain/game.ts";
 const id = "virtual:catalog";
 const json = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
+/** Where the site serves a game's picture for link previews. */
+export const shareAddress = (slug: string) => `/games/${slug}/share.png`;
+
+/** A game's picture for link previews, read from its build in public/: its address and its size. */
+function share(site: string, slug: string, address: string): Game["share"] {
+  const file = path.join(site, "public", address, "share.png");
+  if (!existsSync(file)) {
+    return undefined;
+  }
+  // A PNG states its width and height in its first chunk.
+  const size = readFileSync(file).subarray(16, 24);
+  return { src: shareAddress(slug), width: size.readUInt32BE(0), height: size.readUInt32BE(4) };
+}
+
 /** The published games, newest first. A game with no release date yet comes before the dated ones. */
 export function published(site: string): Array<Game> {
   const list = Object.entries(json(path.join(site, "_data/games.json")) as Record<string, string>);
@@ -25,6 +39,7 @@ export function published(site: string): Array<Game> {
       );
     }
     const { title, description, published = null, stage, era, controls } = json(about);
+    const picture = share(site, slug, address);
     return {
       slug,
       title,
@@ -34,6 +49,7 @@ export function published(site: string): Array<Game> {
       era,
       controls,
       address,
+      ...(picture === undefined ? {} : { share: picture }),
     };
   });
   const date = (game: Game) => game.published ?? "9999";

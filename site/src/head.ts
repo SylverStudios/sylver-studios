@@ -1,6 +1,7 @@
 import { Head } from "effect/ui";
 import { HtmlHead } from "effect/ui/html";
 import type { Post } from "./domain/article.ts";
+import type { Game } from "./domain/game.ts";
 import { blurb, find as findGame } from "./domain/games.ts";
 import { find as findPost, path, SITE } from "./domain/posts.ts";
 import { AppRoute } from "./routes.ts";
@@ -14,6 +15,8 @@ interface Page {
   /** The address search engines should keep. An article's is its .html form, as it always was. */
   readonly canonical?: string;
   readonly image?: string;
+  /** A picture made for link previews, shown large. */
+  readonly share?: Game["share"];
   readonly post?: Post;
 }
 
@@ -34,6 +37,7 @@ const describe = (route: AppRoute): Page =>
         title: game?.title ?? "Game",
         description: game?.description ?? ABOUT,
         canonical: AppRoute.printPath(route),
+        ...(game?.share === undefined ? {} : { share: game.share }),
       };
     },
     ArchiveGame: (route) => {
@@ -42,6 +46,7 @@ const describe = (route: AppRoute): Page =>
         title: game?.title ?? "Game",
         description: game === undefined ? ABOUT : blurb(game).replace(/\n/g, " "),
         canonical: `${AppRoute.printPath(route)}.html`,
+        ...(game?.share === undefined ? {} : { share: game.share }),
       };
     },
     Blog: (route) => ({ title: "Blog", canonical: AppRoute.printPath(route) }),
@@ -73,7 +78,7 @@ const describe = (route: AppRoute): Page =>
 
 /** The title and the tags search engines and link previews read, for the page a route shows. */
 export const head = (route: AppRoute) => {
-  const { title, description = ABOUT, canonical, image, post } = describe(route);
+  const { title, description = ABOUT, canonical, image, share, post } = describe(route);
   const url = canonical === undefined ? undefined : SITE + canonical;
   return [
     Head.title(`${title} · Sylver Studios`),
@@ -84,7 +89,10 @@ export const head = (route: AppRoute) => {
     HtmlHead.meta({ property: "og:site_name", content: "Sylver Studios" }),
     HtmlHead.meta({ property: "og:locale", content: "en_US" }),
     HtmlHead.meta({ property: "og:type", content: post === undefined ? "website" : "article" }),
-    HtmlHead.meta({ name: "twitter:card", content: "summary" }),
+    HtmlHead.meta({
+      name: "twitter:card",
+      content: share === undefined ? "summary" : "summary_large_image",
+    }),
     HtmlHead.meta({ name: "twitter:site", content: "@SylverStudios" }),
     ...(url === undefined
       ? []
@@ -95,6 +103,14 @@ export const head = (route: AppRoute) => {
     ...(image === undefined
       ? []
       : [HtmlHead.meta({ property: "og:image", content: SITE + image })]),
+    ...(share === undefined
+      ? []
+      : [
+          HtmlHead.meta({ property: "og:image", content: SITE + share.src }),
+          HtmlHead.meta({ property: "og:image:width", content: String(share.width) }),
+          HtmlHead.meta({ property: "og:image:height", content: String(share.height) }),
+          HtmlHead.meta({ name: "twitter:image", content: SITE + share.src }),
+        ]),
     ...(post === undefined
       ? []
       : [

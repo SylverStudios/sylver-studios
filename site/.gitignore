@@ -11,6 +11,7 @@ public/assets/supervirus/
 public/assets/tmm/
 public/assets/unity/
 public/play/
+public/games/
 
 # Wrangler (npx wrangler dev)
 .wrangler
