@@ -132,6 +132,14 @@ function check(folder) {
       game.touch === undefined || game.keys !== undefined,
       "needs keys beside its touch lines, which the website shows only together",
     ],
+    [
+      game.remake === undefined ||
+        (isText(game.remake) &&
+          game.remake !== slug &&
+          basename(game.remake) === game.remake &&
+          existsSync(`games/${game.remake}/game.json`)),
+      `has ${JSON.stringify(game.remake)} as its remake. It needs the slug of another game here, or none`,
+    ],
     [html !== null, "did not build dist/index.html"],
     [!rooted, `is tied to one address by ${rooted?.trim()}`],
   ];

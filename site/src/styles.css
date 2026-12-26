@@ -24,13 +24,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 @property --w2{syntax:'<color>';inherits:false;initial-value:transparent}
 @property --w3{syntax:'<color>';inherits:false;initial-value:transparent}
 @property --w4{syntax:'<color>';inherits:false;initial-value:transparent}
-.brand,.head nav a,.icon,.entry,.lead,a.read,.back,.tags a,.prose a{background-image:linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));transition:--w1 .2s,--w2 .2s,--w3 .2s,--w4 .2s,transform .2s}
+.brand,.head nav a,.icon,.entry,.lead,a.read,.back,.tags a,.prose a,.made a{background-image:linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));transition:--w1 .2s,--w2 .2s,--w3 .2s,--w4 .2s,transform .2s}
 @media(hover:hover){
-.brand:hover,.head nav a:hover,.icon:hover,.entry:hover,.lead:hover,a.read:hover,.back:hover,.tags a:hover,.prose a:hover{--w1:#f3d9f3;--w2:#fff6f0;--w3:#ffdcd4;--w4:#c8f2ef}
+.brand:hover,.head nav a:hover,.icon:hover,.entry:hover,.lead:hover,a.read:hover,.back:hover,.tags a:hover,.prose a:hover,.made a:hover{--w1:#f3d9f3;--w2:#fff6f0;--w3:#ffdcd4;--w4:#c8f2ef}
 .head nav a[aria-current]:hover{--w1:#392653;--w2:#211d41;--w3:#473662;--w4:#26204b}
 }
 .brand:focus-visible{--w1:#f3d9f3;--w2:#fff6f0;--w3:#ffdcd4;--w4:#c8f2ef}
-.brand:active,.head nav a:active,.icon:active,.entry:active,.lead:active,a.read:active,.back:active,.tags a:active,.prose a:active{--w1:#e6bbea;--w2:#ffe6da;--w3:#ffb8b3;--w4:#7ae3de;transition-duration:0s}
+.brand:active,.head nav a:active,.icon:active,.entry:active,.lead:active,a.read:active,.back:active,.tags a:active,.prose a:active,.made a:active{--w1:#e6bbea;--w2:#ffe6da;--w3:#ffb8b3;--w4:#7ae3de;transition-duration:0s}
 .head nav a[aria-current]:active{--w1:#533d86;--w2:#392653;--w3:#735794;--w4:#4f4c80}
 
 /* The page: liquid silver behind everything. Until the pool has drawn a frame (and on a reading
@@ -188,7 +188,7 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
 /* A link in the text is ink, like the text, over a line in the liquid's colors. The line is a
    second picture behind the letters, long enough that a short link shows one color of it and a
    long one several. */
-.prose a{margin:0 -3px;padding:1px 3px;border-radius:5px;background-image:linear-gradient(90deg,#533d86,#a892d4 28%,#ffb8b3 50%,#a892d4 72%,#533d86),linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));background-size:420px 2px,auto;background-position:0 100%,0 0;background-repeat:repeat-x,no-repeat;background-origin:content-box,border-box}
+.prose a,.made a{margin:0 -3px;padding:1px 3px;border-radius:5px;background-image:linear-gradient(90deg,#533d86,#a892d4 28%,#ffb8b3 50%,#a892d4 72%,#533d86),linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));background-size:420px 2px,auto;background-position:0 100%,0 0;background-repeat:repeat-x,no-repeat;background-origin:content-box,border-box}
 .prose a:has(img){margin:0;padding:0;background:none}
 .prose a>img{transition:box-shadow .2s}
 @media(hover:hover){.prose a:hover>img{box-shadow:0 0 0 3px #e6bbea}}
@@ -262,6 +262,13 @@ html:has(.console.focus){overflow:hidden}
 .focus .date{color:#cacadb}
 .focus .monitor{flex:1;aspect-ratio:auto;max-width:none;max-height:none;min-height:0}
 .focus .keys{display:none}
+/* Where the first pointer is a finger, an archive game says what it was made for in place of its controls. */
+.made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
+.made span{display:inline-block}
+@media(pointer:coarse){
+.console:not(.focus) .made{display:block}
+.keys:has(+.made){display:none}
+}
 
 /* A page opened by its address arrives on its own. Every later change of page is a move from
    one page to another, which travel.ts makes. */

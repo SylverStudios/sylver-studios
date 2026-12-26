@@ -64,6 +64,7 @@ export function published(site: string): Array<Game> {
       size,
       keys,
       touch,
+      remake,
     } = json(about);
     const picture = share(site, slug, address);
     const served = (file: string | undefined) =>
@@ -89,6 +90,7 @@ export function published(site: string): Array<Game> {
       size,
       keys,
       touch,
+      remake,
     };
   });
   const date = (game: Game) => game.published ?? "9999";

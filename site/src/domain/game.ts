@@ -24,6 +24,8 @@ export interface Game {
   /** The controls listed under the game's frame: on a wide screen, and on a phone. */
   readonly keys?: ReadonlyArray<Line>;
   readonly touch?: ReadonlyArray<Line>;
+  /** The slug of the game that remakes this one. */
+  readonly remake?: string;
 }
 
 export type Control = "keyboard" | "mouse" | "touch";
