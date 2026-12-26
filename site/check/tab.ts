@@ -248,7 +248,10 @@ if (liquid) {
       if (await drawn(page)) await look(page, name);
       else failures.push(`${name}: the liquid did not draw`);
     }
-    await page.waitForSelector("a.slot img");
+    await page.waitForFunction(() => {
+      const all = [...document.querySelectorAll<HTMLImageElement>("a.slot img")];
+      return all.length > 0 && all.every((img) => img.complete);
+    });
     const broken = await page
       .locator("a.slot img")
       .evaluateAll((all) => all.filter((img) => !(img as HTMLImageElement).naturalWidth).length);
