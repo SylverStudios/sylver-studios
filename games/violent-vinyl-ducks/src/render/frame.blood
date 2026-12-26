@@ -1,0 +1,140 @@
+namespace render
+
+// The command list. `host/gl.js` runs it, so the two must agree on these numbers.
+// Each command is its number, how many words follow, then those words. Floats are stored as bits.
+priv const TARGET: u32 = 1
+priv const RESOLVE: u32 = 2
+priv const STATE: u32 = 3
+priv const TEXTURE: u32 = 4
+priv const PROGRAM: u32 = 5
+priv const PARAMS: u32 = 6
+priv const DRAW: u32 = 7
+priv const UNIFORMS: u32 = 8
+
+/// How drawn pixels combine with what is there.
+@derive(Copy, Eq)
+pub enum Blend { Replace, Alpha, Add }
+
+/// Fixed-function settings for the draws that follow.
+@derive(Copy)
+pub struct Raster {
+    pub depth_test: bool = true
+    pub depth_write: bool = true
+    pub blend: Blend = Blend.Replace
+    /// Skips triangles seen from behind.
+    pub cull: bool = true
+}
+
+/// Which image of a render target to read.
+@derive(Copy, Eq)
+pub enum Plane { Color, Depth }
+
+/// One picture, as plain numbers. The buffers are reused, so a warm frame allocates nothing.
+pub struct Frame {
+    pub commands: Vec<u32> = []
+    /// Per-copy attributes of every draw, uploaded in one go.
+    pub instances: Vec<f32> = []
+}
+
+pub fn Frame.clear(mut f: Frame) {
+    f.commands.clear()
+    f.instances.clear()
+}
+
+priv fn op(mut f: Frame, code: u32, words: [u32]) {
+    f.commands.push(code)
+    f.commands.push(words.len().to_u32())
+    for w in words { f.commands.push(w) }
+}
+
+priv fn words4(mut f: Frame, v: math.Vec4) {
+    f.commands.push(std.f32.to_bits(v.x))
+    f.commands.push(std.f32.to_bits(v.y))
+    f.commands.push(std.f32.to_bits(v.z))
+    f.commands.push(std.f32.to_bits(v.w))
+}
+
+priv fn words16(mut f: Frame, m: math.Mat4) {
+    words4(mut f, m.x_axis)
+    words4(mut f, m.y_axis)
+    words4(mut f, m.z_axis)
+    words4(mut f, m.w_axis)
+}
+
+/// Clears a target's colour and depth, and draws into it from here on. Target 0 is the page.
+pub fn Frame.target(mut f: Frame, id: u32, clear: math.Vec4) {
+    op(mut f, TARGET, [
+        id, std.f32.to_bits(clear.x), std.f32.to_bits(clear.y), std.f32.to_bits(clear.z), std.f32.to_bits(clear.w)
+    ])
+}
+
+/// Makes what has been drawn into a target so far readable as a texture.
+pub fn Frame.resolve(mut f: Frame, id: u32) { op(mut f, RESOLVE, [id]) }
+
+priv fn flag(on: bool) -> u32 { if on { 1 } else { 0 } }
+
+pub fn Frame.raster(mut f: Frame, r: Raster) {
+    let blend: u32 = match r.blend { .Replace => 0, .Alpha => 1, .Add => 2 }
+    op(mut f, STATE, [flag(r.depth_test), flag(r.depth_write), blend, flag(r.cull)])
+}
+
+/// Binds a target's image to one of the samplers `tex0` to `tex3`.
+pub fn Frame.texture(mut f: Frame, unit: u32, target: u32, plane: Plane) {
+    let depth: u32 = match plane { .Color => 0, .Depth => 1 }
+    op(mut f, TEXTURE, [unit, target, depth])
+}
+
+pub fn Frame.program(mut f: Frame, id: u32) { op(mut f, PROGRAM, [id]) }
+
+/// Fills `params[0]` onwards for the current program, up to eight.
+pub fn Frame.params(mut f: Frame, values: [math.Vec4]) {
+    f.commands.push(PARAMS)
+    f.commands.push(values.len().to_u32() * 4)
+    for v in values { words4(mut f, v) }
+}
+
+/// Draws a mesh once.
+pub fn Frame.draw(mut f: Frame, mesh: u32) { op(mut f, DRAW, [mesh, 0, 0, 1]) }
+
+/// Draws `count` copies, whose attributes start at `first` in `instances`.
+pub fn Frame.draw_many(mut f: Frame, mesh: u32, layout: u32, first: u64, count: u32) {
+    if count > 0 { op(mut f, DRAW, [mesh, layout, first.to_u32(), count]) }
+}
+
+pub fn Frame.instance4(mut f: Frame, v: math.Vec4) {
+    f.instances.push(v.x)
+    f.instances.push(v.y)
+    f.instances.push(v.z)
+    f.instances.push(v.w)
+}
+
+/// Values every shader can read. The order matches the `Frame` block in `shaders.blood`.
+pub struct Uniforms {
+    pub view_proj: math.Mat4
+    pub inverse_view_proj: math.Mat4
+    pub sun_view_proj: math.Mat4
+    /// Camera position, and the time in seconds.
+    pub eye: math.Vec4
+    /// Direction to the sun, and how much it is night.
+    pub sun: math.Vec4
+    pub sun_color: math.Vec4
+    pub sky_high: math.Vec4
+    pub sky_low: math.Vec4
+    /// Level, whirlpool strength, funnel depth, funnel width.
+    pub water: math.Vec4
+    pub drain: math.Vec4
+    /// Width, height, one over width, one over height.
+    pub screen: math.Vec4
+}
+
+pub fn Frame.uniforms(mut f: Frame, u: Uniforms) {
+    f.commands.push(UNIFORMS)
+    let at = f.commands.len()
+    f.commands.push(0)
+    words16(mut f, u.view_proj)
+    words16(mut f, u.inverse_view_proj)
+    words16(mut f, u.sun_view_proj)
+    for v in [u.eye, u.sun, u.sun_color, u.sky_high, u.sky_low, u.water, u.drain, u.screen] { words4(mut f, v) }
+    for w in sim.WAVES { words4(mut f, math.Vec4.new(w.kx, w.kz, w.speed, w.height)) }
+    f.commands[at] = (f.commands.len() - at - 1).to_u32()
+}

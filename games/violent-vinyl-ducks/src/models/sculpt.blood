@@ -1,0 +1,115 @@
+namespace models
+
+// Distances for `Mesh.sculpt`: negative inside a shape, positive outside, in metres.
+
+pub fn ball(p: math.Vec3, center: math.Vec3, radius: f32) -> f32 { p.distance(center) - radius }
+
+/// A stretched ball. The distance is approximate, which is good enough for sculpting.
+pub fn egg(p: math.Vec3, center: math.Vec3, radii: math.Vec3) -> f32 {
+    let q = p.sub(center)
+    let k = q.div(radii).length()
+    let slope = q.div(radii.mul(radii)).length()
+    if slope < 0.0001 { -radii.x } else { k * (k - 1.0f32) / slope }
+}
+
+/// A bar with round ends.
+pub fn capsule(p: math.Vec3, a: math.Vec3, b: math.Vec3, radius: f32) -> f32 {
+    let along = b.sub(a)
+    let t = std.f32.clamp(p.sub(a).dot(along) / along.length_sq(), 0.0, 1.0)
+    p.distance(a.add(along.scale(t))) - radius
+}
+
+/// Joins two shapes with a soft fillet `k` metres wide.
+pub fn melt(a: f32, b: f32, k: f32) -> f32 {
+    let h = std.f32.max(k - (a - b).abs(), 0.0) / k
+    std.f32.min(a, b) - h * h * k * 0.25
+}
+
+/// Cuts `b` out of `a`, with a soft edge `k` metres wide.
+pub fn carve(a: f32, b: f32, k: f32) -> f32 { -melt(-a, b, k) }
+
+/// Skins a distance function with a smooth mesh, using surface nets.
+///
+/// `lo` and `hi` must enclose the whole shape. `cell` is the size of a detail: halving it makes
+/// four times the triangles and takes eight times as long. `paint` colours each point.
+pub fn Mesh.sculpt(
+    mut m: Mesh, lo: math.Vec3, hi: math.Vec3, cell: f32,
+    paint: math.Vec3 -> Paint, shape: math.Vec3 -> f32,
+) {
+    let size = hi.sub(lo).scale(1.0f32 / cell)
+    let nx = size.x.to_u64() + 2
+    let ny = size.y.to_u64() + 2
+    let nz = size.z.to_u64() + 2
+    let row = nx
+    let layer = nx * ny
+    let field: Vec<f32> = Vec.with_capacity<f32>(layer * nz)
+    for z in 0..nz {
+        for y in 0..ny {
+            for x in 0..nx {
+                field.push(shape(lo.add(math.Vec3.new(x.to_f32(), y.to_f32(), z.to_f32()).scale(cell))))
+            }
+        }
+    }
+    let none: u32 = std.u32.MAX
+    let corners: Vec<u32> = Vec.filled<u32>(layer * nz, none)
+    for z in 0..nz - 1 {
+        for y in 0..ny - 1 {
+            for x in 0..nx - 1 {
+                let at = x + y * row + z * layer
+                // Average the points where the surface crosses this cell's twelve edges.
+                let sum = math.Vec3.ZERO
+                let hits: f32 = 0.0
+                for axis in 0..3u64 {
+                    let step = if axis == 0 { 1 } else if axis == 1 { row } else { layer }
+                    let u = if axis == 0 { row } else { 1 }
+                    let v = if axis == 2 { row } else { layer }
+                    for side in 0..4u64 {
+                        let across = side & 1
+                        let over = side >> 1
+                        let a = field[at + across * u + over * v]
+                        let b = field[at + across * u + over * v + step]
+                        if (a < 0.0) == (b < 0.0) { continue }
+                        let t = a / (a - b)
+                        let s = across.to_f32()
+                        let o = over.to_f32()
+                        sum = sum.add(match axis {
+                            0 => math.Vec3.new(t, s, o),
+                            1 => math.Vec3.new(s, t, o),
+                            _ => math.Vec3.new(s, o, t),
+                        })
+                        hits += 1.0
+                    }
+                }
+                if hits == 0.0 { continue }
+                let base = math.Vec3.new(x.to_f32(), y.to_f32(), z.to_f32())
+                let p = lo.add(base.add(sum.scale(1.0f32 / hits)).scale(cell))
+                let e = cell * 0.25
+                let normal = math.Vec3.new(
+                    shape(math.Vec3.new(p.x + e, p.y, p.z)) - shape(math.Vec3.new(p.x - e, p.y, p.z)),
+                    shape(math.Vec3.new(p.x, p.y + e, p.z)) - shape(math.Vec3.new(p.x, p.y - e, p.z)),
+                    shape(math.Vec3.new(p.x, p.y, p.z + e)) - shape(math.Vec3.new(p.x, p.y, p.z - e)),
+                ).normalize_or_zero()
+                corners[at] = m.corner(p.sub(normal.scale(shape(p))), normal, paint(p))
+            }
+        }
+    }
+    for z in 1..nz - 1 {
+        for y in 1..ny - 1 {
+            for x in 1..nx - 1 {
+                let at = x + y * row + z * layer
+                let inside = field[at] < 0.0
+                for axis in 0..3u64 {
+                    let step = if axis == 0 { 1 } else if axis == 1 { row } else { layer }
+                    if inside == (field[at + step] < 0.0) { continue }
+                    let u = if axis == 0 { row } else if axis == 1 { layer } else { 1 }
+                    let v = if axis == 0 { layer } else if axis == 1 { 1 } else { row }
+                    let a = corners[at - u - v]
+                    let b = corners[at - v]
+                    let c = corners[at]
+                    let d = corners[at - u]
+                    if inside { m.quad(a, b, c, d) } else { m.quad(a, d, c, b) }
+                }
+            }
+        }
+    }
+}

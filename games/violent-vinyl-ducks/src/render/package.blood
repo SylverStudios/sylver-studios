@@ -1,0 +1,10 @@
+/// Turns the world into one frame of draw commands: water, light, shaders and particles.
+Package {
+    name: "render"
+    caps: []
+    deps: [
+        Dep { name: "math", source: .Blood, caps: [] }
+        Dep { name: "sim", caps: [] }
+        Dep { name: "models", caps: [] }
+    ]
+}

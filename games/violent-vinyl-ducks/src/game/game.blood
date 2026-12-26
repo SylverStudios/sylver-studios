@@ -1,0 +1,45 @@
+namespace game
+
+pub struct Game {
+    pub world: sim.World
+    pub show: show.Show = show.Show {}
+    pub renderer: render.Renderer = render.Renderer.new()
+    pub width: u32
+    pub height: u32
+    priv options: Options
+    /// Seconds that have passed but are not yet simulated.
+    priv owed: f32 = 0.0
+}
+
+/// A slow browser skips time rather than falling further behind.
+priv const MOST_OWED: f32 = 0.1
+
+pub fn Game.new(options: Options, width: u32, height: u32) -> Game {
+    let g = Game { world: sim.World.new(options.seed), width, height, options }
+    g.show.camera.at = options.camera
+    g.show.open(g.world)
+    g
+}
+
+pub fn Game.step(mut g: Game) {
+    if g.options.plug is .Some(seconds) {
+        if g.world.tick == (seconds / sim.DT).to_u64() { g.world.pull_plug() }
+    }
+    if g.options.air is .Some(air) { for d in mut g.world.ducks { d.air = air } }
+    g.world.step()
+    g.renderer.react(g.world)
+    g.show.react(g.world)
+}
+
+/// Lets time pass and prepares the picture.
+pub fn Game.advance(mut g: Game, seconds: f32) {
+    let dt = std.f32.clamp(seconds, 0.0, MOST_OWED)
+    g.owed += dt
+    while g.owed >= sim.DT {
+        g.owed -= sim.DT
+        g.step()
+    }
+    let blend = g.owed / sim.DT
+    g.show.step(g.world, blend, dt)
+    g.renderer.draw(g.world, g.show.camera.view(), blend, g.width, g.height)
+}

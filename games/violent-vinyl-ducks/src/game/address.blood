@@ -1,0 +1,40 @@
+namespace game
+
+/// What the page address asks for, such as `?seed=gerald&hour=1`. The README lists them all.
+@derive(Copy)
+pub struct Options {
+    pub seed: u64
+    pub camera: show.Start = show.Start {}
+    /// Seconds into the match when the plug comes out.
+    pub plug: Option<f32> = Option.None
+    /// Air every duck is held at, to look at how models sag.
+    pub air: Option<f32> = Option.None
+}
+
+/// Turns any text into a number, so a seed can be a name.
+@overflow(wrap)
+priv fn number_from(text: str) -> u64 {
+    let h: u64 = 14695981039346656037
+    for c in text.chars() { h = (h ^ c.to_u64()) * 1099511628211 }
+    h
+}
+
+/// Reads the address after its `?`. `chance` is the seed when it names none.
+pub fn Options.parse(query: str, chance: u64) -> Options {
+    let o = Options { seed: chance }
+    for pair in query.split("&") {
+        let at = pair.find("=") ?? continue
+        let name: view str = pair[..at]
+        let text: view str = pair[at + 1..]
+        if name == "seed" && !text.is_empty() { o.seed = std.num.parse_u64(text) ?? number_from(text) }
+        let number = (std.num.parse_f64(text) ?? continue).to_f32()
+        if name == "hour" { o.camera.hour = number }
+        if name == "yaw" { o.camera.yaw = number }
+        if name == "pitch" { o.camera.pitch = number }
+        if name == "distance" { o.camera.distance = number }
+        if name == "follow" { o.camera.follow = .Some(number.to_u32()) }
+        if name == "plug" { o.plug = .Some(number) }
+        if name == "air" { o.air = .Some(number) }
+    }
+    o
+}

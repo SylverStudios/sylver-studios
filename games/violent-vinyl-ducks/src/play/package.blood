@@ -1,0 +1,7 @@
+/// Plays matches without a picture, from the command line.
+Package {
+    name: "play"
+    entry: "play.main"
+    caps: [.Env, .Stdio]
+    deps: [Dep { name: "sim", caps: [] }]
+}

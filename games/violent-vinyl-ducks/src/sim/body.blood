@@ -1,0 +1,126 @@
+namespace sim
+
+pub const GRAVITY: f32 = 9.8
+
+/// Position and rotation, without motion: what drawing needs.
+@derive(Copy)
+pub struct Pose {
+    pub at: math.Vec3
+    pub rot: math.Quat
+}
+
+/// A floating rigid body, treated as a ball for collisions and as five floats for buoyancy.
+@derive(Copy)
+pub struct Body {
+    pub pose: Pose
+    pub vel: math.Vec3
+    /// Turning speed around each world axis, in radians a second.
+    pub spin: math.Vec3
+    pub radius: f32
+    pub mass: f32
+}
+
+/// How far the hull reaches below the points that float, in units of the radius.
+priv const HULL: f32 = 0.45
+
+/// Points that push back against the water, in body space and in units of the radius. They are level
+/// with the centre: lower ones would hold a capsized duck upside down.
+priv const FLOATS: [math.Vec3; 5] = [
+    math.Vec3 { x: 0.0, y: 0.0, z: 0.0 }
+    math.Vec3 { x: 0.0, y: 0.0, z: 0.75 }
+    math.Vec3 { x: 0.0, y: 0.0, z: -0.75 }
+    math.Vec3 { x: 0.55, y: 0.0, z: 0.0 }
+    math.Vec3 { x: -0.55, y: 0.0, z: 0.0 }
+]
+
+pub fn Pose.blend(a: Pose, b: Pose, t: f32) -> Pose {
+    Pose { at: a.at.lerp(b.at, t), rot: a.rot.nlerp(b.rot, t) }
+}
+
+/// Body space to world space. A duck faces +z.
+pub fn Pose.apply(p: Pose, v: math.Vec3) -> math.Vec3 { p.at.add(p.rot.mul_vec3(v)) }
+
+pub fn Body.new(at: math.Vec3, yaw: f32, radius: f32, mass: f32) -> Body {
+    Body {
+        pose: Pose { at, rot: math.Quat.from_rotation_y(yaw) }
+        vel: math.Vec3.ZERO
+        spin: math.Vec3.ZERO
+        radius
+        mass
+    }
+}
+
+/// Hits the body at a world position. This is how anything should shove a duck.
+pub fn Body.push(mut b: Body, at: math.Vec3, impulse: math.Vec3) {
+    b.vel = b.vel.add(impulse.scale(1.0f32 / b.mass))
+    let inertia = 0.4f32 * b.mass * b.radius * b.radius
+    b.spin = b.spin.add(at.sub(b.pose.at).cross(impulse).scale(1.0f32 / inertia))
+}
+
+/// Moves the body one step. `lift` is 1 for a full duck and falls as it loses air.
+pub fn Body.step(mut b: Body, pool: Pool, time: f32, lift: f32, dt: f32) {
+    b.vel.y -= GRAVITY * dt
+    let share = b.mass / FLOATS.len().to_f32()
+    for f in FLOATS {
+        let at = b.pose.apply(f.scale(b.radius))
+        let depth = pool.surface(at.x, at.z, time) - at.y + HULL * b.radius
+        if depth <= 0.0 { continue }
+        let sunk = std.f32.min(depth / (0.5f32 * b.radius), 1.0)
+        let flow = pool.current(at.x, at.z)
+        let moving = b.vel.add(b.spin.cross(at.sub(b.pose.at)))
+        let slip = math.Vec3.new(flow.x, 0.0, flow.y).sub(moving)
+        let drag = math.Vec3.new(slip.x * 0.9, slip.y * 3.2, slip.z * 0.9)
+        let up = math.Vec3.new(0.0, GRAVITY * 2.1 * lift, 0.0)
+        b.push(at, up.add(drag).scale(sunk * share * dt))
+    }
+    // The weight sits low in the body, so it rolls upright again.
+    let tilt = b.pose.rot.mul_vec3(math.Vec3.Y).cross(math.Vec3.Y)
+    b.spin = b.spin.add(tilt.scale(7.0f32 * dt)).scale(1.0f32 - 0.7f32 * dt)
+    b.pose.at = b.pose.at.add(b.vel.scale(dt))
+    b.pose.rot = b.pose.rot.integrate(b.spin, dt).normalize_or_identity()
+}
+
+/// Keeps the body inside the pool. Returns how hard it hit the wall or the tiles.
+pub fn Body.keep_in(mut b: Body) -> f32 {
+    let hit: f32 = 0.0
+    let edge = shore(b.pose.at.x, b.pose.at.z)
+    let gap = edge.distance - b.radius
+    if gap < 0.0 {
+        let inward = math.Vec3.new(edge.inward.x, 0.0, edge.inward.y)
+        b.pose.at = b.pose.at.sub(inward.scale(gap))
+        let speed = b.vel.dot(inward)
+        if speed < 0.0 {
+            b.vel = b.vel.sub(inward.scale(1.6f32 * speed))
+            hit = -speed
+        }
+    }
+    let ground = floor_height(b.pose.at.x, b.pose.at.z) + 0.6f32 * b.radius
+    if b.pose.at.y < ground {
+        b.pose.at.y = ground
+        if b.vel.y < 0.0 {
+            hit = std.f32.max(hit, -b.vel.y)
+            b.vel.y *= -0.3
+        }
+    }
+    hit
+}
+
+/// Pushes two touching bodies apart. Returns the speed they met at, or 0.
+pub fn collide(mut a: Body, mut b: Body) -> f32 {
+    let between = b.pose.at.sub(a.pose.at)
+    let apart = between.length()
+    let overlap = a.radius + b.radius - apart
+    if overlap <= 0.0 || apart < 0.0001 { return 0.0 }
+    let n = between.scale(1.0f32 / apart)
+    let total = a.mass + b.mass
+    a.pose.at = a.pose.at.sub(n.scale(overlap * b.mass / total))
+    b.pose.at = b.pose.at.add(n.scale(overlap * a.mass / total))
+    let speed = a.vel.sub(b.vel).dot(n)
+    if speed <= 0.0 { return 0.0 }
+    let impulse = 1.7f32 * speed * a.mass * b.mass / total
+    // Touching a little above the waterline makes them rock.
+    let at = a.pose.at.add(n.scale(a.radius)).add(math.Vec3.new(0.0, 0.12, 0.0))
+    a.push(at, n.scale(-impulse))
+    b.push(at, n.scale(impulse))
+    speed
+}

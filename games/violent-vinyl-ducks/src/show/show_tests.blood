@@ -1,0 +1,34 @@
+namespace show
+
+test "a drag turns the camera and letting go stops it" {
+    let c = Camera {}
+    let yaw = c.at.yaw
+    c.point(.Down, 1, 100.0, 100.0)
+    c.point(.Move, 1, 160.0, 100.0)
+    assert c.at.yaw < yaw
+    c.point(.Up, 1, 160.0, 100.0)
+    let after = c.at.yaw
+    c.point(.Move, 1, 300.0, 100.0)
+    assert c.at.yaw == after
+}
+
+test "two fingers moving apart zoom in" {
+    let c = Camera {}
+    let far = c.at.distance
+    c.point(.Down, 1, 100.0, 100.0)
+    c.point(.Down, 2, 200.0, 100.0)
+    c.point(.Move, 2, 300.0, 100.0)
+    assert c.at.distance < far
+}
+
+test "a splash makes a sound" {
+    let s = Show {}
+    let w = sim.World.new(1)
+    let heard = false
+    for _i in 0..300u64 {
+        w.step()
+        s.react(w)
+    }
+    for cue in s.cues { if cue is .Play { .. } { heard = true } }
+    assert heard
+}

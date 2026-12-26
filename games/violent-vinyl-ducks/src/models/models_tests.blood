@@ -1,0 +1,53 @@
+namespace models
+
+fn check_mesh(m: Mesh) {
+    assert m.indices.len() > 0 && m.indices.len() % 3 == 0
+    let i: u64 = 0
+    let volume: f32 = 0.0
+    while i < m.indices.len() {
+        let a = m.vertices[m.indices[i].to_u64()]
+        let b = m.vertices[m.indices[i + 1].to_u64()]
+        let c = m.vertices[m.indices[i + 2].to_u64()]
+        volume += a.at.dot(b.at.cross(c.at)) / 6.0
+        i += 3
+    }
+    // Inside-out triangles would make this negative.
+    assert volume > 0.0
+    for v in m.vertices {
+        assert v.at.is_finite()
+        assert (v.normal.length() - 1.0).abs() < 0.01
+    }
+}
+
+test "a corner is 32 bytes" { assert std.mem.size_of<Vertex>() == 32 }
+
+test "paint packs into bytes" {
+    let p = Paint { color: 0x102030, gloss: 1.0, metal: 1.0 }
+    assert p.color_bytes() == 0xFF302010
+    assert p.material_bytes() == 0x00FF00FF
+}
+
+test "a sculpted ball has the right size" {
+    let m = Mesh {}
+    m.sculpt(math.Vec3.splat(-1.2), math.Vec3.splat(1.2), 0.1, { _p => Paint.vinyl(0xFFFFFF) }, { p => p.length() - 1.0 })
+    check_mesh(m)
+    for v in m.vertices { assert (v.at.length() - 1.0).abs() < 0.01 }
+}
+
+test "shapes face outwards" {
+    let paint = Paint.vinyl(0xFFFFFF)
+    let egg = Mesh {}
+    egg.ellipsoid(math.Vec3.ZERO, math.Vec3.new(1.0, 2.0, 3.0), paint)
+    check_mesh(egg)
+    let bar = Mesh {}
+    bar.tube([math.Vec3.ZERO, math.Vec3.new(0.0, 1.0, 0.0), math.Vec3.new(1.0, 2.0, 0.0)], 0.1, paint)
+    check_mesh(bar)
+}
+
+test "every duck builds" {
+    for kind in KINDS {
+        let model = build(kind)
+        assert model.parts.len() > 0
+        for part in model.parts { check_mesh(part.mesh) }
+    }
+}

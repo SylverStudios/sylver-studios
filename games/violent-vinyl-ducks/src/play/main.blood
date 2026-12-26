@@ -1,0 +1,12 @@
+namespace play
+
+/// `play SEED STEPS` prints how a match stands after that many steps.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let seed: u64 = if args.len() > 0 { std.num.parse_u64(args[0]) ?? 0 } else { 0 }
+    let steps: u64 = if args.len() > 1 { std.num.parse_u64(args[1]) ?? 0 } else { 0 }
+    let w = sim.World.new(seed)
+    for _i in 0..steps { w.step() }
+    std.sys.Stdio.write_out("seed ${w.seed} step ${w.tick} ducks ${w.ducks.len()} fingerprint ${w.fingerprint()}\n")?
+    0
+}

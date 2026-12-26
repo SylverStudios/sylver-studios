@@ -1,0 +1,32 @@
+namespace models
+
+/// A part of a duck that moves by itself.
+@derive(Copy, Eq)
+pub enum Joint { Body, Head }
+
+/// A mesh and the point it turns around. Its corners are relative to that point.
+pub struct Part {
+    pub joint: Joint
+    pub pivot: math.Vec3
+    pub mesh: Mesh
+}
+
+pub struct Model { pub parts: Vec<Part> = [] }
+
+/// How a joint is turned at this moment.
+pub fn Joint.rotation(j: Joint, duck: sim.Duck) -> math.Quat {
+    match j {
+        .Body => math.Quat.IDENTITY
+        .Head => math.Quat.from_rotation_y(duck.look)
+    }
+}
+
+/// Every kind of duck. The position in this list is the kind's number in the renderer.
+pub const KINDS: [sim.Kind; 1] = [.Gerald]
+
+/// Builds the model of a duck. It faces +z, and its body is centred on the origin.
+pub fn build(kind: sim.Kind) -> Model {
+    match kind {
+        .Gerald => placeholder_duck()
+    }
+}

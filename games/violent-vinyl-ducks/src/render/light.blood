@@ -1,0 +1,51 @@
+namespace render
+
+/// The light at one moment of the day.
+@derive(Copy)
+pub struct Light {
+    /// Towards the sun, or towards the moon at night.
+    pub toward: math.Vec3
+    pub sun: math.Vec3
+    pub high: math.Vec3
+    pub low: math.Vec3
+    pub night: f32
+}
+
+priv const DAY: Light = Light {
+    toward: math.Vec3 { x: 0.45, y: 0.80, z: 0.38 }
+    sun: math.Vec3 { x: 2.7, y: 2.45, z: 2.0 }
+    high: math.Vec3 { x: 0.16, y: 0.42, z: 0.86 }
+    low: math.Vec3 { x: 0.66, y: 0.84, z: 0.96 }
+    night: 0.0
+}
+priv const SUNSET: Light = Light {
+    toward: math.Vec3 { x: -0.80, y: 0.26, z: 0.45 }
+    sun: math.Vec3 { x: 3.0, y: 1.25, z: 0.50 }
+    high: math.Vec3 { x: 0.20, y: 0.20, z: 0.48 }
+    low: math.Vec3 { x: 1.00, y: 0.50, z: 0.32 }
+    night: 0.0
+}
+priv const NIGHT: Light = Light {
+    toward: math.Vec3 { x: 0.30, y: 0.75, z: -0.55 }
+    sun: math.Vec3 { x: 0.32, y: 0.42, z: 0.70 }
+    high: math.Vec3 { x: 0.010, y: 0.018, z: 0.060 }
+    low: math.Vec3 { x: 0.050, y: 0.075, z: 0.160 }
+    night: 1.0
+}
+
+/// `hour` counts moments of the day: 0 is day, 1 sunset, 2 night, and 3 is day again.
+pub fn Light.at(hour: f32) -> Light {
+    let h = std.f32.rem_euclid(hour, 3.0)
+    let t = std.f32.fract(h)
+    if h < 1.0 { mix(DAY, SUNSET, t) } else if h < 2.0 { mix(SUNSET, NIGHT, t) } else { mix(NIGHT, DAY, t) }
+}
+
+priv fn mix(a: Light, b: Light, t: f32) -> Light {
+    Light {
+        toward: a.toward.lerp(b.toward, t).normalize_or_zero()
+        sun: a.sun.lerp(b.sun, t)
+        high: a.high.lerp(b.high, t)
+        low: a.low.lerp(b.low, t)
+        night: std.f32.lerp(a.night, b.night, t)
+    }
+}

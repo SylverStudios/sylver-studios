@@ -1,0 +1,10 @@
+/// Runs one match: feeds real time to the simulation, and its events to the picture and the show.
+Package {
+    name: "game"
+    caps: []
+    deps: [
+        Dep { name: "sim", caps: [] }
+        Dep { name: "render", caps: [] }
+        Dep { name: "show", caps: [] }
+    ]
+}

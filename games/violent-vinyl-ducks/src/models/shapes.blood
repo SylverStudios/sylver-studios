@@ -1,0 +1,68 @@
+namespace models
+
+/// A stretched ball.
+pub fn Mesh.ellipsoid(mut m: Mesh, center: math.Vec3, radii: math.Vec3, paint: Paint) {
+    let around: u32 = 24
+    let rings: u32 = 14
+    let first = m.vertices.len().to_u32()
+    for ring in 0..rings + 1 {
+        let (s, c) = std.f32.sin_cos(ring.to_f32() / rings.to_f32() * std.f32.PI)
+        for k in 0..around + 1 {
+            let (sk, ck) = std.f32.sin_cos(k.to_f32() / around.to_f32() * std.f32.TAU)
+            let unit = math.Vec3.new(s * sk, c, s * ck)
+            m.corner(center.add(unit.mul(radii)), unit.div(radii).normalize_or_zero(), paint)
+        }
+    }
+    m.weave(first, around + 1, rings + 1)
+}
+
+/// Joins rows of corners that were added one row after another into a sheet.
+/// The outside is on the side where rows run down and columns run right.
+pub fn Mesh.weave(mut m: Mesh, first: u32, columns: u32, rows: u32) {
+    for r in 0..rows - 1 {
+        for c in 0..columns - 1 {
+            let a = first + r * columns + c
+            m.quad(a, a + columns, a + columns + 1, a + 1)
+        }
+    }
+}
+
+/// Spins an outline around the y axis. Each point is (distance from the axis, height), top first.
+pub fn Mesh.lathe(mut m: Mesh, outline: [math.Vec2], around: u32, paint: Paint) {
+    let piece = Mesh {}
+    for p in outline {
+        for k in 0..around + 1 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() / around.to_f32() * std.f32.TAU)
+            piece.corner(math.Vec3.new(p.x * s, p.y, p.x * c), math.Vec3.Y, paint)
+        }
+    }
+    piece.weave(0, around + 1, outline.len().to_u32())
+    piece.smooth()
+    // The first and last columns are the same line, so they need the same normal.
+    for row in 0..outline.len() {
+        let a = row * (around + 1).to_u64()
+        let b = a + around.to_u64()
+        let n = piece.vertices[a].normal.add(piece.vertices[b].normal).normalize_or_zero()
+        piece.vertices[a].normal = n
+        piece.vertices[b].normal = n
+    }
+    m.add(piece, math.Transform.IDENTITY)
+}
+
+/// A round bar through a list of points.
+pub fn Mesh.tube(mut m: Mesh, path: [math.Vec3], radius: f32, paint: Paint) {
+    let around: u32 = 10
+    let first = m.vertices.len().to_u32()
+    let last = path.len() - 1
+    for i in 0..path.len() {
+        let from = path[if i == 0 { 0 } else { i - 1 }]
+        let to = path[if i == last { last } else { i + 1 }]
+        let turn = math.Quat.from_rotation_arc(math.Vec3.Y, from.sub(to).normalize_or_zero())
+        for k in 0..around + 1 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() / around.to_f32() * std.f32.TAU)
+            let out = turn.mul_vec3(math.Vec3.new(s, 0.0, c))
+            m.corner(path[i].add(out.scale(radius)), out, paint)
+        }
+    }
+    m.weave(first, around + 1, path.len().to_u32())
+}

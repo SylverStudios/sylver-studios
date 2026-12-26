@@ -1,0 +1,123 @@
+namespace render
+
+// Placeholder pool: tiles, wall and deck.
+
+priv const POOL_VERTEX: str = r#"
+layout(location = 0) in vec3 at;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec4 color;
+layout(location = 3) in vec4 material;
+out vec3 at_world;
+out vec3 n_world;
+out vec4 paint;
+out vec4 stuff;
+void main() {
+  at_world = at;
+  n_world = normal;
+  paint = color;
+  stuff = material;
+  gl_Position = view_proj * vec4(at, 1.0);
+}
+"#
+
+priv const POOL_FRAGMENT: str = r#"
+in vec3 at_world;
+in vec3 n_world;
+in vec4 paint;
+in vec4 stuff;
+
+// 1 on the lines between square tiles, fading out where they are too small to see.
+float grout(vec2 p, float size) {
+  vec2 w = fwidth(p);
+  vec2 d = (0.5 - abs(fract(p / size) - 0.5)) * size;
+  vec2 line = 1.0 - smoothstep(vec2(0.008), vec2(0.012) + w, d);
+  return max(line.x, line.y) * clamp(size / (max(w.x, w.y) * 5.0 + 0.001) - 0.4, 0.0, 1.0);
+}
+
+float caustic(vec2 p, float t) {
+  float a = 0.0;
+  for (int i = 0; i < 3; i++) {
+    p = mat2(0.8, 0.6, -0.6, 0.8) * p * 1.35 + t * 0.35;
+    a += abs(sin(p.x + sin(p.y * 1.3 + t)) + cos(p.y + cos(p.x * 1.1 - t)));
+  }
+  return pow(clamp(1.35 - a * 0.36, 0.0, 1.0), 3.0);
+}
+
+void main() {
+  vec3 n = normalize(n_world);
+  float size = at_world.y > 0.2 && n.y > 0.5 ? 0.9 : 0.3;
+  vec2 p = n.y > 0.5 ? at_world.xz : vec2(atan(at_world.z, at_world.x) * 7.0, at_world.y);
+  vec3 c = linear(paint.rgb) * (0.93 + 0.10 * hash(floor(vec3(p / size, 1.0))));
+  c *= 1.0 - 0.28 * grout(p, size);
+  vec3 lit = shade(c, stuff, n, at_world);
+  float under = water.x - at_world.y;
+  if (under > 0.0) {
+    float net = caustic(at_world.xz * 1.6, eye.w) * smoothstep(0.0, 0.5, under);
+    lit += c * sun_color.rgb * net * 0.5 * sunlight(at_world, n);
+  }
+  color_out = vec4(lit, 1.0);
+}
+"#
+
+priv const DECK_HEIGHT: f32 = 0.28
+priv const DECK_WIDTH: f32 = 40.0
+priv const AROUND: u32 = 192
+
+/// Distance from the origin to the edge of the pool towards (x, z), which has length 1.
+priv fn reach(x: f32, z: f32) -> f32 {
+    let near: f32 = 0.0
+    let far: f32 = 20.0
+    for _i in 0..24u64 {
+        let mid = (near + far) * 0.5
+        if sim.shore(mid * x, mid * z).distance > 0.0 { near = mid } else { far = mid }
+    }
+    near
+}
+
+/// Adds a sheet of rings that follow the edge of the pool. `radius` takes the ring, from 0 to 1, and
+/// the distance to the edge. `height` takes x and z.
+priv fn sheet(
+    mut m: models.Mesh, rings: u32, paint: models.Paint,
+    radius: (f32, f32) -> f32, height: (f32, f32) -> f32,
+) {
+    let piece = models.Mesh {}
+    for ring in 0..rings + 1 {
+        for k in 0..AROUND + 1 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() / AROUND.to_f32() * std.f32.TAU)
+            let r = radius(ring.to_f32() / rings.to_f32(), reach(s, c))
+            piece.corner(math.Vec3.new(r * s, height(r * s, r * c), r * c), math.Vec3.Y, paint)
+        }
+    }
+    piece.weave(0, AROUND + 1, rings + 1)
+    piece.smooth()
+    m.add(piece, math.Transform.IDENTITY)
+}
+
+priv fn pool_mesh() -> models.Mesh {
+    let m = models.Mesh {}
+    let tile = models.Paint { color: 0xD5F1F2, gloss: 0.35 }
+    let stone = models.Paint { color: 0xEBDCC4, gloss: 0.12 }
+    sheet(mut m, 24, tile,
+        { (t: f32, edge: f32) -> f32 => t * edge },
+        { (x: f32, z: f32) -> f32 => sim.floor_height(x, z) })
+    sheet(mut m, 10, stone,
+        { (t: f32, edge: f32) -> f32 => edge + t * t * DECK_WIDTH },
+        { (_x: f32, _z: f32) -> f32 => DECK_HEIGHT })
+    let wall = models.Mesh {}
+    for row in 0..2u32 {
+        for k in 0..AROUND + 1 {
+            let (s, c) = std.f32.sin_cos(k.to_f32() / AROUND.to_f32() * std.f32.TAU)
+            let r = reach(s, c)
+            let y = if row == 0 { DECK_HEIGHT } else { sim.floor_height(r * s, r * c) }
+            let inward = sim.shore(r * s, r * c).inward
+            wall.corner(math.Vec3.new(r * s, y, r * c), math.Vec3.new(inward.x, 0.0, inward.y), tile)
+        }
+    }
+    // Seen from inside the pool, so wound the other way round from `weave`.
+    for k in 0..AROUND {
+        let below = k + AROUND + 1
+        wall.quad(k, k + 1, below + 1, below)
+    }
+    m.add(wall, math.Transform.IDENTITY)
+    m
+}

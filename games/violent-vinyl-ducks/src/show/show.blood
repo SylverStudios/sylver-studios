@@ -1,0 +1,52 @@
+namespace show
+
+pub struct Show {
+    pub camera: Camera = Camera {}
+    /// Waiting for the page. The game package empties it every frame.
+    pub cues: Vec<Cue> = []
+}
+
+/// Sets up the page.
+pub fn Show.open(mut s: Show, world: sim.World) {
+    s.cues.push(.Make { parent: "stage", tag: "p", id: "caption" })
+    s.cues.push(.Address { query: "seed=${world.seed}" })
+}
+
+priv fn Show.caption(mut s: Show, text: str) {
+    s.cues.push(.Text { id: "caption", text: text.clone() })
+}
+
+priv fn Show.sound(mut s: Show, name: str, volume: f32) {
+    s.cues.push(.Play { name: name.clone(), volume: std.f32.min(volume, 1.0), rate: 1.0, pan: 0.0 })
+}
+
+/// Reacts to what just happened. Call it after every step of the world.
+pub fn Show.react(mut s: Show, world: sim.World) {
+    for e in world.events {
+        match e {
+            .Dropped { .. } => s.caption("A duck arrives.")
+            .Splashed { speed, .. } => s.sound("splash.medium", speed / 8.0)
+            .Bumped { speed, .. } => s.sound("bump", speed)
+            .HitWall { speed, .. } => s.sound("bump", speed)
+            .PlugPulled => s.caption("Somebody has pulled the plug.")
+            .PoolFull => s.caption("The pool is full again.")
+        }
+    }
+}
+
+pub fn Show.step(mut s: Show, world: sim.World, blend: f32, dt: f32) { s.camera.step(world, blend, dt) }
+
+/// A key, named as in the browser's `KeyboardEvent.code`. Returns whether it did anything.
+pub fn Show.key(mut s: Show, code: str) -> bool {
+    if code == "ArrowLeft" { s.camera.turn(-0.1, 0.0) }
+    else if code == "ArrowRight" { s.camera.turn(0.1, 0.0) }
+    else if code == "ArrowUp" { s.camera.turn(0.0, 0.08) }
+    else if code == "ArrowDown" { s.camera.turn(0.0, -0.08) }
+    else if code == "Equal" { s.camera.zoom(0.9) }
+    else if code == "Minus" { s.camera.zoom(1.1) }
+    else { return false }
+    true
+}
+
+/// A click on an element with a `data-action` attribute.
+pub fn Show.action(mut _s: Show, _name: str, _value: str) {}

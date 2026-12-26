@@ -1,0 +1,19 @@
+/// The WebAssembly module: what the page offers the game, and what the page may call.
+///
+/// Keep tests out of here. `--allow-undefined` is for `wasm-ld` and breaks native test builds.
+Package {
+    name: "browser"
+    entry: "browser"
+    caps: []
+    deps: [
+        Dep { name: "sim", caps: [] }
+        Dep { name: "models", caps: [] }
+        Dep { name: "render", caps: [] }
+        Dep { name: "show", caps: [] }
+        Dep { name: "game", caps: [] }
+    ]
+    ffi: Ffi {
+        symbols: ["host_*", "vvd_*"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}

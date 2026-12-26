@@ -1,0 +1,135 @@
+namespace render
+
+pub const SKY_PROGRAM: u32 = 1
+pub const DUCK_PROGRAM: u32 = 2
+pub const DUCK_SHADOW_PROGRAM: u32 = 3
+pub const POOL_PROGRAM: u32 = 4
+pub const WATER_PROGRAM: u32 = 5
+pub const DROP_PROGRAM: u32 = 6
+pub const FINISH_PROGRAM: u32 = 7
+
+/// Starts every shader. The `Frame` block matches `Uniforms`.
+priv const HEAD: str = r#"#version 300 es
+precision highp float;
+precision highp sampler2D;
+layout(std140) uniform Frame {
+  mat4 view_proj;
+  mat4 inverse_view_proj;
+  mat4 sun_view_proj;
+  vec4 eye;
+  vec4 sun;
+  vec4 sun_color;
+  vec4 sky_high;
+  vec4 sky_low;
+  vec4 water;
+  vec4 drain;
+  vec4 screen;
+  vec4 waves[4];
+};
+uniform vec4 params[8];
+uniform sampler2D tex0;
+uniform sampler2D tex1;
+uniform sampler2D tex2;
+uniform sampler2D tex3;
+"#
+
+/// Sky, shadows and surface light, for fragment shaders. `tex0` is the shadow map.
+priv const LIGHT: str = r#"
+out vec4 color_out;
+
+vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+vec3 sky(vec3 dir) {
+  float up = clamp(dir.y, 0.0, 1.0);
+  vec3 c = mix(sky_low.rgb, sky_high.rgb, pow(up, 0.55));
+  float toward = max(dot(dir, sun.xyz), 0.0);
+  c += sun_color.rgb * (0.10 * pow(toward, 12.0) + 6.0 * smoothstep(0.9993, 0.9997, toward));
+  float star = step(0.9985, hash(floor(dir * 190.0)));
+  return c + star * sun.w * smoothstep(0.05, 0.4, dir.y) * 0.8;
+}
+
+float sunlight(vec3 at, vec3 n) {
+  vec4 p = sun_view_proj * vec4(at + n * 0.03, 1.0);
+  vec3 s = p.xyz * 0.5 + 0.5;
+  if (any(lessThan(s, vec3(0.0))) || any(greaterThan(s, vec3(1.0)))) return 1.0;
+  float lit = 0.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++)
+      lit += step(s.z - 0.0012, texture(tex0, s.xy + vec2(x, y) / 1024.0).r);
+  return lit / 9.0;
+}
+
+// material: gloss, light let through, metal, own light.
+vec3 shade(vec3 albedo, vec4 material, vec3 n, vec3 at) {
+  vec3 v = normalize(eye.xyz - at);
+  vec3 h = normalize(v + sun.xyz);
+  float through = material.y;
+  float shadow = sunlight(at, n);
+  float direct = clamp((dot(n, sun.xyz) + 0.45 * through) / (1.0 + 0.45 * through), 0.0, 1.0);
+  vec3 around = mix(sky_low.rgb * 0.45, sky_high.rgb * 0.6 + sky_low.rgb * 0.35, n.y * 0.5 + 0.5);
+  float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  vec3 mirror = sky(reflect(-v, n)) * material.x;
+  float tight = mix(12.0, 420.0, material.x * material.x);
+  float spot = pow(max(dot(n, h), 0.0), tight) * (tight + 8.0) / 40.0 * material.x;
+  vec3 c = albedo * (sun_color.rgb * direct * shadow * 0.45 + around) * (1.0 - 0.9 * material.z);
+  c += albedo * through * sun_color.rgb * 0.12 * pow(max(dot(-v, sun.xyz), 0.0), 2.0);
+  c += mix(vec3(fresnel), albedo, material.z) * mirror;
+  c += mix(vec3(1.0), albedo, material.z) * sun_color.rgb * spot * shadow * 0.25;
+  return c + albedo * material.w * 1.5;
+}
+"#
+
+priv const SCREEN_VERTEX: str = r#"
+layout(location = 0) in vec3 at;
+out vec2 uv;
+void main() {
+  uv = at.xy * 0.5 + 0.5;
+  gl_Position = vec4(at.xy, 1.0, 1.0);
+}
+"#
+
+priv const SKY_FRAGMENT: str = r#"
+in vec2 uv;
+void main() {
+  vec4 far = inverse_view_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+  color_out = vec4(sky(normalize(far.xyz / far.w - eye.xyz)), 1.0);
+}
+"#
+
+/// Squeezes bright colours into what a screen can show. `tex1` is the finished scene.
+priv const FINISH_FRAGMENT: str = r#"
+in vec2 uv;
+out vec4 color_out;
+void main() {
+  vec3 c = texture(tex1, uv).rgb;
+  c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+  c *= 1.0 - 0.22 * pow(length(uv - 0.5) * 1.35, 3.0);
+  color_out = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+}
+"#
+
+priv fn program(id: u32, vertex: [view str], fragment: [view str]) -> Program {
+    let v = HEAD.clone()
+    for part in vertex { v.push(part) }
+    let f = HEAD.clone()
+    for part in fragment { f.push(part) }
+    Program { id, vertex: move v, fragment: move f }
+}
+
+pub fn programs() -> Vec<Program> {
+    let all: Vec<Program> = []
+    all.push(program(SKY_PROGRAM, [SCREEN_VERTEX], [LIGHT, SKY_FRAGMENT]))
+    all.push(program(FINISH_PROGRAM, [SCREEN_VERTEX], [FINISH_FRAGMENT]))
+    all.push(program(DUCK_PROGRAM, [DUCK_PLACE, DUCK_VERTEX], [LIGHT, DUCK_FRAGMENT]))
+    all.push(program(DUCK_SHADOW_PROGRAM, [DUCK_PLACE, DUCK_SHADOW_VERTEX], [SHADOW_FRAGMENT]))
+    all.push(program(POOL_PROGRAM, [POOL_VERTEX], [LIGHT, POOL_FRAGMENT]))
+    all.push(program(WATER_PROGRAM, [WATER_SURFACE, WATER_VERTEX], [LIGHT, WATER_SURFACE, WATER_FRAGMENT]))
+    all.push(program(DROP_PROGRAM, [DROP_VERTEX], [LIGHT, DROP_FRAGMENT]))
+    all
+}

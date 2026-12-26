@@ -1,0 +1,110 @@
+namespace sim
+
+pub const STEPS_PER_SECOND: u64 = 60
+pub const DT: f32 = 0.016666668
+
+priv const FIRST_DUCKS: u32 = 6
+priv const DROP_EVERY: u64 = 75
+
+/// Something that happened during a step. Drawing and sound react to these and never feed back.
+@derive(Copy)
+pub enum Event {
+    Dropped { duck: u32 }
+    Splashed { duck: u32, at: math.Vec3, speed: f32 }
+    Bumped { a: u32, b: u32, at: math.Vec3, speed: f32 }
+    HitWall { duck: u32, at: math.Vec3, speed: f32 }
+    PlugPulled
+    PoolFull
+}
+
+pub struct World {
+    pub seed: u64
+    pub tick: u64 = 0
+    pub pool: Pool = Pool {}
+    pub ducks: Vec<Duck> = []
+    /// Events of the latest step only.
+    pub events: Vec<Event> = []
+    priv rng: std.rand.Rng
+    priv next_id: u32 = 0
+    /// The plug came out since the last step.
+    priv pulled: bool = false
+}
+
+pub fn World.new(seed: u64) -> World { World { seed, rng: std.rand.seeded(seed) } }
+
+pub fn World.time(w: World) -> f32 { w.tick.to_f32() * DT }
+
+/// Starts sudden death.
+pub fn World.pull_plug(mut w: World) {
+    w.pool.pull_plug()
+    w.pulled = true
+}
+
+priv fn drop_duck(mut w: World) {
+    let angle = w.rng.range_f32(0.0, std.f32.TAU)
+    let far = w.rng.range_f32(1.5, 5.5)
+    let yaw = w.rng.range_f32(0.0, std.f32.TAU)
+    let at = math.Vec3.new(far * std.f32.cos(angle), 4.5, far * std.f32.sin(angle))
+    let duck = Duck.new(w.next_id, .Gerald, at, yaw)
+    w.next_id += 1
+    w.ducks.push(duck)
+    w.events.push(.Dropped { duck: duck.id })
+}
+
+/// Advances the match by one fixed step.
+pub fn World.step(mut w: World) {
+    w.events.clear()
+    if w.pulled { w.events.push(.PlugPulled) }
+    w.pulled = false
+    if w.next_id < FIRST_DUCKS && w.tick % DROP_EVERY == 30 { drop_duck(mut w) }
+    let was_full = w.pool.plug is .In
+    w.pool.step(DT)
+    if !was_full && w.pool.plug is .In { w.events.push(.PoolFull) }
+
+    let time = w.time()
+    let count = w.ducks.len()
+    for i in 0..count {
+        let d = w.ducks[i]
+        d.before = d.body.pose
+        d.body.step(w.pool, time, d.lift(), DT)
+        d.look = 0.45f32 * std.f32.sin(time * 0.7 + d.id.to_f32() * 2.1)
+        let at = d.body.pose.at
+        let speed = d.body.keep_in()
+        if speed > 0.4 { w.events.push(.HitWall { duck: d.id, at, speed }) }
+        let wet = w.pool.surface(at.x, at.z, time) > at.y - 0.5f32 * d.body.radius
+        if wet && !d.wet && d.body.vel.y < -1.0 {
+            w.events.push(.Splashed { duck: d.id, at, speed: -d.body.vel.y })
+        }
+        d.wet = wet
+        w.ducks[i] = d
+    }
+    for i in 0..count {
+        for j in i + 1..count {
+            let a = w.ducks[i].body
+            let b = w.ducks[j].body
+            let speed = collide(mut a, mut b)
+            w.ducks[i].body = a
+            w.ducks[j].body = b
+            if speed > 0.15 {
+                let at = a.pose.at.lerp(b.pose.at, 0.5)
+                w.events.push(.Bumped { a: w.ducks[i].id, b: w.ducks[j].id, at, speed })
+            }
+        }
+    }
+    w.tick += 1
+}
+
+/// A number that differs if anything about the ducks or the water differs, for replay tests.
+@overflow(wrap)
+pub fn World.fingerprint(w: World) -> u64 {
+    let h: u64 = 14695981039346656037 ^ w.tick
+    let mix = [w.pool.level, w.pool.whirl]
+    for x in mix { h = (h ^ std.f32.to_bits(x).to_u64()) * 1099511628211 }
+    for d in w.ducks {
+        let p = d.body.pose
+        for x in [p.at.x, p.at.y, p.at.z, p.rot.x, p.rot.y, p.rot.z, p.rot.w, d.air] {
+            h = (h ^ std.f32.to_bits(x).to_u64()) * 1099511628211
+        }
+    }
+    h
+}

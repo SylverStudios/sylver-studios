@@ -1,0 +1,94 @@
+namespace render
+
+// What the host must create before the first frame, and again if the browser loses the GPU.
+
+pub struct Program {
+    pub id: u32
+    pub vertex: str
+    pub fragment: str
+}
+
+/// How one buffer feeds a shader.
+pub struct Layout {
+    pub id: u32
+    /// Bytes from one entry to the next.
+    pub stride: u32
+    /// True when the values change per copy instead of per corner.
+    pub instanced: bool
+    /// Four numbers each: location, how many values, 0 for f32 or 1 for bytes read as 0 to 1, and
+    /// offset in bytes.
+    pub attributes: Vec<u32>
+}
+
+pub struct Upload {
+    pub id: u32
+    pub mesh: models.Mesh
+}
+
+/// An off-screen image with colour and depth.
+@derive(Copy)
+pub struct Target {
+    pub id: u32
+    pub width: u32
+    pub height: u32
+    /// Anti-aliasing samples: 1 for none.
+    pub samples: u32
+    /// Keeps colours brighter than 1.
+    pub hdr: bool
+}
+
+pub const MESH_LAYOUT: u32 = 1
+pub const DUCK_LAYOUT: u32 = 2
+pub const DROP_LAYOUT: u32 = 3
+
+pub const SCENE_TARGET: u32 = 1
+pub const SHADOW_TARGET: u32 = 2
+
+pub const POOL_MESH: u32 = 1
+pub const WATER_MESH: u32 = 2
+pub const SCREEN_MESH: u32 = 3
+priv const FIRST_DUCK_MESH: u32 = 100
+
+pub fn layouts() -> Vec<Layout> {
+    let all: Vec<Layout> = []
+    all.push(Layout { id: MESH_LAYOUT, stride: 32, instanced: false, attributes: [
+        0, 3, 0, 0,
+        1, 3, 0, 12,
+        2, 4, 1, 24,
+        3, 4, 1, 28,
+    ] })
+    all.push(Layout { id: DUCK_LAYOUT, stride: 112, instanced: true, attributes: [
+        4, 4, 0, 0,
+        5, 4, 0, 16,
+        6, 4, 0, 32,
+        7, 4, 0, 48,
+        8, 4, 0, 64,
+        9, 4, 0, 80,
+        10, 4, 0, 96,
+    ] })
+    all.push(Layout { id: DROP_LAYOUT, stride: 32, instanced: true, attributes: [
+        4, 4, 0, 0,
+        5, 4, 0, 16,
+    ] })
+    all
+}
+
+/// Off-screen images for a picture of this size. Call it again when the size changes.
+pub fn targets(width: u32, height: u32) -> Vec<Target> {
+    [
+        Target { id: SCENE_TARGET, width, height, samples: 4, hdr: true },
+        Target { id: SHADOW_TARGET, width: 1024, height: 1024, samples: 1, hdr: false },
+    ]
+}
+
+/// A square from -1 to 1, for whole-screen passes and for flat particles.
+priv fn screen_mesh() -> models.Mesh {
+    let m = models.Mesh {}
+    let paint = models.Paint { color: 0xFFFFFF }
+    let a = m.corner(math.Vec3.new(-1.0, -1.0, 0.0), math.Vec3.Z, paint)
+    let b = m.corner(math.Vec3.new(1.0, -1.0, 0.0), math.Vec3.Z, paint)
+    let c = m.corner(math.Vec3.new(1.0, 1.0, 0.0), math.Vec3.Z, paint)
+    let d = m.corner(math.Vec3.new(-1.0, 1.0, 0.0), math.Vec3.Z, paint)
+    m.quad(a, b, c, d)
+    m
+}

@@ -1,0 +1,19 @@
+namespace game
+
+test "the address picks the seed" {
+    assert Options.parse("seed=42", 7).seed == 42
+    assert Options.parse("", 7).seed == 7
+    assert Options.parse("hour=1.5&seed=gerald", 7).seed == Options.parse("seed=gerald", 8).seed
+    assert Options.parse("hour=1.5", 7).camera.hour == 1.5
+    assert Options.parse("nonsense&=&follow=2", 7).camera.follow is .Some(2)
+}
+
+test "the frame rate does not change the match" {
+    let slow = Game.new(Options { seed: 9 }, 320, 200)
+    let fast = Game.new(Options { seed: 9 }, 320, 200)
+    let _a = slow.renderer.meshes()
+    let _b = fast.renderer.meshes()
+    while slow.world.tick < 600 { slow.advance(0.05) }
+    while fast.world.tick < slow.world.tick { fast.advance(0.004) }
+    assert slow.world.fingerprint() == fast.world.fingerprint()
+}

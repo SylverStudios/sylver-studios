@@ -1,0 +1,34 @@
+namespace sim
+
+/// One travelling sine wave. The water shader receives the same table, so ducks sit on the
+/// surface that is drawn.
+@repr(C) @derive(Copy)
+pub struct Wave {
+    /// Direction of travel times waves per metre, in radians.
+    pub kx: f32
+    pub kz: f32
+    pub speed: f32
+    pub height: f32
+}
+
+pub const WAVES: [Wave; 4] = [
+    Wave { kx: 0.62, kz: 0.35, speed: 1.10, height: 0.050 }
+    Wave { kx: -0.48, kz: 0.92, speed: 1.45, height: 0.034 }
+    Wave { kx: 1.70, kz: -0.80, speed: 2.10, height: 0.016 }
+    Wave { kx: -1.20, kz: -2.10, speed: 2.60, height: 0.010 }
+]
+
+/// How deep and how wide the whirlpool's funnel is at full strength.
+pub const FUNNEL_DEPTH: f32 = 1.1
+pub const FUNNEL_WIDTH: f32 = 0.9
+
+/// Height of the water at a point. `waves.glsl` in the render package must match it.
+pub fn Pool.surface(p: Pool, x: f32, z: f32, time: f32) -> f32 {
+    let y = p.level
+    for w in WAVES {
+        y += w.height * std.f32.sin(w.kx * x + w.kz * z + w.speed * time)
+    }
+    let dx = (x - DRAIN.x) / FUNNEL_WIDTH
+    let dz = (z - DRAIN.z) / FUNNEL_WIDTH
+    y - p.whirl * FUNNEL_DEPTH / (1.0f32 + dx * dx + dz * dz)
+}

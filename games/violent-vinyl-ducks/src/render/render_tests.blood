@@ -1,0 +1,64 @@
+namespace render
+
+priv const VIEW: View = View {
+    eye: math.Vec3 { x: 0.0, y: 6.0, z: 14.0 }
+    target: math.Vec3 { x: 0.0, y: 0.0, z: 0.0 }
+}
+
+fn world_with_ducks() -> sim.World {
+    let w = sim.World.new(5)
+    for _i in 0..500u64 { w.step() }
+    w
+}
+
+test "the command list can be walked to its end" {
+    let r = Renderer.new()
+    let uploads = r.meshes()
+    r.draw(world_with_ducks(), VIEW, 0.5, 800, 600)
+    let c = r.frame.commands.clone()
+    let i: u64 = 0
+    let draws: u32 = 0
+    while i < c.len() {
+        assert c[i] >= TARGET && c[i] <= UNIFORMS
+        if c[i] == DRAW {
+            draws += 1
+            let known = false
+            for u in uploads { if u.id == c[i + 2] { known = true } }
+            assert known
+        }
+        i += 2 + c[i + 1].to_u64()
+    }
+    assert i == c.len()
+    assert draws >= 6
+}
+
+test "duck copies fill their layout" {
+    let r = Renderer.new()
+    let _uploads = r.meshes()
+    let w = world_with_ducks()
+    r.draw(w, VIEW, 0.5, 800, 600)
+    for l in layouts() {
+        if l.id == DUCK_LAYOUT {
+            assert r.frame.instances.len() * 4 == l.stride.to_u64() * w.ducks.len() * r.parts.len()
+        }
+    }
+}
+
+test "a warm frame allocates nothing" {
+    let r = Renderer.new()
+    let _uploads = r.meshes()
+    let w = world_with_ducks()
+    r.draw(w, VIEW, 0.5, 800, 600)
+    r.draw(w, VIEW, 0.5, 800, 600)
+    let before = std.perf.heap_allocs()
+    r.draw(w, VIEW, 0.5, 800, 600)
+    assert std.perf.heap_allocs() == before
+}
+
+test "drops fall and disappear" {
+    let d = Drops.new()
+    d.splash(math.Vec3.ZERO, 5.0)
+    assert d.all.len() > 50
+    for _i in 0..120u64 { d.step(0.0, sim.DT) }
+    assert d.all.is_empty()
+}

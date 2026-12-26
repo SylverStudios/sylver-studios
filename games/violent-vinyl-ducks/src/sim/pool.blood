@@ -1,0 +1,110 @@
+namespace sim
+
+/// Metres. The pool sits around the origin, y is up, and full water is y = 0.
+pub const DRAIN: math.Vec3 = math.Vec3 { x: 1.0, y: -3.4, z: -0.6 }
+
+/// The lowest the water falls before the pool starts to refill.
+pub const EMPTY_LEVEL: f32 = -2.6
+
+priv const SHALLOW: f32 = -1.5
+priv const JET_SPEED: f32 = 0.55
+priv const DRAIN_SECONDS: f32 = 45.0
+priv const REFILL_SECONDS: f32 = 12.0
+
+@derive(Copy)
+priv struct Lobe { x: f32, z: f32, radius: f32 }
+
+/// The outline is these circles melted together.
+priv const LOBES: [Lobe; 3] = [
+    Lobe { x: 0.0, z: 0.0, radius: 7.2 }
+    Lobe { x: 6.0, z: -2.4, radius: 4.6 }
+    Lobe { x: -5.0, z: 3.0, radius: 4.8 }
+]
+priv const LOBE_BLEND: f32 = 3.0
+
+/// Where a point stands relative to the edge of the pool.
+@derive(Copy)
+pub struct Shore {
+    /// Metres to the edge: positive in the water, negative on land.
+    pub distance: f32
+    /// Points into the pool.
+    pub inward: math.Vec2
+}
+
+@derive(Copy, Eq)
+pub enum Plug { In, Out, Refilling }
+
+/// The state of the water. Drawing reads it too, so the picture and the physics agree.
+@derive(Copy)
+pub struct Pool {
+    /// Height of still water: 0 when full, falling to `EMPTY_LEVEL` when the plug is out.
+    pub level: f32 = 0.0
+    /// Strength of the jets, 0 to 1.
+    pub jets: f32 = 1.0
+    /// Strength of the whirlpool over the drain, 0 to 1.
+    pub whirl: f32 = 0.0
+    pub plug: Plug = Plug.In
+}
+
+priv fn outline(x: f32, z: f32) -> f32 {
+    let d: f32 = 1000.0
+    for lobe in LOBES {
+        let e = std.f32.hypot(x - lobe.x, z - lobe.z) - lobe.radius
+        let h = std.f32.max(LOBE_BLEND - (d - e).abs(), 0.0) / LOBE_BLEND
+        d = std.f32.min(d, e) - h * h * LOBE_BLEND * 0.25
+    }
+    d
+}
+
+pub fn shore(x: f32, z: f32) -> Shore {
+    let e: f32 = 0.02
+    let slope = math.Vec2.new(outline(x - e, z) - outline(x + e, z), outline(x, z - e) - outline(x, z + e))
+    Shore { distance: -outline(x, z), inward: slope.normalize_or_zero() }
+}
+
+/// Height of the tiles, sloping down to the drain.
+pub fn floor_height(x: f32, z: f32) -> f32 {
+    let from_drain = std.f32.hypot(x - DRAIN.x, z - DRAIN.z)
+    std.f32.lerp(DRAIN.y, SHALLOW, std.f32.smoothstep(0.4, 6.5, from_drain))
+}
+
+/// Velocity of the water: jets turn it slowly, and an open drain spins it and pulls it in.
+pub fn Pool.current(p: Pool, x: f32, z: f32) -> math.Vec2 {
+    let edge = shore(x, z)
+    let r = std.f32.hypot(x, z)
+    let around = math.Vec2.new(-z, x).scale(p.jets * JET_SPEED / (2.0f32 + r))
+    let away = math.Vec2.new(x - DRAIN.x, z - DRAIN.z)
+    let near = away.length_sq() + 0.8
+    let spin = math.Vec2.new(-away.y, away.x).scale(p.whirl * 9.0 / near)
+    let pull = away.scale(-p.whirl * 2.6 / near)
+    let flow = around.add(spin).add(pull)
+    // Water cannot run through the wall, so the flow turns to follow it.
+    let wall = 1.0f32 - std.f32.smoothstep(0.0, 2.0, edge.distance)
+    let into_wall = std.f32.min(flow.dot(edge.inward), 0.0)
+    flow.sub(edge.inward.scale(into_wall * wall))
+}
+
+pub fn Pool.pull_plug(mut p: Pool) { p.plug = .Out }
+
+pub fn Pool.step(mut p: Pool, dt: f32) {
+    let open = p.plug is .Out
+    let whirl: f32 = if open { 1.0 } else { 0.0 }
+    p.whirl += (whirl - p.whirl) * dt * 0.5
+    match p.plug {
+        .In => {}
+        .Out => {
+            p.level += EMPTY_LEVEL / DRAIN_SECONDS * dt
+            if p.level <= EMPTY_LEVEL {
+                p.level = EMPTY_LEVEL
+                p.plug = .Refilling
+            }
+        }
+        .Refilling => {
+            p.level -= EMPTY_LEVEL / REFILL_SECONDS * dt
+            if p.level >= 0.0 {
+                p.level = 0.0
+                p.plug = .In
+            }
+        }
+    }
+}

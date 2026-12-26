@@ -1,0 +1,84 @@
+namespace show
+
+/// What a finger or the mouse is doing.
+@derive(Copy, Eq)
+pub enum Press { Down, Move, Up }
+
+priv const NEAREST: f32 = 2.0
+priv const FURTHEST: f32 = 32.0
+
+/// How a camera starts. The page address can set each of these.
+@derive(Copy)
+pub struct Start {
+    pub yaw: f32 = 0.5
+    pub pitch: f32 = 0.42
+    pub distance: f32 = 19.0
+    /// The duck to keep in the middle.
+    pub follow: Option<u32> = Option.None
+    /// See `render.Light.at`.
+    pub hour: f32 = 0.0
+}
+
+priv const POOL_CENTER: math.Vec3 = math.Vec3 { x: 0.6, y: 0.0, z: 0.2 }
+
+/// An orbit around the pool, or around one duck. It turns slowly by itself until someone takes hold of it.
+pub struct Camera {
+    pub at: Start = Start {}
+    pub target: math.Vec3 = POOL_CENTER
+    /// Seconds since someone last moved it.
+    priv idle: f32 = 100.0
+    /// Fingers or buttons held down: id, and the last position.
+    priv held: Vec<(u32, f32, f32)> = []
+}
+
+/// `blend` is how far time has moved through the world's latest step, 0 to 1.
+pub fn Camera.step(mut c: Camera, world: sim.World, blend: f32, dt: f32) {
+    c.target = POOL_CENTER
+    if c.at.follow is .Some(id) {
+        for d in world.ducks {
+            if d.id == id { c.target = d.pose(blend).at.add(math.Vec3.new(0.0, 0.2, 0.0)) }
+        }
+    }
+    c.idle += dt
+    c.at.yaw += 0.04f32 * std.f32.smoothstep(4.0, 9.0, c.idle) * dt
+}
+
+pub fn Camera.zoom(mut c: Camera, factor: f32) {
+    c.idle = 0.0
+    c.at.distance = std.f32.clamp(c.at.distance * factor, NEAREST, FURTHEST)
+}
+
+pub fn Camera.turn(mut c: Camera, yaw: f32, pitch: f32) {
+    c.idle = 0.0
+    c.at.yaw += yaw
+    c.at.pitch = std.f32.clamp(c.at.pitch + pitch, 0.06, 1.5)
+}
+
+/// Dragging turns the camera, and two fingers zoom. Positions are in page pixels.
+pub fn Camera.point(mut c: Camera, press: Press, id: u32, x: f32, y: f32) {
+    let found: Option<u64> = .None
+    for i in 0..c.held.len() { if c.held[i].0 == id { found = .Some(i) } }
+    match press {
+        .Down => if found is .None { c.held.push((id, x, y)) }
+        .Up => c.held.retain { h => h.0 != id }
+        .Move => {
+            let .Some(i) = found else { return }
+            let old = c.held[i]
+            if c.held.len() == 1 { c.turn((old.1 - x) * 0.005, (y - old.2) * 0.005) }
+            if c.held.len() == 2 {
+                let other = c.held[1 - i]
+                let before = std.f32.hypot(old.1 - other.1, old.2 - other.2)
+                let after = std.f32.hypot(x - other.1, y - other.2)
+                if before > 1.0 && after > 1.0 { c.zoom(before / after) }
+            }
+            c.held[i] = (id, x, y)
+        }
+    }
+}
+
+pub fn Camera.view(c: Camera) -> render.View {
+    let (sy, cy) = std.f32.sin_cos(c.at.yaw)
+    let (sp, cp) = std.f32.sin_cos(c.at.pitch)
+    let away = math.Vec3.new(sy * cp, sp, cy * cp).scale(c.at.distance)
+    render.View { eye: c.target.add(away), target: c.target, hour: c.at.hour }
+}

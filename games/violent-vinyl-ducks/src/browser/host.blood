@@ -1,0 +1,38 @@
+namespace browser
+
+/// WebGL2. Ids are the game's own numbers.
+pub extern service Gpu {
+    fn layout(id: u32, stride: u32, instanced: u32, attributes: [u32]) = "host_gpu_layout"
+    fn program(id: u32, vertex: [u8], fragment: [u8]) = "host_gpu_program"
+    fn mesh(id: u32, layout: u32, vertices: [models.Vertex], indices: [u32]) = "host_gpu_mesh"
+    fn target(id: u32, width: u32, height: u32, samples: u32, hdr: u32) = "host_gpu_target"
+    /// Runs one frame's commands. See `render.Frame`.
+    fn frame(commands: [u32], instances: [f32]) = "host_gpu_frame"
+}
+
+/// Elements of the page, by id. Styling belongs in `host/style.css`.
+pub extern service Page {
+    fn make(parent: [u8], tag: [u8], id: [u8]) = "host_page_make"
+    fn remove(id: [u8]) = "host_page_remove"
+    fn text(id: [u8], text: [u8]) = "host_page_text"
+    fn attribute(id: [u8], name: [u8], value: [u8]) = "host_page_attribute"
+    fn class(id: [u8], name: [u8], on: u32) = "host_page_class"
+    /// Replaces the part of the address after `?`, so it can be shared.
+    fn address(query: [u8]) = "host_page_address"
+}
+
+/// Sounds, by their event name in `audio/manifest.json`. Unknown names are silent.
+pub extern service Sound {
+    fn play(name: [u8], volume: f32, rate: f32, pan: f32) = "host_sound_play"
+    /// Starts a looping sound, or changes one that is playing. Volume 0 fades it out.
+    fn hold(name: [u8], volume: f32, rate: f32) = "host_sound_hold"
+    /// Plays a spoken line and writes its caption into an element.
+    fn say(name: [u8], caption: [u8]) = "host_sound_say"
+}
+
+/// Text kept in this browser between visits.
+pub extern service Store {
+    fn save(key: [u8], text: [u8]) = "host_store_save"
+    /// Copies the text into `out` and returns its whole length in bytes, or -1 if there is none.
+    fn load(key: [u8], mut out: [u8]) -> i32 = "host_store_load"
+}

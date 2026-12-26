@@ -1,0 +1,88 @@
+namespace models
+
+/// One corner of a mesh, 32 bytes, laid out as the vertex shaders read it.
+@repr(C) @derive(Copy)
+pub struct Vertex {
+    pub at: math.Vec3
+    pub normal: math.Vec3
+    /// Red, green, blue and a spare byte, lowest byte first. sRGB; the shader makes it linear.
+    pub color: u32
+    /// Gloss, glow-through, metal and own light, lowest byte first. See `Paint`.
+    pub material: u32
+}
+
+/// Triangles, wound anticlockwise seen from outside.
+pub struct Mesh {
+    pub vertices: Vec<Vertex> = []
+    pub indices: Vec<u32> = []
+}
+
+/// Colour and material of a surface. Every amount runs from 0 to 1.
+@derive(Copy)
+pub struct Paint {
+    /// 0xRRGGBB, as in CSS.
+    pub color: u32
+    /// How sharp the highlights are.
+    pub gloss: f32 = 0.75
+    /// How much light comes through, as in thin vinyl.
+    pub through: f32 = 0.0
+    pub metal: f32 = 0.0
+    /// Light the surface gives off itself.
+    pub glow: f32 = 0.0
+}
+
+pub fn Paint.vinyl(color: u32) -> Paint { Paint { color, gloss: 0.85, through: 0.6 } }
+
+priv fn unit_byte(x: f32) -> u32 { (std.f32.clamp(x, 0.0, 1.0) * 255.0 + 0.5).to_u32() }
+
+pub fn Paint.color_bytes(p: Paint) -> u32 {
+    ((p.color >> 16) & 255) | (p.color & 0xFF00) | ((p.color & 255) << 16) | 0xFF000000
+}
+
+pub fn Paint.material_bytes(p: Paint) -> u32 {
+    unit_byte(p.gloss) | (unit_byte(p.through) << 8) | (unit_byte(p.metal) << 16) | (unit_byte(p.glow) << 24)
+}
+
+/// Adds a corner and returns its index.
+pub fn Mesh.corner(mut m: Mesh, at: math.Vec3, normal: math.Vec3, paint: Paint) -> u32 {
+    let index = m.vertices.len().to_u32()
+    m.vertices.push(Vertex { at, normal, color: paint.color_bytes(), material: paint.material_bytes() })
+    index
+}
+
+pub fn Mesh.triangle(mut m: Mesh, a: u32, b: u32, c: u32) {
+    m.indices.push(a)
+    m.indices.push(b)
+    m.indices.push(c)
+}
+
+/// Two triangles. The corners go anticlockwise seen from outside.
+pub fn Mesh.quad(mut m: Mesh, a: u32, b: u32, c: u32, d: u32) {
+    m.triangle(a, b, c)
+    m.triangle(a, c, d)
+}
+
+/// Copies another mesh into this one, moved into place.
+pub fn Mesh.add(mut m: Mesh, other: Mesh, place: math.Transform) {
+    let first = m.vertices.len().to_u32()
+    for v in other.vertices {
+        let at = place.transform_point3(v.at)
+        let normal = place.transform_vector3(v.normal).normalize_or_zero()
+        m.vertices.push(Vertex { at, normal, ..v })
+    }
+    for i in other.indices { m.indices.push(first + i) }
+}
+
+/// Replaces the normals with the average of the faces around each corner.
+pub fn Mesh.smooth(mut m: Mesh) {
+    for v in mut m.vertices { v.normal = math.Vec3.ZERO }
+    let i: u64 = 0
+    while i + 2 < m.indices.len() {
+        let corners = [m.indices[i].to_u64(), m.indices[i + 1].to_u64(), m.indices[i + 2].to_u64()]
+        let a = m.vertices[corners[0]].at
+        let face = m.vertices[corners[1]].at.sub(a).cross(m.vertices[corners[2]].at.sub(a))
+        for c in corners { m.vertices[c].normal = m.vertices[c].normal.add(face) }
+        i += 3
+    }
+    for v in mut m.vertices { v.normal = v.normal.normalize_or_zero() }
+}

@@ -1,0 +1,10 @@
+/// What the viewer is shown and told: camera, captions, page elements and sound cues.
+Package {
+    name: "show"
+    caps: []
+    deps: [
+        Dep { name: "math", source: .Blood, caps: [] }
+        Dep { name: "sim", caps: [] }
+        Dep { name: "render", caps: [] }
+    ]
+}

@@ -1,0 +1,112 @@
+namespace browser
+
+// The functions `host/main.js` calls. Every one after `vvd_open` takes the number it returned.
+
+priv fn send_targets(g: game.Game) needs { Gpu } {
+    for t in render.targets(g.width, g.height) {
+        Gpu.target(t.id, t.width, t.height, t.samples, if t.hdr { 1 } else { 0 })
+    }
+}
+
+priv fn send_setup(mut g: game.Game) needs { Gpu } {
+    for l in render.layouts() {
+        Gpu.layout(l.id, l.stride, if l.instanced { 1 } else { 0 }, l.attributes)
+    }
+    for p in render.programs() { Gpu.program(p.id, p.vertex, p.fragment) }
+    for u in g.renderer.meshes() { Gpu.mesh(u.id, render.MESH_LAYOUT, u.mesh.vertices, u.mesh.indices) }
+    send_targets(g)
+}
+
+priv fn send_cues(mut g: game.Game) needs { Page, Sound, Store } {
+    for cue in g.show.cues {
+        match cue {
+            .Make { parent, tag, id } => Page.make(parent, tag, id)
+            .Remove { id } => Page.remove(id)
+            .Text { id, text } => Page.text(id, text)
+            .Attribute { id, name, value } => Page.attribute(id, name, value)
+            .Class { id, name, on } => Page.class(id, name, if on { 1 } else { 0 })
+            .Address { query } => Page.address(query)
+            .Play { name, volume, rate, pan } => Sound.play(name, volume, rate, pan)
+            .Hold { name, volume, rate } => Sound.hold(name, volume, rate)
+            .Say { name, caption } => Sound.say(name, caption)
+            .Save { key, text } => Store.save(key, text)
+        }
+    }
+    g.show.cues.clear()
+}
+
+/// Starts a game. `query` is the page address after its `?`, and `chance` seeds it otherwise.
+@export("vvd_open")
+pub fn vvd_open(query: [u8], chance: u32, width: u32, height: u32) -> u64 needs { Gpu } {
+    let text = std.text.from_utf8_slice(query) ?? ""
+    let g = game.Game.new(game.Options.parse(text, chance.to_u64()), width, height)
+    send_setup(mut g)
+    std.hot.box_new<game.Game>(move g)
+}
+
+/// Creates everything on the GPU again, after the browser lost it.
+@export("vvd_restore")
+pub fn vvd_restore(handle: u64) needs { Gpu } {
+    let g = std.hot.box_take<game.Game>(handle)
+    send_setup(mut g)
+    std.hot.box_put<game.Game>(handle, move g)
+}
+
+@export("vvd_resize")
+pub fn vvd_resize(handle: u64, width: u32, height: u32) needs { Gpu } {
+    let g = std.hot.box_take<game.Game>(handle)
+    g.width = width
+    g.height = height
+    send_targets(g)
+    std.hot.box_put<game.Game>(handle, move g)
+}
+
+@export("vvd_frame")
+pub fn vvd_frame(handle: u64, seconds: f32)
+    needs { Gpu, Page, Sound, Store }
+{
+    let g = std.hot.box_take<game.Game>(handle)
+    g.advance(seconds)
+    send_cues(mut g)
+    Gpu.frame(g.renderer.frame.commands, g.renderer.frame.instances)
+    std.hot.box_put<game.Game>(handle, move g)
+}
+
+/// Simulates steps without drawing them, for screenshots and tests.
+@export("vvd_skip")
+pub fn vvd_skip(handle: u64, steps: u32) {
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => for _i in 0..steps { g.step() } }
+}
+
+/// See `sim.World.fingerprint`.
+@export("vvd_fingerprint")
+pub fn vvd_fingerprint(handle: u64) -> u64 {
+    std.hot.with_box<game.Game, u64>(handle) { g => g.world.fingerprint() }
+}
+
+/// `press` is 0 for down, 1 for a move and 2 for up. Positions are in page pixels.
+@export("vvd_pointer")
+pub fn vvd_pointer(handle: u64, press: u32, id: u32, x: f32, y: f32) {
+    let kind: show.Press = match press { 0 => .Down, 1 => .Move, _ => .Up }
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.camera.point(kind, id, x, y) }
+}
+
+@export("vvd_wheel")
+pub fn vvd_wheel(handle: u64, amount: f32) {
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.camera.zoom(std.f32.exp(amount * 0.001)) }
+}
+
+/// Returns 1 if the key did something, so the page should not use it too.
+@export("vvd_key")
+pub fn vvd_key(handle: u64, code: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(code) ?? ""
+    let used = std.hot.with_box_mut<game.Game, bool>(handle) { mut g => g.show.key(text) }
+    if used { 1 } else { 0 }
+}
+
+@export("vvd_action")
+pub fn vvd_action(handle: u64, name: [u8], value: [u8]) {
+    let n = std.text.from_utf8_slice(name) ?? ""
+    let v = std.text.from_utf8_slice(value) ?? ""
+    std.hot.with_box_mut<game.Game, ()>(handle) { mut g => g.show.action(n, v) }
+}

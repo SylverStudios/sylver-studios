@@ -1,0 +1,16 @@
+namespace show
+
+/// Something the page should do. The show layer lists these and the game package carries them out, so
+/// this layer can be tested without a browser. `browser/host.blood` explains each one.
+pub enum Cue {
+    Make { parent: str, tag: str, id: str }
+    Remove { id: str }
+    Text { id: str, text: str }
+    Attribute { id: str, name: str, value: str }
+    Class { id: str, name: str, on: bool }
+    Address { query: str }
+    Play { name: str, volume: f32, rate: f32, pan: f32 }
+    Hold { name: str, volume: f32, rate: f32 }
+    Say { name: str, caption: str }
+    Save { key: str, text: str }
+}

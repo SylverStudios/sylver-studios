@@ -1,0 +1,74 @@
+namespace render
+
+// Placeholder water. It reads the scene drawn so far, so it can bend and tint what lies below.
+
+/// The same surface as `sim.Pool.surface`, with its slope.
+priv const WATER_SURFACE: str = r#"
+float surface(vec2 p, out vec2 slope) {
+  float y = water.x;
+  slope = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 w = waves[i];
+    float a = dot(w.xy, p) + w.z * eye.w;
+    y += w.w * sin(a);
+    slope += w.w * cos(a) * w.xy;
+  }
+  vec2 d = (p - drain.xz) / water.w;
+  float bowl = 1.0 / (1.0 + dot(d, d));
+  slope += water.y * water.z * bowl * bowl * 2.0 * d / water.w;
+  return y - water.y * water.z * bowl;
+}
+"#
+
+priv const WATER_VERTEX: str = r#"
+layout(location = 0) in vec3 at;
+out vec3 at_world;
+void main() {
+  vec2 slope;
+  at_world = vec3(at.x, surface(at.xz, slope), at.z);
+  gl_Position = view_proj * vec4(at_world, 1.0);
+}
+"#
+
+priv const WATER_FRAGMENT: str = r#"
+in vec3 at_world;
+
+vec3 behind(vec2 uv) {
+  vec4 p = inverse_view_proj * vec4(uv * 2.0 - 1.0, texture(tex2, uv).r * 2.0 - 1.0, 1.0);
+  return p.xyz / p.w;
+}
+
+void main() {
+  vec2 slope;
+  surface(at_world.xz, slope);
+  vec2 q = at_world.xz;
+  float t = eye.w;
+  slope += 0.045 * vec2(sin(q.x * 5.1 + q.y * 3.3 + t * 2.3), cos(q.y * 5.7 - q.x * 2.9 + t * 2.0));
+  slope += 0.022 * vec2(cos(q.y * 11.0 + q.x * 7.0 - t * 3.1), sin(q.x * 12.3 - q.y * 6.1 + t * 3.4));
+  vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+  vec3 v = normalize(eye.xyz - at_world);
+  vec2 uv = gl_FragCoord.xy * screen.zw;
+  vec2 bent = clamp(uv + n.xz * 0.05, 0.001, 0.999);
+  vec3 low = behind(bent);
+  if (low.y > at_world.y) {
+    bent = uv;
+    low = behind(uv);
+  }
+  float thick = distance(low, at_world);
+  vec3 clear = exp(-thick * vec3(0.52, 0.10, 0.075));
+  vec3 deep = vec3(0.01, 0.30, 0.36) * (sky_high.rgb + sun_color.rgb * 0.25);
+  vec3 c = texture(tex1, bent).rgb * clear + deep * (1.0 - clear);
+  float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  c = mix(c, sky(reflect(-v, n)), fresnel);
+  float glint = pow(max(dot(n, normalize(v + sun.xyz)), 0.0), 700.0);
+  color_out = vec4(c + sun_color.rgb * glint * 6.0, 1.0);
+}
+"#
+
+priv fn water_mesh() -> models.Mesh {
+    let m = models.Mesh {}
+    sheet(mut m, 48, models.Paint { color: 0xFFFFFF },
+        { (t: f32, edge: f32) -> f32 => t * edge },
+        { (_x: f32, _z: f32) -> f32 => 0.0f32 })
+    m
+}

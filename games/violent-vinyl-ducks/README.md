@@ -1,0 +1,89 @@
+# Violent Vinyl Ducks
+
+Vinyl ducks drift around a lovely pool and destroy each other. You only watch. The game is written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly; the JavaScript in `host/` only does what WebAssembly cannot, such as calling WebGL2.
+
+## Build and look
+
+```sh
+cd games/violent-vinyl-ducks
+pnpm run setup    # installs Blood, Clang and wasm-ld under ~/.cache: about 1.5 GB, no root needed
+pnpm build        # writes dist/
+pnpm start        # serves dist/ at http://127.0.0.1:5173
+pnpm test         # Blood tests, then checks that WebAssembly plays the same match as native code
+pnpm test:browser # the built game in headless Chrome
+pnpm screenshot "seed=42&at=12&follow=1&distance=3" duck.png 1280x720
+pnpm blood test -k "every duck"   # any Blood command, with the right version
+pnpm blood run play -- 42 1800    # plays seed 42 for 1800 steps without a picture
+```
+
+`pnpm run setup` works on Linux and on macOS with Apple silicon. On macOS, Blood also needs Apple's command line tools (`xcode-select --install`). Every checkout on a machine shares one install. `VVD_TOOLCHAIN` puts it somewhere else.
+
+**Without Blood**, `pnpm build` still succeeds: it writes a page that says the ducks are missing, and the tests skip. That keeps the other games buildable for everyone. Where `CI` is set, as on GitHub and Netlify, the build installs Blood by itself, so the real game is always what gets tested and published.
+
+Screenshots and browser tests use `CHROMIUM_BIN`, or a Chromium that Playwright downloaded, or `chromium`. They draw in software, so they say nothing about frame rate. For that, open the game with `?stats` on a real graphics card.
+
+### Address options
+
+| Option                     | Meaning                                                 |
+| -------------------------- | ------------------------------------------------------- |
+| `seed`                     | The match. A number, or any word.                       |
+| `at`                       | Shows this many seconds into the match and holds still. |
+| `hour`                     | 0 day, 1 sunset, 2 night, and anything between.         |
+| `yaw`, `pitch`, `distance` | Where the camera starts: radians, radians, metres.      |
+| `follow`                   | Keeps the duck with this id in the middle.              |
+| `plug`                     | Pulls the plug after this many seconds.                 |
+| `air`                      | Holds every duck at this much air, 0 to 1.              |
+| `stats`                    | Shows frame rate and the time we spend on each frame.   |
+
+## Layout
+
+`src/` is a Blood workspace. Each folder is a package, and a package can only use those above it in this table, so `sim` cannot know about drawing.
+
+| Folder        | What it owns                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `src/sim`     | The match: pool outline, water level and current, waves, floating bodies, ducks, events    |
+| `src/models`  | The vertex format, shape tools and every model                                             |
+| `src/render`  | Shaders, water, pool, light, droplets, and the list of draw commands                       |
+| `src/show`    | Camera, captions, page elements, and which sound plays when                                |
+| `src/game`    | Runs a match: real time in, one picture out. Reads the address options                     |
+| `src/play`    | Plays matches from the command line                                                        |
+| `src/browser` | The WebAssembly module: what the page offers (`host.blood`) and may call (`exports.blood`) |
+| `host/`       | The page: WebGL2, sound, elements, storage, input                                          |
+| `public/`     | Copied into `dist/` as it is. Sounds go in `public/audio`                                  |
+
+New `.blood` files in a package are picked up by themselves.
+
+## Interfaces
+
+**Simulation.** `World.new(seed)`, then `World.step()` 60 times for each second. A step reads nothing but the world, so a seed always gives the same match, on every machine. `World.events` holds what happened in the latest step; drawing and sound react to it and never write back. Shove ducks with `Body.push(at, impulse)`. `Duck.air` is health, and `Duck.heat` runs from -1, frozen, to 1, soft. Ask `shore(x, z)` how far the edge of the pool is, and `Pool.surface` and `Pool.current` about the water: nothing else should assume a shape or a level. Units are metres, y is up, full water is at 0, and a duck faces +z.
+
+**Models.** Add a `sim.Kind`, list it in `models.KINDS`, and return its `Model` from `models.build`. A model is a list of parts, each a mesh that turns around a `Joint`. `Mesh.sculpt` skins a distance function (`egg`, `capsule`, `melt`, `carve`), which suits soft bodies; `lathe`, `tube` and `ellipsoid` suit hard parts. `Paint` gives colour, gloss, light through the skin, metal and glow. The vertex shader in `render/ducks.blood` sags and wrinkles any model by its air.
+
+**Drawing.** `Renderer.draw` fills `Frame` with commands and per-copy numbers, and `host/gl.js` runs them in one call. The host has no idea what a duck is: programs, meshes, buffer layouts and render targets are all declared in `render/setup.blood`, so a new effect needs no JavaScript. Shaders share the uniform block in `render/shaders.blood`. To read what has been drawn so far, as the water does, `resolve` a target and bind its colour or depth. Particles are copies in one draw.
+
+**Show.** The show layer pushes `Cue`s: make or change a page element, play a sound, save text. Page elements are styled in `host/style.css`. A click on an element with `data-action="name"` arrives in `Show.action`.
+
+**Sound.** `host/sound.js` reads `public/audio/manifest.json`:
+
+```json
+{ "events": { "bump": { "files": ["bump-1.mp3"], "volume": 0.8, "pitch": 0.05 } } }
+```
+
+It picks one of the `files` at random, and `pitch` varies the speed by up to that share. `loop`, `loopStart` and `loopEnd` (seconds) are for `Cue.Hold`. `caption` is the text of a spoken line, for `Cue.Say`. An event that is missing is silent.
+
+## Blood traps
+
+We hit these with Blood 0.0.23.
+
+- **`--allow-undefined` breaks native tests.** The browser imports need it, but Blood passes it to the native linker too. So `browser` has no tests, and anything worth testing lives in another package.
+- **`--export-memory` is not a flag of `blood build`,** although the guide mentions it. A `cdylib` exports its memory anyway.
+- **There are no global variables.** `std.hot.box_new` keeps the game between calls and returns a number for it, which JavaScript sees as a `BigInt`.
+- **A trap ends the game.** The game's memory cannot be trusted afterwards, so the page stops and shows where it happened.
+- **`match` on an enum copies what is inside.** That is fine for a `Cue`, but keep it out of loops over many things.
+- **A test's name shares its namespace with functions.** `test "step"` clashes with `fn step`.
+- **A `///` comment must touch what it describes.** Use `//` for a comment on its own.
+- **`dbg(x)` returns `x`,** so end a test with `let _ = dbg(x)`.
+- **Strings cannot be joined in a `const`.** Shaders are pieced together in `render.programs`.
+- **Sines match exactly between native code and WebAssembly,** because Blood has its own. `pnpm test` checks this on a whole match.
+
+To change the Blood version, edit `toolchain` in `src/workspace.blood` and the checksums in `scripts/setup.sh`, then run `pnpm run setup` and `pnpm blood pkg update`.

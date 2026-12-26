@@ -1,0 +1,6 @@
+/// Meshes made in code: the vertex format, shape tools and every model in the game.
+Package {
+    name: "models"
+    caps: []
+    deps: [Dep { name: "math", source: .Blood, caps: [] }, Dep { name: "sim", caps: [] }]
+}

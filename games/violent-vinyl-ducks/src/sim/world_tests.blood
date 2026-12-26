@@ -1,0 +1,46 @@
+namespace sim
+
+fn after(seed: u64, steps: u64) -> World {
+    let w = World.new(seed)
+    for _i in 0..steps { w.step() }
+    w
+}
+
+test "the same seed gives the same match" {
+    assert after(7, 1200).fingerprint() == after(7, 1200).fingerprint()
+}
+
+test "another seed gives another match" {
+    assert after(7, 1200).fingerprint() != after(8, 1200).fingerprint()
+}
+
+test "ducks float upright inside the pool" {
+    let w = after(3, 1800)
+    assert w.ducks.len() == 6
+    for d in w.ducks {
+        let at = d.body.pose.at
+        assert shore(at.x, at.z).distance > 0.0
+        assert (at.y - w.pool.surface(at.x, at.z, w.time())).abs() < 0.6
+        assert d.body.pose.rot.mul_vec3(math.Vec3.Y).y > 0.8
+    }
+}
+
+test "the current carries ducks around" {
+    let w = after(3, 1200)
+    let before = w.ducks[0].body.pose.at
+    for _i in 0..600u64 { w.step() }
+    assert w.ducks[0].body.pose.at.distance(before) > 0.5
+}
+
+test "pulling the plug empties the pool and it refills" {
+    let w = after(3, 600)
+    w.pull_plug()
+    let lowest: f32 = 0.0
+    for _i in 0..60 * STEPS_PER_SECOND {
+        w.step()
+        lowest = std.f32.min(lowest, w.pool.level)
+    }
+    assert lowest == EMPTY_LEVEL
+    assert w.pool.level == 0.0
+    assert w.pool.plug is .In
+}

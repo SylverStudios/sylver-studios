@@ -1,0 +1,16 @@
+{
+  "name": "violent-vinyl-ducks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "sh scripts/setup.sh",
+    "build": "node scripts/build.mjs",
+    "blood": "node scripts/blood.mjs",
+    "check": "node scripts/blood.mjs --optional check",
+    "test": "node scripts/test.mjs",
+    "test:browser": "node scripts/test.mjs browser",
+    "screenshot": "node scripts/screenshot.mjs",
+    "start": "node scripts/serve.mjs"
+  }
+}

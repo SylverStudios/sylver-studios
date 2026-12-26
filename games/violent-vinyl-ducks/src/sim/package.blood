@@ -1,0 +1,6 @@
+/// The match itself: pool, water, bodies, ducks. Fixed step, seeded, and unaware of drawing or sound.
+Package {
+    name: "sim"
+    caps: []
+    deps: [Dep { name: "math", source: .Blood, caps: [] }]
+}

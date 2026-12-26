@@ -1,0 +1,33 @@
+namespace sim
+
+/// Which duck it is. Add one here, then give it a model in the models package.
+@derive(Copy, Eq)
+pub enum Kind { Gerald }
+
+@derive(Copy)
+pub struct Duck {
+    /// Never reused within a match.
+    pub id: u32
+    pub kind: Kind
+    pub body: Body
+    /// The pose one step ago. Drawing blends from it to `body.pose`.
+    pub before: Pose
+    /// Health: 1 is taut and shiny, 0 is flat.
+    pub air: f32 = 1.0
+    /// -1 is frozen brittle, 1 is soft with heat.
+    pub heat: f32 = 0.0
+    /// Where the head points, relative to the body, in radians.
+    pub look: f32 = 0.0
+    pub wet: bool = false
+}
+
+pub fn Duck.new(id: u32, kind: Kind, at: math.Vec3, yaw: f32) -> Duck {
+    let body = Body.new(at, yaw, 0.55, 1.0)
+    Duck { id, kind, body, before: body.pose }
+}
+
+/// Buoyancy left at this much air. An empty duck cannot float.
+pub fn Duck.lift(d: Duck) -> f32 { 0.35f32 + 0.65f32 * d.air }
+
+/// Where the duck is `t` of the way through the current step.
+pub fn Duck.pose(d: Duck, t: f32) -> Pose { d.before.blend(d.body.pose, t) }
