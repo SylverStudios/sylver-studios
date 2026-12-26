@@ -127,6 +127,8 @@ pub struct Uniforms {
     /// Width, height, one over width, one over height.
     pub screen: math.Vec4
     pub wakes: [math.Vec4; 16] = [math.Vec4.ZERO; 16]
+    pub pool_state: math.Vec4 = math.Vec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }
+    pub patches: [math.Vec4; 20] = [math.Vec4.ZERO; 20]
 }
 
 pub fn Frame.uniforms(mut f: Frame, u: Uniforms) {
@@ -137,7 +139,9 @@ pub fn Frame.uniforms(mut f: Frame, u: Uniforms) {
     words16(mut f, u.inverse_view_proj)
     words16(mut f, u.sun_view_proj)
     for v in [u.eye, u.sun, u.sun_color, u.sky_high, u.sky_low, u.water, u.drain, u.screen] { words4(mut f, v) }
-    for w in sim.WAVES { words4(mut f, math.Vec4.new(w.kx, w.kz, w.speed, w.height)) }
+    for w in sim.WAVES { words4(mut f, math.Vec4.new(w.kx, w.kz, w.speed, w.height*u.pool_state.x)) }
     for wake in u.wakes { words4(mut f, wake) }
+    words4(mut f,u.pool_state)
+    for patch in u.patches { words4(mut f,patch) }
     f.commands[at] = (f.commands.len() - at - 1).to_u32()
 }

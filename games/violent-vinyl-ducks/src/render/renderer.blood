@@ -60,6 +60,9 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     let w = r.quality.pixels(width).to_f32()
     let h = r.quality.pixels(height).to_f32()
     let light = Light.at(view.hour)
+    light.high = light.high.lerp(v(0.053,0.007,0.11),world.omen)
+    light.low = light.low.lerp(v(1.0,0.095,0.03),world.omen)
+    light.sun = light.sun.lerp(v(3.8,0.69,0.23),world.omen)
     let look = math.Mat4.look_at_rh(view.eye, view.target, math.Vec3.Y)
     let view_proj = math.Mat4.perspective_rh_no(view.fov, w / h, 0.1, 240.0).mul(look)
     let from_sun = math.Mat4.look_at_rh(light.toward.scale(40.0), math.Vec3.ZERO, math.Vec3.Y)
@@ -79,6 +82,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
         water: math.Vec4.new(world.pool.level, world.pool.whirl, sim.FUNNEL_DEPTH, sim.FUNNEL_WIDTH)
         drain: sim.DRAIN.extend(if world.pool.plug is .Refilling { 1.0 } else { 0.0 })
         screen: math.Vec4.new(w, h, 1.0f32 / w, 1.0f32 / h)
+        pool_state: math.Vec4.new(world.pool.amplitude(),world.pool.dye,world.omen,0.0)
     }
     let count: u64 = 0
     for d in world.ducks {
@@ -89,6 +93,16 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
         count += 1
     }
     uniforms.sky_low.w = count.to_f32()
+    let patches: u64 = 0
+    for thing in world.things {
+        if patches >= uniforms.patches.len() { break }
+        if !(thing.kind is .Foam | .Ice) { continue }
+        let at = thing.pose(blend).at
+        let radius = if thing.kind is .Ice { thing.body.radius } else { -thing.body.radius }
+        uniforms.patches[patches] = math.Vec4.new(at.x,at.z,radius,thing.progress)
+        patches += 1
+    }
+    uniforms.pool_state.w = patches.to_f32()
     r.frame.uniforms(uniforms)
     place_ducks(mut r.frame, mut r.batches, r.parts, world, blend)
     let solid = Raster {}

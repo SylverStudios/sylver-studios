@@ -22,10 +22,20 @@ priv const WATER_VERTEX: str = r#"
 layout(location = 0) in vec3 at;
 out vec3 at_world;
 out vec4 ripple;
+out vec2 crust;
 void main() {
   vec2 slope;
   at_world = vec3(at.x, surface(at.xz, slope), at.z);
   ripple = vec4(slope,at.y,0.0);
+  crust = vec2(0.0);
+  for (int k = 0; k < int(pool_state.w); k++) {
+    vec4 floe = patches[k];
+    float r = distance(at.xz,floe.xy) / max(0.02,abs(floe.z));
+    float amount = (1.0-smoothstep(0.79,1.09,r))*(1.0-smoothstep(0.77,1.0,floe.w));
+    if (floe.z > 0.0) crust.x = max(crust.x,amount);
+    else crust.y = max(crust.y,amount);
+  }
+  at_world.y += dot(crust,vec2(0.05,0.075));
   for (int i = 0; i < int(sky_low.w); i++) {
     vec2 away = at.xz-wakes[i].xy;
     float r = length(away);
@@ -50,6 +60,7 @@ void main() {
 priv const WATER_FRAGMENT: str = r#"
 in vec3 at_world;
 in vec4 ripple;
+in vec2 crust;
 
 vec3 behind(vec2 uv) {
   vec4 p = inverse_view_proj * vec4(uv * 2.0 - 1.0, texture(tex2, uv).r * 2.0 - 1.0, 1.0);
@@ -97,6 +108,9 @@ void main() {
   vec3 clear = exp(-thick * vec3(0.57, 0.168, 0.085));
   vec3 deep = vec3(0.005, 0.18, 0.31) * (sky_high.rgb + sun_color.rgb * 0.21);
   vec3 c = texture(tex1, bent).rgb * clear + deep * (1.0 - clear);
+  float bloom = 0.5+0.5*sin(q.x*1.86+q.y*0.52+t*0.7+sin(q.y*2.3+t*0.31));
+  vec3 tint = mix(vec3(1.15,0.083,0.42),vec3(0.28,0.036,1.4),bloom);
+  c = mix(c,tint*(0.28+c.g*0.74),min(0.9,pool_state.y*(0.59+bloom*0.36)+crust.y*0.75));
   float fresnel = 0.038 + 0.92 * pow(1.0 - max(dot(n, v), 0.0), 3.7);
   vec4 mirror = texture(tex3,clamp(uv+distortion*vec2(0.18,0.27),0.001,0.999));
   vec3 reflected = mix(sky(reflect(-v, n)), mirror.rgb,mirror.a);
@@ -107,6 +121,13 @@ void main() {
   foam += pull * (smoothstep(0.64,1.0,cos(spiral+0.5*fleck)) + 1.0-smoothstep(0.24,0.66,r));
   foam += (1.0-smoothstep(0.01,0.10,thick))*0.54;
   foam += drain.w*(1.0-smoothstep(0.32,2.2,r))*smoothstep(0.52,1.0,cos(12.0*r-6.8*t));
+  foam += crust.y * (1.68-0.78*bloom);
+  if (crust.x > 0.001) {
+    vec2 cell = fract(q*mat2(4.0,1.5,-2.0,3.5));
+    float crack = step(min(min(cell.x,cell.y),abs(cell.x-cell.y)),0.043);
+    vec3 ice = vec3(0.27,0.88,1.0) + (crack+1.0-crust.x)*0.5;
+    c = mix(c,ice*(sky_low.rgb+vec3(0.24)),smoothstep(0.14,0.64,crust.x)*0.84);
+  }
   c *= 1.0 - 0.61*pull*(1.0-smoothstep(0.1,0.7,r));
   c += 0.81 * (sky_low.rgb + 0.22*sun_color.rgb) * smoothstep(0.09,0.74,foam*fleck);
   color_out = vec4(c + sun_color.rgb * glint * 4.0, 1.0);

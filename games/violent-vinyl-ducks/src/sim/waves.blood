@@ -23,11 +23,13 @@ pub const WAVES: [Wave; 4] = [
 pub const FUNNEL_DEPTH: f32 = 1.1
 pub const FUNNEL_WIDTH: f32 = 0.9
 
-/// Height of the water at a point. `waves.glsl` in the render package must match it.
+pub fn Pool.amplitude(p: Pool) -> f32 { 1.0f32 + p.swell * 3.6 }
+
+/// Height of the water at a point. `water.blood` in the render package must match it.
 pub fn Pool.surface(p: Pool, x: f32, z: f32, time: f32) -> f32 {
     let y = p.level
     for w in WAVES {
-        y += w.height * std.f32.sin(w.kx * x + w.kz * z + w.speed * time)
+        y += w.height * p.amplitude() * std.f32.sin(w.kx * x + w.kz * z + w.speed * time)
     }
     let dx = (x - DRAIN.x) / FUNNEL_WIDTH
     let dz = (z - DRAIN.z) / FUNNEL_WIDTH
