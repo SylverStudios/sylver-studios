@@ -5,7 +5,27 @@
 import * as T from "three";
 import { bath, LIQUID } from "./bath.ts";
 import { object3d } from "./card.ts";
+import { type Move, underway } from "../travel.ts";
 import { type Face, slot } from "./face.ts";
+
+/**
+ * A card on its way between pages: dealt in from a side or out to it, risen out of the silver or
+ * sunk into it, or the one card whose game is opening out of it or closing back into it.
+ */
+interface Pass {
+  readonly how: "deal" | "depth" | "game";
+  readonly out: boolean;
+  /** For a deal, the side the cards arriving come from: 1 for the right, -1 for the left. */
+  readonly dir: number;
+  readonly from: number;
+  readonly span: number;
+  /** The liquid has answered it. */
+  wet: boolean;
+}
+
+const unit = (x: number) => Math.min(1, Math.max(0, x));
+/** Arrives a little past its place and settles back. */
+const settle = (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
 
 export interface Table {
   readonly cards: ReadonlyArray<Face>;
@@ -47,6 +67,25 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     dirty = true;
   let table: Table = { cards: [], turns: {}, quiet: true };
   const target = (face: Face) => (table.turns[face.slug] ?? 0) * Math.PI;
+  const pass = (
+    move: Move,
+    slug: string,
+    out: boolean,
+    place: number,
+    count: number,
+  ): Pass | undefined => {
+    if (reduced.matches) return undefined;
+    // In a deal the cards go in turn, from the side they are leaving by or the far side from
+    // where they come in.
+    const turn = move.cards === "deal" && move.dir < 0 ? count - 1 - place : place;
+    const [how, span, wait, apart] =
+      move.slug === slug
+        ? (["game", out ? 260 : 620, 0, 0] as const)
+        : move.cards === "deal"
+          ? (["deal", out ? 300 : 600, out ? 0 : 130, out ? 40 : 65] as const)
+          : (["depth", out ? 300 : 540, out ? 0 : 90, out ? 30 : 55] as const);
+    return { how, out, dir: move.dir, from: move.at + wait + apart * turn, span, wet: false };
+  };
   function build(face: Face, i: number) {
     const body = object3d(water.u, () => (dirty = true), face);
     scene.add(body.group);
@@ -63,19 +102,46 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       target: yaw,
       drag: false,
       moved: false,
+      /** How far the pointer lights the card and how far it is pressed, each from 0 to 1. */
+      lit: 0,
+      press: 0,
+      /** Where its link was when last seen, which is where a card that has left its page stays. */
+      rect: undefined as DOMRect | undefined,
+      pass: undefined as Pass | undefined,
+      /** Where it was drawn across the page a frame ago, for the liquid it drags along. */
+      wake: undefined as number | undefined,
     };
   }
   type Item = ReturnType<typeof build>;
   let cards: Array<Item> = [];
+  /** The cards of the page that was left, until they are out of sight. */
+  let gone: Array<Item> = [];
+  /** The pool keeps moving until then, behind a reading page, for the cards and the liquid to finish. */
+  let busy = 0;
   const light = new T.DirectionalLight(16777215, 2.4);
   light.position.set(-2, 4, 5);
   scene.add(light, new T.AmbientLight(16777215, 1.6));
-  function deal() {
-    for (const c of cards) {
-      scene.remove(c.body.group);
-      c.body.dispose();
-    }
+  function drop(c: Item) {
+    scene.remove(c.body.group);
+    c.body.dispose();
+  }
+  /** Lays out the cards of the page. In a move between pages, those of the page left go as it says. */
+  function deal(move?: Move) {
+    const leaving =
+      move === undefined ? [] : cards.filter((c) => c.rect !== undefined && c.body.group.visible);
+    for (const c of [...gone, ...cards]) if (!leaving.includes(c)) drop(c);
     cards = table.cards.map(build);
+    gone = leaving.filter((c, i) => {
+      c.pass = cards.some((card) => card.face.slug === c.face.slug)
+        ? undefined
+        : pass(move!, c.face.slug, true, i, leaving.length);
+      if (c.pass === undefined) drop(c);
+      return c.pass !== undefined;
+    });
+    if (move !== undefined) {
+      cards.forEach((c, i) => (c.pass = pass(move, c.face.slug, false, i, cards.length)));
+      busy = move.at + 1500;
+    }
     dirty = true;
   }
   // On a screen with more than 2 pixels to a CSS pixel, which is a phone, the cards are drawn at
@@ -146,6 +212,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   function locate(e: PointerEvent) {
     pointer.set(e.clientX - dims.x * 0.5, dims.y * 0.5 - e.clientY);
     ray.setFromCamera(pointer.clone().divide(dims).multiplyScalar(2), camera);
+    dirty = true;
     hover = cards.find(
       (c) =>
         (e.target instanceof Node && c.link?.contains(e.target)) ||
@@ -234,9 +301,13 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       }
       grab = undefined;
       active = false;
+      dirty = true;
     },
     { signal },
   );
+  for (const type of ["focusin", "focusout"]) {
+    window.addEventListener(type, () => (dirty = true), { signal });
+  }
   window.addEventListener(
     "click",
     (e) => {
@@ -246,13 +317,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       if (blocked && e.detail) {
         e.preventDefault();
         e.stopPropagation();
-        return;
       }
-      // The game's page opens from where its card was.
-      const r = link.getBoundingClientRect(),
-        page = document.documentElement.style;
-      page.setProperty("--fromX", `${r.x + r.width / 2}px`);
-      page.setProperty("--fromY", `${r.y + r.height / 2}px`);
     },
     { capture: true, signal },
   );
@@ -280,19 +345,37 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     { passive: true, signal },
   );
   reduced.addEventListener("change", () => (dirty = true), { signal });
+  /** The liquid under a card answers it: a ring outward for a card that lands, a dip for one going under. */
+  function answer(c: Item, ring: boolean) {
+    water.u.at.value.copy(c.body.center);
+    water.u.hit.value = ring ? 1 : 0.55;
+    if (!ring) return;
+    water.u.origin.value.copy(c.body.center);
+    water.u.age.value = 0;
+  }
   function frame(now: number) {
     id = requestAnimationFrame(frame);
-    const still = reduced.matches || table.quiet;
+    const still = reduced.matches || (table.quiet && now > busy);
     const dt = Math.min(1.65, (now - previousFrame) * 0.06);
     previousFrame = now;
     if (!still && shownAt > 0) pace(now - shownAt);
     shownAt = still ? 0 : now;
     if (still && !dirty) return;
     dirty = false;
-    for (const c of cards) {
+    gone = gone.filter((c) => {
+      if (!still && now < c.pass!.from + c.pass!.span) return true;
+      drop(c);
+      return false;
+    });
+    let wake = 0;
+    for (const c of [...gone, ...cards]) {
       const { body, i } = c;
-      if (!c.link?.isConnected) c.link = document.getElementById(slot(c.face.slug));
-      const rect = c.link?.getBoundingClientRect();
+      // A card that has left its page stays where its link last was.
+      if (!gone.includes(c)) {
+        if (!c.link?.isConnected) c.link = document.getElementById(slot(c.face.slug));
+        c.rect = c.link?.getBoundingClientRect();
+      }
+      const { rect } = c;
       body.group.visible = rect !== undefined && rect.bottom > -80 && rect.y < dims.y + 80;
       if (rect === undefined || !body.group.visible) {
         // The page has not put the card's link in yet. Look again next frame.
@@ -301,8 +384,57 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       }
       body.center.set(rect.x + rect.width / 2 - dims.x / 2, dims.y / 2 - rect.y - rect.height / 2);
       body.box.set(rect.width * 0.5, rect.height * 0.5);
+      // Between pages: how far along its way the card is, and what that does to where it is drawn.
+      let aside = 0,
+        sunk = 0,
+        size = 1,
+        lean = 0,
+        tip = 0,
+        shown = 1;
+      if (c.pass !== undefined && still) c.pass = undefined;
+      if (c.pass !== undefined) {
+        const { how, out, dir, from, span } = c.pass;
+        const p = unit((now - from) / span);
+        if (!out && now < from) shown = 0;
+        else if (how === "deal") {
+          const e = out ? p ** 1.6 : (1 - p) ** 3;
+          const side = out ? -dir : dir;
+          aside = side * e * (side > 0 ? dims.x - rect.x + 60 : rect.right + 60);
+          lean = side * e * 0.75;
+          wake = Math.max(wake, Math.abs(aside - (c.wake ?? aside)));
+          if (wake === Math.abs(aside - (c.wake ?? aside)) && wake > 0) {
+            water.u.at.value.set(body.center.x + aside, body.center.y);
+            water.u.impulse.value.set((aside - c.wake!) * 0.5, 0).clampLength(0, 26);
+          }
+          c.wake = aside;
+        } else if (how === "depth") {
+          const e = out ? p * p : 1 - settle(p);
+          size = 1 - 0.22 * e;
+          sunk = 18 * e;
+          tip = 0.3 * e;
+          shown = out ? 1 - e : unit(p * 2.5);
+          if (!c.pass.wet && (out ? p > 0.5 : true)) answer(c, false);
+          c.pass.wet ||= out ? p > 0.5 : true;
+        } else {
+          // The card a game opens out of comes up to meet it. Coming back, it lands and settles.
+          size = out ? 1 + 0.16 * (1 - (1 - p) ** 2) : 1 + 0.12 * (1 - settle(p));
+          shown = out ? 1 - p : 1;
+          if (!out && !c.pass.wet && p > 0.3) answer(c, (c.pass.wet = true));
+        }
+        if (!out && p >= 1) c.pass = undefined;
+        dirty = true;
+      }
+      body.fade(shown);
       const over = hover === c && !active,
-        grip = c.drag && c.moved;
+        grip = c.drag && c.moved,
+        held = c.drag && !c.moved;
+      // The card is lit under the pointer, while it is held, and when the keyboard is on it.
+      const glow = over || c.drag || c.link?.matches(":focus-visible") ? 1 : 0;
+      c.lit += (glow - c.lit) * (still ? 1 : 1 - Math.pow(0.7, dt));
+      c.press += ((held ? 1 : 0) - c.press) * (still ? 1 : 1 - Math.pow(held ? 0.4 : 0.72, dt));
+      if (Math.abs(glow - c.lit) > 0.002) dirty = true;
+      body.lit.value = c.lit;
+      body.press.value = c.press;
       const clamp = (x: number) => T.MathUtils.clamp(x, -1, 1);
       const tx = grip
         ? clamp((pointer.x - start.x) / body.box.x) * 0.81
@@ -323,13 +455,19 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         c.yaw = c.target;
         c.pitch = c.vy = c.vp = 0;
       }
-      body.group.rotation.set(c.pitch, c.yaw, still ? 0 : i % 2 ? 0.023 : -0.023, "YXZ");
-      body.group.position.set(
-        body.center.x,
-        body.center.y + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
-        still ? 0 : grip ? 18 : over ? 9 : 0,
+      body.group.rotation.set(
+        c.pitch + tip,
+        c.yaw + lean,
+        still ? 0 : i % 2 ? 0.023 : -0.023,
+        "YXZ",
       );
-      body.group.scale.setScalar(rect.width / 400);
+      // Under the pointer the card rises toward it. Pressed, it is pushed down toward the silver.
+      body.group.position.set(
+        body.center.x + aside,
+        body.center.y - sunk + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
+        still ? 0 : grip ? 18 : 20 * c.lit - 44 * c.press,
+      );
+      body.group.scale.setScalar((rect.width / 400) * size);
     }
     renderer.setRenderTarget(reflection);
     renderer.clear();
@@ -369,13 +507,13 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         for (const c of cards) c.target = target(c.face);
       } else {
         cancel();
-        deal();
+        deal(underway());
       }
       dirty = true;
     },
     dispose() {
       stop();
-      cards.forEach((c) => c.body.dispose());
+      [...gone, ...cards].forEach((c) => c.body.dispose());
       water.dispose();
       reflection.dispose();
       renderer.dispose();

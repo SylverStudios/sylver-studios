@@ -13,35 +13,69 @@ b,strong{font-weight:800}
 img,svg,canvas,iframe,video{display:block}
 img,video{max-width:100%;height:auto}
 button{font:inherit;color:inherit;background:none}
-button,a{touch-action:manipulation;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5px}
+button,a{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3px}
+
+/* What can be clicked lights up over the whole of its own box, and nowhere else: a wash of the
+   logo's Vaporwave chrome under the pointer, a deeper one while it is pressed. The four colors
+   are registered so that they can fade. Touch has no pointer to be under, so there the wash
+   shows only while a finger is down. */
+@property --w1{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --w2{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --w3{syntax:'<color>';inherits:false;initial-value:transparent}
+@property --w4{syntax:'<color>';inherits:false;initial-value:transparent}
+.brand,.head nav a,.icon,.entry,.lead,a.read,.back,.tags a,.prose a{background-image:linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));transition:--w1 .2s,--w2 .2s,--w3 .2s,--w4 .2s,transform .2s}
+@media(hover:hover){
+.brand:hover,.head nav a:hover,.icon:hover,.entry:hover,.lead:hover,a.read:hover,.back:hover,.tags a:hover,.prose a:hover{--w1:#f3d9f3;--w2:#fff6f0;--w3:#ffdcd4;--w4:#c8f2ef}
+.head nav a[aria-current]:hover{--w1:#392653;--w2:#211d41;--w3:#473662;--w4:#26204b}
+}
+.brand:focus-visible{--w1:#f3d9f3;--w2:#fff6f0;--w3:#ffdcd4;--w4:#c8f2ef}
+.brand:active,.head nav a:active,.icon:active,.entry:active,.lead:active,a.read:active,.back:active,.tags a:active,.prose a:active{--w1:#e6bbea;--w2:#ffe6da;--w3:#ffb8b3;--w4:#7ae3de;transition-duration:0s}
+.head nav a[aria-current]:active{--w1:#533d86;--w2:#392653;--w3:#735794;--w4:#4f4c80}
 
 /* The page: liquid silver behind everything. Until the pool has drawn a frame (and on a reading
    page opened directly, which never loads it) a still picture of the pool at rest stands in. */
 .stage{position:relative;min-height:100svh;isolation:isolate}
 .stage::before{content:'';position:fixed;z-index:-3;top:0;left:0;width:100%;height:100lvh;background:#dcdee6 url(/assets/pool.webp) center/cover}
-.pool{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:-2;pointer-events:none;visibility:hidden}
+.pool{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:-2;pointer-events:none;visibility:hidden;transition:filter .45s,transform .45s}
 .live .pool{visibility:visible}
 .stage:not(.quiet){touch-action:pan-y}
 .quiet.stage::before{top:-40px;left:-40px;width:calc(100% + 80px);height:calc(100lvh + 80px);filter:blur(16px)}
-.quiet .pool{top:-40px;left:-40px;width:calc(100% + 80px);height:calc(100lvh + 80px);filter:blur(16px)}
-.quiet.stage::after{content:'';position:fixed;z-index:-1;top:0;left:0;width:100%;height:100lvh;background:#eff1f6b8}
+/* Behind a reading page the pool goes out of focus and a little larger, which keeps the soft edge
+   of the blur off the screen. The canvas keeps its size, so the liquid carries on across pages. */
+.quiet .pool{filter:blur(16px);transform:scale(1.1)}
+.stage::after{content:'';position:fixed;z-index:-1;top:0;left:0;width:100%;height:100lvh;background:#eff1f6b8;opacity:0;pointer-events:none;transition:opacity .45s}
+.quiet.stage::after{opacity:1}
+/* A move between pages (travel.ts) leaves a copy of the page that was left, under the page that
+   arrives or over it. A game takes no press until the move is over. */
+.paper,.console{position:relative;z-index:1}
+[data-moving] iframe{pointer-events:none}
 
 /* Header */
 .head{position:sticky;top:18px;margin:18px auto 0;width:min(1140px,92vw);height:72px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 13px 9px 21px;border-radius:42px;background:#ffffffe6;border:1px solid #fff;box-shadow:0 4px 20px #24233e19,inset 0 -2px 0 #d2d3de8c;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
-.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800}
-.brand img{width:46px;height:46px}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800;margin-left:-9px;padding:4px 18px 4px 9px;border-radius:30px}
+/* The mark is its Studio chrome at rest and its Vaporwave chrome under the pointer, one drawn over
+   the other. The name takes the same colors as a glint of light crosses its letters: the letters
+   show a third of a wide gradient, ink at one end and the mark's violets at the other. */
+.mark{position:relative;flex:none;width:46px;height:46px;transition:transform .2s}
+.mark img{position:absolute;top:0;left:0;width:100%;height:100%;transition:opacity .22s}
+.mark img+img{opacity:0}
+.name{color:transparent;background:linear-gradient(100deg,#151522 34%,#392653 41%,#a373a5 47%,#ffb8b3 50%,#a373a5 53%,#533d86 60%,#533d86 67%,#a373a5 86%,#4f4c80) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;transition:background-position .55s cubic-bezier(.3,.5,.2,1),filter .2s}
+@media(hover:hover){.brand:hover .mark img+img{opacity:1}.brand:hover .name{background-position:100% 0}}
+.brand:focus-visible .mark img+img,.brand:active .mark img+img{opacity:1}
+.brand:focus-visible .name,.brand:active .name{background-position:100% 0}
+.brand:active .mark{transform:scale(.9);transition-duration:0s}
+.brand:active .name{filter:brightness(.72)}
 .head nav{display:flex;gap:3px}
 .head nav a{padding:12px 23px;font-size:16px;font-weight:650;border-radius:28px;line-height:21px}
-.head nav a:hover{background:#e6e6f3}
-.head nav a[aria-current]{background:#171725;color:white}
+.head nav a[aria-current]{background-color:#171725;color:white}
 
 /* The shelf of cards. A slot is a link that holds a card's place; the pool draws the card over it. */
 .shelf{min-height:calc(100svh - 94px);width:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:clamp(48px,7vw,126px);padding:53px 0 70px}
 .slot{display:block;position:relative;container-type:inline-size;aspect-ratio:400/570;flex:none;border-radius:6%;width:min(36vw,49svh,430px);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
 .slot:nth-child(n+2){width:min(32vw,43svh,371px)}
 .slot:active{cursor:grabbing}
-.slot:focus-visible{outline:4px solid white;box-shadow:0 0 0 10px #422d73}
+.slot:focus-visible{outline:4px solid white;outline-offset:0;box-shadow:0 0 0 10px #171725}
 .old{gap:2.4vw;padding-inline:3vw}
 .old .slot,.old .slot:nth-child(n+2){width:min(21.1vw,350px)}
 
@@ -59,14 +93,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5p
 .plain-blurb{display:block;white-space:pre-line;margin-top:calc(5*var(--u));font-size:calc(17*var(--u));line-height:calc(22*var(--u));font-weight:500}
 .archive strong{--size:49;margin-top:calc(24*var(--u))}
 .archive .plain-blurb{font-size:calc(24*var(--u));line-height:calc(31*var(--u));margin-top:calc(8*var(--u))}
-.plain-stamp{position:absolute;left:calc(30*var(--u));bottom:calc(39*var(--u));width:calc(88*var(--u));height:calc(32*var(--u));display:grid;place-items:center;font:bold calc(17*var(--u)) monospace;letter-spacing:calc(1.25*var(--u));text-transform:uppercase;border:calc(1.6*var(--u)) solid #121122;border-radius:calc(5*var(--u));transform:rotate(-6.3deg);background:linear-gradient(115deg,#ffaede,#c8ceff,#9ff9ff,#fff2a8,#f4bfee)}
-.plain-date{position:absolute;right:calc(29*var(--u));bottom:calc(40*var(--u));font-size:calc(18*var(--u));line-height:1;font-weight:650}
-.archive .plain-date{font-size:calc(23*var(--u))}
+.plain-rule{position:absolute;left:calc(24*var(--u));right:calc(24*var(--u));top:calc(485.25*var(--u));height:calc(1.5*var(--u));background:#27253877}
+.plain-stamp{position:absolute;left:calc(30*var(--u));bottom:calc(35*var(--u));width:calc(88*var(--u));height:calc(32*var(--u));display:grid;place-items:center;font:bold calc(17*var(--u)) monospace;letter-spacing:calc(1.25*var(--u));text-transform:uppercase;border:calc(1.6*var(--u)) solid #121122;border-radius:calc(5*var(--u));transform:rotate(-6.3deg);background:linear-gradient(115deg,#ffaede,#c8ceff,#9ff9ff,#fff2a8,#f4bfee)}
+.plain-date{position:absolute;right:calc(25*var(--u));bottom:calc(37*var(--u));font-size:calc(18*var(--u));line-height:1;font-weight:650}
+.archive .plain-date{bottom:calc(36*var(--u));font-size:calc(23*var(--u))}
 
 /* The input icons sit where the pool draws them on the card, so each can name itself. */
-.modes{--u:.25cqw;--s:calc(21*var(--u));position:absolute;left:calc(26*var(--u));top:calc(515*var(--u) - var(--s)/2);display:flex;gap:calc(var(--s)*.42);color:#121122}
+.modes{--u:.25cqw;--s:calc(21*var(--u));position:absolute;left:calc(26*var(--u));top:calc(519*var(--u) - var(--s)/2);display:flex;gap:calc(var(--s)*.42);color:#121122}
 .modes.after-stamp{left:calc(137*var(--u))}
-.old .modes{--s:calc(24*var(--u));top:calc(514*var(--u) - var(--s)/2)}
+.old .modes{--s:calc(24*var(--u))}
 .mode{position:relative;display:block;width:var(--s);height:var(--s)}
 .mode svg{width:100%;height:100%}
 .live .mode svg{opacity:0}
@@ -81,33 +116,45 @@ button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5p
 .paper h1{font-size:clamp(56px,6.1vw,90px)}
 .paper h2{font-size:clamp(36px,4.3vw,58px)}
 .paper time,.date,.byline{font:600 14px 'DM Sans',sans-serif;color:#55596e}
-.entry{display:grid;align-items:center;grid-template-columns:124px 1fr auto;gap:16px;padding:24px 0;border-top:1px solid #d4d6df;font-size:21px;font-weight:650;line-height:1.22;letter-spacing:-.5px}
-.entry svg{transition:transform .18s}
-.entry:hover svg{transform:translateX(4px)}
-.entry:hover,.lead:hover,.back:hover,a.read:hover{color:#5635bd}
-.lead{display:block;margin:34px 0 32px;padding:27px 0 0;border-top:2px solid #171725}
+/* A row of the list lights up from edge to edge, a little wider than its text. The line above a
+   row is drawn inside it, and steps aside for a row that is lit. */
+.paper{--g:16px}
+.entry,.lead,.read.more{position:relative;margin-inline:calc(-1*var(--g));border-radius:16px}
+.entry::before,.lead::before,.read.more::before{content:'';position:absolute;top:0;left:var(--g);right:var(--g);height:1px;background:#d4d6df;transition:opacity .2s}
+.entry{display:grid;align-items:center;grid-template-columns:124px 1fr auto;gap:16px;padding:24px var(--g);font-size:21px;font-weight:650;line-height:1.22;letter-spacing:-.5px}
+.entry svg,a.read svg,.back svg{transition:transform .18s}
+@media(hover:hover){
+.entry:hover svg,a.read:not(.pager :first-child):hover svg{transform:translateX(4px)}
+.back:hover svg,.lost a.read:hover svg,.pager a.read:first-child:not(.next):hover svg{transform:translateX(-4px)}
+:is(.entry,.read.more):hover::before,:is(.entry,.lead):hover+:is(.entry,.read.more)::before{opacity:0}
+}
+:is(.entry,.read.more):is(:active,:focus-visible)::before,:is(.entry,.lead):is(:active,:focus-visible)+:is(.entry,.read.more)::before{opacity:0}
+.lead{display:block;margin-top:46px;margin-bottom:16px;padding:15px var(--g) 16px}
+.lead::before{top:-12px;height:2px;background:#171725}
 .lead h2{margin:12px 0}
 .lead p{font-size:19px;line-height:1.46;max-width:60ch}
 .read{display:flex;gap:9px;align-items:center;font-weight:800;margin-top:18px}
-.read.more{border-top:1px solid #d4d6df;padding-top:24px;margin-top:0}
+a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
+.read.more{width:auto;margin:0 calc(-1*var(--g)) -22px;padding:24px var(--g) 22px;border-radius:16px}
 .story{max-width:min(90vw,834px)}
-.back{display:inline-flex;gap:7px;align-items:center;font-weight:650}
+.back{display:inline-flex;gap:7px;align-items:center;font-weight:650;margin:-7px -13px -7px -10px;padding:7px 13px 7px 10px;border-radius:20px}
 .story h1{font-size:clamp(43px,5.7vw,70px);margin:30px 0 18px}
 .story article:first-child h1{margin-top:0}
 .byline{padding-bottom:30px;border-bottom:1px solid #d4d6df}
 .pager{display:flex;justify-content:space-between;gap:24px;border-top:1px solid #d4d6df;margin-top:40px;padding-top:6px}
-.pager .read{min-width:0;max-width:48%}
+.pager .read{min-width:0;max-width:calc(48% + 14px);margin-right:-14px}
 .pager .read span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pager .read svg{flex:none}
 .pager .next{margin-left:auto}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px}
 .tags a{font:bold 12px monospace;letter-spacing:.04em;padding:6px 10px;border:1px solid #c6c7d7;border-radius:6px}
-.tags a:hover{border-color:#5635bd;color:#5635bd}
+@media(hover:hover){.tags a:hover{border-color:#151522}}
+.tags a:active{border-color:#151522}
 .tags a span{color:#55596e;margin-left:3px}
 .tagged h1{margin:30px 0 26px}
 .tagged section{margin-top:52px;scroll-margin-top:110px}
 .tagged h2{font-size:32px;margin-bottom:16px}
-.tagged .entry{padding:17px 0;font-size:19px}
+.tagged .entry{padding:17px var(--g);font-size:19px}
 .lost p{font-size:19px;margin-top:14px}
 .lost .read{margin-top:30px}
 
@@ -118,8 +165,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5p
 .prose h1,.prose h2{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:800;line-height:.98;text-transform:uppercase;letter-spacing:-.018em;text-wrap:balance;font-size:40px;margin-top:52px}
 .prose h3{font-size:32px;margin-top:40px}
 .prose h4{font-size:21px;font-weight:800;line-height:1.3;letter-spacing:-.4px;margin-top:36px}
-.prose a{color:#5635bd;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.prose a:hover{text-decoration-thickness:2px}
+/* A link in the text is ink, like the text, over a line in the liquid's colors. The line is a
+   second picture behind the letters, long enough that a short link shows one color of it and a
+   long one several. */
+.prose a{margin:0 -3px;padding:1px 3px;border-radius:5px;background-image:linear-gradient(90deg,#533d86,#a892d4 28%,#ffb8b3 50%,#a892d4 72%,#533d86),linear-gradient(100deg,var(--w1,transparent),var(--w2,transparent) 38%,var(--w3,transparent) 64%,var(--w4,transparent));background-size:420px 2px,auto;background-position:0 100%,0 0;background-repeat:repeat-x,no-repeat;background-origin:content-box,border-box}
+.prose a:has(img){margin:0;padding:0;background:none}
+.prose a>img{transition:box-shadow .2s}
+@media(hover:hover){.prose a:hover>img{box-shadow:0 0 0 3px #e6bbea}}
+.prose a:active>img{box-shadow:0 0 0 3px #a892d4}
 .prose ul,.prose ol{padding-left:1.35em}
 .prose li{margin:8px 0}
 .prose li>ul,.prose li>ol{margin:8px 0}
@@ -151,8 +204,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5p
 .image-with-quote p{margin:0}
 .prose .embed{width:100%;border-radius:12px;background:#f7f7fb}
 .cta{text-align:center;margin:2em 0}
-.prose a.button{display:inline-block;padding:.8em 1.5em;background:#ff6719;color:#fff;text-decoration:none;border-radius:4px;font-weight:600}
-.prose a.button:hover{background:#e55a12}
+.prose a.button{display:inline-block;margin:0;padding:.8em 1.5em;background:#ff6719;color:#fff;border-radius:4px;font-weight:600;transition:background-color .2s,transform .2s}
+@media(hover:hover){.prose a.button:hover{background:#e55a12}}
+.prose a.button:active{background:#c94a08;transform:translateY(1px);transition-duration:0s}
 .publish-tag{font-size:14px;color:#55596e}
 .image-with-quote{display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:16px}
 .image-with-quote blockquote{flex:1;min-width:200px}
@@ -163,13 +217,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #623dce;outline-offset:5p
 .gamebar{margin:0 2px 17px}
 .gamebar h1{font-size:clamp(28px,3vw,43px)}
 .tools{margin-left:auto}
-.icon{border-radius:50%;display:grid;place-items:center;width:42px;height:42px;background:#eaeaf3;flex:none}
-.icon:hover{background:#dadaed}
+.icon{border-radius:50%;display:grid;place-items:center;width:42px;height:42px;background-color:#eaeaf3;flex:none}
+.icon:active{transform:scale(.92)}
+.focus :is(a,button):focus-visible{outline-color:#fff}
 .stamp{font:bold 12px monospace;letter-spacing:.08em;text-transform:uppercase;border:1px solid #2b2a43;border-radius:5px;padding:5px 12px;transform:rotate(-5deg);background:linear-gradient(115deg,#ffaede,#c8ceff,#9ff9ff,#fff2a8,#f4bfee)}
 .monitor{position:relative;overflow:hidden;background:#101020;border-radius:15px;width:100%;margin:auto;aspect-ratio:16/9;max-height:calc(100svh - 270px)}
-.monitor iframe{width:100%;height:100%}
+.monitor iframe,.monitor .still{width:100%;height:100%}
 .fixed .monitor{aspect-ratio:var(--w)/var(--h);max-width:calc(var(--w)*1px)}
-.fixed .monitor iframe{position:absolute;left:50%;top:50%;width:calc(var(--w)*1px);height:calc(var(--h)*1px);transform:translate(-50%,-50%);transform-origin:center}
+.fixed .monitor :is(iframe,.still){position:absolute;left:50%;top:50%;width:calc(var(--w)*1px);height:calc(var(--h)*1px);transform:translate(-50%,-50%);transform-origin:center}
 .keys{justify-content:center;flex-wrap:wrap;gap:8px 25px;font-size:14px;font-weight:650;padding-top:15px}
 .keys span{display:inline-flex;gap:7px;align-items:center}
 kbd{font:600 13px monospace;border:1px solid #c6c7d7;box-shadow:0 2px #c6c7d7;padding:1px 7px;border-radius:5px}
@@ -183,26 +238,30 @@ html:has(.console.focus){overflow:hidden}
 .focus .monitor{flex:1;aspect-ratio:auto;max-width:none;max-height:none;min-height:0}
 .focus .keys{display:none}
 
-.arrive{animation:appear .38s cubic-bezier(.2,.8,.22,1) both}
+/* A page opened by its address arrives on its own. Every later change of page is a move from
+   one page to another, which travel.ts makes. */
+html:not(.moved) .arrive{animation:appear .38s cubic-bezier(.2,.8,.22,1) both}
 @keyframes appear{from{opacity:0;transform:translateY(12px) scale(.975)}}
-.launch{transform-origin:var(--fromX,50%) var(--fromY,50%);animation:openGame .46s cubic-bezier(.18,.86,.19,1) both}
+html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) both}
 @keyframes openGame{from{clip-path:inset(5% 29% round 26px);transform:scale(.75);opacity:0}to{clip-path:inset(-60px round 26px);transform:scale(1);opacity:1}}
 
 @media(max-width:1100px){.old{gap:6vw}.old .slot,.old .slot:nth-child(n+2){width:min(38vw,355px)}}
 @media(max-width:720px){
 .head{top:10px;height:60px;margin-top:10px;width:94vw;padding:6px 7px 6px 11px}
 .brand{gap:5px;font-size:17px;line-height:.92;letter-spacing:-.8px}
-.brand span{max-width:64px}
-.brand img{width:36px;height:36px}
+.name{max-width:64px}
+.mark{width:36px;height:36px}
 .head nav{gap:0}.head nav a{font-size:14px;line-height:18px;padding:11px 12px}
 .shelf{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:48px;padding:46px 0 65px}
 .slot{width:min(81vw,381px)}
 .slot:nth-child(n+2){width:min(77vw,358px)}
+.quiet .pool{transform:scale(1.2)}
 .console,.paper{width:94vw;max-width:none;padding:25px 22px;margin:22px auto 40px;border-radius:21px}
 .paper h1{font-size:49px}.story h1{font-size:42px}
-.entry{grid-template-columns:1fr auto;gap:7px 15px;padding:19px 0;font-size:18px}
+.paper{--g:12px}
+.entry{grid-template-columns:1fr auto;gap:7px 15px;padding:19px var(--g);font-size:18px}
 .entry time{grid-column:1/-1}
-.lead{margin:22px 0;padding:18px 0 0}
+.lead{margin-top:34px;margin-bottom:10px;padding:6px var(--g) 12px}
 .prose,.lead p{font-size:17px}
 .prose h1,.prose h2{font-size:32px}.prose h3{font-size:27px}
 .console{min-width:0;padding:13px 9px;margin:18px auto}
@@ -218,22 +277,23 @@ html:has(.console.focus){overflow:hidden}
 .monitor{border-radius:11px}
 .shelf.old{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw 4vw;align-content:center;min-height:calc(100svh - 70px);padding:38px 4vw 48px}
 .shelf.old .slot,.shelf.old .slot:nth-child(n+2){width:100%}
-.old .modes{--s:calc(30*var(--u));left:auto;right:calc(25*var(--u));top:calc(518*var(--u) - var(--s)/2)}
-.archive .plain-date{right:auto;left:calc(25*var(--u));bottom:calc(32*var(--u));font-size:calc(29*var(--u))}
+.old .modes{--s:calc(30*var(--u))}
+.archive .plain-date{bottom:calc(34*var(--u));font-size:calc(29*var(--u))}
+.archive .plain-rule{top:calc(485*var(--u));height:calc(2*var(--u))}
 .archive strong{--size:50}
 .archive .plain-blurb{font-size:calc(29*var(--u));line-height:calc(35*var(--u))}
 .pager{flex-direction:column;gap:0}
-.pager .read{max-width:100%}
+.pager .read{max-width:calc(100% + 14px)}
 .portrait{height:140px}
 }
 @media(max-width:720px) and (orientation:portrait){
 .console:not(.focus){margin:14px auto;padding:11px 8px}
 .console:not(.focus):not(.fixed) .monitor{aspect-ratio:auto;height:calc(100svh - 230px);min-height:400px;max-height:none}
 }
-@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.brand img{width:30px}.brand{font-size:16px}.gamebar h1{font-size:20px}}
+@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px}.gamebar h1{font-size:20px}}
 @media(max-height:550px){
 .console:not(.focus) .monitor{max-height:none}
 .shelf:not(.old) .slot{width:min(35vw,340px)}
 .shelf:not(.old){flex-direction:row;gap:6vw}
 }
-@media(prefers-reduced-motion:reduce){.arrive,.launch{animation:none}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html .arrive,html .launch{animation:none}*,::before,::after{transition:none!important}}

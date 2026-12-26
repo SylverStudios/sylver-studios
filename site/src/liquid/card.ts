@@ -13,7 +13,7 @@ const fragmentShader = `
 varying vec2 v;
 varying vec3 eye;
 uniform sampler2D lettering,portrait,coins,paint,token;
-uniform float back,era,sky,stamped;
+uniform float back,era,sky,stamped,lit,press,shown;
 uniform vec4 figure;
 uniform vec2 center;
 uniform vec2 dims,box;
@@ -61,7 +61,7 @@ void main(){
  vec2 across=dFdx(art)/vec2(362.,242.),down=dFdy(art)/vec2(362.,242.);
  float d=length(p);
  float wd=grade(d);
- vec2 stamp=mat2(.994,-.11,.11,.994)*(p-vec2(-126.,-230.));
+ vec2 stamp=mat2(.994,-.11,.11,.994)*(p-vec2(-126.,-234.));
  float seal=sd(stamp,vec2(44.,16.),5.);
  float ws=grade(seal);
  float sweep=dot(p,vec2(.9,.34))+dot(view,vec2(598.,262.));
@@ -132,7 +132,11 @@ void main(){
   type.rgb+=beam*(.09+.32*prism)+.23*foil*glare+.47*stars+.35*flakes;
  }
  col=mix(col,type.rgb,type.a);
- gl_FragColor=vec4(col,1.);
+ // Under the pointer the rim catches the light all the way around the card, which is all of what
+ // a click reaches. Pressed, the card is pushed toward the silver and out of that light.
+ col+=lit*(1.-.75*press)*(.62*over(corner+9.,wc)*(1.-col)+.03);
+ col*=1.-.16*press;
+ gl_FragColor=vec4(col,shown);
 }`;
 const INK = "#121122";
 const TITLE = '"Barlow Condensed",Impact,sans-serif';
@@ -184,18 +188,16 @@ function wrap(g: CanvasRenderingContext2D, blurb: string, font: string, max: num
   });
 }
 
-/** Draws the input icons in a row from x (or ending at x when it runs to the left), centered on y. */
+/** Draws the input icons in a row from x, centered on y. */
 function inputs(
   g: CanvasRenderingContext2D,
   controls: ReadonlyArray<string>,
   x: number,
   y: number,
   size: number,
-  toLeft = false,
 ) {
   const gap = size * 0.42;
-  const width = controls.length * size + (controls.length - 1) * gap;
-  let left = toLeft ? x - width : x;
+  let left = x;
   g.save();
   g.strokeStyle = INK;
   g.lineCap = g.lineJoin = "round";
@@ -234,6 +236,32 @@ function shape(
   g.drawImage(s.canvas, x - size / 2, y - size / 2, size, size);
 }
 
+/** Where the rule under a card's description is drawn, and the middle of the row beneath it. */
+const RULE = 486,
+  ROW = 519;
+/**
+ * The sizes of a card's lettering: where the title's baseline is and how big it is set, the same
+ * for the description with the distance between its lines, how wide a line may be, the size of
+ * the input icons and of the date, and how thick the rule is.
+ */
+const MODERN = {
+  title: [388, 46],
+  text: [418, 17, 22],
+  measure: 342,
+  icon: 21,
+  date: 18,
+  rule: 1.5,
+};
+const CLASSIC = {
+  title: [323, 49],
+  text: [365, 24, 31],
+  measure: 350,
+  icon: 24,
+  date: 23,
+  rule: 1.5,
+};
+const SMALL = { title: [323, 50], text: [366, 29, 35], measure: 330, icon: 30, date: 29, rule: 2 };
+
 function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
   const g = surface(400, 570);
   function text(str: string, x: number, y: number, font: string, max = 370) {
@@ -250,40 +278,33 @@ function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
     else if (glyph?.complete && glyph.naturalWidth > 0) shape(g, glyph, "#fcf9ff", 200, 285, 200);
     text(name, 200, 453, `800 31px ${TITLE}`, 348);
     if (card.hint) text(card.hint, 200, 488, `650 18px ${TEXT}`, 335);
-  } else if (card.classic && matchMedia("(max-width:720px)").matches) {
-    text(name, 24, 323, `800 50px ${TITLE}`, 352);
-    const font = `500 29px ${TEXT}`;
-    wrap(g, card.blurb, font, 330).forEach((line, i) => text(line, 25, 366 + 35 * i, font, 350));
-    g.fillStyle = "#27253877";
-    g.fillRect(25, 487, 350, 2);
-    g.fillStyle = INK;
-    text(card.date, 25, 528, `650 29px ${TEXT}`);
-    inputs(g, card.controls, 375, 518, 30, true);
   } else {
-    const { classic } = card;
-    text(name, 24, classic ? 323 : 388, classic ? `800 49px ${TITLE}` : `800 46px ${TITLE}`, 352);
-    const font = classic ? `500 24px ${TEXT}` : `500 17px ${TEXT}`;
-    wrap(g, card.blurb, font, classic ? 350 : 342).forEach((line, i) =>
-      text(line, 26, classic ? 365 + i * 31 : 418 + i * 22, font, 348),
+    // Every card is arranged the same way: the art, the title, the description, a thin rule, then
+    // one row with the Alpha stamp, the input icons and the date. Only the sizes differ: a 2019
+    // card's art is shorter and its type larger, and larger again where the cards are small.
+    const size = !card.classic ? MODERN : matchMedia("(max-width:720px)").matches ? SMALL : CLASSIC;
+    text(name, 24, size.title[0], `800 ${size.title[1]}px ${TITLE}`, 352);
+    const font = `500 ${size.text[1]}px ${TEXT}`;
+    wrap(g, card.blurb, font, size.measure).forEach((line, i) =>
+      text(line, 26, size.text[0] + i * size.text[2], font, 348),
     );
+    g.fillStyle = "#27253877";
+    g.fillRect(24, RULE - size.rule / 2, 352, size.rule);
+    g.fillStyle = INK;
     g.textAlign = "right";
-    if (card.date) text(card.date, 371, 522, classic ? `650 23px ${TEXT}` : `650 18px ${TEXT}`);
-    if (classic) {
-      inputs(g, card.controls, 26, 514, 24);
-    } else {
-      inputs(g, card.controls, card.stamped ? 137 : 26, 515, 21);
-      if (card.stamped) {
-        g.translate(74, 515);
-        g.rotate(-0.11);
-        g.strokeStyle = INK;
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.roundRect(-44, -16, 88, 32, 5);
-        g.stroke();
-        g.textAlign = "center";
-        g.letterSpacing = "1.25px";
-        text("ALPHA", 0.6, 5.5, "bold 17px monospace");
-      }
+    if (card.date) text(card.date, 375, ROW + size.date * 0.36, `650 ${size.date}px ${TEXT}`);
+    inputs(g, card.controls, card.stamped ? 137 : 26, ROW, size.icon);
+    if (card.stamped) {
+      g.translate(74, ROW);
+      g.rotate(-0.11);
+      g.strokeStyle = INK;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.roundRect(-44, -16, 88, 32, 5);
+      g.stroke();
+      g.textAlign = "center";
+      g.letterSpacing = "1.25px";
+      text("ALPHA", 0.6, 5.5, "bold 17px monospace");
     }
   }
   return new T.CanvasTexture(g.canvas);
@@ -360,12 +381,20 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     uv = sheet.getAttribute("uv");
   for (let i = 0; i < spots.count; i++)
     uv.setXY(i, spots.getX(i) / 400 + 0.5, spots.getY(i) / 570 + 0.5);
+  // How far the card is lit by the pointer, how far it is pressed, and how much of it shows
+  // while it comes and goes between pages.
+  const lit = { value: 0 },
+    press = { value: 0 },
+    shown = { value: 1 };
   const faces = labels.map((tex, i) => {
     const material = new T.ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms: {
         ...u,
+        lit,
+        press,
+        shown,
         center: { value: center },
         box: { value: box },
         era: { value: card.classic ? 1 : 0 },
@@ -406,6 +435,15 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     faces,
     center,
     box,
+    lit,
+    press,
+    /** Shows the whole card this strongly, from 0 to 1. Only a card that is partly shown is blended. */
+    fade(amount: number) {
+      shown.value = edge.opacity = amount;
+      for (const material of [edge, ...faces.map((mesh) => mesh.material)]) {
+        material.transparent = amount < 1;
+      }
+    },
     dispose() {
       alive = false;
       img.onload = glyph.onload = null;
