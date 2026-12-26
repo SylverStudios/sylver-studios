@@ -1279,7 +1279,7 @@
             "result": "They cheer, and send you some money while they wait.",
             "effects": {
               "buff": {
-                "id": "donors",
+                "id": "news",
                 "seconds": 40
               }
             },
