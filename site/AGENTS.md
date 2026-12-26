@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Context for coding agents working on the website. `README.md` covers running it, writing an article and publishing a game. Read it first.
 
