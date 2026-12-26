@@ -1,15 +1,26 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "vite-plus";
+import { bundle as trainingRoom } from "../downbeat-training/bundle.ts";
 
 /** Bundles everything into one HTML file that runs from disk with no network. */
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const output = at("downbeat-live.html");
 
+const training = await trainingRoom();
+
 const result = await build({
   configFile: false,
   root: at("."),
   logLevel: "warn",
+  plugins: [
+    {
+      name: "training",
+      resolveId: (id: string) => (id === "virtual:training" ? id : null),
+      load: (id: string) =>
+        id === "virtual:training" ? `export default ${JSON.stringify(training)};` : null,
+    },
+  ],
   build: {
     write: false,
     minify: true,

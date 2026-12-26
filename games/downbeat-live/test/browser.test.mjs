@@ -343,11 +343,11 @@ after(async () => {
   assert.deepEqual(problems, [], "no runtime errors or network requests");
 });
 
-test("party health, combo cards and all three pads fit with no overlap", async () => {
+test("party health, the combo button and all three pads fit with no overlap", async () => {
   for (const size of SIZES) {
     await open(size);
     const { layout, view } = await reset();
-    const { cards, pads, lane, strip, fight, width, height, scale } = layout;
+    const { list, pause, pads, lane, strip, width, height, scale } = layout;
     assert.deepEqual(view.hp, { now: 100, max: 100 });
     assert.equal(layout.controls, size.touch ? "thumbs" : "keys", size.name);
     assert.equal(
@@ -357,8 +357,7 @@ test("party health, combo cards and all three pads fit with no overlap", async (
     );
     const meter = await partyMeter(scale);
     assert.ok(meter, `${size.name}: rendered party meter`);
-    assert.ok(!overlaps(fight, cards), `${size.name}: cards stay off the fight`);
-    const regions = Object.entries({ cards, ...pads, lane, strip, "party meter": meter });
+    const regions = Object.entries({ list, pause, ...pads, lane, strip, "party meter": meter });
     for (const [i, [name, rect]] of regions.entries()) {
       assert.ok(inside(rect, width, height), `${size.name}: ${name} fits`);
       for (const [other, box] of regions.slice(i + 1)) {
@@ -490,7 +489,7 @@ test("the healer's pads, and two players' lanes and key caps, fit with no overla
   for (const [who, size] of [...SIZES.map((each) => ["healer", each]), ["both", DESKTOP]]) {
     await open(size);
     const { layout } = await reset({ who });
-    const { cards, pads, lane, strip, duo, width, height, scale } = layout;
+    const { list, pause, pads, lane, strip, duo, width, height, scale } = layout;
     const meter = await partyMeter(scale);
     assert.ok(meter, `${who}, ${size.name}: rendered party meter`);
     const sides = duo
@@ -499,7 +498,7 @@ test("the healer's pads, and two players' lanes and key caps, fit with no overla
     for (const [name, rect] of Object.entries(duo?.pads ?? {})) {
       sides[`her ${name}`] = rect;
     }
-    const regions = Object.entries({ cards, ...sides, "party meter": meter });
+    const regions = Object.entries({ list, pause, ...sides, "party meter": meter });
     for (const [i, [name, rect]] of regions.entries()) {
       assert.ok(inside(rect, width, height), `${who}, ${size.name}: ${name} fits`);
       for (const [other, box] of regions.slice(i + 1)) {
@@ -874,7 +873,7 @@ async function assertCardClear(screen, message) {
     return { x: x / scale, y: y / scale, w: w / scale, h: h / scale };
   })()`);
   assert.ok(inside(card, layout.width, layout.height), `${message}: the card fits`);
-  for (const region of [layout.lane, layout.cards, ...Object.values(layout.pads)]) {
+  for (const region of [layout.lane, ...Object.values(layout.pads)]) {
     assert.ok(!overlaps(card, region), `${message}: the card leaves the score and controls clear`);
   }
 }
@@ -1021,4 +1020,130 @@ test("calibration reads the time of eight real key presses", async () => {
   } finally {
     await evaluate("localStorage.clear()");
   }
+});
+
+/** Clicks something inside the training room, which fills the page. */
+async function clickInRoom(selector) {
+  const point = await evaluate(`(() => {
+    const box = document.querySelector('#training-room').contentDocument
+      .querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  })()`);
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await send("Input.dispatchMouseEvent", { type, ...point, button: "left", clickCount: 1 });
+  }
+}
+
+const roomReady = () =>
+  until(
+    "Boolean(document.querySelector('#training-room')?.contentWindow?.training)",
+    "the training room started",
+  );
+const roomGone = () => until("!document.querySelector('#training-room')", "back from training");
+
+test("the training room opens from the start screen and home comes back", async () => {
+  await open(PHONE);
+  await click("#train");
+  await roomReady();
+  const room = "document.querySelector('#training-room').contentWindow";
+  assert.equal(await evaluate(`${room}.training.state().screen`), "menu");
+  await clickInRoom("#play");
+  await until(`${room}.training.state().screen === "play"`, "free play");
+  await clickInRoom('section[data-screen="play"] .home');
+  await until(`${room}.training.state().screen === "menu"`, "the training menu");
+  await clickInRoom(".exit");
+  await roomGone();
+  await onScreen("menu");
+  // Escape on its menu leaves too, and it can be opened again.
+  await click("#train");
+  await roomReady();
+  await until("document.activeElement.id === 'training-room'", "the room has the keyboard");
+  await key("keyDown", "Escape");
+  await roomGone();
+  await onScreen("menu");
+});
+
+test("each player has one row for three buttons, with the named combos behind a button", async () => {
+  for (const [who, size] of [...SIZES.map((each) => ["tank", each]), ["both", DESKTOP]]) {
+    await open(size);
+    const { layout, list } = await reset({ who });
+    for (const lane of [layout.lane, ...(layout.duo ? [layout.duo.lane] : [])]) {
+      assert.equal(lane.rows, undefined, "there are no rows per button");
+      assert.ok(lane.row > lane.y && lane.row < lane.y + lane.h);
+      assert.ok(lane.beatW / 2 >= 17, `${who}, ${size.name}: half beats touch at ${lane.beatW}`);
+    }
+    assert.equal(list, null, "the list starts closed");
+    const corner = center(layout.list, layout.scale);
+    const tap = async () => {
+      for (const type of ["mousePressed", "mouseReleased"]) {
+        await send("Input.dispatchMouseEvent", { type, ...corner, button: "left", clickCount: 1 });
+      }
+    };
+    if (size.touch) {
+      await touch("touchStart", [corner]);
+      await touch("touchEnd", []);
+    } else {
+      await tap();
+    }
+    const opened = (await state()).list;
+    assert.deepEqual(
+      opened.map(({ entries }) => entries.map(({ name }) => name)),
+      who === "both"
+        ? [
+            ["Offence", "Defence", "Solo"],
+            ["Mend", "Ward", "Dome"],
+          ]
+        : [["Offence", "Defence", "Solo"]],
+    );
+    for (const { box, entries } of opened) {
+      assert.ok(inside(box, layout.width, layout.height), `${who}, ${size.name}: list fits`);
+      for (const button of [layout.list, layout.pause]) {
+        assert.ok(!overlaps(box, button), `${who}, ${size.name}: list covers a button`);
+      }
+      for (const [i, entry] of entries.entries()) {
+        for (const next of entries.slice(i + 1)) {
+          assert.ok(!overlaps(entry, next), `${who}, ${size.name}: entries overlap`);
+        }
+      }
+    }
+    // Escape closes the list before it pauses anything.
+    await key("keyDown", "Escape");
+    const after = await state();
+    assert.deepEqual([after.screen, after.list], ["play", null]);
+  }
+});
+
+test("a fight opens with one pattern, then counts down to the first beat", async () => {
+  await open(DESKTOP);
+  for (const [who, patterns] of [
+    ["tank", ["offence"]],
+    ["healer", ["mend"]],
+    ["both", ["offence", "mend"]],
+  ]) {
+    const start = await reset({ who, intro: true });
+    assert.deepEqual([start.intro, start.count], [patterns, null], who);
+    const at = (ms) => evaluate(`playtest.step(${ms})`);
+    const { beatMs } = start;
+    const counting = await at(4.5 * beatMs);
+    assert.deepEqual([counting.intro, counting.count], [[], 4]);
+    assert.equal((await at(3 * beatMs)).count, 1);
+    const playing = await at(beatMs);
+    assert.equal(playing.count, null);
+    assert.ok(playing.view.beat >= 0 && playing.view.beat < 0.5, `beat ${playing.view.beat}`);
+  }
+});
+
+test("a press during the pattern counts for nothing, and the fight starts on time", async () => {
+  await openDriven(DESKTOP);
+  await reset({ manual: false, intro: true });
+  await driveTo(-6);
+  assert.deepEqual((await state()).intro, ["offence"]);
+  await key("keyDown", "j");
+  await key("keyUp", "j");
+  assert.deepEqual((await state()).inputs, []);
+  await driveTo(0);
+  await key("keyDown", "j");
+  await key("keyUp", "j");
+  await until("playtest.state().inputs.length > 0", "the first press counts");
+  assertPress(await state(), "light", 0);
 });

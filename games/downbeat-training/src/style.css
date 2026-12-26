@@ -135,6 +135,10 @@ button:focus-visible {
   min-height: calc(var(--px) * 18);
   padding: 0;
 }
+/* Only inside another game is there somewhere to go back to. */
+:root:not([data-embedded]) .exit {
+  display: none;
+}
 .corner.left {
   left: calc(env(safe-area-inset-left, 0px) + var(--px) * 3);
 }

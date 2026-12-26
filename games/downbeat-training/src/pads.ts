@@ -1,16 +1,18 @@
 /** The two buttons: thumb pads on a phone, keycaps beside the lane on a desktop. */
 import { icon } from "../../downbeat-live/src/art.ts";
 import type { Button } from "./combos.ts";
-import { COLOUR, frame, NIGHT, rect, stamp } from "./draw.ts";
+import { frame, rect, stamp } from "./draw.ts";
 import { BAR } from "./engine.ts";
 import type { Coach } from "./ghosts.ts";
-import type { Track } from "./lane.ts";
+import { NIGHT } from "./groove/brush.ts";
+import type { Sign } from "./groove/head.ts";
 import type { Layout } from "./layout.ts";
+import { COLOUR } from "./signs.ts";
 
 export function drawPads(
   ctx: CanvasRenderingContext2D,
   layout: Layout,
-  icons: Track["icons"],
+  signs: Record<Button, Sign>,
   down: Record<Button, boolean>,
   pressed: Record<Button, number>,
   beat: number,
@@ -36,11 +38,11 @@ export function drawPads(
     const centre = x + w / 2;
     if (layout.keys) {
       // With one row in the lane, the cap says which key makes which picture.
-      stamp(ctx, icons[button], centre, y + h * 0.3 + drop);
+      stamp(ctx, signs[button].icon, centre, y + h * 0.3 + drop);
       stamp(ctx, icon(button === "F" ? "keyF" : "keyJ"), centre, y + h * 0.72 + drop);
     } else {
       const size = Math.min(3, Math.floor(Math.min(w, h) / 20));
-      stamp(ctx, icons[button], centre, y + h / 2 + drop, size);
+      stamp(ctx, signs[button].icon, centre, y + h / 2 + drop, size);
     }
   }
 }

@@ -65,6 +65,8 @@ export interface Note {
   /** The bar's chord and the half beat, for pitched voices. */
   chord: Array<number>;
   tick: number;
+  /** A set note for the pitched voices, instead of one from the chord. */
+  midi?: number;
   /** A held voice rings until `release()`. */
   held?: boolean;
 }
@@ -104,7 +106,7 @@ export function createVoicing(context: BaseAudioContext, destination: AudioNode,
         buffer(name, take, midi);
       }
     },
-    play(spec: string, { at = 0, level = 1, chord, tick, held: keep = false }: Note) {
+    play(spec: string, { at = 0, level = 1, chord, tick, midi, held: keep = false }: Note) {
       const start = Math.max(context.currentTime, at);
       for (const { name, tune, delay } of parts(spec)) {
         const { pitched } = INSTRUMENTS.get(name)!;
@@ -112,7 +114,8 @@ export function createVoicing(context: BaseAudioContext, destination: AudioNode,
         const take = (last + 1 + Math.floor(rand() * (TAKES - 1))) % TAKES;
         turns.set(name, take);
         const source = context.createBufferSource();
-        source.buffer = buffer(name, take, pitched ? noteFor(name, chord, tick, tune) : 69);
+        const note = pitched ? (midi ?? noteFor(name, chord, tick, tune)) : 69;
+        source.buffer = buffer(name, take, note);
         // A hair of difference each time. Tuned voices keep their pitch.
         source.playbackRate.value = pitched ? 1 : tune * (0.985 + rand() * 0.03);
         const gain = context.createGain();

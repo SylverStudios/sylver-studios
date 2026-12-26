@@ -6,10 +6,6 @@ const ROOMS = {
   shield: { length: 0.7, bright: 1, predelay: 0.004, lead: 0.2, band: 0.16 },
   mace: { length: 1.7, bright: 0.6, predelay: 0.012, lead: 0.3, band: 0.24 },
 };
-const LEAD = {
-  sword: 0.98, heavy: 1, shield: 0.84, guard: 0.9, tomHigh: 0.78, tomMid: 0.86, tomFloor: 0.98,
-  don: 0.9, ko: 0.84, ka: 0.8,
-};
 // Loudness at grid digit 9.
 const BAND = { hat: 0.17, hatOpen: 0.13, bass: 0.3, shime: 0.2, kane: 0.1, shout: 0.26, crash: 0.16, odaiko: 0.3 };
 const PARTNER = { archer: { voice: "pluck", level: 0.48, pan: 0.5 }, healer: { voice: "chime", level: 0.37, pan: -0.5 } };
@@ -66,7 +62,7 @@ export function* prepare(kit, sampleRate) {
   yield 1;
 }
 
-export function createPercussion({ context: ctx, destination, kit, boss, bpm, seed }) {
+export function createPercussion({ context: ctx, destination, kit, boss, bpm, seed, player }) {
   const room = ROOMS[kit];
   const beatSeconds = 60 / bpm;
   const buffers = new Map();
@@ -173,32 +169,6 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     voice.source.stop(from + seconds * 1.6);
   }
 
-  const ringing = {};
-
-  function strike(voice, vel, at) {
-    // Crossed maces catch the blow: rim and head together.
-    if (voice === "block") {
-      strike("ko", vel, at);
-      play(bus.lead, "ka", at, LEAD.ka * vel, { vel, pan: 0.2, rate: 0.82 });
-      return;
-    }
-    const right = voice === "ko" || voice === "ka" || voice === "shield" || voice === "guard" || voice === "tomFloor";
-    const old = ringing[voice];
-    if (old && live.has(old) && at > old.start) fade(old, at, 0.09);
-    const weight = 0.16 + 0.84 * vel ** 1.35;
-    const lift = 1 + tier * 0.05;
-    ringing[voice] = play(bus.lead, voice, at, LEAD[voice] * weight * lift, {
-      vel,
-      pan: right ? 0.16 : -0.12,
-      rate: 1 + (rand() - 0.5) * 0.008,
-    });
-    if (tier === 3 && vel > 0.9 && (voice === "don" || voice === "sword" || voice === "heavy"))
-      play(bus.lead, "odaiko", at, 0.2, { vel: 0.5 });
-    const dip = bus.duck.gain;
-    dip.setTargetAtTime(1 - 0.45 * vel, at, 0.004);
-    dip.setTargetAtTime(1, at + 0.08, 0.06);
-  }
-
   function place(view, bar) {
     return { phrase: FORMS[view.form][bar.phrase], inPhrase: bar.step4, ends: bar.step4 === 4 };
   }
@@ -255,6 +225,11 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     const light = bar.types?.[who] === "solo" ? 1.35 : 1;
     const accent = note.accent ?? 0.8;
     const tone = note.tone ?? 0;
+    // The archer's bow is the training room's.
+    if (who === "archer") {
+      player({ type: "archer", midi: chord.tune[tone % 4], accent }, at);
+      return;
+    }
     play(bus.band, voice, at, level * light * (0.2 + 0.8 * accent), { vel: accent, midi: chord.tune[tone % 4], pan });
   }
 
@@ -379,11 +354,9 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     }
     const bar = view.bars.find((b) => b.index === event.bar);
     const note = bar?.notes.find((n) => n.id === event.note);
-    let voice = event.voice;
-    let accent = note?.accent ?? 0.85;
-    if (!Object.hasOwn(LEAD, voice) && voice !== "block") return;
+    const accent = note?.accent ?? 0.85;
     const perfect = event.grade === "perfect";
-    strike(voice, Math.min(1, accent * (perfect ? 1 : 0.88)), at);
+    player({ type: "stroke", voice: event.voice, level: Math.min(1, accent * (perfect ? 1 : 0.88)) }, at);
   }
 
   let drones = [];
@@ -413,14 +386,14 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
   function event(e, at, view) {
     if (e.type === "armed") armed(e, at, view);
     else if (e.type === "miss" && e.actor === "tank") miss(at);
-    else if (e.type === "stray" && e.actor === "tank") play(bus.lead, "thud", at, 0.42, { pan: e.key === "guard" ? -0.12 : 0.16, rate: e.key === "guard" ? 1 : 1.25 });
+    else if (e.type === "stray" && e.actor === "tank") player({ type: "wild" }, at);
     else if (e.type === "block") {
       const entry = swells.get(e.bar * 4);
       if (entry) {
         entry.blocked = true;
         if (entry.landed) silence(entry, at + 0.025, 0.11);
       }
-      play(bus.lead, e.actor === "healer" ? "bell" : "guard", at, 0.66, { rate: e.actor === "healer" ? 1.7 : 1.26, pan: e.actor === "healer" ? -0.3 : 0.2 });
+      player({ type: "block", by: e.actor }, at);
     } else if (e.type === "reeling") {
       // A crash he can no longer throw goes quiet, even one already scheduled for this beat.
       for (const entry of swells.values()) {
@@ -433,10 +406,9 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     } else if (e.type === "guard") {
       guard(e.held, at);
     } else if (e.type === "clean") {
-      play(bus.band, "crash", at, e.combo === "solo" ? 0.3 : 0.2);
-      play(bus.band, "odaiko", at, e.combo === "solo" ? 0.4 : 0.26);
+      player({ type: "clean", combo: e.combo }, at);
     } else if (e.type === "stack" && e.why === "earned") {
-      play(bus.lead, "bell", at, 0.2, { rate: 1 + e.now * 0.26 });
+      player({ type: "stack", now: e.now }, at);
     } else if (e.type === "impact") {
       if (e.damage > 0) play(bus.foe, "impact", at, 0.7, { rate: 1.3 });
     } else if (e.type === "flow" && e.up) {
@@ -464,7 +436,6 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     last.start(now);
     last.stop(now + 0.025);
     live = new Set();
-    for (const name of Object.keys(ringing)) delete ringing[name];
     bus = buildBus();
   }
 
@@ -478,11 +449,6 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     tier = 0;
   }
 
-  function audition(key, at) {
-    const voices = kit === "mace" ? { guard: "block", light: "don", heavy: "ko" } : { guard: "guard", light: "sword", heavy: "heavy" };
-    strike(voices[key], 1, at);
-  }
-
   function tick(at, n, of) {
     play(bus.lead, "sticks", at, 0.55, { vel: 0.8, rate: n === of - 1 ? 1.12 : 1 });
   }
@@ -493,7 +459,6 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     start,
     pump,
     event,
-    audition,
     tick,
     stop,
     destroy() {

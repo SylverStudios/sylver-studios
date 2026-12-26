@@ -6,8 +6,10 @@ import { dummyPicture, frameAt, ownIcon, sprite } from "./art.ts";
 import type { PageName } from "./art.ts";
 import type { Hero } from "./combos.ts";
 import type { GameEvent } from "./engine.ts";
-import { COLOUR, lettering, rect, stamp } from "./draw.ts";
+import { rect, stamp } from "./draw.ts";
+import { lettering } from "./groove/brush.ts";
 import type { Layout } from "./layout.ts";
+import { COLOUR } from "./signs.ts";
 
 type Ctx = CanvasRenderingContext2D;
 /** An arrow's flight, in ms. */

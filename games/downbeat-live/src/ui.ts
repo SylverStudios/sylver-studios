@@ -25,6 +25,7 @@ interface Actions {
   calibrate(): Promise<void>;
   audition(key: Key, seat?: Seat): Promise<void>;
   tap(at: number): void;
+  train(): void;
 }
 
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
@@ -181,6 +182,7 @@ export function createMenus(actions: Actions) {
   // The first Play is the first minute. After that it is the fight.
   on("#play", () => void actions.play(actions.learned() ? "fight" : "lesson"));
   on("#learn", () => void actions.play("lesson"));
+  on("#train", () => actions.train());
   on(".fight", () => {
     actions.skip();
     void actions.play("fight");

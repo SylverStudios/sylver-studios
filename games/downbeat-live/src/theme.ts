@@ -50,6 +50,13 @@ export const COMBO_SIGN: Record<ComboId, IconName> = {
 };
 
 const HEALER: Record<Key, IconName> = { guard: "charm", light: "mend", heavy: "ward" };
+/** Her three, on pads and notes alike. */
+export const HEALER_COLOR: Record<Key, number> = {
+  guard: 0x3c_c7_b2,
+  light: MINT,
+  heavy: 0xee_f3_fb,
+};
+
 /** The picture for each input: the tank's by weapon, the healer's her own. */
 export const PICTURES: Record<KitId, Record<Seat, Record<Key, IconName>>> = {
   shield: { tank: { guard: "shield", light: "sword", heavy: "axe" }, healer: HEALER },

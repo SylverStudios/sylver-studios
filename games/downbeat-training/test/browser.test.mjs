@@ -118,7 +118,13 @@ test("lane, pads and the combo list fit every screen without touching each other
         assert.equal(list, null, "the list starts closed");
         await browser.click(".combos");
         const open = (await state()).list;
-        assert.equal(open.entries.length, COMBOS.filter((c) => fits(c, hero, advanced)).length);
+        assert.deepEqual(
+          open.entries.map((entry) => entry.name),
+          [
+            ...(hero === "tank" ? ["Strike"] : []),
+            ...COMBOS.filter((c) => fits(c, hero, advanced)).map((c) => c.name),
+          ],
+        );
         assert.ok(inside(open.box, stage), `${what}: the list stays in the room`);
         for (const [i, entry] of open.entries.entries()) {
           assert.ok(inside(entry, open.box), `${what}: ${i} leaves the list`);
@@ -341,4 +347,23 @@ test("an offline sandbox with no storage plays by touch", async () => {
     "the touch was played",
     frame,
   );
+});
+
+test("free play opens with one pattern and a count, the tutorial with the count", async () => {
+  await browser.open(PHONE);
+  for (const [hero, pattern] of [
+    ["tank", "bang"],
+    ["archer", "shot"],
+  ]) {
+    await start({ hero });
+    assert.deepEqual([(await state()).intro, (await state()).count], [[pattern], null]);
+    await at(-4);
+    assert.deepEqual([(await state()).intro, (await state()).count], [[], 4]);
+    await at(-0.5);
+    assert.equal((await state()).count, 1);
+    await at(0);
+    assert.equal((await state()).count, null);
+    await start({ hero, tutorial: true });
+    assert.deepEqual([(await state()).intro, (await state()).count], [[], 4]);
+  }
 });

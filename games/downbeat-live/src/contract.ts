@@ -286,15 +286,16 @@ export interface Layout {
   scale: number; // whole device pixels per art pixel
   safe: { top: number; right: number; bottom: number; left: number };
   fight: Rect; // never covered by engine UI
-  lane: Rect & { hitX: number; beatW: number; rows: Record<Key, number> };
+  /** One row for the three inputs, at height `row`. */
+  lane: Rect & { hitX: number; beatW: number; row: number };
   /** The teammates' half-height strip under the lane. */
   strip: Rect;
   pads: Record<Key, Rect>;
   /** Two people: the healer's own side on the right. The fields above are then the tank's. */
   duo: Pick<Layout, "lane" | "strip" | "pads"> | null;
   pause: Rect;
-  /** The combo list's own place: a row above the lane on a tall screen, off the stage on a wide one. */
-  cards: Rect;
+  /** The button that opens the list of combos. */
+  list: Rect;
 }
 
 /* ------------------------------- stage kit ------------------------------- */
@@ -335,7 +336,20 @@ export interface PercussionOptions {
   boss: BossId;
   bpm: number;
   seed: number;
+  /** Sounds the players make, which the game plays with the training room's voices. */
+  player(sound: PlayerSound, at: number): void;
 }
+export type PlayerSound =
+  /** A note struck. `level` is 0..1. */
+  | { type: "stroke"; voice: string; level: number }
+  /** A press that matched nothing. */
+  | { type: "wild" }
+  /** A crash fully stopped. */
+  | { type: "block"; by: Actor }
+  | { type: "clean"; combo: ComboId }
+  | { type: "stack"; now: number }
+  /** A note of the bot archer's. */
+  | { type: "archer"; midi: number; accent: number };
 export interface PumpWindow {
   from: number; // beat, inclusive
   to: number; // beat, exclusive
@@ -349,8 +363,6 @@ export interface Percussion {
   pump(window: PumpWindow): void;
   /** Once per core event, in seq order. `at` = AudioContext seconds to sound it. */
   event(event: CoreEvent, at: number, view: View): void;
-  /** One isolated player stroke, for menus. */
-  audition(key: Key, at: number): void;
   /** A plain click: resume pickup and latency calibration. n counts 0..of-1. */
   tick(at: number, n: number, of: number): void;
   /** Silence everything sounding or scheduled within 20 ms. start() may follow. */
