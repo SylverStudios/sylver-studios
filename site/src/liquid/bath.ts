@@ -169,6 +169,11 @@ void main(){
  rgb*=1.-.46*shade/8.;
  gl_FragColor=vec4(rgb,1.);
 }`
+const copy=`
+uniform sampler2D shown;
+void main(){gl_FragColor=texture2D(shown,v);}`
+/** The most pixels to a CSS pixel the liquid is drawn at. It has no fine detail, and its shader is the costly one. */
+export const LIQUID=1.8
 export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,box:T.Vector2,mirror:T.Texture){
  const at=new T.Vector2(9999,9999),impulse=new T.Vector2()
  const pool:T.WebGLRenderTarget[]=[]
@@ -179,20 +184,27 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,box:T.Vector2,mirro
  const step=Math.max(2.4,Math.max(dims.x,dims.y)/395)
  let f=target(step),g=target(step),a=target(step),b=target(step),ink=target(step*.46),other=target(step*.46)
  const soft=target(step)
- const u={mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},box:{value:box},at:{value:at},impulse:{value:impulse},origin:{value:new T.Vector2()},age:{value:10},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0}}
- const mats=[motion,solve,project,pigment,silver,smoothField].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
+ // On a screen finer than the liquid is drawn, the liquid goes to a picture of its own size, and that is stretched over the canvas.
+ const shown=renderer.getPixelRatio()>LIQUID?new T.WebGLRenderTarget(Math.round(dims.x*LIQUID),Math.round(dims.y*LIQUID),{depthBuffer:false}):null
+ if(shown)pool.push(shown)
+ const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},box:{value:box},at:{value:at},impulse:{value:impulse},origin:{value:new T.Vector2()},age:{value:10},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0}}
+ const mats=[motion,solve,project,pigment,silver,smoothField,copy].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
  const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),mats[0])
  quad.frustumCulled=false;scene.add(quad)
  function draw(i:number,dest:T.WebGLRenderTarget|null){
   quad.material=mats[i];renderer.setRenderTarget(dest);renderer.render(scene,camera)
  }
+ function show(){
+  const own=renderer.getPixelRatio()>LIQUID?shown:null
+  draw(4,own);if(own)draw(6,null)
+ }
  return {u,run(dt:number){
-  if(dt===0&&u.seed.value===0){draw(4,null);return}
+  if(dt===0&&u.seed.value===0){show();return}
   u.age.value+=dt/60;u.time.value+=dt/60;u.dt.value=dt
   draw(0,g);u.field.value=g.texture
   for(let i=0;i<12;i++){draw(1,b);[a,b]=[b,a];u.pressure.value=a.texture}
   draw(2,f);u.field.value=f.texture
   draw(3,other);[ink,other]=[other,ink];u.paint.value=ink.texture
-  draw(5,soft);draw(4,null);u.seed.value=0;u.hit.value=0;impulse.set(0,0)
+  draw(5,soft);show();u.seed.value=0;u.hit.value=0;impulse.set(0,0)
  },dispose(){pool.forEach(r=>r.dispose());mats.forEach(m=>m.dispose());quad.geometry.dispose()}}
 }

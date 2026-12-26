@@ -3,7 +3,7 @@
 // Ported from the design's table.ts; what changed is that the cards come from the page's Model
 // and the pool outlives a change of page.
 import * as T from "three";
-import { bath } from "./bath.ts";
+import { bath, LIQUID } from "./bath.ts";
 import { object3d } from "./card.ts";
 import { type Face, slot } from "./face.ts";
 
@@ -31,7 +31,6 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     renderer.dispose();
     throw new Error("This browser cannot draw into the textures the liquid needs.");
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
   renderer.autoClear = false;
   const dims = new T.Vector2(),
     box = new T.Vector2(),
@@ -79,7 +78,31 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     cards = table.cards.map(build);
     dirty = true;
   }
+  // On a screen with more than 2 pixels to a CSS pixel, which is a phone, the cards are drawn at
+  // the screen's own pixels, up to this many, so their lines and lettering are not stretched. The
+  // liquid keeps to its own, lower number (see bath.ts), and so does everything on other screens,
+  // where the stretch is slight and a laptop has no frame time to spare for more.
+  let finest = 3;
+  let shownAt = 0,
+    counted = 0,
+    late = 0,
+    strikes = 0;
+  // A device that drops a quarter of its frames at its screen's own pixels goes back to the
+  // liquid's number, where the cards are softer but as smooth. It is judged over 120 frames at
+  // a time and has to fail twice running, so a busy moment while the page loads does not count.
+  function pace(gap: number) {
+    if (renderer.getPixelRatio() <= LIQUID) return;
+    counted++;
+    if (gap > 21) late++;
+    if (counted < 120) return;
+    strikes = late > 30 ? strikes + 1 : 0;
+    counted = late = 0;
+    if (strikes < 2) return;
+    finest = LIQUID;
+    renderer.setPixelRatio(finest);
+  }
   function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, devicePixelRatio > 2 ? finest : LIQUID));
     dims.set(canvas.clientWidth, canvas.clientHeight);
     camera.position.z = Math.max(1380, dims.y * 1.8);
     camera.fov = (Math.atan((dims.y * 0.5) / camera.position.z) * 360) / Math.PI;
@@ -262,6 +285,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     const still = reduced.matches || table.quiet;
     const dt = Math.min(1.65, (now - previousFrame) * 0.06);
     previousFrame = now;
+    if (!still && shownAt > 0) pace(now - shownAt);
+    shownAt = still ? 0 : now;
     if (still && !dirty) return;
     dirty = false;
     for (const c of cards) {
