@@ -8,6 +8,7 @@ import type { Rect } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { tributeOf } from "./facts.ts";
 import { take } from "./model.ts";
+import { isCrowned } from "./room.ts";
 import { secondTerm } from "./slot.ts";
 
 const art = (name: string): string => `second-term/${name}`;
@@ -51,6 +52,10 @@ interface Bearer {
   taken: () => void;
   /** Where it goes once he has it. */
   leaves: "left" | "right" | "up";
+  /** Where on it he has pressed, from its middle. Missing for a key. */
+  aim?: (x: number) => void;
+  /** One of several checks is his. */
+  check?: () => Point;
   /** Where it is when nothing on the screen may move. */
   still?: (where: Where) => Point;
   away?: () => void;
@@ -84,6 +89,8 @@ const view: MakeView = (stage) => {
   let where: Where | null = null;
   const beside = (): boolean => where?.beside ?? false;
   let bearer: Bearer | null = null;
+  /** The crown is on its way to his head. */
+  let crowning = false;
   let id = "";
   let turn = 0;
   let last: Point = { x: 0, y: 0 };
@@ -212,7 +219,240 @@ const view: MakeView = (stage) => {
     };
   };
 
+  /** It comes under glass, and goes on his head. */
+  const crown = (): Bearer => {
+    const him = image(-38, 0, "lee");
+    const glass = image(34, 14, "crown-case");
+    return {
+      root: scene.add.container(0, 0, [him, glass]),
+      gift: null,
+      size: { width: 146, height: him.height },
+      leaves: beside() ? "right" : "left",
+      at: visit(-1, 80),
+      move(progress) {
+        const bow = Math.max(0, Math.sin(((progress - 0.3) / 0.14) * Math.PI));
+        him.setAngle(progress > 0.3 && progress < 0.44 ? bow * 9 : 0);
+      },
+      taken() {
+        audio.play("visitors/orb", 0.6);
+        glass.setVisible(false);
+        const { hair } = stage.trump;
+        const flying = image(last.x + 34, last.y + 14, "crown").setDepth(DEPTH.shout - 1.4);
+        crowning = true;
+        scene.tweens.add({
+          targets: flying,
+          x: hair.x,
+          y: { value: hair.y - 10, ease: "Back.easeIn" },
+          duration: calm() ? 0 : 750,
+          onComplete() {
+            flying.destroy();
+            crowning = false;
+            audio.play("coin-land", 0.9, 0.7);
+            juice.ring(hair.x, hair.y, 70, PALETTE.gold);
+          },
+        });
+      },
+    };
+  };
+
+  /** He cannot wait to hand it over. */
+  const fifa = (): Bearer => {
+    const him = image(0, 0, "infantino").setFlipX(beside());
+    const cup = image(beside() ? -50 : 50, 10, "trophy");
+    let x = 0;
+    return {
+      root: scene.add.container(0, 0, [him, cup]),
+      gift: cup,
+      size: { width: 140, height: 116 },
+      leaves: "right",
+      at(progress, room) {
+        const to = middleOf(room, 78);
+        const near = room.beside ? room.width + 80 : -80;
+        const far = room.width + 80;
+        x =
+          progress < 0.35
+            ? mix(near, to, progress / 0.35)
+            : progress < 0.8
+              ? to
+              : mix(to, far, (progress - 0.8) / 0.2);
+        return { x, y: room.map.y + room.map.height * 0.46 };
+      },
+      move(progress, seconds) {
+        const back = progress > 0.8;
+        him.setFlipX(beside() && !back);
+        cup.setX(beside() && !back ? -50 : 50);
+        // He jogs on the spot while he waits.
+        him.setY(-Math.abs(Math.sin(seconds * 11)) * 7);
+      },
+      taken() {
+        him.setFlipX(false);
+        audio.play("crowd-cheer", 0.45);
+        juice.burst(last.x, last.y - 20, { frame: 0, count: 26, power: 1.2, spread: 3 });
+        juice.ring(last.x, last.y, 90, PALETTE.gold);
+      },
+    };
+  };
+
+  /** Out of a plain white box, very carefully. */
+  const apple = (): Bearer => {
+    const him = image(-26, 0, "cook");
+    const glass = image(30, 6, "plaque").setVisible(false);
+    let out = false;
+    const open = (share: number): void => {
+      if (share > 0 && !out) {
+        out = true;
+        audio.play("visitors/orb", 0.35, 1.5);
+      }
+      glass
+        .setVisible(share > 0)
+        .setScale(0.4 + share * 0.6)
+        .setPosition(mix(-6, 30, share), mix(-6, 6, share));
+    };
+    return {
+      root: scene.add.container(0, 0, [him, glass]),
+      gift: glass,
+      size: { width: 112, height: him.height },
+      leaves: beside() ? "right" : "left",
+      at: visit(-1, 62),
+      move(progress, seconds) {
+        // Tiny steps, so that nothing breaks.
+        const walks = progress < 0.3 || progress > 0.75;
+        him.setY(walks ? -Math.abs(Math.sin(seconds * 13)) * 1.5 : 0);
+        open(calm() ? 1 : ease((progress - 0.34) / 0.14));
+      },
+      taken() {
+        open(1);
+        audio.play("coin-land", 0.9, 0.6);
+        juice.ring(last.x + 30, last.y, 70, PALETTE.gold);
+      },
+    };
+  };
+
+  /** It rolls itself out, and he comes along the edge of it. If nobody takes it, he goes out over the face on it. */
+  const rug = (): Bearer => {
+    const woven = image(0, 42, "rug");
+    const { width, height } = woven;
+    const roll = scene.add.rectangle(0, 42, 9, 60, 0x7a_10_1c).setStrokeStyle(2, PALETTE.goldDark);
+    const him = image(0, -34, "aliyev").setFlipX(true);
+    const lie = (share: number): void => {
+      const seen = Math.round(width * share);
+      woven.setScale(1, 0.6).setCrop(width - seen, 0, seen, height);
+      roll.setVisible(share < 1).setX(width / 2 - seen);
+    };
+    lie(0);
+    return {
+      root: scene.add.container(0, 0, [woven, roll, him]),
+      gift: woven,
+      size: { width: width + 8, height: 150 },
+      leaves: "right",
+      at: (_, room) => ({
+        x: middleOf(room, width / 2 + 4),
+        y: room.map.y + room.map.height * 0.46,
+      }),
+      move(progress, seconds) {
+        if (calm()) {
+          lie(1);
+          return;
+        }
+        const goes = Math.max(0, (progress - 0.78) / 0.22);
+        const enters = ease((progress - 0.08) / 0.3);
+        const off = (where?.width ?? 0) - last.x + 50;
+        lie(Math.min(ease(progress / 0.2), 1 - Math.max(0, goes - 0.8) * 5));
+        const walks = goes > 0 || (progress > 0.08 && enters < 0.98);
+        him
+          .setFlipX(goes === 0)
+          .setX(goes > 0 ? mix(-38, off, goes) : mix(off, -38, enters))
+          .setY(mix(-34, -12, Math.min(1, goes * 4)) + (walks ? Math.sin(seconds * 12) : 0));
+      },
+      taken() {
+        lie(1);
+        him.setFlipX(false);
+        woven.setScale(1);
+        audio.play("whoosh", 0.7, 1.2);
+        audio.play("build-thud", 0.5);
+      },
+    };
+  };
+
+  /** Five in single file, looking at the floor, each under a check as big as a door. */
+  const checks = (): Bearer => {
+    const paying = tributeOf("checks").checks ?? [];
+    const width = where?.width ?? 0;
+    const room = beside() ? width - FACE - 6 : calm() ? width : Infinity;
+    const apart = Math.min(88, room / paying.length);
+    const full = apart * paying.length;
+    const line = paying.map(({ who, sum }, i) => {
+      const suit = image(0, 22, "suit");
+      const paper = scene.add.container(4, -48, [
+        image(0, 0, "check"),
+        scene.add.bitmapText(0, -11, "label-plain", who).setOrigin(0.5).setTint(PALETTE.ink),
+        scene.add.bitmapText(0, 3, "label-plain", sum).setOrigin(0.5).setTint(PALETTE.forest),
+      ]);
+      const man = scene.add.container((i + 0.5) * apart - full / 2, 0, [suit, paper]);
+      return { man, suit, paper, paid: secondTerm.of(stage.state).checks > i };
+    });
+    line.forEach(({ paper, paid }) => paper.setVisible(!paid));
+    let aimed = -1;
+    const turnRound = (): void => line.forEach(({ suit }) => suit.setFlipX(true));
+    return {
+      // The first in the line stands in front of the others.
+      root: scene.add.container(0, 0, line.map(({ man }) => man).toReversed()),
+      gift: null,
+      size: { width: full, height: 156 },
+      leaves: beside() ? "right" : "left",
+      at(progress, { width: screen, map, beside: stops }) {
+        const y = map.y + map.height * 0.5;
+        const from = screen + full / 2;
+        const to = FACE + full / 2;
+        if (!stops) {
+          return { x: mix(from, -full / 2, progress), y };
+        }
+        const x =
+          progress < 0.4
+            ? mix(from, to, progress / 0.4)
+            : progress < 0.75
+              ? to
+              : mix(to, from, (progress - 0.75) / 0.25);
+        return { x, y };
+      },
+      move(progress, seconds) {
+        const stands = beside() && progress > 0.4 && progress < 0.75;
+        if (beside() && progress >= 0.75) {
+          turnRound();
+        }
+        line.forEach(({ man }, i) =>
+          man.setY(stands || calm() ? 0 : -Math.abs(Math.sin(seconds * 5 + i)) * 2),
+        );
+      },
+      aim(x) {
+        aimed = line.findIndex(({ man, paid }) => !paid && Math.abs(man.x - x) <= apart / 2);
+      },
+      check() {
+        const inSight = ({ man, paid }: (typeof line)[number]): boolean =>
+          !paid && last.x + man.x > 0 && last.x + man.x < width;
+        const one = line[aimed] ?? line.find(inSight) ?? line.find(({ paid }) => !paid);
+        aimed = -1;
+        if (!one) {
+          return last;
+        }
+        one.paid = true;
+        one.paper.setVisible(false);
+        return { x: last.x + one.man.x, y: last.y - 48 };
+      },
+      taken() {
+        if (beside()) {
+          turnRound();
+        }
+      },
+    };
+  };
+
   const BEARERS = new Map([
+    ["checks", checks],
+    ["crown", crown],
+    ["fifa", fifa],
+    ["apple", apple],
+    ["rug", rug],
     ["jet", jet],
     ["nobel", nobel],
     ["gold-bar", goldBar],
@@ -247,6 +487,7 @@ const view: MakeView = (stage) => {
       .setInteractive({ useHandCursor: true })
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         stage.tips.take(pointer);
+        made.aim?.(pointer.x - made.root.x);
         press();
       });
     made.label = scene.add.container(0, 0, [plate, label]);
@@ -269,28 +510,19 @@ const view: MakeView = (stage) => {
     done.label?.setVisible(false);
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
+    // What it says about it goes over his head, or over his shoes where there is no room for that.
+    const over = id === "jet" ? 0 : (done.size.height / 2) * (beside() ? -1 : 1);
     stage.crossed = {
       x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
-      y: last.y,
+      y: last.y + over,
     };
     if (ALL_LINES.has(`second-term/${which}`)) {
       audio.speak(`second-term/${which}`);
     }
     audio.play("visitors/catch", 0.5);
     stage.trump.cheer(1800);
-    if (money > 0) {
-      juice.burst(last.x, last.y, {
-        frame: stage.state.mintTier,
-        count: 34,
-        power: 1.3,
-        spread: 2,
-        target: stage.till,
-      });
-      juice.words(last.x, last.y - 40, `+${tightMoney(money)}`, {
-        tint: PALETTE.green,
-        ms: 2200,
-        rise: 24,
-      });
+    if (money > 0 && !done.check) {
+      pay(last, money, 34);
     }
     const { root, gift, leaves } = done;
     if (gift) {
@@ -318,6 +550,18 @@ const view: MakeView = (stage) => {
     });
   };
 
+  /** The whole of it, out of somebody's hands and into the bank. */
+  const pay = ({ x, y }: Point, money: number, count: number): void => {
+    juice.burst(x, y, {
+      frame: stage.state.mintTier,
+      count,
+      power: 1.3,
+      spread: 2,
+      target: stage.till,
+    });
+    juice.words(x, y - 40, `+${tightMoney(money)}`, { tint: PALETTE.green, ms: 2200, rise: 24 });
+  };
+
   return {
     place({ map, ticker, trump }) {
       where = { map, width: ticker.width, beside: trump.y < map.y + map.height };
@@ -340,6 +584,9 @@ const view: MakeView = (stage) => {
         told = n;
         if (what === "taken") {
           conclude(which, money);
+        } else if (what === "check" && bearer?.check) {
+          pay(bearer.check(), money, 14);
+          audio.play("buy-property", 0.7);
         } else if (what === "missed") {
           audio.play("visitors/miss", 0.4);
         } else if (what === "blocked") {
@@ -349,6 +596,7 @@ const view: MakeView = (stage) => {
           audio.play("heat/gavel", 0.6);
         }
       }
+      stage.trump.wear(isCrowned(stage.state) && !crowning ? art("crown") : null);
       if (bearer && now !== id) {
         leave(bearer);
         bearer = null;

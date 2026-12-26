@@ -1,16 +1,40 @@
 [
   {
-    "id": "gold-bar",
-    "name": "The Gold Bar and the Rolex",
-    "happened": "2025-11-04",
-    "line": "Ten days before the tariff was cut, the Swiss brought a gold bar with your numbers on it, worth $130,000.",
+    "id": "checks",
+    "name": "The Five Checks",
+    "happened": "2025-09",
+    "line": "Five companies that you had sued paid you to stop. That was $90.5 million in all, from December 2024 to September 2025.",
     "sources": [
-      "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
-      "https://www.bbc.com/news/articles/ce8zkrplpdyo"
+      "https://www.pbs.org/newshour/politics/abc-agrees-to-pay-15-million-to-trumps-presidential-library-to-settle-defamation-lawsuit",
+      "https://www.warren.senate.gov/wp-content/uploads/media/doc/letter_to_meta_re_trump_library_fund_donation.pdf",
+      "https://www.cbsnews.com/news/x-reaches-10-million-dollar-settlement-with-trump-over-prior-suspension-of-twitter-account/",
+      "https://www.ap.org/news-highlights/spotlights/2025/paramount-will-pay-16-million-in-settlement-with-trump-over-60-minutes-interview/",
+      "https://www.cbsnews.com/news/youtube-settles-trump-lawsuit-white-house-ballroom/"
     ],
-    "seconds": 14,
-    "needs": "switzerland",
-    "money": 45
+    "seconds": 22,
+    "money": 12,
+    "checks": [
+      {
+        "who": "ABC",
+        "sum": "$15 M"
+      },
+      {
+        "who": "META",
+        "sum": "$25 M"
+      },
+      {
+        "who": "X",
+        "sum": "$10 M"
+      },
+      {
+        "who": "PARAMOUNT",
+        "sum": "$16 M"
+      },
+      {
+        "who": "YOUTUBE",
+        "sum": "$24.5 M"
+      }
+    ]
   },
   {
     "id": "jet",
@@ -29,6 +53,59 @@
     "works": 5
   },
   {
+    "id": "apple",
+    "name": "The Glass Apple",
+    "happened": "2025-08-06",
+    "line": "The head of Apple put it together on your desk himself. The base was 24-karat gold.",
+    "sources": [
+      "https://www.macworld.com/article/2870568/apple-ceo-tim-cook-presents-special-gold-gift-to-donald-trump.html",
+      "https://www.usatoday.com/story/news/politics/2025/08/07/tim-cook-trump-gift/85555805007/"
+    ],
+    "seconds": 16,
+    "needs": "china",
+    "money": 40
+  },
+  {
+    "id": "crown",
+    "name": "The Gold Crown",
+    "happened": "2025-10-29",
+    "line": "South Korea gave you a copy of an ancient king's gold crown, and its highest medal.",
+    "sources": [
+      "https://en.yna.co.kr/view/AEN20251029010000315",
+      "https://time.com/7329197/south-korea-trump-gift-crown-no-kings-protests-china-us/"
+    ],
+    "seconds": 15,
+    "buff": {
+      "id": "crown",
+      "seconds": 40
+    }
+  },
+  {
+    "id": "gold-bar",
+    "name": "The Gold Bar and the Rolex",
+    "happened": "2025-11-04",
+    "line": "Ten days before the tariff was cut, the Swiss brought a gold bar with your numbers on it, worth $130,000.",
+    "sources": [
+      "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
+      "https://www.bbc.com/news/articles/ce8zkrplpdyo"
+    ],
+    "seconds": 14,
+    "needs": "switzerland",
+    "money": 45
+  },
+  {
+    "id": "fifa",
+    "name": "The FIFA Peace Prize",
+    "happened": "2025-12-05",
+    "line": "FIFA had never given a peace prize. Then it gave one to you.",
+    "sources": [
+      "https://www.democrats.senate.gov/newsroom/trump-transcripts/transcript-president-trump-receives-the-newly-established-fifa-peace-prize-12525",
+      "https://apnews.com/article/trump-world-cup-fifa-peace-prize-e14f95b8adaa197c869cad407b6ef604"
+    ],
+    "seconds": 13,
+    "fame": 15
+  },
+  {
     "id": "nobel",
     "name": "Somebody Else's Nobel",
     "happened": "2026-01-15",
@@ -43,5 +120,17 @@
       "seconds": 40
     },
     "fame": 10
+  },
+  {
+    "id": "rug",
+    "name": "The Rug",
+    "happened": "2026-12-01",
+    "line": "A rug with your face and the flag on it. You asked if people should walk on it. Better to hang it, he said.",
+    "sources": [
+      "https://www.cnn.com/2026/12/01/politics/trump-persian-rug-gift",
+      "https://nypost.com/2026/12/01/us-news/trump-thrilled-with-masterpiece-rug-featuring-his-face-and-us-flag-gifted-by-azerbaijan-president/"
+    ],
+    "seconds": 16,
+    "works": 3
   }
 ]

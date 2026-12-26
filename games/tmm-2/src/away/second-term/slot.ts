@@ -24,7 +24,7 @@ export const FIGHT_FAME = 4;
 /** What has just happened in his second term, for the screen. */
 export type News = {
   n: number;
-  what: "taken" | "missed" | "fight" | "blocked" | "over";
+  what: "taken" | "check" | "missed" | "fight" | "blocked" | "over";
   id: string;
   /** What it brought at once. */
   money: number;
@@ -40,6 +40,9 @@ type SecondTerm = {
   /** What somebody is carrying across the room now, and how many seconds are left of it. */
   now: string | null;
   left: number;
+  /** How many of the checks he has had out of whoever is here now, and what they came to. */
+  checks: number;
+  paid: number;
   wait: number;
   /** By judge, how many seconds ago he bought what it is about. Infinity is not JSON, so it stops when it is over. */
   judges: Record<string, number>;
@@ -53,6 +56,8 @@ const START: SecondTerm = {
   missed: [],
   now: null,
   left: 0,
+  checks: 0,
+  paid: 0,
   wait: TRIBUTES.first,
   judges: {},
   news: [],
@@ -89,6 +94,8 @@ export const secondTerm = defineSlot<SecondTerm>(
       null,
     ),
     left: optional(amount, 0),
+    checks: optional(amount, 0),
+    paid: optional(amount, 0),
     wait: optional(amount, TRIBUTES.first),
     judges: optional(record(string(), amount), {}),
     news: optional(

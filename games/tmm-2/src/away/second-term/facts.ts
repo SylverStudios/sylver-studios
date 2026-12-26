@@ -21,6 +21,8 @@ const tribute = object({
   needs: optional(string()),
   /** Seconds of what he makes, at once. */
   money: optional(number()),
+  /** Several come at once, each with a check to be taken. Each brings the money, and the last one twice that. */
+  checks: optional(array(object({ who: string(), sum: string() }))),
   /** What it leaves behind for a while. */
   buff: optional(object({ id: string(), seconds: number() })),
   /** How many percent more everything he owns pays for good, and how much fame it brings. */

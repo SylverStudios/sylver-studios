@@ -51,24 +51,38 @@ function nextTribute(state: GameState): string | null {
 
 /** Sends somebody in with it. */
 export const offer = (state: GameState, id: string): GameState =>
-  secondTerm.put(state, { now: id, left: tributeOf(id).seconds });
+  secondTerm.put(state, { now: id, left: tributeOf(id).seconds, checks: 0, paid: 0 });
 
-/** He takes it. He has never said no to one. */
-export function take(state: GameState): GameState | null {
-  const { now, taken, missed } = secondTerm.of(state);
-  if (now === null) {
-    return null;
-  }
-  const { money = 0, buff } = tributeOf(now);
-  const sum = money === 0 ? 0 : round(makes(state) * money);
-  const his = secondTerm.put(earn(state, sum), {
+/** It is his, and whoever brought it goes. */
+function keep(state: GameState, id: string, sum: number): GameState {
+  const { taken, missed } = secondTerm.of(state);
+  const { buff } = tributeOf(id);
+  const his = secondTerm.put(state, {
     now: null,
     left: 0,
     wait: TRIBUTES.every,
-    taken: [...taken, now],
-    missed: missed.filter((id) => id !== now),
+    taken: [...taken, id],
+    missed: missed.filter((each) => each !== id),
   });
-  return tell(buff ? give(his, now, buff) : his, "taken", now, sum);
+  return tell(buff ? give(his, id, buff) : his, "taken", id, sum);
+}
+
+/** He takes it, or the next of the checks. He has never said no to one. */
+export function take(state: GameState): GameState | null {
+  const { now, checks: had, paid } = secondTerm.of(state);
+  if (now === null) {
+    return null;
+  }
+  const { money = 0, checks = [] } = tributeOf(now);
+  const last = had + 1 >= checks.length;
+  const sum = money === 0 ? 0 : round(makes(state) * money * (checks.length > 0 && last ? 2 : 1));
+  const richer = earn(state, sum);
+  if (checks.length === 0) {
+    return keep(richer, now, sum);
+  }
+  const one = secondTerm.put(richer, { checks: had + 1, paid: paid + sum });
+  const told = tell(one, "check", now, sum);
+  return last ? keep(told, now, paid + sum) : told;
 }
 
 /** The state that there is a fight to pick with now. They come up one by one as he gets on, and he has them all before the end. */
@@ -149,12 +163,15 @@ function serve(state: GameState, event: GameEvent): GameState {
 
 /** Somebody comes in with something, and goes out with it again if he does not take it. */
 function receive(state: GameState, seconds: number): GameState {
-  const { now, left, wait, missed } = secondTerm.of(state);
+  const { now, left, wait, missed, paid } = secondTerm.of(state);
   if (now !== null) {
     if (left > seconds) {
       const kept = visitors.of(state).now === null ? visitors.of(state).wait : 0;
       const apart = kept > 0 && kept < APART ? visitors.put(state, { wait: APART }) : state;
       return secondTerm.put(apart, { left: left - seconds });
+    }
+    if (paid > 0) {
+      return keep(state, now, paid);
     }
     const gone = secondTerm.put(state, {
       now: null,
