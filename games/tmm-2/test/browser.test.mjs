@@ -241,7 +241,7 @@ const begun = { works: { seed: 7 } };
 
 /** The red button on Fred, who is first in the row, at 1280 by 720. */
 const FIRE = [530, 640];
-/** Father has done this many of the 170 seconds before he can be fired. */
+/** Father has done this many of the 110.5 seconds before his time comes. */
 const fredAt = (served) => ({
   version: 5,
   savedAt: Date.now(),
@@ -277,12 +277,12 @@ const flying = (page) =>
   });
 
 const firesFred = async (reducedMotion) => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(126.5), {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(109.5), {
     reducedMotion,
   });
   await page.keyboard.press("Enter");
   await page.mouse.click(...FIRE);
-  assert.deepEqual((await savedState(page)).working, ["fred-trump"], "there is no button yet");
+  assert.deepEqual((await savedState(page)).working, ["fred-trump"], "one press is too few");
   await play(page, 2);
   await page.mouse.click(...FIRE);
   const { cash, gone } = await savedState(page);
@@ -308,10 +308,77 @@ test("fire Fred while there is time, and he flies out and stays gone", { timeout
   firesFred("no-preference"),
 );
 
+/** Everybody who can be seen: what they are now, and where to press them. */
+const room = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return Object.fromEntries(
+      document.body.dataset.room.split(" ").map((each) => {
+        const [id, look, x, y] = each.split(/[/@,]/);
+        return [id, { look, at: [x * zoom, y * zoom] }];
+      }),
+    );
+  });
+
+for (const [how, viewport, options] of [
+  ["a mouse", { width: 1280, height: 720 }, {}],
+  ["a finger", { width: 320, height: 568 }, { hasTouch: true, scale: 2 }],
+]) {
+  test(
+    `with ${how}, a full room takes somebody new in place of another`,
+    { timeout: 90_000 },
+    async () => {
+      const people = ["roy-cohn", "john-barron", "louise-sunshine"];
+      const { page, errors, context } = await openStill(
+        viewport,
+        {
+          ...fredAt(0),
+          state: {
+            ...fredAt(0).state,
+            cabinet: Object.fromEntries(people.map((id) => [id, { served: 40 }])),
+            working: people,
+          },
+        },
+        options,
+      );
+      await page.keyboard.press("Enter");
+      await play(page, 1);
+      const press = async (id) => {
+        const [x, y] = (await room(page))[id].at;
+        await (options.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+        await play(page, 0.1);
+      };
+      const choosing = () => page.evaluate(() => document.body.dataset.choosing);
+      assert.equal((await room(page))["fred-trump"].look, "offered");
+      await press("fred-trump");
+      assert.equal(await choosing(), "fred-trump");
+      const { seconds } = await savedState(page);
+      await play(page, 1);
+      assert.ok((await savedState(page)).seconds > seconds, "the game goes on while he chooses");
+      await page.keyboard.press("Escape");
+      await play(page, 0.1);
+      assert.equal(await choosing(), "");
+      await press("fred-trump");
+      await press("john-barron");
+      const { working, gone } = await savedState(page);
+      assert.deepEqual(working, ["roy-cohn", "louise-sunshine", "fred-trump"]);
+      assert.deepEqual(gone, [{ id: "john-barron", how: "fired" }]);
+      await play(page, 4);
+      await press("roy-cohn");
+      assert.equal((await savedState(page)).gone.length, 1);
+      await press("roy-cohn");
+      assert.equal((await savedState(page)).gone.length, 2, "early, it takes two presses");
+      assert.deepEqual(errors, []);
+      await context.close();
+    },
+  );
+}
+
 test("he flies out with less motion too", { timeout: 90_000 }, () => firesFred("reduce"));
 
 test("someone left too long walks out, and it pays nothing", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(156.5));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(139.5));
   await page.keyboard.press("Enter");
   const { cash, gone } = await until(page, (state) => state.working.length === 0);
   assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);

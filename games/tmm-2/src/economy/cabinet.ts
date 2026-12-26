@@ -119,8 +119,11 @@ export const PEOPLE: ReadonlyArray<PersonDef> = [
   ...SECOND_TERM_PEOPLE,
 ];
 
-/** The most in the room at once, counting whoever is for hire and whoever is next. The others wait until somebody leaves. */
-export const ROOM = 8;
+/** How many of them can work for him at once. Somebody new can only sit where nobody else does. */
+export const CHAIRS = 3;
+
+/** Whoever has no chair to come to waits at the door this long, and then lets the next one try. */
+export const PATIENCE = 30;
 
 /** The withdraw job takes one click's worth this often. */
 export const SECONDS_PER_WITHDRAWAL = 4;
@@ -129,13 +132,14 @@ export const SECONDS_PER_WITHDRAWAL = 4;
 export const CHANCE_SECONDS = 30;
 
 /**
- * Firing somebody pays what you make in a second, for this share of every second they served: the
- * first when the chance opens, the second as it closes. Everybody counts as having served at least so long.
+ * Firing somebody pays what you make in a second, for a share of every second they served: `early` until
+ * their chance opens, `opens` when it does, and `closes` at the end of it. By then everybody counts as
+ * having served at least so long.
  */
-export const PAYOFF = { opens: 0.2, closes: 0.7, least: 70 };
+export const PAYOFF = { early: 0.06, opens: 0.15, closes: 0.4, least: 70 };
 
-/** With fewer people than this in an era, each of them stays longer, up to so many times as long. */
-const PACE = { people: 15, most: 2 };
+/** With fewer people than this to fire in an era, each of them stays longer, up to so many times as long. */
+const PACE = { people: 13, most: 3 };
 
 const BY_ID = new Map(PEOPLE.map((def) => [def.id, def]));
 
@@ -155,22 +159,31 @@ export const isAround = ({ opens, leaves }: PersonDef, era: EraId): boolean =>
 export const calledBy = (hotkey: string, era: EraId): PersonDef | undefined =>
   around(era).find((def) => def.hotkey === hotkey);
 
-/** What it takes to hire them in this era. */
-export const priceIn = ({ basePrice, again }: PersonDef, era: EraId): number =>
-  again?.[era] ?? basePrice;
+/** Whether you could ever fire them in this era. Those you never can need no chair, or the room would fill up for good. */
+export const canGo = ({ shelfLife, family, elected }: PersonDef, era: EraId): boolean =>
+  shelfLife < Infinity && family === undefined && !(elected && reached(era, elected));
+
+/** What share of the price in their row they ask, now that there are few chairs and they change hands all the time. */
+const ASKS = 0.2;
+
+/** What it takes to hire them in this era, in whole dollars and two figures. */
+export function priceIn({ basePrice, again }: PersonDef, era: EraId): number {
+  const asked = (again?.[era] ?? basePrice) * ASKS;
+  return Math.max(1, Math.round(Number(asked.toPrecision(2))));
+}
 
 /** Everyone who can turn up in an era. */
 export const around = (era: EraId): ReadonlyArray<PersonDef> =>
   PEOPLE.filter((def) => isAround(def, era));
 
 /** How long somebody works in this era before you can fire them. Nobody comes back, so where there are few of them they stay longer. */
-export function stayOf({ shelfLife, exact, elected }: PersonDef, era: EraId): number {
-  if (elected && reached(era, elected)) {
+export function stayOf(def: PersonDef, era: EraId): number {
+  const { shelfLife, exact, family } = def;
+  if (!canGo(def, era) && !family) {
     return Infinity;
   }
-  return exact
-    ? shelfLife
-    : shelfLife * Math.min(PACE.most, Math.max(1, PACE.people / around(era).length));
+  const others = around(era).filter((each) => canGo(each, era)).length;
+  return exact ? shelfLife : shelfLife * Math.min(PACE.most, Math.max(1, PACE.people / others));
 }
 
 /** How long the chance to fire them lasts. */

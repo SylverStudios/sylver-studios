@@ -29,7 +29,7 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The East Coast",
     sheet: "east-coast",
     prices: [2e5, 2.8e8, 4.5e8],
-    payback: [86, 335],
+    payback: [86, 310],
     fame: 20,
   },
   {
@@ -53,15 +53,15 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     map: "The map of 2020",
     sheet: "map-2020",
     prices: [4e14, 3e18, 1.5e19],
-    payback: [1066, 3835],
+    payback: [1066, 3500],
     fame: 15,
   },
   {
     id: "second-term",
     map: "The map of 2024",
     sheet: "map-2024",
-    prices: [4e19, 3e24, 4e24],
-    payback: [500, 14_000],
+    prices: [1e19, 3e24, 4e24],
+    payback: [500, 11_000],
     fame: 15,
   },
 ];

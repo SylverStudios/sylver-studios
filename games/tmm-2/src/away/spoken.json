@@ -663,10 +663,6 @@
     "clip": "go-home-love-you",
     "era": "first-term"
   },
-  "thing/fight-shoes": {
-    "clip": "get-my-shoes",
-    "era": "exile"
-  },
   "outcome/the-tape/1/0": {
     "clip": "locker-room-talk",
     "era": "first-term"
@@ -682,6 +678,30 @@
   "outcome/case-georgia/1/0": {
     "clip": "find-votes",
     "era": "first-term"
+  },
+  "thing/tyson-spinks": {
+    "clip": "live-gate-record",
+    "era": "casinos"
+  },
+  "thing/the-727": {
+    "clip": "wouldnt-need-air-force-one",
+    "era": "casinos"
+  },
+  "thing/the-757": {
+    "clip": "its-a-great-plane",
+    "era": "apprentice"
+  },
+  "thing/jet": {
+    "clip": "form-of-branding",
+    "era": "exile"
+  },
+  "thing/ticker": {
+    "clip": "truth-doing-very-well",
+    "era": "exile"
+  },
+  "thing/fight-shoes": {
+    "clip": "wanted-to-do-this",
+    "era": "exile"
   },
   "outcome/case-liberation/0/0": {
     "clip": "tariff-beautiful-word",

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   around,
+  canGo,
   CHANCE_SECONDS,
   leavingOf,
+  PATIENCE,
   PAYOFF,
   PEOPLE,
   person,
-  ROOM,
   stayOf,
 } from "./cabinet.ts";
 import {
@@ -71,7 +72,7 @@ describe("the roster", () => {
 
   it("has somebody to fire in every era, and leaves nobody from it in the wrong one", () => {
     for (const { id } of ERAS) {
-      expect(around(id).filter(({ shelfLife }) => shelfLife < Infinity).length).toBeGreaterThan(1);
+      expect(around(id).filter((def) => canGo(def, id)).length).toBeGreaterThan(1);
     }
     for (const def of PEOPLE) {
       expect(def.left ? around(def.left.era) : [def], def.id).toContain(def);
@@ -133,17 +134,57 @@ describe("hiring", () => {
     expect(applicants(hired).offered?.id).toBe("roy-cohn");
   });
 
-  it("never has more than eight in the room: the next one waits until somebody leaves", () => {
-    const eight = around("first-term").slice(0, ROOM);
-    const crowd = (count: number): GameState => ({
-      ...office("exile"),
-      working: eight.slice(0, count).map(({ id }) => id),
-    });
-    expect(Object.keys(applicants(crowd(ROOM - 2)))).toEqual(["offered", "next"]);
-    expect(Object.keys(applicants(crowd(ROOM - 1)))).toEqual(["offered"]);
-    expect(applicants(crowd(ROOM))).toEqual({});
+  const full = rich(office("casinos", { "roy-cohn": 50, "ivana-trump": 50, "john-barron": 50 }));
+
+  it("takes somebody's chair once they are all taken", () => {
+    expect(hire(full, "fred-trump")).toBeNull();
+    expect(hire(full, "fred-trump", "tony-schwartz")).toBeNull();
+    const after = hire(full, "fred-trump", "ivana-trump")!;
+    expect(after.working).toEqual(["roy-cohn", "john-barron", "fred-trump"]);
+    expect(after.gone).toEqual([{ id: "ivana-trump", how: "fired" }]);
+  });
+
+  it("can be paid for with what firing somebody brings in", () => {
+    const price = personPrice(full, "fred-trump");
+    const short = { ...full, cash: price - severance(full, "ivana-trump") / 2 };
+    expect(hire(short, "fred-trump", "ivana-trump")!.cash).toBeCloseTo(
+      severance(full, "ivana-trump") / 2,
+    );
+    expect(
+      hire({ ...full, cash: 0, properties: estate() }, "fred-trump", "ivana-trump"),
+    ).toBeNull();
+  });
+
+  it("leaves a chair for whoever can be fired: the others stand", () => {
+    const state = rich(
+      office("second-term", {
+        "the-children": 0,
+        "jd-vance": 0,
+        "elon-musk": 0,
+        "rudy-giuliani": 0,
+      }),
+    );
+    const { offered } = applicants(state);
+    expect(hire(state, offered!.id)?.working).toHaveLength(5);
+    const family = rich(office("casinos", { "roy-cohn": 0, "ivana-trump": 0, "fred-trump": 0 }));
+    const brother = { ...family, line: { turns: turnsBefore("robert-trump"), seconds: 0 } };
+    expect(hire(brother, "robert-trump")?.working).toContain("robert-trump");
+  });
+
+  it("lets the next one try after a while, and drops nobody", () => {
+    const { offered, next } = applicants(full);
+    expect(applicants(advance(full, PATIENCE - 1)).offered).toBe(offered);
+    const later = advance(full, PATIENCE);
+    expect(applicants(later).offered).toBe(next);
+    expect(standing(later, offered!.id)).toBe("available");
   });
 });
+
+/** Everybody else of the casinos has already stood at the door. */
+const turnsBefore = (id: string): Record<string, number> =>
+  Object.fromEntries(
+    around("casinos").flatMap((def) => (def.id === id ? [] : [[def.id, 1] as const])),
+  );
 
 describe("the chance to fire somebody", () => {
   const roy = ready("casinos", "roy-cohn");
@@ -151,16 +192,18 @@ describe("the chance to fire somebody", () => {
 
   it("comes once they have served long enough, and not a moment before", () => {
     const early = office("casinos", { "roy-cohn": roy - 1 });
-    expect([standing(early, "roy-cohn"), severance(early, "roy-cohn")]).toEqual(["working", 0]);
-    expect(fire(early, "roy-cohn")).toBeNull();
+    expect(standing(early, "roy-cohn")).toBe("working");
     expect(standing(advance(early, 1), "roy-cohn")).toBe("chance");
   });
 
-  it("pays more the longer they served and the longer you wait", () => {
+  it("pays more the longer they served and the longer you wait, and little before that", () => {
     const { perSecond } = rates(open);
+    const early = office("casinos", { "roy-cohn": roy - 1 });
+    expect(severance(early, "roy-cohn")).toBeCloseTo(perSecond * (roy - 1) * PAYOFF.early);
+    expect(fire(early, "roy-cohn")!.cash - early.cash).toBeCloseTo(severance(early, "roy-cohn"));
     expect(severance(open, "roy-cohn")).toBeCloseTo(perSecond * roy * PAYOFF.opens);
     const late = advance(open, CHANCE_SECONDS - 1);
-    expect(severance(late, "roy-cohn")).toBeGreaterThan(severance(open, "roy-cohn") * 3);
+    expect(severance(late, "roy-cohn")).toBeGreaterThan(severance(open, "roy-cohn") * 2);
     const fired = fire(late, "roy-cohn")!;
     expect(fired.cash - late.cash).toBeCloseTo(severance(late, "roy-cohn"));
     expect(fired.gone).toEqual([{ id: "roy-cohn", how: "fired" }]);
@@ -257,4 +300,12 @@ it("carries over an old save: whoever had a seat still works, whoever was away h
   expect(state.gone).toEqual([{ id: "steve-bannon", how: "left" }]);
   expect(member(state, "mike-pence")).toEqual({ served: 40 });
   expect(standing(state, "omarosa")).toBe("available");
+});
+
+it("throws nobody out of an old save with more people than chairs", () => {
+  const people = ["roy-cohn", "ivana-trump", "john-barron", "fred-trump", "louise-sunshine"];
+  const { line: _, ...before } = office("casinos", Object.fromEntries(people.map((id) => [id, 5])));
+  const { state } = deserialize(JSON.stringify({ version: 5, state: before }))!;
+  expect(advance(state, 40).working).toEqual(people);
+  expect(hire(rich(state), applicants(state).offered!.id, "roy-cohn")).toBeNull();
 });

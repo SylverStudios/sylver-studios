@@ -211,6 +211,13 @@ const saveSchema = object({
       cabinet: optional(fallback(cabinetSchema, {}), {}),
       working: optional(fallback(array(string()), []), []),
       gone: optional(fallback(goneSchema, []), []),
+      line: optional(
+        fallback(object({ turns: record(string(), count), seconds: amount }), {
+          turns: {},
+          seconds: 0,
+        }),
+        { turns: {}, seconds: 0 },
+      ),
       gilded: optional(fallback(gildedSchema, []), []),
       properties: optional(object(mapProperties(() => optional(propertySchema, {}))), {}),
       effects: optional(fallback(array(effectSchema), []), []),
