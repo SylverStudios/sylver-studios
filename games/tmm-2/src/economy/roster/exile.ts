@@ -300,6 +300,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "exile",
     hotkey: "v",
     basePrice: 4.2e17,
+    again: { "second-term": 2.5e20 },
+    elected: "second-term",
     job: {
       kind: "boost",
       target: "all",

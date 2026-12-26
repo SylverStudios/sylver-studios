@@ -230,7 +230,7 @@ interface Look {
 const PINK: Colour = [255, 79, 200];
 const CYAN: Colour = [92, 244, 255];
 
-/** What more money looks like: brick, then neon, then his name, and gold only once he is the president. */
+/** What more money looks like: brick, then neon, then his name, and gold only once he is the president. The second time, it is in a gold frame. */
 const LOOKS: Readonly<Partial<Record<EraId, Look>>> = {
   "trust-fund-kid": {
     star: { ink: WHITE, rim: [176, 32, 38], size: 1 },
@@ -294,6 +294,19 @@ const LOOKS: Readonly<Partial<Record<EraId, Look>>> = {
       const lit = Math.round(to.height * (1 - step / STEPS));
       outline(to, lit, (x, y) => ((x * 3 + y) % 7 === 0 ? WHITE : [255, 215, 102]));
       outline(to, lit, () => [255, 200, 58, 110]);
+      return to;
+    },
+  },
+  "second-term": {
+    star: { ink: WHITE, rim: [168, 105, 15], size: 2 },
+    grow: (from, step) => {
+      const frames = Math.ceil(step / 2);
+      const to = pad(from, frames * 2, frames * 2, frames);
+      gild(to, (step - 1) / STEPS);
+      for (let i = 0; i < frames; i++) {
+        outline(to, 0, (x, y) => ((x + y) % 3 === 0 ? [255, 246, 200] : [232, 167, 36]));
+        outline(to, 0, () => [90, 44, 8]);
+      }
       return to;
     },
   },

@@ -81,8 +81,8 @@ export function headline(item: NewsItem): string | null {
 
 /**
  * The first day of each era and the first day after it, from the years in `ERAS`. The 2016 campaign, which falls between
- * two of them, counts as First Term. First Term and Exile share 2021, which turns on the inauguration. The Golden Age is
- * "Now", so it has all of his current term.
+ * two of them, counts as First Term. First Term and Exile share 2021, which turns on the inauguration. His second term is
+ * not over, so it has everything since.
  */
 const SPANS: Readonly<Record<EraId, readonly [from: string, until: string]>> = {
   "trust-fund-kid": ["1968", "1983"],
@@ -90,7 +90,7 @@ const SPANS: Readonly<Record<EraId, readonly [from: string, until: string]>> = {
   apprentice: ["2004", "2016"],
   "first-term": ["2016", "2021-01-20"],
   exile: ["2021-01-20", "2025"],
-  "second-term": ["2025", "2027"],
+  "second-term": ["2025", "9999"],
   "golden-age": ["2025", "9999"],
 };
 

@@ -33,6 +33,8 @@ export interface Fact {
   lights: ReadonlyArray<string>;
   /** It only ever paid him because he was the president. */
   office?: boolean | undefined;
+  /** What it comes to each time he puts more into it, as far as it ever really went. */
+  steps?: ReadonlyArray<string> | undefined;
 }
 
 const thing = object({
@@ -51,6 +53,8 @@ const thing = object({
   at: object({ x: number(), y: number() }),
   lights: array(string()),
   office: optional(boolean()),
+  /** What it comes to each time he puts more into it, as far as it ever really went. */
+  steps: optional(array(string())),
 });
 
 const FACTS = parse(array(thing), list);

@@ -19,24 +19,6 @@
       "sourceStart": 89.7,
       "sourceEnd": 91.34,
       "publicDomain": false
-    },
-    {
-      "file": "real-gold.mp3",
-      "transcript": "You can't imitate gold. Real gold.",
-      "duration": 1.94,
-      "tier": "core",
-      "use": ["buy", "click"],
-      "eras": ["golden-age"],
-      "background": [],
-      "event": "Fox News interview with Laura Ingraham, Oval Office",
-      "recordedDate": "2025-11-10",
-      "dateIsApproximate": false,
-      "sourceTitle": "President Trump Fires Back After Accusations Of Cheap Gold Accents",
-      "sourceChannel": "Inside Edition",
-      "sourceUrl": "https://www.youtube.com/watch?v=iqSgCo6NpZ4",
-      "sourceStart": 38.22,
-      "sourceEnd": 40.16,
-      "publicDomain": false
     }
   ]
 }

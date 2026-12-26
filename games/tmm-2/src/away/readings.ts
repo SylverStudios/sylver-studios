@@ -9,6 +9,7 @@ import { byline, dateline } from "../mechanics/visitors/words.ts";
 import { dilemmaOf, subjectOf, withYears } from "./dilemmas.ts";
 import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
+import { fightWith, isTribute, judgeOf, tributeOf } from "./second-term/facts.ts";
 import { aboutOf } from "./words.ts";
 
 const REALLY = "WHAT REALLY HAPPENED";
@@ -58,7 +59,7 @@ const KINDS = {
   bought: ["thing"],
   decided: ["decision"],
   cronies: ["hired", "stiffed", "fired", "flipped", "left", "goodbye"],
-  news: ["clipping"],
+  news: ["clipping", "tribute", "fight", "ruled"],
 } as const;
 export type Chapter = keyof typeof KINDS;
 export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "news"];
@@ -191,6 +192,46 @@ export function readingOf({ id, paid }: Item): Reading | null {
             ]
           : [happened],
       };
+    }
+    case "tribute": {
+      if (!isTribute(which)) {
+        return null;
+      }
+      const { name, line, happened } = tributeOf(which);
+      return {
+        kicker: "A GIFT",
+        title: name,
+        picture: { texture: `second-term/${which}-gift` },
+        parts: [{ text: line, by: dateline(happened) }],
+      };
+    }
+    case "fight": {
+      const fight = fightWith(which);
+      return fight
+        ? {
+            kicker: fight.state.toUpperCase(),
+            title: fight.name,
+            parts: [
+              { text: fight.line, by: dateline(fight.happened) },
+              { head: "HOW IT ENDED", text: `${fight.ended}.` },
+            ],
+          }
+        : null;
+    }
+    case "blocked":
+    case "ruled": {
+      const judge = judgeOf(which);
+      return judge
+        ? {
+            kicker: judge.who.toUpperCase(),
+            title: thingOf(judge.thing).name,
+            picture: pictureOf(thingOf(judge.thing).art),
+            parts: [
+              { text: judge.text, by: dateline(judge.happened) },
+              ...(kind === "ruled" ? [{ head: "HOW IT ENDED", text: judge.ended }] : []),
+            ],
+          }
+        : null;
     }
     case "achievement": {
       const frame = ACHIEVEMENTS.findIndex((each) => each.id === which);

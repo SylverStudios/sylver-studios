@@ -2053,6 +2053,43 @@
       "sourceStart": 118.98,
       "sourceEnd": 121.76,
       "publicDomain": false
+    },
+    {
+      "file": "24-karat-gold.mp3",
+      "transcript": "We added a lot of 24-karat gold.",
+      "duration": 2.46,
+      "tier": "core",
+      "use": ["buy"],
+      "eras": ["golden-age"],
+      "background": [],
+      "event": "Oval Office renovation video",
+      "recordedDate": "2025-09",
+      "dateIsApproximate": true,
+      "sourceTitle": "Trump Flaunts 24K Gold Oval Office Makeover; Internet Calls It ‘Home Depot Bling’",
+      "sourceChannel": "midday india",
+      "sourceUrl": "https://www.youtube.com/watch?v=pN-5qGx0Txo",
+      "sourceStart": 0.06,
+      "sourceEnd": 2.52,
+      "publicDomain": false,
+      "note": "Month from the source upload."
+    },
+    {
+      "file": "real-gold.mp3",
+      "transcript": "You can't imitate gold. Real gold.",
+      "duration": 1.94,
+      "tier": "core",
+      "use": ["buy", "click"],
+      "eras": ["golden-age"],
+      "background": [],
+      "event": "Fox News interview with Laura Ingraham, Oval Office",
+      "recordedDate": "2025-11-10",
+      "dateIsApproximate": false,
+      "sourceTitle": "President Trump Fires Back After Accusations Of Cheap Gold Accents",
+      "sourceChannel": "Inside Edition",
+      "sourceUrl": "https://www.youtube.com/watch?v=iqSgCo6NpZ4",
+      "sourceStart": 38.22,
+      "sourceEnd": 40.16,
+      "publicDomain": false
     }
   ]
 }

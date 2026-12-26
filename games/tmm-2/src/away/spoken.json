@@ -702,5 +702,57 @@
   "thing/fight-shoes": {
     "clip": "wanted-to-do-this",
     "era": "exile"
+  },
+  "outcome/case-liberation/0/0": {
+    "clip": "tariff-beautiful-word",
+    "era": "second-term"
+  },
+  "outcome/case-free-plane/0/0": {
+    "clip": "stupid-person-plane",
+    "era": "second-term"
+  },
+  "outcome/case-group-chat/0/0": {
+    "clip": "dont-know-signal",
+    "era": "second-term"
+  },
+  "outcome/case-elon/0/0": {
+    "clip": "elon-very-disappointed",
+    "era": "second-term"
+  },
+  "outcome/case-tariff-ruling/0/0": {
+    "clip": "ashamed-of-court",
+    "era": "second-term"
+  },
+  "outcome/case-dividend/0/0": {
+    "clip": "two-dolls",
+    "era": "second-term"
+  },
+  "outcome/ballroom/0/0": {
+    "clip": "beautiful-sound",
+    "era": "second-term"
+  },
+  "tribute/jet": {
+    "clip": "stupid-person-plane",
+    "era": "second-term"
+  },
+  "tribute/nobel": {
+    "clip": "norway-stain",
+    "era": "second-term"
+  },
+  "tribute/apple": {
+    "clip": "24-karat-gold",
+    "era": "second-term"
+  },
+  "tribute/fifa": {
+    "clip": "screwed-by-norway",
+    "era": "second-term"
+  },
+  "tribute/checks": {
+    "clip": "hell-of-a-lot",
+    "era": "second-term"
+  },
+  "tribute/gold-bar": {
+    "clip": "real-gold",
+    "era": "second-term"
   }
 }
