@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { clock } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
+import { isPlaytest } from "../playtest.ts";
 import type { Stage } from "../stage/stage.ts";
 import { PLAYED } from "./balance.ts";
 import { works } from "./model.ts";
@@ -40,9 +41,11 @@ export class LastPage {
     const head = add(top + 18, "title", `${COUNT[PLAYED.length]} ERAS IN`, PALETTE.dim);
     const time = add(head.y + 17, "cash", clock(seconds), 0xff_ff_ff);
     const closing =
-      best && best.seconds < seconds
-        ? `YOUR BEST IS ${clock(best.seconds)}`
-        : "THAT IS YOUR BEST TIME";
+      PLAYTEST && isPlaytest(state)
+        ? "A PLAYTEST, SO IT DOES NOT COUNT"
+        : best && best.seconds < seconds
+          ? `YOUR BEST IS ${clock(best.seconds)}`
+          : "THAT IS YOUR BEST TIME";
     const record = add(time.y + time.height + 1, "label", closing, PALETTE.green);
     const rows = reckoning(state).flatMap(([label, value], i) => {
       const y = Math.round(record.y + 20) + i * ROW;

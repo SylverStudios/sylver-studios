@@ -2,7 +2,8 @@ import { advance, click, createGame, fire, hire, restart, upgradeMint } from "./
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
 import type { OfflineReport } from "./economy/save.ts";
-import { keep, recall } from "./store.ts";
+import { asPlaytest, isPlaytest } from "./playtest.ts";
+import { forget, keep, recall } from "./store.ts";
 
 const AUTOSAVE_MS = 5000;
 /** A gap this long between ticks means the tab slept, so nobody leaves in it. */
@@ -21,7 +22,7 @@ export class Session {
   displaced = false;
   /** The last tick made up for a gap, so whatever was on the screen before it is long over. */
   slept = false;
-  private readonly keys: Readonly<Record<"save" | "unreadable" | "tab", string>>;
+  private readonly keys: Readonly<Record<"save" | "own" | "unreadable" | "tab", string>>;
   private readonly tab = crypto.getRandomValues(new Uint32Array(4)).join("-");
   private opened = false;
   private away: OfflineReport | null = null;
@@ -32,6 +33,8 @@ export class Session {
   constructor(name: string) {
     this.keys = {
       save: `${name}.save`,
+      // His own game, for as long as he is trying another.
+      own: `${name}.save.own`,
       // Where a save goes when this version cannot read it, rather than being written over.
       unreadable: `${name}.save.unreadable`,
       // Which tab the save belongs to: the one that opened last.
@@ -50,6 +53,9 @@ export class Session {
       const raw = recall(this.keys.save);
       if (raw && !this.resume(raw)) {
         keep(this.keys.unreadable, raw);
+      }
+      if (!PLAYTEST) {
+        this.goBack();
       }
     }
     const report = this.away;
@@ -125,10 +131,59 @@ export class Session {
   /** Swaps this game for an exported one. False if it is not one. */
   import(code: string): boolean {
     const raw = unpack(code);
+    const before = this.state;
     if (!raw || !this.resume(raw)) {
       return false;
     }
+    if (isPlaytest(before)) {
+      // His own game is still waiting, so this one cannot take its place.
+      this.state = asPlaytest(this.state);
+    } else if (isPlaytest(this.state)) {
+      this.putAside(before);
+    }
     keep(this.keys.tab, this.tab);
+    this.save();
+    return true;
+  }
+
+  private putAside(own: GameState): boolean {
+    return keep(this.keys.own, serialize(own, Date.now()));
+  }
+
+  /**
+   * Goes on from another state, with his own game put aside as it is. False, and nothing changes, if the
+   * browser would not keep that or another tab has the game.
+   */
+  tryOut(state: GameState): boolean {
+    this.checkTab();
+    if (this.displaced || (!isPlaytest(this.state) && !this.putAside(this.state))) {
+      return false;
+    }
+    return this.swap(serialize(asPlaytest(state), Date.now()));
+  }
+
+  /** His own game, while it is put aside. */
+  get own(): GameState | null {
+    return deserialize(recall(this.keys.own))?.state ?? null;
+  }
+
+  /** Goes on with his own game exactly where he left it. It earned nothing in the meantime. */
+  goBack(): boolean {
+    const { own } = this;
+    if (!own || !this.swap(serialize(own, Date.now()))) {
+      return false;
+    }
+    if (!this.unsaved) {
+      forget(this.keys.own);
+    }
+    return true;
+  }
+
+  private swap(raw: string): boolean {
+    if (!this.resume(raw)) {
+      return false;
+    }
+    this.away = null;
     this.save();
     return true;
   }

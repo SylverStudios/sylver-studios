@@ -893,43 +893,99 @@ test(
   },
 );
 
-test("the last purchase of an era opens the next", { timeout: 90_000 }, async () => {
-  const things = JSON.parse(
-    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
-  );
-  const done = things
-    .filter(({ era, kind }) => era === "trust-fund-kid" && kind !== "finale")
-    .map(({ id }) => id);
-  const { page, errors, context } = await openStill(
-    { width: 1280, height: 720 },
-    {
-      version: 4,
-      savedAt: Date.now(),
-      state: {
-        cash: 1e6,
-        lifetimeEarned: 1e6,
-        cabinet: { "fred-trump": { level: 3 } },
-        seats: ["fred-trump", null],
-        mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, done } },
-      },
+/** The gear, and what is in the corner of its page, by the size of the screen. */
+const SCREENS = [
+  {
+    viewport: { width: 1280, height: 720 },
+    gear: [184, 650],
+    corner: [960, 600],
+    save: [640, 456],
+  },
+  { viewport: { width: 390, height: 664 }, gear: [358, 69], corner: [310, 452], save: [195, 380] },
+];
+
+for (const { viewport, gear, corner, save } of SCREENS) {
+  const size = `${viewport.width}x${viewport.height}`;
+  test(
+    `a playtester starts any era, plays on from it and gets his own game back at ${size}`,
+    { timeout: 180_000 },
+    async () => {
+      const { page, errors, context } = await openStill(viewport, {
+        ...deciding,
+        savedAt: Date.now(),
+      });
+      await page.keyboard.press("Enter");
+      await play(page, 1);
+      const eras = page.locator(".save-box [data-era]");
+      const settings = async () => {
+        await page.mouse.click(...gear);
+        await play(page, 0.5);
+        await page.mouse.click(...corner);
+        await play(page, 0.1);
+      };
+      const pressed = async () => {
+        await play(page, 1);
+        await play(page, 2);
+        await page.keyboard.press("Enter");
+        await play(page, 1);
+      };
+      await settings();
+      const ids = await eras.evaluateAll((all) => all.map(({ dataset }) => dataset.era));
+      assert.ok(ids.length >= 5);
+      for (const id of ids.toReversed()) {
+        const { width, height } = await eras.first().boundingBox();
+        assert.ok(Math.min(width, height) >= 44, "a finger can hit it");
+        await page.click(`[data-era=${id}]`);
+        await pressed();
+        const { era, clicks } = await savedState(page);
+        assert.equal(era, id);
+        await page.keyboard.press("Space");
+        assert.equal((await savedState(page)).clicks, clicks + 1, `${id} can be played`);
+        await settings();
+      }
+
+      await page.click("[data-do=close]");
+      await play(page, 0.1);
+      await page.keyboard.press("Escape");
+      await play(page, 0.1);
+      const things = JSON.parse(
+        await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+      );
+      const [first, second] = ids;
+      const bought = things.filter(({ era, kind }) => era === first && kind !== "finale");
+      const rich = await savedState(page);
+      rich.cash = 1e6;
+      rich.mechanics.works.done = bought.map(({ id }) => id);
+      const code = JSON.stringify({ version: 5, savedAt: Date.now(), state: rich });
+      await page.mouse.click(...gear);
+      await play(page, 0.5);
+      await page.mouse.click(...save);
+      await page.fill(".save-box textarea", Buffer.from(code).toString("base64"));
+      await page.click("[data-do=load]");
+      await play(page, 1.5);
+      await page.keyboard.press("Enter");
+      await play(page, 0.3);
+      await page.keyboard.press("1");
+      assert.equal((await until(page, ({ era }) => era !== first)).era, second);
+      await pressed();
+      await page.keyboard.press("Space");
+      assert.equal((await savedState(page)).clicks, rich.clicks + 1, "the curtain is open again");
+
+      await settings();
+      const aside = () => page.evaluate(() => localStorage.getItem("tmm2.away.save.own"));
+      const { cash, mechanics } = JSON.parse(await aside()).state;
+      await page.click("[data-do=back]");
+      await play(page, 1.5);
+      const back = await savedState(page);
+      assert.equal(await aside(), null);
+      assert.ok(back.cash >= cash && back.cash < cash + 60, `${back.cash}, and ${cash} before`);
+      assert.deepEqual(back.mechanics.works.done, deciding.state.mechanics.works.done);
+      assert.deepEqual(back.mechanics.achievements.earned, mechanics.achievements.earned);
+      assert.deepEqual(errors, []);
+      await context.close();
     },
   );
-  await page.keyboard.press("Enter");
-  await play(page, 0.3);
-  await page.keyboard.press("1");
-  assert.equal((await savedState(page)).mechanics.works.done.at(-1), "trump-tower");
-  const { era, clicks } = await until(page, (state) => state.era !== "trust-fund-kid");
-  assert.equal(era, "casinos");
-  let played = clicks;
-  for (let i = 0; i < 40 && played === clicks; i++) {
-    await play(page, 0.7);
-    await page.keyboard.press("Space");
-    played = (await savedState(page)).clicks;
-  }
-  assert.ok(played > clicks, "the curtain is open again");
-  assert.deepEqual(errors, []);
-  await context.close();
-});
+}
 
 test(
   "a purchase asks for a decision, and nothing is for sale until it has one",

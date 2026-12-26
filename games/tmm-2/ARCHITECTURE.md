@@ -28,6 +28,8 @@ Every pull request that changes the game raises it, from 0.MINOR.PATCH:
 
 `changelog.test.ts` fails when MINOR has gone up without an entry. Nothing can tell that a mechanic changed and MINOR did not, so that part is up to you.
 
+While `stage` is "alpha" the settings page also has PLAYTEST: SWITCH ERAS. See "Switching eras" at the end.
+
 ## Adding a mechanic
 
 A mechanic is a folder in `src/mechanics`. List its rules and its files in `src/away/set.ts` and its view in `makeViews` in `src/away/scene.ts`, or the game goes without it. They take turns there in the order they are listed. The tests find every folder on their own, and there they take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
@@ -290,3 +292,13 @@ The room, the music, the hires, the people who cross the screen, the ticker and 
 The last page, the end of the game, the loading of pictures and the tests follow `PLAYED`. A save that finished when there were fewer eras goes on into the new one, and its best time is forgotten because it was for a shorter game.
 
 `player.test.ts` fails if an era takes under 4 minutes or over 12, or if there is ever more than 75 seconds with nothing to buy, decide or press. Tune it with `run` in `player.ts`, which plays all of it in a second.
+
+## Switching eras
+
+For testing, the settings page of an alpha starts any era in `PLAYED`, forwards or backwards (`src/away/switch-eras.ts`).
+
+- **The switch.** `PLAYTEST` in `vite.config.ts` is true while `stage` in `package.json` is "alpha" and the version is 0.x, and it is the only one. When it is false the build leaves out all of it, so ask for it where the thing is used and not through a function. `release.test.ts` builds the game both ways.
+- **What he starts with.** `landingIn` has the simulated player who buys well (`SHREWD` in `player.ts`) play every era before it, on a fixed seed, when the button is pressed. It takes a second or two, and it is never out of date. Do not write such a state by hand. A new era needs nothing done here, as long as that player can finish the one before it.
+- **What stays his.** Achievements, the best time and whether he has learned to hold come from his own game.
+- **His own game** goes to `tmm2.away.save.own` before the first jump and comes back as it was, having earned nothing meanwhile. A save he loads during a playtest is part of the playtest. If the game leaves alpha while he is in one, his own game comes back by itself.
+- **It does not count.** `isPlaytest` is saved with the state (`src/playtest.ts`) and lasts until he goes back. No achievement is earned and no best time is set, and the last page says so.
