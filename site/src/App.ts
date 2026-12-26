@@ -103,9 +103,18 @@ export const App = Html.component({
 }).make({
   init: ($) => ({ route: $.props.route, live: false, turns: {} }),
   update: {
-    // Every change of page is a move from one to the other: travel.ts makes it.
+    // Every change of page is a move from one to the other: travel.ts makes it. A game closes back
+    // into the front of its card, however the card lay when the game was opened.
     ChangedRoute: ($, { route }) =>
-      $.evolve({ route }).viewTransition().run(KeepCurrent.make().pipe(Command.asNoop)),
+      $.evolve({
+        route,
+        turns: (turns) =>
+          route._tag === "Game" || route._tag === "ArchiveGame"
+            ? { ...turns, [route.params.slug]: 0 }
+            : turns,
+      })
+        .viewTransition()
+        .run(KeepCurrent.make().pipe(Command.asNoop)),
     StartedPool: ($) => $.evolve({ live: true }),
     StoppedPool: ($) => $.evolve({ live: false }),
     TurnedCard: ($, { slug, by }) =>

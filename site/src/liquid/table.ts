@@ -26,6 +26,11 @@ interface Pass {
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 /** Arrives a little past its place and settles back. */
 const settle = (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
+/**
+ * How far from square, in radians, a card may be and still show its front. A little more than a
+ * card leans under the pointer, so a card that rests on its front never counts as turned.
+ */
+const FACING = 0.6;
 
 export interface Table {
   readonly cards: ReadonlyArray<Face>;
@@ -217,6 +222,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     id = 0;
   let grab: Item | undefined,
     hover: Item | undefined,
+    /** The card turning to its front, and its link, which is followed once the front shows. */
+    opening: { readonly c: Item; readonly link: HTMLElement } | undefined,
     blocked = false,
     drawn = false;
   const ctrl = new AbortController(),
@@ -327,13 +334,29 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   window.addEventListener(
     "click",
     (e) => {
-      const link = e.target instanceof Element ? e.target.closest(".slot") : null;
+      const link = e.target instanceof Element ? e.target.closest<HTMLElement>(".slot") : null;
+      if (link !== opening?.link) opening = undefined;
       if (!link) return;
-      // A drag that turned a card is not a click on its link.
-      if (blocked && e.detail) {
+      const hold = () => {
         e.preventDefault();
         e.stopPropagation();
-      }
+      };
+      // A drag that turned a card is not a click on its link.
+      if (blocked && e.detail) return hold();
+      // A click for a new tab or window leaves this page, and the card, as they are.
+      if (reduced.matches || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (opening) return hold();
+      const c = cards.find((c) => c.link === link);
+      if (!c?.body.group.visible) return;
+      // A card that does not show its front turns to it first, by the shorter way from where its
+      // turn is taking it. The game opens as the front comes round (see frame).
+      const front = Math.round((c.yaw + 3 * c.vy) / (2 * Math.PI)) * 2 * Math.PI;
+      const by = Math.round((front - c.target) / Math.PI);
+      if (by !== 0) report.flick(c.face.slug, by);
+      c.target = front;
+      if (Math.abs(c.yaw - front) <= FACING) return;
+      opening = { c, link };
+      hold();
     },
     { capture: true, signal },
   );
@@ -490,6 +513,20 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       );
       body.group.scale.setScalar((rect.width / 400) * size);
     }
+    if (opening) {
+      const { c, link } = opening;
+      // The game opens at the end of the swing, while the card is still moving a little, so the
+      // front is seen and nothing stands still. A card that has gone out of sight, or was laid
+      // out afresh, has no turn left to show.
+      const turning =
+        cards.includes(c) &&
+        c.body.group.visible &&
+        (Math.abs(c.yaw - c.target) > FACING || Math.abs(c.vy) > 0.06);
+      if (!turning) {
+        opening = undefined;
+        link.click();
+      }
+    }
     renderer.setRenderTarget(reflection);
     renderer.clear();
     renderer.render(scene, underside);
@@ -531,6 +568,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         for (const c of cards) c.target = target(c.face);
       } else {
         cancel();
+        opening = undefined;
         deal(underway());
       }
       dirty = true;
