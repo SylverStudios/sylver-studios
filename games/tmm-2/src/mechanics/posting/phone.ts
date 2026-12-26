@@ -90,7 +90,7 @@ export class Phone {
       },
     ];
     this.body = scene.add.graphics();
-    this.label = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5).setCenterAlign();
+    this.label = scene.add.bitmapText(0, 0, "label", "").setCenterAlign();
     this.heart = scene.add.image(0, 0, icon("heart"));
     this.moon = scene.add.image(0, 0, icon("moon")).setTint(PALETTE.gold);
     this.root = scene.add
@@ -255,8 +255,14 @@ export class Phone {
     this.label
       .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.size : FONT_SIZE.label)
       .setText(post)
-      .setPosition(0, height / 2 - 5 - this.buttonFor(send) / 2 + Number(narrow))
       .setTint(send === null ? 0x6b_76_88 : 0xff_ff_ff);
+    // Whole pixels from the corner, or these small letters lose their middles.
+    const { width: wide, height: tall } = this.label;
+    const button = this.buttonFor(send);
+    this.label.setPosition(
+      Math.round((width - wide) / 2) - width / 2,
+      height / 2 - 5 - button + Math.round((button - tall) / 2) + Number(narrow),
+    );
   }
 
   private measure(font: FontKey): Pick<Type, "tall" | "advance"> {

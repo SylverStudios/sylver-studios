@@ -1,6 +1,7 @@
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
+import { isPlaytest } from "../../playtest.ts";
 import { heat } from "../heat/model.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 import { achievements } from "./slot.ts";
@@ -12,8 +13,11 @@ export const isEarned = (state: GameState, id: string): boolean =>
 export const earnedCount = (state: GameState): number =>
   Object.keys(achievements.of(state).earned).length;
 
-/** Everything he has done and has no credit for yet. Without an event, only what still shows. */
+/** Everything he has done and has no credit for yet. Without an event, only what still shows. Nothing in a playtest counts. */
 function due(state: GameState, event?: GameEvent): ReadonlyArray<string> {
+  if (isPlaytest(state)) {
+    return [];
+  }
   const { earned } = achievements.of(state);
   return ACHIEVEMENTS.flatMap(({ id }) => {
     const trigger = TRIGGERS.get(id);

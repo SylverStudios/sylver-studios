@@ -112,6 +112,8 @@ export abstract class GameScene extends Phaser.Scene {
   private warned = false;
   /** Another tab has the game now. */
   private aside = false;
+  /** He has skipped to this era, and the curtain is about to open on it. */
+  private arriving = false;
   /** Which column the next click's number goes up. */
   private column = 0;
 
@@ -201,6 +203,7 @@ export abstract class GameScene extends Phaser.Scene {
         this.settings,
         () => this.moveSave(),
         HOVERS ? () => this.overlays.show("keys") : null,
+        this.switchEras,
       ),
     );
     this.overlays.fill(
@@ -223,6 +226,8 @@ export abstract class GameScene extends Phaser.Scene {
   }
 
   protected abstract openSession(): Session;
+  /** Lets a playtester choose an era to start. Null once the game is no longer an alpha. */
+  protected abstract readonly switchEras: (() => void) | null;
   protected abstract makeMap(): TableMap;
   protected abstract makeShop(): Shop;
   protected abstract makeViews(): Views;
@@ -620,7 +625,22 @@ export abstract class GameScene extends Phaser.Scene {
     });
   }
 
+  /** Starts again from what is in the session now. Unless that is a new game, the curtain opens on it as it would on any era. */
+  protected arrive(): void {
+    this.arriving = true;
+    this.scene.restart();
+  }
+
   private greet(offline: OfflineReport | null): void {
+    const { arriving } = this;
+    this.arriving = false;
+    if (arriving && this.session.state.era !== "trust-fund-kid") {
+      this.started = true;
+      this.sinceClick = 0;
+      this.audio.startMusic();
+      this.enterEra(true);
+      return;
+    }
     const staged = !this.session.returning;
     const begin = (): void => {
       if (staged) {
@@ -841,7 +861,7 @@ export abstract class GameScene extends Phaser.Scene {
   }
 
   /** Closes the curtain on the last era, and opens it on this one. */
-  protected enterEra(): void {
+  protected enterEra(shut = false): void {
     const next = this.session.state.era;
     if (next === "trust-fund-kid") {
       return;
@@ -864,6 +884,7 @@ export abstract class GameScene extends Phaser.Scene {
         this.juice.rain([this.session.state.mintTier], 80);
         this.trump.cheer(2400);
       },
+      shut,
     );
   }
 

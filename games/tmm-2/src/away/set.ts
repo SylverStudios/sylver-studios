@@ -10,11 +10,21 @@ import posting from "../mechanics/posting/model.ts";
 import visitorsAssets from "../mechanics/visitors/assets.ts";
 import visitors from "../mechanics/visitors/model.ts";
 import statistics from "../mechanics/statistics/model.ts";
+import { playtest } from "../playtest.ts";
 import works from "./model.ts";
 import reading from "./receipts.ts";
 
 /** What this game is played with. The rows and the line replace the shop, Heat and starting over. The book hears of everything last. */
-playWith(cabinet, visitors, posting, works, statistics, achievements, reading);
+playWith(
+  cabinet,
+  visitors,
+  posting,
+  works,
+  statistics,
+  achievements,
+  reading,
+  ...(PLAYTEST ? [playtest] : []),
+);
 /** The files they need. A card opens and closes with the sounds of a trial, and some end in bankruptcy. Gold peels, and the press takes pictures. */
 loadOnly(cabinetAssets, visitorsAssets, postingAssets, achievementsAssets, bankruptcyAssets, {
   sounds: ["heat/trial", "heat/gavel", "bankruptcy/peel", "away/shutter"],
