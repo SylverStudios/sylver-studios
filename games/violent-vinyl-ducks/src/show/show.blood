@@ -9,11 +9,13 @@ pub struct Show {
 /// Sets up the page.
 pub fn Show.open(mut s: Show, world: sim.World) {
     s.cues.push(.Make { parent: "stage", tag: "p", id: "caption" })
+    s.cues.push(.Hold { name: "ambience.pool.day", volume: 1.0, rate: 1.0 })
     s.cues.push(.Address { query: "seed=${world.seed}" })
 }
 
-priv fn Show.caption(mut s: Show, text: str) {
-    s.cues.push(.Text { id: "caption", text: text.clone() })
+/// Speaks a line of the narrator's and shows it.
+priv fn Show.say(mut s: Show, name: str) {
+    s.cues.push(.Say { name: name.clone(), caption: "caption" })
 }
 
 priv fn Show.sound(mut s: Show, name: str, volume: f32) {
@@ -24,12 +26,15 @@ priv fn Show.sound(mut s: Show, name: str, volume: f32) {
 pub fn Show.react(mut s: Show, world: sim.World) {
     for e in world.events {
         match e {
-            .Dropped { .. } => s.caption("A duck arrives.")
+            .Dropped { duck } => if duck == 0 { s.say("narrator.opening") }
             .Splashed { speed, .. } => s.sound("splash.medium", speed / 8.0)
-            .Bumped { speed, .. } => s.sound("bump", speed)
-            .HitWall { speed, .. } => s.sound("bump", speed)
-            .PlugPulled => s.caption("Somebody has pulled the plug.")
-            .PoolFull => s.caption("The pool is full again.")
+            .Bumped { speed, .. } => s.sound("vinyl.bump_taut", speed)
+            .HitWall { speed, .. } => s.sound("vinyl.bump_taut", speed * 0.5)
+            .PlugPulled => {
+                s.sound("pool.plug", 1.0)
+                s.say("narrator.plug")
+            }
+            .PoolFull => s.say("narrator.refill")
         }
     }
 }

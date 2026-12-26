@@ -63,13 +63,7 @@ New `.blood` files in a package are picked up by themselves.
 
 **Show.** The show layer pushes `Cue`s: make or change a page element, play a sound, save text. Page elements are styled in `host/style.css`. A click on an element with `data-action="name"` arrives in `Show.action`.
 
-**Sound.** `host/sound.js` reads `public/audio/manifest.json`:
-
-```json
-{ "events": { "bump": { "files": ["bump-1.mp3"], "volume": 0.8, "pitch": 0.05 } } }
-```
-
-It picks one of the `files` at random, and `pitch` varies the speed by up to that share. `loop`, `loopStart` and `loopEnd` (seconds) are for `Cue.Hold`. `caption` is the text of a spoken line, for `Cue.Say`. An event that is missing is silent.
+**Sound.** `Cue.Play`, `Cue.Hold` (loops) and `Cue.Say` (narrator, with its caption) take an event name from `public/audio/manifest.json`, which explains its own fields. An event that is missing is silent. `host/sound.js` picks among an event's files, varies the pitch, and starts a music track at the bar the others have reached, so holding one while releasing another is a crossfade.
 
 ## Blood traps
 
