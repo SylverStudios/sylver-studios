@@ -1,4 +1,5 @@
 import { isAround, PEOPLE } from "../economy/cabinet.ts";
+import { reached } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import type { ListId } from "../ui/shop.ts";
 
@@ -30,7 +31,7 @@ export function keyList(era: EraId): KeyList {
       [run("more"), "Expand"],
       [run("once"), "Publicity"],
       ["M", "Bigger money"],
-      ["P", "Post something"],
+      ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],
       ["ARROWS", "Pick left or right"],
       ["ENTER", "Put a card away"],

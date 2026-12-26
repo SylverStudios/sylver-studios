@@ -16,6 +16,7 @@ import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import type { GameEvent } from "../economy/mechanic.ts";
 import { announced } from "../mechanics/achievements/model.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
+import { idOf, lastPost } from "../mechanics/posting/model.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { factsOf, quoteFor } from "../mechanics/visitors/visitors.ts";
 import { dilemmaOf } from "./dilemmas.ts";
@@ -161,6 +162,10 @@ function hear(state: GameState, event: GameEvent): GameState {
     case "hire":
       return tell(state, `hired/${event.person}`);
     case "mechanic": {
+      const posted = event.from === "posting" ? lastPost(state) : undefined;
+      if (posted) {
+        return file(state, { id: `post/${idOf(posted)}`, paid: 0 });
+      }
       if (event.from === secondTerm.id && event.who) {
         const page = PAGES.get(event.what);
         return page ? tell(state, `${page}/${event.who}`, event.paid) : state;

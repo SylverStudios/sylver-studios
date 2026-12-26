@@ -2,6 +2,7 @@ import { PALETTE } from "../art/art.ts";
 import { transcriptOf } from "../audio/transcripts.ts";
 import { has } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { reached } from "../economy/eras.ts";
 import { tightMoney } from "../economy/format.ts";
 import type { Point } from "../juice/juice.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -247,7 +248,12 @@ const view: MakeView = (stage) => {
       const slice = works.of(state);
       since += deltaMs;
       deal(false);
-      tray.update(deltaMs, state, sheet.middle, calm());
+      const { landed } = stage;
+      const post = landed
+        ? { x: landed.x + landed.width / 2, y: landed.y + landed.height / 2 }
+        : sheet.middle;
+      const phone = reached(stage.look, "apprentice");
+      tray.update(deltaMs, state, { card: sheet.middle, post, phone }, calm());
       const table = onTheTable(state);
       if (table) {
         sheet.update(deltaMs, asked(table), table.said ? changes(state) : null);

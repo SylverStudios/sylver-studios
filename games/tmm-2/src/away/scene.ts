@@ -4,15 +4,21 @@ import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
+import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
+import { layout } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 import { GameScene } from "../scenes/game.ts";
 import achievements from "../mechanics/achievements/view.ts";
+import posting from "../mechanics/posting/view.ts";
+import { isReady, posting as his } from "../mechanics/posting/model.ts";
+import { phoneSpot } from "../mechanics/posting/spot.ts";
 import statistics from "../mechanics/statistics/view.ts";
 import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
-import { above, after, beside } from "../ui/guide.ts";
+import { above, after, below, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ListId } from "../ui/shop.ts";
@@ -117,6 +123,7 @@ export class AwayScene extends GameScene {
 
   override create(): void {
     super.create();
+    this.juice.keepRightOf = () => this.phoneAt();
     this.press = new Press(this, this.trump, (volume) => this.audio.play("away/shutter", volume));
     this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
@@ -183,6 +190,7 @@ export class AwayScene extends GameScene {
       achievements,
       statistics,
       visitors,
+      posting,
       [works.id]: view,
       [secondTerm.id]: secondTermView,
       [reading.id]: () => this.moments.view,
@@ -225,6 +233,7 @@ export class AwayScene extends GameScene {
       look: this.look,
       calm: this.settings.now.reducedMotion,
       hush: this.covered || this.juice.flashing,
+      phone: this.phoneAt(),
     });
     this.watchCount(before);
     for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
@@ -265,6 +274,10 @@ export class AwayScene extends GameScene {
     const { state } = this.session;
     if (works.of(state).open) {
       return null;
+    }
+    if (isReady(state) && his.of(state).posts === 0) {
+      const phone = this.phoneAt();
+      return phone && say("phone", "POST IT", 500, below(phone));
     }
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
@@ -374,6 +387,14 @@ export class AwayScene extends GameScene {
       rise: 20,
       as: "state",
     });
+  }
+
+  /** Where his phone is, once he has one. */
+  private phoneAt(): Rect | null {
+    const { width, height } = this.scale;
+    return reached(this.look, "apprentice")
+      ? phoneSpot(layout(width, height).trump, this.trump)
+      : null;
   }
 
   private pickFight(): void {

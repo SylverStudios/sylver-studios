@@ -4,7 +4,7 @@ Two halves. `src/economy` is the whole game as plain data and pure functions, wi
 
 The game is `src/away`, described under "The game itself". It is built on an earlier game with seven eras, which can no longer be played. The rest of this page covers what the two share, and what is kept for the eras to come although the game does not use it yet:
 
-- **`heat`, `posting`, `grift` and `golden-age`** in `src/mechanics`. Achievements and statistics read their rules. Their views are not in the build, and their files and lines are not loaded, until they are listed as "Adding a mechanic" says.
+- **`heat`, `grift` and `golden-age`** in `src/mechanics`. Achievements and statistics read their rules. Their views are not in the build, and their files and lines are not loaded, until they are listed as "Adding a mechanic" says.
 - **`bankruptcy`.** Only its rules and the record of his six filings are left.
 - **The properties:** their rules, places, facts and pictures. Nothing sells them.
 - **The map of the states** (`src/ui/us-map.ts`), which turns states gold and finds the one under a finger, and `src/ui/foil.ts`, which cuts the gold off a state and lets it fall.
@@ -58,7 +58,7 @@ export default defineMechanic(cans, {
 - **State and saving.** `slot.of(state)` reads your slice and `slot.put(state, patch)` changes it. It is saved for you, and checked against the schema on loading. A slice that does not fit starts over alone. Give a field you add later a default with `optional(...)`, or old saves lose the slice.
 - **Income.** `income` is a stream of your own. `modifiers` multiply other income for as long as you return them. For a timed boost, call `addEffect(state, { id, target, multiplier, secondsLeft })`. A target is `click`, `withdrawal`, `property`, `all`, one property's id or one mechanic's id.
 - **Time.** `advance` runs as time passes. When `watching` is false the game is closed or behind a card, so do nothing the player should have seen. If your income changes by itself, `nextChange` says in how many seconds, and no step runs past it.
-- **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how posting should raise Heat.
+- **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how RECEIPTS hears that he has posted.
 - **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
 - **The map.** `gild(state, "Alaska")` turns states gold, and each one raises every rent by 2% (`GILDED_BONUS`). The properties can reach 35 states. The other fifteen are left for the Golden Age. Only gild a state for something of his that was really there, and give its source.
 - **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does. If yours keeps something, add it to `SURVIVES` in `src/mechanics/bankruptcy/model.test.ts`, which checks every mechanic.
@@ -73,7 +73,7 @@ Nothing here runs before the `unlock` era.
 const view: MakeView = (stage) => {
   const can = stage.scene.add.image(0, 0, "diet-coke/can").setDepth(DEPTH.hud);
   return {
-    place: ({ phone }) => can.setPosition(phone.x, phone.y),
+    place: ({ trump }) => can.setPosition(trump.x, trump.y),
     update: (_, before) => {
       /* compare `before` with stage.state */
     },
@@ -84,7 +84,7 @@ export default view;
 
 It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `floor`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
 
-- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `shop` on the right, `dock` at the bottom left. On a phone the shop is at the bottom left and Trump at the bottom right, under the thumbs. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes.
+- **Regions** are in `src/layout.ts`: `trump`, `era` and `heat` above the map, `shop` on the right, `dock` at the bottom left. On a phone the shop is at the bottom left and Trump at the bottom right, under the thumbs. `dockButton` says where each button of the dock is. `layout.test.ts` keeps them apart at eight screen sizes.
 - **Selling things.** `stage.shop.add({ list, order, face, buy, ... })` puts a button in one of the three lists, `build`, `more` or `once`. Their names come from `makeShop`. `build` and `more` stand one under the other on the first tab, and `once` has the second to itself. `face` returns null to keep it off the shelf, and its `brief` is what a phone prints. The shop handles holding a button down and its `key`, which works whichever tab is open. No key changes the tab. `share` in `src/ui/shelves.ts` says how many buttons of each list fit, and the rest wait. On a phone no button and no tab is less than 44 pixels of the page tall. The tab that is not open has a dot when he should look there: green if he can pay for something on it, and red if something on it is new since he last looked and he cannot pay for anything. An era always starts on the first tab. To point at something for sale, ask `shop.way`, which gives its tab while that is not the open one. On a phone there is no room beside the tab, so the tab lights up and nothing covers what is for sale.
 - **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
 - **The table.** The country lies on a table in the room. `src/ui/tilt.ts` is the only code that knows how it is tilted, so ask `stage.map.locate` where a state or a point in map pixels is, and never add an offset yourself. The table belongs to `Room` and the country to `UsMap`.
@@ -246,7 +246,19 @@ pnpm ready                                     # at the root: format and lint
 - **Places.** `at` in `things.json` is where a thing stands on the map. Midtown is meant to be full, but a test keeps at least 40% of every thing in sight once all of them are built. If a new picture fails it, move the thing to the nearest free spot.
 - **Odds.** Every outcome has its odds in the data, and they decide the result, but a card says nothing about them unless it has `shows_odds`. An answer's `claims` is then printed in place of the real ones.
 - **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. `also` changes what something else of his pays, and `costs_job` names the crony who is out of work once the card is answered. Any other outcome is only money, or what the thing pays, and never a made-up headline or quote.
-- **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling, and buys whatever pays best, whatever comes first in the shop, or only what is new. `player.test.ts` checks that minding the odds and the prices pays, that nobody gets stuck, and that never using EXPAND takes no more than about twice as long in any era.
+- **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling, and buys whatever pays best, whatever comes first in the shop, or only what is new. He posts as soon as he can. `player.test.ts` checks that minding the odds and the prices pays, that nobody gets stuck, and that never using EXPAND takes no more than about twice as long in any era.
+
+### Posting
+
+`src/mechanics/posting`, from The Apprentice on. Every click types a letter of something he really posted (`posts.json`), and sending it starts a frenzy.
+
+- **The numbers** are in `model.ts` and `slot.ts`: `FULL` letters make a post, `PER_MARK` more add an exclamation mark, `FRENZY` is what it pays and for how long, and `NIGHT` doubles it.
+- **The frenzy** is in the slot and not in `effects`, because a card holds it up along with the draft. `running` in `buffs.ts` lists it with the others, and `PLACES` has one place more than cards can fill.
+- **The draft is the progress.** `draft.ts` prints the whole post as large as fits, so a full screen can be sent, and there is no bar. A word is broken only if it is wider than the screen.
+- **Where the phone is** is in `spot.ts`: over his hair, or beside his head and behind him. With hardly any room it stands in front of the edge of his hair, clear of his eye, and uses the letters in `small-print.ts`. Cameras that would be behind it step down (`press.ts`), buffs keep clear of it, and money in the air passes on its right (`keepRightOf`).
+- **The post** lands on the map, leaves by itself, and is in RECEIPTS under POSTED as `post/<number>`. It is not one of the moments and has no MORE.
+- **In Exile** Twitter has closed his account. `isBanned` keeps the phone dead until he has Truth Social, which he keeps in the Second term.
+- **The pacing test** posts as soon as it can (`posts` in `player.ts`), so the prices from The Apprentice on allow for the frenzies.
 
 ### Reading
 
@@ -259,7 +271,7 @@ pnpm ready                                     # at the root: format and lint
 - **An item** is a name and nothing else: `thing/mar-a-lago`, `fired/fred-trump`, `clipping/pizza/0`. `readings.ts` turns a name into words and a picture, `sheet.ts` prints it, and a save drops names that mean nothing any more. For something new, add its name there, in `moment-kinds.ts` and in `moments.ts`, and `tell` it from `receipts.ts`, which hears every event and looks at the state.
 - **MORE** is on a moment only if `readings.ts` has a story for it, and a story says more than its moment did. The browser test presses it on every kind in `moment-kinds.ts`, so a new kind needs a way to come up there.
 - **Once a run.** `seen` keeps the same thing from coming up twice.
-- **RECEIPTS** (`book.ts`) has everything bought, every decision, whoever left and how, and the news, newest first, and lasts from run to run. A decision goes in when its card is put away. A red dot marks what is new, and is never a number. `chapterOf` says which page something belongs on. Pressing a thing on the map opens its story there. A finger gets the nearest thing within 9 pixels.
+- **RECEIPTS** (`book.ts`) has everything bought, every decision, whoever left and how, what he posted, and the news, newest first, and lasts from run to run. A decision goes in when its card is put away. A red dot marks what is new, and is never a number. `chapterOf` says which page something belongs on. Pressing a thing on the map opens its story there. A finger gets the nearest thing within 9 pixels.
 - **In the shop** a thing tells its story before it is bought: under a mouse, or under a finger that is held on it, which then buys nothing. HOLD TO READ is printed beside BUILD, and under the last button of PUBLICITY, until somebody has done it once. `story` in `button.ts` is what makes a whole button do this. It opens on the map, off the cronies, and so does what a buff says on a phone.
 - **His captions** come from the `sources` files of his recordings, through `src/audio/transcripts.ts`.
 - **What stays out:** the ticker, words and money in the air, shouts, and whatever has to be caught.

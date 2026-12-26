@@ -14,19 +14,29 @@ interface Size {
 
 const MARGIN = 2;
 
-/** Where words centred on a point may float without leaving the screen or crossing print that is read. */
+/**
+ * Where words centred on a point may float without leaving the screen or crossing print that is read.
+ * They go to the right of `beside`, as far past its edge as they would have been short of it.
+ */
 export function settle(
   { x, y, rise }: Flight,
   size: Size,
   screen: Size,
   print: ReadonlyArray<Rect>,
+  beside: Rect | null = null,
 ): Flight {
   const [halfWide, halfTall] = [size.width / 2 + MARGIN, size.height / 2 + MARGIN];
-  const across = Math.max(halfWide, Math.min(screen.width - halfWide, x));
+  const level =
+    beside !== null &&
+    Math.min(y, y - rise) - halfTall < beside.y + beside.height &&
+    Math.max(y, y - rise) + halfTall > beside.y;
+  const least = level ? beside.x + beside.width + halfWide : -Infinity;
+  const met = level && x < least && x + halfWide > beside.x;
+  const across = Math.max(halfWide, Math.min(screen.width - halfWide, met ? least * 2 - x : x));
   let [from, to] = [y, y - rise];
   for (const { x: left, y: top, width, height } of print) {
-    const beside = across + halfWide <= left || across - halfWide >= left + width;
-    if (beside) {
+    const passes = across + halfWide <= left || across - halfWide >= left + width;
+    if (passes) {
       continue;
     }
     const upper = top + height / 2 < screen.height / 2;
