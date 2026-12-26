@@ -30,6 +30,7 @@ export default defineConfig({
       "games/trio/trio.html",
       "games/downbeat-live/downbeat-live.html",
       "games/downbeat-live/downbeat-live-grooves.html",
+      "games/downbeat-training/downbeat-training.html",
       ...kits,
       ...old,
       ...site,
