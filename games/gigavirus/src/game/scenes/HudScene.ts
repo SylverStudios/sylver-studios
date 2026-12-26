@@ -2098,13 +2098,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (small.height + big.height + sub.height + gap * 2 > bottom - top) {
       sub.setMaxWidth(titleRoom());
     }
-    if (!stageCardFits(input())) {
-      bigLeast = Math.min(bigLeast, sub.scaleX + 1);
-    }
+    const shrinkTitle = (): void => {
+      while (bigLeast > sub.scaleX + 1 && !stageCardFits(input())) {
+        bigLeast--;
+      }
+    };
+    shrinkTitle();
     while (sub.scaleX > 1 && !stageCardFits(input())) {
       sub.setScale(sub.scaleX - 1);
       sub.setMaxWidth(Math.min(titleRoom(), 220 * u));
-      bigLeast = Math.min(bigLeast, sub.scaleX + 1);
+      shrinkTitle();
     }
     const card = layoutStageCard(input());
     big.setScale(card.bigScale);
