@@ -48,7 +48,7 @@ To check addresses and redirects as Cloudflare serves them, run `TZ=UTC npm run 
 
 ## Games
 
-The games live in `../games/<slug>/`, not here. `_data/games.json` lists the ones the site publishes and the address of each. `npm run games` builds them and copies them into `assets/` or `games/`, where Git ignores them, so edit the originals. It also writes `_data/catalog.json`, which gives templates each published game's `game.json` and address as `site.data.catalog`. The games page lists the 2019 games by their posts and newer ones from the catalog. It needs pnpm and one `pnpm install` at the root of the repository. `npm run build` runs it first; run it yourself before `npm run dev`.
+The games live in `../games/<slug>/`, not here. `_data/games.json` lists the ones the site publishes and the address of each. `npm run games` builds them and copies them into `assets/` or `games/`, where Git ignores them, so edit the originals. It also writes `_data/catalog.json`, which gives templates each published game's `game.json` and address as `site.data.catalog`. The games page lists newer games from the catalog first, newest first with the newest across the full width, then the 2019 games by their posts. It needs pnpm and one `pnpm install` at the root of the repository. `npm run build` runs it first; run it yourself before `npm run dev`.
 
 ## Project Structure
 
