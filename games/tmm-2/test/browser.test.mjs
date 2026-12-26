@@ -370,7 +370,7 @@ for (const [how, viewport, options] of [
         options.hasTouch ? page.touchscreen.tap(door, y) : page.mouse.click(door, y);
       await press();
       await press();
-      await play(page, 0.2);
+      await play(page, 0.1);
       await press();
       const session = await context.newCDPSession(page);
       const finger = (type, touchPoints) =>
