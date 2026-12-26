@@ -17,6 +17,7 @@ import type { SaveDisk, SaveLedger } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
+import { PLAYTEST } from "../playtest.ts";
 import { unlockField } from "../playtestUnlock.ts";
 
 declare const __GV_BUILD__: string;
@@ -650,10 +651,10 @@ function flush(): void {
 }
 
 /**
- * The only telemetry surface the game calls. Every call is a no-op until
- * startSession() finds a playtest server, and stays one when there is none.
+ * Every call is a no-op until startSession() finds a playtest server, and stays
+ * one when there is none.
  */
-export const telemetry = {
+const playtest = {
   startSession,
   savesSettled,
   watchFrames,
@@ -665,3 +666,21 @@ export const telemetry = {
   endRun,
   flush,
 };
+
+const nothing = (): void => undefined;
+
+const off: typeof playtest = {
+  startSession: nothing,
+  savesSettled: () => Promise.resolve(),
+  watchFrames: nothing,
+  draftRow: nothing,
+  startRun: nothing,
+  startStage: nothing,
+  frame: nothing,
+  event: nothing,
+  endRun: nothing,
+  flush: nothing,
+};
+
+/** The only telemetry surface the game calls. The public build has none: nothing is probed, recorded or sent. */
+export const telemetry = PLAYTEST ? playtest : off;

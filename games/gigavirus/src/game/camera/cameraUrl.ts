@@ -1,4 +1,5 @@
 import { PAST_FADE } from "../../sim/camera/followCamera.ts";
+import { pageSearch } from "../playtest.ts";
 import type { CameraTuning, ZoomKnot } from "../../sim/camera/followCamera.ts";
 
 function nums(v: string | null): Array<number> {
@@ -13,7 +14,7 @@ function num(q: URLSearchParams, k: string, lo: number, hi: number, def: number)
   return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
 }
 
-export function cameraFromUrl(base: CameraTuning, search = window.location.search): CameraTuning {
+export function cameraFromUrl(base: CameraTuning, search = pageSearch()): CameraTuning {
   const q = new URLSearchParams(search);
   const zooms = nums(q.get("zoom"));
   const past = nums(q.get("past"));

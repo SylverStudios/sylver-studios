@@ -5,6 +5,7 @@ import { affordableGenes } from "../../sim/meta/genes.ts";
 import { FEATS, featMutations } from "../../sim/meta/feats.ts";
 import { activeModifiers } from "../../sim/meta/resistance.ts";
 import { strainById } from "../../sim/meta/strains.ts";
+import { PLAYTEST } from "../playtest.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { unlockKey } from "../meta.ts";
@@ -110,7 +111,7 @@ export class TitleScene extends Phaser.Scene {
     if (!stage) {
       return;
     }
-    if (services.protoParam === "colony3" && !services.protoUsed) {
+    if (PLAYTEST && services.protoParam === "colony3" && !services.protoUsed) {
       services.protoUsed = true;
       this.scene.start("Colony3", colony3Start());
       return;
@@ -378,7 +379,7 @@ export class TitleScene extends Phaser.Scene {
 
     const s = services.save.data.stats;
     this.buildDna();
-    if (services.unlockAll) {
+    if (PLAYTEST && services.unlockAll) {
       pixelText(this, safe.left + 6 * u, safe.top + 12 * u, "PLAYTEST: ALL CARDS", {
         size: 1,
         bold: true,

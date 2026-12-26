@@ -79,6 +79,7 @@ import { flashScale, flickerRate, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
 import type { StageFx } from "../stages/stageFx.ts";
+import { PLAYTEST } from "../playtest.ts";
 import { telemetry } from "../telemetry/index.ts";
 import { transitionTo } from "./TransitionScene.ts";
 
@@ -781,6 +782,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private applyBot(): void {
+    if (!PLAYTEST) {
+      return;
+    }
     const i = run.input;
     if (run.paused || run.frozen || this.drafting || this.ended || this.outbreak) {
       i.stickActive = false;
@@ -2983,7 +2987,7 @@ export class PlayScene extends Phaser.Scene {
 
   private applyDebugMutations(): void {
     const text = services.mutParam;
-    if (!text) {
+    if (!PLAYTEST || !text) {
       return;
     }
     for (const raw of text.split(",")) {
@@ -3004,7 +3008,7 @@ export class PlayScene extends Phaser.Scene {
 
   private installDebug(): void {
     const kb = this.input.keyboard;
-    if (!kb) {
+    if (!PLAYTEST || !kb) {
       return;
     }
     const toast = (text: string) =>

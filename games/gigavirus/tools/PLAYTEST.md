@@ -15,11 +15,18 @@ playtesting is over (see [Tearing it out](#tearing-it-out)).
 
 ## Running it
 
-Build, then serve `dist/` with the playtest server instead of `vp preview`:
+The default build (`vp build`, `pnpm --filter gigavirus build`) is the public one.
+It has no playtest client and ignores every address parameter on this page, and
+`tools/public-build.test.mjs` fails if any of that comes back. Only
+`--mode playtest` (or `pnpm --filter gigavirus build:playtest`) makes the build
+this page describes; `src/game/playtest.ts` holds the switch. `vp dev` and the
+tests run with it on.
+
+Build with that mode, then serve `dist/` with the playtest server instead of `vp preview`:
 
 ```sh
 cd games/gigavirus
-npx vp build
+npx vp build --mode playtest
 PLAYTEST_HOST=0.0.0.0 PLAYTEST_PORT=4193 node tools/playtest-server.mjs
 ```
 
@@ -46,7 +53,7 @@ when the server starts (a fresh machine), it restores it from that snapshot.
 
 ### How the game finds the server
 
-On boot, the game probes `api/playtest` on its own origin, with a 4 s timeout
+On boot, a playtest build probes `api/playtest` on its own origin, with a 4 s timeout
 and no redirects. It turns on only if the answer is exactly
 `{"service":"gigavirus-playtest","v":1}`, meaning this server at this schema
 version. Anything else means no telemetry for that page load. That includes
@@ -425,7 +432,7 @@ the meaning of an existing field, and make the report read both versions.
 
 ## Tearing it out
 
-1. Delete `src/game/telemetry/`, `tools/playtest-server.mjs`,
+1. Delete `src/game/telemetry/`, `tools/public-build.test.mjs`, `tools/playtest-server.mjs`,
    `tools/playtest-report.mjs`, their tests, and this file.
 2. Remove the `telemetry` import and calls in these files:
    - `src/game/boot.ts` (`startSession`)
