@@ -81,3 +81,8 @@ exclude:
   - vendor/cache/
   - vendor/gems/
   - vendor/ruby/
+  - wrangler.jsonc
+
+# Cloudflare reads this file from the built site. Jekyll skips names that start with "_".
+include:
+  - _redirects

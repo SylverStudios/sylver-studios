@@ -1,0 +1,4 @@
+# Netlify answered a dated address with and without .html, and links, the feed and the sitemap use
+# both. Cloudflare alone would redirect the .html form, so serve it in place.
+/:section/:year/:month/:day/:title.html /:section/:year/:month/:day/:title 200
+/archive.html /archive 200
