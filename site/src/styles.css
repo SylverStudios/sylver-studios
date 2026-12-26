@@ -82,6 +82,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 /* The plain card: what a slot shows without the liquid. Measured in the card's own 400 by 570 units. */
 .plain{--u:.25cqw;position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(20*var(--u)) calc(24*var(--u));border-radius:calc(22*var(--u));background:linear-gradient(128deg,#f6f7fb,#d3d7e2 38%,#fbfbfe 55%,#cbd0dc 78%,#eceef4);box-shadow:0 calc(14*var(--u)) calc(34*var(--u)) #24233e33,inset 0 0 0 calc(2*var(--u)) #fff,inset 0 0 0 calc(9*var(--u)) #ffffff73;color:#121122;overflow:hidden;pointer-events:none}
 .live .plain{opacity:0}
+.plain{transition:transform .2s,box-shadow .2s,filter .2s}
+@media(hover:hover){.slot:hover .plain{transform:translateY(-1.2%);box-shadow:0 calc(24*var(--u)) calc(48*var(--u)) #24233e4d,inset 0 0 0 calc(2*var(--u)) #fff,inset 0 0 0 calc(9*var(--u)) #ffffffc0}}
+.slot:active .plain{transform:scale(.985);filter:brightness(.93);transition-duration:0s}
 .plain-art{flex:none;position:relative;display:block;height:calc(320*var(--u));margin:0 calc(-5*var(--u));border-radius:calc(12*var(--u));overflow:hidden;outline:calc(1.5*var(--u)) solid #24203d;background:radial-gradient(circle at 50% 66%,#fa8724,#2b166b 92%)}
 .deep .plain-art{background:radial-gradient(circle at 50% 50%,#19b3c6,#0291c7 45%,#291475)}
 .plain-art img{position:absolute;inset:0;margin:auto;width:92%;max-height:100%;object-fit:contain}

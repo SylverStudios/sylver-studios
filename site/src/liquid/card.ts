@@ -325,6 +325,32 @@ const SCATTER: ReadonlyArray<readonly [number, number, number, number]> = [
  * One card: a thin slab with a foil face on each side. Its facts come from the Face that
  * the page writes from the game's game.json.
  */
+/** Pictures already fetched, kept so that a card dealt again has them at once instead of a moment later. */
+const textures = new Map<string, { texture: T.Texture; loaded: Promise<void> }>();
+function fetched(address: string) {
+  let kept = textures.get(address);
+  if (kept === undefined) {
+    let done = () => {};
+    const loaded = new Promise<void>((resolve) => (done = resolve));
+    kept = { texture: new T.TextureLoader().load(address, done), loaded };
+    textures.set(address, kept);
+  }
+  return kept;
+}
+const images = new Map<string, HTMLImageElement>();
+/** An image to draw from, kept the same way. `ready` runs at once if it has already loaded. */
+function drawn(address: string, ready: (img: HTMLImageElement) => void) {
+  let img = images.get(address);
+  if (img === undefined) {
+    img = new Image();
+    img.src = address;
+    images.set(address, img);
+  }
+  const kept = img;
+  if (kept.complete && kept.naturalWidth > 0) ready(kept);
+  else kept.addEventListener("load", () => ready(kept), { once: true });
+  return kept;
+}
 function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face) {
   const center = new T.Vector2(),
     box = new T.Vector2();
@@ -348,32 +374,37 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
   body.translate(0, 0, -2);
   const edge = new T.MeshPhongMaterial({ color: 11713233, shininess: 90, specular: 16777215 });
   group.add(new T.Mesh(body, edge));
-  const loader = new T.TextureLoader();
+  let alive = true;
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
-  const picture = (address: string | undefined) =>
-    address ? loader.load(address, refresh) : blank;
+  const picture = (address: string | undefined) => {
+    if (!address) return blank;
+    const kept = fetched(address);
+    void kept.loaded.then(() => alive && refresh());
+    return kept.texture;
+  };
   const portrait = picture(card.classic ? card.shot : card.figure);
   const token = picture(card.token);
   const g = surface(400, 352),
     coins = new T.CanvasTexture(g.canvas);
-  const img = new Image();
-  img.onload = () => {
-    for (const [x, y, r, a] of SCATTER) {
-      g.save();
-      g.translate(x, y);
-      g.rotate(a);
-      g.shadowColor = "#4d1638";
-      g.shadowBlur = 12;
-      g.drawImage(img, -r, -r, r * 2, r * 2);
-      g.restore();
-    }
-    coins.needsUpdate = true;
-    refresh();
-  };
-  if (card.scatter) img.src = card.scatter;
-  const glyph = new Image();
-  const labels = [label(false, card), label(true, card)];
+  if (card.scatter) {
+    drawn(card.scatter, (img) => {
+      if (!alive) return;
+      for (const [x, y, r, a] of SCATTER) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(a);
+        g.shadowColor = "#4d1638";
+        g.shadowBlur = 12;
+        g.drawImage(img, -r, -r, r * 2, r * 2);
+        g.restore();
+      }
+      coins.needsUpdate = true;
+      refresh();
+    });
+  }
+  const glyph = card.glyph ? drawn(card.glyph, () => queueMicrotask(letter)) : new Image();
+  const labels = [label(false, card, glyph), label(true, card, glyph)];
   // A face has the card's own outline. Cut from a rectangle inside the shader, its round corners
   // were stepped: the renderer smooths the edges of shapes, not what a shader throws away.
   const sheet = new T.ShapeGeometry(shape);
@@ -414,22 +445,19 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     group.add(plane);
     return plane;
   });
-  let alive = true;
-  const letter = () => {
+  function letter() {
     if (!alive) return;
     labels.forEach((tex, i) => {
       tex.image = label(!!i, card, glyph).image;
       tex.needsUpdate = true;
     });
     refresh();
-  };
+  }
   Promise.all([
     document.fonts.load('800 46px "Barlow Condensed"'),
     document.fonts.load('500 17px "DM Sans"'),
     document.fonts.load('800 21px "DM Sans"'),
   ]).then(letter);
-  glyph.onload = letter;
-  if (card.glyph) glyph.src = card.glyph;
   return {
     group,
     faces,
@@ -446,9 +474,8 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, card: Face
     },
     dispose() {
       alive = false;
-      img.onload = glyph.onload = null;
       for (const mesh of faces) mesh.material.dispose();
-      for (const t of [...labels, portrait, coins, token, blank, edge, body, sheet]) t.dispose();
+      for (const t of [...labels, coins, blank, edge, body, sheet]) t.dispose();
     },
   };
 }
