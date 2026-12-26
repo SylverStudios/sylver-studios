@@ -123,7 +123,7 @@ export class Shop {
     });
     this.tabs = (["build", "once"] as const).map((id) => {
       const { plate, label } = plated(
-        id === "build" ? `${build.label} & ${more.label}` : once.label,
+        id === "build" ? `${build.label} + ${more.label}` : once.label,
       );
       label.setOrigin(0.5).setCenterAlign();
       const { tip } = id === "once" ? once : {};
@@ -149,7 +149,7 @@ export class Shop {
       const { plate, label } = plated(words);
       label.setOrigin(0, 0.5);
       if (tip) {
-        tips.add({ bounds: () => boundsOf(label), tip });
+        tips.add({ bounds: () => boundsOf(label) ?? this.turner.name, tip });
       }
       return { id, plate, label };
     });
@@ -179,15 +179,21 @@ export class Shop {
     return this.shown;
   }
 
-  /** Where to press to get at a button: itself, or its tab. Null when it is not for sale. */
-  way(button: ShopButton | undefined): { at: Rect; to: "button" | "tab" } | null {
+  /** Where to press to get at a button: itself, or its tab. `under` is the name of what he has, if it is in that list. Null when it is not for sale. */
+  way(
+    button: ShopButton | undefined,
+  ): { at: Rect; to: "button" | "tab"; under?: Rect | undefined } | null {
     const entry = this.items.find((each) => each.button === button);
     if (!entry?.fits) {
       return null;
     }
     const tab = tabOf(entry.item.list);
     return tab === this.open
-      ? { at: entry.button.area, to: "button" }
+      ? {
+          at: entry.button.area,
+          to: "button",
+          under: entry.item.list === "more" ? this.heads[1]!.plate.getBounds() : undefined,
+        }
       : { at: this.tabs.find(({ id }) => id === tab)!.plate.getBounds(), to: "tab" };
   }
 
@@ -409,7 +415,7 @@ export class Shop {
     const { build, more } = this.defs.lists;
     const [first, second] = this.tabs;
     const two = tall >= TAB.height + 10;
-    first!.label.setText(`${build.label} &${two ? "\n" : " "}${more.label}`);
+    first!.label.setText(`${build.label} +${two ? "\n" : " "}${more.label}`);
     const spare = (width - 1 - first!.label.width - second!.label.width) / 2;
     let left = x;
     for (const { id, plate, label, pip } of this.tabs) {
@@ -432,7 +438,7 @@ export class Shop {
   private arrangeFirst(y: number, foot: number, shelves: Record<ListId, Array<Shelved>>): number {
     const { x, width } = this.area;
     const open = this.open === "build";
-    const { shown, head, tall, gap, turner } = share(
+    const { shown, head, tall, gap, turner, bar } = share(
       width,
       foot - y,
       {
@@ -449,19 +455,23 @@ export class Shop {
     let top = y;
     for (const { id, plate, label } of this.heads) {
       const there = shown[id] > 0;
+      const folded = id === "more" && bar > 0;
       plate
         .setPosition(x, top)
         .setSize(width - 1, head - 1)
-        .setVisible(open && there);
+        .setVisible(open && there && !folded);
       const line = Math.round(top + head / 2);
-      label.setPosition(x + 6, line).setVisible(open && there);
+      label.setPosition(x + 6, line).setVisible(open && there && !folded);
       if (open && top === y) {
         this.hint.setPosition(x + width - 5, line);
       }
       if (!there) {
         continue;
       }
-      top += head + gap;
+      if (folded && open) {
+        this.turner.place({ x, y: top, width: width - 1, height: bar }, label.text);
+      }
+      top += (folded ? bar : head) + gap;
       const under = top;
       top = this.stack(shelves[id].slice(0, shown[id]), top, tall, gap);
       if (id === "more" && open) {

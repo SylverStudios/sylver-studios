@@ -11,6 +11,8 @@ export interface Shares {
   gap: number;
   /** How tall the strip is that moves the list of what he has. 0 if all of it fits. */
   turner: number;
+  /** How tall that strip is when it is also the name of the list, for a finger. 0 if it is not. */
+  bar: number;
 }
 
 /** Buttons have three lines while there is room for them, and two on a phone. */
@@ -44,24 +46,25 @@ export function share(width: number, height: number, there: Counts, finger = 0):
       once: Math.min(counts.once, there.once),
     };
     const least = Math.max(row.least, finger);
-    const turner = shown.more < there.more ? strip : 0;
+    const turns = shown.more < there.more;
+    const turner = turns && finger === 0 ? strip : 0;
+    const bar = turns && finger > 0 ? Math.min(finger, Math.round(height / 4)) : 0;
     // The tab says what the last list is, so it has no name of its own.
     const heads = [shown.build, shown.more].filter((count) => count > 0).length;
     const buttons = Math.max(1, shown.build + shown.more + shown.once);
-    const free = height - heads * (head + gap) - (turner && turner + gap);
+    const free = height - heads * (head + gap) - (turner && turner + gap) - (bar && bar - head);
     const tall = Math.min(Math.max(row.most, least), Math.floor(free / buttons) - gap);
-    // Whatever is left over makes the strip easier to hit.
-    const spare = Math.max(0, free - buttons * (tall + gap));
     return {
       shown,
       head,
       gap,
-      turner: turner && Math.max(turner, Math.min(finger, turner + spare)),
+      turner,
+      bar,
       least,
       tall,
     };
   });
-  const { shown, head, tall, gap, turner } =
+  const { shown, head, tall, gap, turner, bar } =
     tries.find((each) => each.tall >= each.least) ?? tries.at(-1)!;
-  return { shown, head, tall, gap, turner };
+  return { shown, head, tall, gap, turner, bar };
 }

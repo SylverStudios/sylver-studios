@@ -12,7 +12,7 @@ import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
-import { above, after, below, beside } from "../ui/guide.ts";
+import { above, after, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ListId } from "../ui/shop.ts";
@@ -261,7 +261,13 @@ export class AwayScene extends GameScene {
       if (!way || !upright) {
         return way && beside(way.at);
       }
-      return way.to === "tab" ? below(way.at) : after(way.at, this.trump.tie);
+      if (way.to === "tab") {
+        return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
+      }
+      // Beside a low row are his hands, so the arrow is at the name of its list, and the row lights up.
+      return way.under
+        ? { ...after({ ...way.under, y: way.under.y - 3 }, this.trump.tie), frame: way.at }
+        : after(way.at, this.trump.tie);
     };
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
