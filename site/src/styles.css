@@ -40,6 +40,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 .pool{position:fixed;top:0;left:0;width:100%;height:100lvh;z-index:-2;pointer-events:none;visibility:hidden;transition:filter .45s,transform .45s}
 .live .pool{visibility:visible}
 .stage:not(.quiet){touch-action:pan-y}
+/* The pool draws each card where its link is, so it has to know where the page is scrolled to. While
+   an iPhone's address bar folds away or comes back, Safari tells a page that only ten times a
+   second, and the cards moved in steps. It tells every frame to a page with an animation that is
+   driven by the scroll and that the page itself has to work out. So here is one, of a property
+   that does nothing to a canvas placed by itself. */
+@supports(-webkit-touch-callout:none){
+.stage:not(.quiet) .pool{animation:follow linear both;animation-timeline:scroll(root)}
+@keyframes follow{to{order:1000}}
+}
 .quiet.stage::before{top:-40px;left:-40px;width:calc(100% + 80px);height:calc(100lvh + 80px);filter:blur(16px)}
 /* Behind a reading page the pool goes out of focus and a little larger, which keeps the soft edge
    of the blur off the screen. The canvas keeps its size, so the liquid carries on across pages. */
