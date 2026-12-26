@@ -333,6 +333,11 @@ export abstract class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Whether a letter is telling him what came in while he was away. */
+  protected get reporting(): boolean {
+    return this.letter.open;
+  }
+
   /** Whether a card is covering the game. Nobody leaves behind one. */
   protected get covered(): boolean {
     return (
@@ -347,6 +352,9 @@ export abstract class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const before = this.session.state;
     const away = this.session.tick(!this.covered);
+    if (this.session.slept) {
+      this.juice.clear();
+    }
     this.checkSave();
     if (away && this.started && !this.letter.open && !this.views.covering) {
       this.overlays.close();
