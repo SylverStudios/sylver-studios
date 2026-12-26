@@ -7,6 +7,7 @@ import { extname, join } from "node:path";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { PNG } from "pngjs";
 import { MOMENT_KINDS } from "../src/away/moment-kinds.ts";
 
 /** "2/3" runs the second of every three tests, so that three jobs can share them. */
@@ -369,7 +370,7 @@ for (const [how, viewport, options] of [
         options.hasTouch ? page.touchscreen.tap(door, y) : page.mouse.click(door, y);
       await press();
       await press();
-      await play(page, 0.2);
+      await play(page, 0.1);
       await press();
       const session = await context.newCDPSession(page);
       const finger = (type, touchPoints) =>
@@ -1025,6 +1026,137 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
   assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
   assert.deepEqual(bare, ["first-cent", "unsaved"], "these have nothing more to say");
+});
+
+/** Two things he has bought and somebody he has hired, and the story of none of them read. */
+const unopened = () => {
+  const done = ["shore-haven", "beach-haven"];
+  const unread = [...done.map((id) => `thing/${id}`), "hired/fred-trump"];
+  return {
+    version: 6,
+    savedAt: Date.now() + 60_000,
+    state: {
+      cash: 5000,
+      lifetimeEarned: 9000,
+      clicks: 50,
+      ...atWork("fred-trump", 5),
+      mechanics: {
+        visitors: { seed: 7, wait: 900 },
+        works: { seed: 7, done },
+        reading: { book: unread.map((id) => ({ id })), unread, seen: unread },
+      },
+    },
+  };
+};
+
+/** RECEIPTS: where it is on the page, and how many lines of it are new. */
+const receipts = (page) =>
+  page.evaluate(() => {
+    const [x, y, unread] = document.body.dataset.receipts.split(",").map(Number);
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return { at: [x * zoom, y * zoom], unread };
+  });
+
+test("pointing at things leaves the names on the map alone", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, unopened());
+  const names = () => page.evaluate(() => document.body.dataset.names.split("|"));
+  await page.keyboard.press("Enter");
+  await play(page, 1);
+  const all = await names();
+  assert.deepEqual(all.slice(1), ["MANHATTAN", "QUEENS", "BROOKLYN", "STATEN IS."]);
+  assert.match(all[0], /^FRED'S NEW YORK/);
+  const spots = {
+    receipts: (await receipts(page)).at,
+    "the dock": [214, 650],
+    "a row of the shop": [1110, 180],
+    "a tab": [1200, 26],
+    "a crony": [520, 580],
+    "a chair": [712, 600],
+    "a thing on the map": [635, 440],
+    "the sign": [674, 206],
+    "his income": [196, 90],
+  };
+  for (const [what, at] of Object.entries(spots)) {
+    await page.mouse.move(...at);
+    await play(page, 0.5);
+    assert.deepEqual(await names(), all, what);
+  }
+  await page.mouse.click(...spots["a thing on the map"]);
+  await play(page, 0.3);
+  assert.notEqual(await story(page), "");
+  assert.ok((await names()).length < all.length, "a story takes away what it covers");
+  await page.keyboard.press("Escape");
+  await play(page, 0.1);
+  assert.deepEqual(await names(), all);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a line of RECEIPTS is new until it is pressed", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, unopened());
+  const DOTS = { bought: [400, 136], cronies: [704, 136], first: [618, 216], second: [618, 262] };
+  const dots = async () => {
+    const { data, width } = PNG.sync.read(await page.screenshot());
+    return Object.keys(DOTS).filter((name) => {
+      const [x, y] = DOTS[name];
+      const [red, green, blue] = data.subarray((y * width + x) * 4);
+      return red > 200 && green < 120 && blue < 120;
+    });
+  };
+  const press = async (...at) => {
+    await page.mouse.click(...at);
+    await play(page, 0.4);
+  };
+  await page.keyboard.press("Enter");
+  await play(page, 1);
+  const { at, unread } = await receipts(page);
+  assert.equal(unread, 3);
+  await press(...at);
+  await press(330, 148);
+  assert.deepEqual(await dots(), ["bought", "cronies", "first", "second"], "opening reads nothing");
+  await press(400, 230);
+  await press(330, 187);
+  assert.deepEqual(await dots(), ["bought", "cronies", "second"]);
+  await press(400, 276);
+  assert.deepEqual(await dots(), ["cronies"], "nothing on its tab is new");
+  await press(640, 148);
+  await press(400, 230);
+  assert.deepEqual(await dots(), []);
+  await page.keyboard.press("Escape");
+  await play(page, 0.3);
+  assert.equal((await receipts(page)).unread, 0, "nor anywhere");
+  await page.clock.resume();
+  await savedState(page);
+  await page.reload();
+  await reopened(page);
+  assert.equal((await receipts(page)).unread, 0, "and it stays read");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a finger has 44 pixels to open RECEIPTS with", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill({ width: 320, height: 568 }, unopened(), {
+    hasTouch: true,
+    scale: 2,
+  });
+  const tap = async (...at) => {
+    await page.touchscreen.tap(...at);
+    await play(page, 0.5);
+  };
+  await tap(160, 280);
+  for (const [corner, left] of [
+    [[277, 121], 2],
+    [[319, 79], 1],
+  ]) {
+    await tap(...corner);
+    await tap(51, 178);
+    await tap(100, left === 2 ? 218 : 241);
+    assert.equal((await receipts(page)).unread, left, `opened at ${corner}`);
+    await tap(290, 158);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
 });
 
 test(

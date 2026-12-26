@@ -44,8 +44,8 @@ interface Cut {
   top: number;
 }
 interface Sheet {
-  /** Printed over everything that is lit. */
-  labels?: string;
+  /** The names of its places, printed over everything that is lit. */
+  names?: ReadonlyArray<string>;
   sign: (share: number, state: GameState) => string;
 }
 
@@ -54,7 +54,7 @@ const goldShare = (state: GameState, era: EraId): number =>
 
 const SHEETS: Readonly<Partial<Record<EraId, Sheet>>> = {
   "trust-fund-kid": {
-    labels: "labels",
+    names: ["MANHATTAN", "QUEENS", "BROOKLYN", "STATEN IS."],
     sign: (share) => `FRED'S NEW YORK: ${share}% YOURS`,
   },
   casinos: { sign: (share) => `THE EAST COAST: ${share}% LIT` },
@@ -127,8 +127,6 @@ function pictureOf(
 }
 
 const HALF = TABLE.width / 2;
-/** How far down the sheet of names the first one goes. */
-const MANHATTAN = 14;
 
 /** What the piece of a state that he lost is called: a sheet of gold in the shape of it. */
 const SHEET = " sheet";
@@ -144,7 +142,7 @@ interface Site {
 export class EraMap implements TableMap {
   private readonly scene: Phaser.Scene;
   private readonly base: Phaser.GameObjects.Image;
-  private readonly labels: Phaser.GameObjects.Image;
+  private readonly names = new Map<string, Phaser.GameObjects.Image>();
   private readonly sign: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly work: Phaser.GameObjects.Graphics;
@@ -170,12 +168,7 @@ export class EraMap implements TableMap {
         }
       }
     }
-    const { base, lit } = this.sheet;
-    this.base = scene.add.image(0, 0, base).setOrigin(0).setDepth(DEPTH.map);
-    this.labels = scene.add
-      .image(0, 0, lit)
-      .setOrigin(0)
-      .setDepth(DEPTH.pins + 0.3);
+    this.base = scene.add.image(0, 0, this.sheet.base).setOrigin(0).setDepth(DEPTH.map);
     this.work = scene.add.graphics().setDepth(DEPTH.pins + 0.9);
     this.sign = scene.add.rectangle(0, 0, 10, 13).setDepth(DEPTH.pins + 0.95);
     this.title = scene.add
@@ -193,10 +186,20 @@ export class EraMap implements TableMap {
     return boundsOf(this.title);
   }
 
-  hideNames(title: boolean, places: boolean): void {
+  hideNames(title: boolean, isCovered: (place: Rect) => boolean): void {
     this.title.setAlpha(title ? 0 : 1);
     this.sign.setAlpha(title ? 0 : 1);
-    this.labels.setAlpha(places ? 0 : 1);
+    // Trump Tower goes up where the map says MANHATTAN, and he would not have it the other way round.
+    const tower = this.state !== null && admired(this.state) !== null;
+    const printed = [...this.names].filter(([name, image]) => {
+      const shown = !(tower && name === "MANHATTAN") && !isCovered(image.getBounds());
+      image.setVisible(shown);
+      return shown;
+    });
+    document.body.dataset.names = [
+      ...(this.title.visible && !title ? [this.title.text] : []),
+      ...printed.map(([name]) => name),
+    ].join("|");
   }
 
   get pointed(): { thing: Thing; area: Rect } | null {
@@ -209,12 +212,13 @@ export class EraMap implements TableMap {
     const { fill, trim, text } = look(id).plate;
     this.sign.setFillStyle(fill).setStrokeStyle(1, trim);
     this.title.setTint(text);
-    const { base, lit, cuts, labels } = this.sheet;
+    const { base, lit, names = [] } = this.sheet;
     this.base.setTexture(base);
-    const cut = labels === undefined ? undefined : cuts[labels];
-    this.labels.setVisible(cut !== undefined);
-    if (cut && labels !== undefined) {
-      this.labels.setTexture(lit, labels);
+    this.names.forEach((image) => image.destroy());
+    this.names.clear();
+    for (const name of names) {
+      const image = this.scene.add.image(0, 0, lit, name).setOrigin(0);
+      this.names.set(name, image.setDepth(DEPTH.pins + 0.3));
     }
     if (moved) {
       for (const image of this.lights.values()) {
@@ -522,16 +526,12 @@ export class EraMap implements TableMap {
   show(state: GameState): void {
     this.state = state;
     const { done, of } = progress(state, this.dressed);
-    const last = admired(state);
     const text = this.sheet.sign(Math.floor((done / of) * 100), state);
     if (this.title.text !== text) {
       this.title.setText(text);
       this.sign.setSize(this.title.width + 12, 13).setOrigin(0.5);
     }
     this.work.clear();
-    // Trump Tower goes up where the map says MANHATTAN, and he would not have it the other way round.
-    const covered = last ? MANHATTAN : 0;
-    this.labels.setCrop(0, covered, this.labels.width, this.labels.height - covered);
     works
       .of(state)
       .waiting.filter(isThing)
@@ -786,10 +786,10 @@ export class EraMap implements TableMap {
   private settle(): void {
     const { x, y } = this.corner;
     this.base.setPosition(x, y);
-    const { cuts, labels } = this.sheet;
-    const print = labels === undefined ? undefined : cuts[labels];
-    if (print) {
-      this.labels.setPosition(x + print.left, y + print.top);
+    const { cuts } = this.sheet;
+    for (const [name, image] of this.names) {
+      const { left, top } = cuts[name]!;
+      image.setPosition(x + left, y + top);
     }
     const middle = { x: x + HALF, y: y + TABLE.land.top - 10 };
     this.sign.setPosition(middle.x, middle.y);

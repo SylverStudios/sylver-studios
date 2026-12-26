@@ -30,7 +30,7 @@ export function landingIn(era: EraId, own: GameState): GameState {
     (each: GameState) => works.put(each, { seed: UNDRAWN, best: works.of(own).best }),
     (each: GameState) => visitors.put(each, { seed: UNDRAWN }),
     (each: GameState) => posting.put(each, { typed: 0, posts: 0, nightPosts: 0, left: 0 }),
-    (each: GameState) => reading.put(each, { fresh: [], held: reading.of(own).held }),
+    (each: GameState) => reading.put(each, { unread: [], held: reading.of(own).held }),
   ].reduce((now, change) => change(now), state);
 }
 

@@ -24,7 +24,7 @@ function box(ctx: CanvasRenderingContext2D, color: string, ...rects: Array<Array
   }
 }
 
-/** Sound, music, achievements, statistics, settings and what's new, each followed by itself switched off. */
+/** Sound, music, achievements, statistics, settings, what's new and RECEIPTS, each followed by itself switched off. */
 const DOCK: ReadonlyArray<Array<Array<number>>> = [
   [
     [3, 6, 3, 4],
@@ -74,6 +74,23 @@ const DOCK: ReadonlyArray<Array<Array<number>>> = [
     [4, 8, 2, 3],
     [7, 8, 3, 1],
     [7, 10, 3, 1],
+  ],
+  [
+    [3, 2, 10, 1],
+    [3, 3, 1, 11],
+    [12, 3, 1, 11],
+    [4, 12, 1, 1],
+    [5, 11, 1, 1],
+    [6, 12, 1, 1],
+    [7, 13, 2, 1],
+    [9, 12, 1, 1],
+    [10, 11, 1, 1],
+    [11, 12, 1, 1],
+    [5, 4, 6, 1],
+    [5, 6, 3, 1],
+    [10, 6, 1, 1],
+    [5, 8, 3, 1],
+    [10, 8, 1, 1],
   ],
 ];
 const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void => {
