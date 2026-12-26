@@ -8,6 +8,7 @@ const FILES = [
   "sources-soundbites",
   "sources-heat",
   "sources-cards",
+  "sources-posting",
 ];
 const sources = object({ clips: array(object({ file: string(), transcript: string() })) });
 

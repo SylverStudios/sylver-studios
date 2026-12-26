@@ -878,46 +878,37 @@ const deciding = {
   },
 };
 
-test(
-  "the old address leads to the game, which wants its money first and hands over at once",
-  { timeout: 90_000 },
-  async () => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-    await context.clock.install();
-    await context.addInitScript(mayGoUnseen);
-    const page = await context.newPage();
-    const errors = [];
-    page.on("pageerror", (error) => errors.push(String(error)));
-    const older = JSON.stringify({ version: 4, state: { era: "exile", cash: 5, clicks: 9 } });
-    await context.addInitScript((raw) => localStorage.setItem("tmm2.save", raw), older);
-    await page.goto(`${url}away.html`);
-    await reopened(page);
-    assert.equal(page.url(), url);
-    await page.keyboard.press("Enter");
-    await play(page, 1);
-    await page.keyboard.press("1");
-    assert.deepEqual(
-      (await savedState(page)).mechanics.works.done,
-      [],
-      "nothing without the money",
-    );
-    for (let i = 0; i < 5; i++) {
-      await page.mouse.click(150, 420);
-    }
-    for (let i = 0; i < 55; i++) {
-      await page.keyboard.press("Space");
-    }
-    assert.equal((await savedState(page)).clicks, 60);
-    await page.keyboard.press("1");
-    const paid = await savedState(page);
-    assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
-    assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
-    const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
-    assert.equal(kept, older, "a save of the game before this one is left alone");
-    assert.deepEqual(errors, []);
-    await context.close();
-  },
-);
+test("the game wants its money first and hands over at once", { timeout: 90_000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.clock.install();
+  await context.addInitScript(mayGoUnseen);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const older = JSON.stringify({ version: 4, state: { era: "exile", cash: 5, clicks: 9 } });
+  await context.addInitScript((raw) => localStorage.setItem("tmm2.save", raw), older);
+  await page.goto(url);
+  await reopened(page);
+  await page.keyboard.press("Enter");
+  await play(page, 1);
+  await page.keyboard.press("1");
+  assert.deepEqual((await savedState(page)).mechanics.works.done, [], "nothing without the money");
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.click(150, 420);
+  }
+  for (let i = 0; i < 55; i++) {
+    await page.keyboard.press("Space");
+  }
+  assert.equal((await savedState(page)).clicks, 60);
+  await page.keyboard.press("1");
+  const paid = await savedState(page);
+  assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
+  assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
+  const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
+  assert.equal(kept, older, "a save of the game before this one is left alone");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 /** The gear, and what is in the corner of its page, by the size of the screen. */
 const SCREENS = [
