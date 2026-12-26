@@ -33,3 +33,5 @@ pnpm -r run test:browser    # needs Chromium; CHROMIUM_BIN picks one
 ```
 
 CI runs these for the games a change touches, and for every game when the change is to something they share. `.github/plan.mjs` decides which, and prints its plan in the `lint` job.
+
+This line is a trial of the CI plan and will not be merged.
