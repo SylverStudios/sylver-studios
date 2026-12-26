@@ -8,7 +8,7 @@ import { basename, dirname } from "node:path";
 /** Browser tests that are slow enough to share out between this many jobs. */
 const BROWSER_GROUPS = { "tmm-2": 3 };
 /** Games made with another game's files. */
-const BORROWS = { "downbeat-live": "downbeat" };
+const BORROWS = { "downbeat-live": "downbeat", "downbeat-training": "downbeat-live" };
 /** Shared files that only the lint job reads, so no game's tests can tell that they changed. */
 const LINT_ONLY = new Set(["vite.config.ts", ".github/check-games.mjs"]);
 /** The parts of pnpm-lock.yaml that say what each package installs. The rest is shared. */

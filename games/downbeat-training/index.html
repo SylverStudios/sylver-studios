@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat Training</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <div id="safe" aria-hidden="true"></div>
+    <canvas id="game" aria-label="Training room. F and J are the two buttons."></canvas>
+
+    <section data-screen="menu">
+      <h1><i data-text="TRAINING" data-color="#ffe680"></i></h1>
+      <i id="dummy" class="mascot"></i>
+      <div class="sheet">
+        <div class="group heroes" role="group" aria-label="Fighter">
+          <button type="button" data-hero="tank" aria-label="Tank"><i></i></button>
+          <button type="button" data-hero="archer" aria-label="Archer"><i></i></button>
+        </div>
+        <div class="group" role="group" aria-label="Beats per minute">
+          <button type="button" data-tempo="80" aria-label="80 beats per minute">
+            <i data-text="80"></i>
+          </button>
+          <button type="button" data-tempo="96" aria-label="96 beats per minute">
+            <i data-text="96"></i>
+          </button>
+          <button type="button" data-tempo="116" aria-label="116 beats per minute">
+            <i data-text="116"></i>
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Combos">
+          <button type="button" data-level="basic" aria-label="Basic combos"><i></i></button>
+          <button type="button" data-level="advanced" aria-label="Advanced combos"><i></i></button>
+        </div>
+        <div class="group">
+          <button id="learn" type="button" aria-label="Tutorial">
+            <i data-icon="learn"></i><i data-text="LEARN"></i>
+          </button>
+          <button id="play" class="main" type="button" aria-label="Free play">
+            <i data-icon="play"></i><i data-text="PLAY"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen="play" hidden>
+      <button class="corner left home" type="button" aria-label="Menu">
+        <i data-icon="home"></i>
+      </button>
+      <button class="corner right mute" type="button"></button>
+    </section>
+
+    <section data-screen="done" role="dialog" aria-label="Tutorial finished" hidden>
+      <div class="group">
+        <button class="home" type="button" aria-label="Menu"><i data-icon="home"></i></button>
+        <button id="free" class="main" type="button" aria-label="Free play">
+          <i data-icon="play"></i><i data-text="PLAY"></i>
+        </button>
+      </div>
+    </section>
+    <noscript>Downbeat Training needs JavaScript.</noscript>
+    <script type="module">
+      /* SCRIPT */
+    </script>
+  </body>
+</html>
