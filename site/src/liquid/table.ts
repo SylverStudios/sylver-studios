@@ -195,6 +195,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     start = new T.Vector2(),
     ray = new T.Raycaster();
   let active = false,
+    pendingSplash = false,
+    touching = false,
     within = false,
     previous = 0,
     down = 0,
@@ -221,10 +223,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   }
   function splash() {
     if (reduced.matches) return;
-    water.u.at.value.copy(pointer);
-    water.u.hit.value = 1;
-    water.u.origin.value.copy(pointer);
-    water.u.age.value = 0;
+    water.splash(pointer);
   }
   function cancel() {
     if (grab) grab.drag = false;
@@ -240,7 +239,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       start.copy(pointer);
       last.copy(pointer);
       active = within = true;
+      touching = e.pointerType === "touch";
       grab = hover;
+      pendingSplash = !grab;
       down = previous = performance.now();
       velocity = 0;
       if (grab) {
@@ -258,7 +259,10 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       locate(e);
       const clock = performance.now(),
         delta = pointer.clone().sub(last);
-      if (within && !grab && (active || !hover) && !reduced.matches) {
+      if (pointer.distanceTo(start) >= 9) pendingSplash = false;
+      const scrolling =
+        active && touching && Math.abs(pointer.y - start.y) > Math.abs(pointer.x - start.x);
+      if (within && !grab && !scrolling && (active || !hover) && !reduced.matches) {
         water.u.at.value.copy(pointer);
         water.u.impulse.value.add(delta).clampLength(0, 34);
       }
@@ -294,7 +298,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
           blocked = true;
         }
         grab.drag = false;
-      } else if (pointer.distanceTo(start) < 9) splash();
+      } else if (pendingSplash && !blocked && pointer.distanceTo(start) < 9) splash();
       if (e.pointerType !== "mouse") {
         hover = undefined;
         within = false;
@@ -361,6 +365,10 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     if (!still && shownAt > 0) pace(now - shownAt);
     shownAt = still ? 0 : now;
     if (still && !dirty) return;
+    if (!still && active && pendingSplash && !blocked && now - down >= 350) {
+      splash();
+      pendingSplash = false;
+    }
     dirty = false;
     gone = gone.filter((c) => {
       if (!still && now < c.pass!.from + c.pass!.span) return true;
