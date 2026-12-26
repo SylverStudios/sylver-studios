@@ -15,6 +15,17 @@ permalink: /games/
     </header>
 
     <div class="grid gap-4 sm:grid-cols-2">
+      {%- for game in site.data.catalog -%}
+        {%- if game.era == "modern" %}
+        <a href="{{ game.address | relative_url }}" class="game-card group">
+          <h2 class="font-semibold text-surface-900 group-hover:text-accent-600 transition-colors">
+            {{ game.title | escape }}
+            {%- if game.stage == "alpha" %} <span class="tag-pill">Alpha</span>{% endif %}
+          </h2>
+          <p class="mt-2 text-sm text-surface-600">{{ game.description | escape }}</p>
+        </a>
+        {%- endif -%}
+      {%- endfor %}
       {% for post in site.categories.games %}
         <a href="{{ post.url | relative_url }}" class="game-card group">
           <div class="flex items-start justify-between gap-4">
