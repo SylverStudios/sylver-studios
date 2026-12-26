@@ -36,8 +36,8 @@ priv fn plank(mut m: models.Mesh, at: math.Vec3, size: math.Vec3, tilt: f32, col
     let x = math.Vec3.X.scale(0.5 * size.x)
     let y = v(0.0, c, s).scale(0.5 * size.y)
     let z = v(0.0, -s, c).scale(0.5 * size.z)
-    for pair in [(x,y,z), (y,z,x), (z,x,y)] {
-        let (a,b,n) = pair
+    for pair in [(x, y, z), (y, z, x), (z, x, y)] {
+        let (a, b, n) = pair
         for side in [-1.0f32, 1.0f32] {
             let p = at.add(n.scale(side))
             let h = b.scale(side)
@@ -55,7 +55,7 @@ priv fn bead(mut m: models.Mesh, at: math.Vec3, size: math.Vec3, paint: models.P
     for row in 0..6u32 {
         let (s, c) = std.f32.sin_cos(row.to_f32() * std.f32.PI / 5.0)
         for k in 0..10u32 {
-            let n = radial(k.to_f32() * std.f32.TAU / 9.0).scale(s).add(v(0.0,c,0.0))
+            let n = radial(k.to_f32() * std.f32.TAU / 9.0).scale(s).add(v(0.0, c, 0.0))
             m.corner(at.add(n.mul(size)), n.div(size).normalize_or_zero(), paint)
         }
     }
@@ -100,7 +100,7 @@ priv fn palm(mut m: models.Mesh, origin: math.Vec3, h: f32, seed: f32) {
         }
     }
     for i in 0..4u32 {
-        bead(mut m, crown.add(radial(i.to_f32() * 1.57).scale(0.24)).sub(v(0.0,0.16,0.0)), v(0.17,0.22,0.17), matte(0x8A5229))
+        bead(mut m, crown.add(radial(i.to_f32() * 1.57).scale(0.24)).sub(v(0.0, 0.16, 0.0)), v(0.17, 0.22, 0.17), matte(0x8A5229))
     }
 }
 
@@ -114,22 +114,22 @@ priv fn agave(mut m: models.Mesh, p: math.Vec3, size: f32, seed: f32) {
         let paint = matte([0x075644u32, 0x129069, 0x64A539, 0xA5C934][j.to_u64() / 5])
         face(mut m, p, mid.sub(side), tip, mid.add(side), paint)
         if j % 6 == 0 {
-            bead(mut m, mid.add(v(0.0, 0.17, 0.0)), v(0.12,0.13,0.11), matte(if j == 0 { MANGO } else { CORAL }))
+            bead(mut m, mid.add(v(0.0, 0.17, 0.0)), v(0.12, 0.13, 0.11), matte(if j == 0 { MANGO } else { CORAL }))
         }
     }
 }
 
 priv fn parasol(mut m: models.Mesh, color: u32) {
-    m.tube([v(0.0,0.0,0.0), v(0.0,2.68,0.0)], 0.044, matte(WOOD))
-    bead(mut m, v(0.0,2.72,0.0), math.Vec3.splat(0.085), matte(MANGO))
-    bead(mut m, v(0.0,0.04,0.0), v(0.3,0.12,0.3), matte(CREAM))
+    m.tube([v(0.0, 0.0, 0.0), v(0.0, 2.68, 0.0)], 0.044, matte(WOOD))
+    bead(mut m, v(0.0, 2.72, 0.0), math.Vec3.splat(0.085), matte(MANGO))
+    bead(mut m, v(0.0, 0.04, 0.0), v(0.3, 0.12, 0.3), matte(CREAM))
     for i in 0..12u32 {
         let a = radial(i.to_f32() * std.f32.TAU / 12.0)
         let b = radial((i + 1).to_f32() * std.f32.TAU / 12.0)
         let cloth = models.Paint { color: if i % 2 == 0 { color } else { CREAM }, gloss: 0.04, through: 0.4 }
-        let peak = v(0.0,2.7,0.0)
-        let hub = v(0.0,2.48,0.0)
-        let edge = v(0.0,2.06,0.0)
+        let peak = v(0.0, 2.7, 0.0)
+        let hub = v(0.0, 2.48, 0.0)
+        let edge = v(0.0, 2.06, 0.0)
         let p = a.scale(1.63).add(edge)
         let q = b.scale(1.63).add(edge)
         face(mut m, peak, hub.add(a), hub.add(b), peak.add(b.scale(0.01)), cloth)
@@ -139,10 +139,10 @@ priv fn parasol(mut m: models.Mesh, color: u32) {
             let u = (k + 1).to_f32() / 6.0
             let left = p.lerp(q, t)
             let right = p.lerp(q, u)
-            let bottom = left.sub(v(0.0,0.06 + 0.14 * std.f32.sin(t * std.f32.PI),0.0))
-            let next = right.sub(v(0.0,0.06 + 0.14 * std.f32.sin(u * std.f32.PI),0.0))
+            let bottom = left.sub(v(0.0, 0.06 + 0.14 * std.f32.sin(t * std.f32.PI), 0.0))
+            let next = right.sub(v(0.0, 0.06 + 0.14 * std.f32.sin(u * std.f32.PI), 0.0))
             face(mut m, left, bottom, next, right, cloth)
-            face(mut m, bottom, bottom.sub(v(0.0,0.026,0.0)), next.sub(v(0.0,0.026,0.0)), next, matte(CREAM))
+            face(mut m, bottom, bottom.sub(v(0.0, 0.026, 0.0)), next.sub(v(0.0, 0.026, 0.0)), next, matte(CREAM))
         }
     }
 }
@@ -150,39 +150,39 @@ priv fn parasol(mut m: models.Mesh, color: u32) {
 priv fn lounger(mut m: models.Mesh, x: f32, color: u32, towel: bool) {
     for offset in [-0.43f32, 0.43f32] {
         let a = x + offset
-        m.tube([v(a,0.03,1.44),v(a,0.36,1.56),v(a,0.36,0.03),v(a,0.96,-0.59)], 0.038, matte(CREAM))
-        m.tube([v(a,0.36,0.4),v(a,0.035,-0.21),v(a,0.035,0.42),v(a,0.36,0.13)], 0.029, matte(CREAM))
+        m.tube([v(a, 0.03, 1.44), v(a, 0.36, 1.56), v(a, 0.36, 0.03), v(a, 0.96, -0.59)], 0.038, matte(CREAM))
+        m.tube([v(a, 0.36, 0.4), v(a, 0.035, -0.21), v(a, 0.035, 0.42), v(a, 0.36, 0.13)], 0.029, matte(CREAM))
     }
     for k in 0..7u32 {
         let a = x + (k.to_f32() - 3.0) * 0.12
         let tint = if k % 2 == 0 { color } else { CREAM }
-        box_at(mut m, v(a,0.36,0.79), v(0.12,0.078,1.55), tint)
-        plank(mut m, v(a,0.66,-0.28), v(0.12,0.078,0.87), 0.78, tint)
+        box_at(mut m, v(a, 0.36, 0.79), v(0.12, 0.078, 1.55), tint)
+        plank(mut m, v(a, 0.66, -0.28), v(0.12, 0.078, 0.87), 0.78, tint)
     }
     if towel {
-        box_at(mut m, v(x,0.42,1.1), v(0.97,0.04,0.52), MELON)
-        box_at(mut m, v(x+0.49,0.27,1.1), v(0.027,0.34,0.52), MELON)
+        box_at(mut m, v(x, 0.42, 1.1), v(0.97, 0.04, 0.52), MELON)
+        box_at(mut m, v(x + 0.49, 0.27, 1.1), v(0.027, 0.34, 0.52), MELON)
         for z in [0.89f32, 0.94, 1.25, 1.3] {
-            box_at(mut m, v(x,0.443,z), v(0.97,0.01,0.026), CORAL)
+            box_at(mut m, v(x, 0.443, z), v(0.97, 0.01, 0.026), CORAL)
         }
     }
 }
 
 priv fn holiday(mut m: models.Mesh, angle: f32, color: u32) {
     let dir = radial(angle)
-    let at = dir.scale(reach(dir.x,dir.z) + 3.15).add(v(0.0, DECK_HEIGHT, 0.0))
+    let at = dir.scale(reach(dir.x, dir.z) + 3.15).add(v(0.0, DECK_HEIGHT, 0.0))
     let pair = models.Mesh {}
     parasol(mut pair, color)
     lounger(mut pair, -0.86, color, true)
     lounger(mut pair, 0.86, color, false)
-    add_scenery(mut m,pair,place(at,dir.neg()))
+    add_scenery(mut m, pair, place(at, dir.neg()))
 }
 
 priv fn add_scenery(mut m: models.Mesh, item: models.Mesh, transform: math.Transform) {
     let start = m.vertices.len()
-    m.add(item,transform)
+    m.add(item, transform)
     let at = transform.translation
-    let angle = std.f32.atan2(at.x,at.z) / std.f32.TAU + 0.5
+    let angle = std.f32.atan2(at.x, at.z) / std.f32.TAU + 0.5
     let tag = (angle * 254.0 + 0.5).to_u32() << 24
     for i in start..m.vertices.len() {
         m.vertices[i].color = (m.vertices[i].color & 0xFFFFFF) | tag
@@ -190,31 +190,31 @@ priv fn add_scenery(mut m: models.Mesh, item: models.Mesh, transform: math.Trans
 }
 
 priv fn board(mut m: models.Mesh) {
-    for x in [-0.39f32,0.39f32] {
-        m.tube([v(x,0.0,-1.0),v(x,0.73,-0.6),v(x,0.73,0.3),v(x,0.0,0.3)],0.07,RAIL)
+    for x in [-0.39f32, 0.39f32] {
+        m.tube([v(x, 0.0, -1.0), v(x, 0.73, -0.6), v(x, 0.73, 0.3), v(x, 0.0, 0.3)], 0.07, RAIL)
     }
-    box_at(mut m,v(0.0,0.78,0.75),v(0.98,0.14,3.7),LAGOON)
-    for x in [-0.39f32,0.39f32] {
-        box_at(mut m,v(x,0.854,0.75),v(0.043,0.01,3.7),CREAM)
+    box_at(mut m, v(0.0, 0.78, 0.75), v(0.98, 0.14, 3.7), LAGOON)
+    for x in [-0.39f32, 0.39f32] {
+        box_at(mut m, v(x, 0.854, 0.75), v(0.043, 0.01, 3.7), CREAM)
     }
     for i in 0..3u32 {
-        box_at(mut m,v(0.0,0.854,2.5 - 0.12*i.to_f32()),v(0.8,0.01,0.05),CREAM)
+        box_at(mut m, v(0.0, 0.854, 2.5 - 0.12 * i.to_f32()), v(0.8, 0.01, 0.05), CREAM)
     }
-    m.tube([v(0.84,0.0,-0.57),v(0.84,1.34,-0.57)],0.045,matte(WOOD))
-    box_at(mut m,v(0.84,1.26,-0.57),v(1.06,0.38,0.067),CREAM)
-    lettering(mut m,v(0.84,1.26,-0.53),"NO DIVING",0.027,CORAL)
+    m.tube([v(0.84, 0.0, -0.57), v(0.84, 1.08, -0.57)], 0.045, matte(WOOD))
+    box_at(mut m, v(0.84, 1.26, -0.57), v(1.06, 0.38, 0.067), CREAM)
+    lettering(mut m, v(0.84, 1.26, -0.53),"NO DIVING", 0.027, CORAL)
     let sign = models.Mesh {}
-    lettering(mut sign,math.Vec3.ZERO,"NO DIVING",0.027,CORAL)
-    m.add(sign,place(v(0.84,1.26,-0.61),math.Vec3.Z.neg()))
+    lettering(mut sign, math.Vec3.ZERO,"NO DIVING", 0.027, CORAL)
+    m.add(sign, place(v(0.84, 1.26, -0.61), math.Vec3.Z.neg()))
 }
 
 priv fn ladder(mut m: models.Mesh) {
     for x in [-0.42f32, 0.42f32] {
-        m.tube([v(x,0.0,-0.38),v(x,0.55,-0.38),v(x,0.73,-0.3),v(x,0.8,-0.12),v(x,0.8,0.16),
-            v(x,0.73,0.34),v(x,0.55,0.42),v(x,-1.53,0.42),v(x,-1.54,0.0)],0.043,RAIL)
+        m.tube([v(x, 0.0, -0.38), v(x, 0.55, -0.38), v(x, 0.73, -0.3), v(x, 0.8, -0.12), v(x, 0.8, 0.16),
+            v(x, 0.73, 0.34), v(x, 0.55, 0.42), v(x, -1.53, 0.42), v(x, -1.54, 0.0)], 0.043, RAIL)
     }
     for k in 0..5u32 {
-        box_at(mut m,v(0.0,-0.14 - k.to_f32()*0.32,0.42), v(0.85,0.047,0.17),TEAL)
+        box_at(mut m, v(0.0, -0.14 - k.to_f32() * 0.32, 0.42), v(0.85, 0.047, 0.17), TEAL)
     }
 }
 
@@ -224,53 +224,53 @@ priv fn resort_mesh() -> models.Mesh {
     board(mut diving)
     let steps = models.Mesh {}
     ladder(mut steps)
-    for angle in [0.21f32,1.88,3.45,5.02] {
+    for angle in [0.21f32, 1.88, 3.45, 5.02] {
         let d = radial(angle)
-        let p = d.scale(reach(d.x,d.z))
-        let n = sim.shore(p.x,p.z).inward
-        let front = v(n.x,0.0,n.y)
-        let base = p.add(v(0.0,DECK_HEIGHT,0.0))
+        let p = d.scale(reach(d.x, d.z))
+        let n = sim.shore(p.x, p.z).inward
+        let front = v(n.x, 0.0, n.y)
+        let base = p.add(v(0.0, DECK_HEIGHT, 0.0))
         if angle < 1.0 {
-            m.add(diving,place(base.sub(front.scale(0.92)),front))
+            m.add(diving, place(base.sub(front.scale(0.92)), front))
         } else {
-            m.add(steps,place(base,front))
+            m.add(steps, place(base, front))
         }
     }
-    holiday(mut m,0.72,CORAL)
-    holiday(mut m,1.26,MANGO)
-    holiday(mut m,2.22,LAGOON)
-    holiday(mut m,3.92,CORAL)
-    holiday(mut m,4.55,MANGO)
-    holiday(mut m,5.54,LAGOON)
-    holiday(mut m,5.99,CORAL)
-    add_scenery(mut m,cabana(),place(v(2.8,DECK_HEIGHT,-11.2),math.Vec3.Z))
+    holiday(mut m, 0.72, CORAL)
+    holiday(mut m, 1.26, MANGO)
+    holiday(mut m, 2.22, LAGOON)
+    holiday(mut m, 3.92, CORAL)
+    holiday(mut m, 4.55, MANGO)
+    holiday(mut m, 5.54, LAGOON)
+    holiday(mut m, 5.99, CORAL)
+    add_scenery(mut m, cabana(), place(v(2.8, DECK_HEIGHT, -11.2), math.Vec3.Z))
     let guard = radial(4.96)
-    add_scenery(mut m,lifeguard(),place(guard.scale(reach(guard.x,guard.z)+2.48).add(v(0.0,DECK_HEIGHT,0.0)),guard.neg()))
+    add_scenery(mut m, lifeguard(), place(guard.scale(reach(guard.x, guard.z) + 2.48).add(v(0.0, DECK_HEIGHT, 0.0)), guard.neg()))
     for i in 0..8u32 {
-        let dir = radial(i.to_f32()*2.4)
-        let boat = sailboat(if i%2 == 0 { CORAL } else { MANGO })
-        let at = dir.scale(39.0+21.0*std.f32.sin(i.to_f32()*2.3)*0.43)
-        m.add(boat,place(at.sub(v(0.0,2.09,0.0)),dir.neg()))
+        let dir = radial(i.to_f32() * 2.4)
+        let boat = sailboat(if i % 2 == 0 { CORAL } else { MANGO })
+        let at = dir.scale(39.0 + 21.0 * std.f32.sin(i.to_f32() * 2.3) * 0.43)
+        m.add(boat, place(at.sub(v(0.0, 2.09, 0.0)), dir.neg()))
     }
-    let previous = v(0.0,0.0,0.0)
+    let previous = v(0.0, 0.0, 0.0)
     for i in 0..13u32 {
         let a = i.to_f32() * std.f32.TAU / 12.0
-        let foot = radial(a).scale(15.0).add(v(0.0,DECK_HEIGHT,0.0))
-        let post = foot.add(v(0.0,3.44,0.0))
-        m.tube([foot,post],0.049,matte(WOOD))
-        if i > 0 { festoon(mut m,previous,post) }
+        let foot = radial(a).scale(15.0).add(v(0.0, DECK_HEIGHT, 0.0))
+        let post = foot.add(v(0.0, 3.44, 0.0))
+        m.tube([foot, post], 0.049, matte(WOOD))
+        if i > 0 { festoon(mut m, previous, post) }
         previous = post
     }
     for i in 0..13u32 {
         let seed = i.to_f32()
         let a = seed * 2.4 + 0.41
-        let p = radial(a).scale(14.35).add(v(0.0,DECK_HEIGHT,0.0))
+        let p = radial(a).scale(14.35).add(v(0.0, DECK_HEIGHT, 0.0))
         let tree = models.Mesh {}
-        palm(mut tree,math.Vec3.ZERO,5.4 + std.f32.sin(seed * 2.0) * 1.75,seed * 4.3)
-        add_scenery(mut m,tree,math.Transform.from_translation(p))
+        palm(mut tree, math.Vec3.ZERO, 5.4 + std.f32.sin(seed * 2.0) * 1.75, seed * 4.3)
+        add_scenery(mut m, tree, math.Transform.from_translation(p))
         for k in 0..5u32 {
             let j = k.to_f32()
-            agave(mut m,p.add(radial(a+1.57).scale((j-2.0)*0.78)),0.78+0.22*std.f32.sin(j+seed),seed+j)
+            agave(mut m, p.add(radial(a + 1.57).scale((j - 2.0) * 0.78)), 0.78 + 0.22 * std.f32.sin(j + seed), seed + j)
         }
     }
     m
@@ -280,12 +280,12 @@ priv fn festoon(mut m: models.Mesh, a: math.Vec3, b: math.Vec3) {
     let last = a
     for k in 1..=12u32 {
         let t = k.to_f32() / 12.0
-        let p = a.lerp(b,t).sub(v(0.0,t*(1.0-t)*2.8,0.0))
-        m.tube([last,p],0.013,matte(TEAL))
+        let p = a.lerp(b, t).sub(v(0.0, t * (1.0 - t) * 2.8, 0.0))
+        m.tube([last, p], 0.013, matte(TEAL))
         if k % 2 == 1 {
-            let color = [0xFFF0A3u32,0xFF5B40,0xFFB323][k.to_u64() % 3]
+            let color = [0xFFF0A3u32, 0xFF5B40, 0xFFB323][k.to_u64() % 3]
             let paint = models.Paint { color, glow: 0.83 }
-            bead(mut m,p.sub(v(0.0,0.18,0.0)),v(0.146,0.19,0.146),paint)
+            bead(mut m, p.sub(v(0.0, 0.18, 0.0)), v(0.146, 0.19, 0.146), paint)
         }
         last = p
     }
@@ -293,54 +293,54 @@ priv fn festoon(mut m: models.Mesh, a: math.Vec3, b: math.Vec3) {
 
 priv fn cabana() -> models.Mesh {
     let m = models.Mesh {}
-    box_at(mut m,v(0.0,0.54,1.04),v(6.0,1.08,0.66),WOOD)
+    box_at(mut m, v(0.0, 0.54, 1.04), v(6.0, 1.08, 0.66), WOOD)
     for k in 0..41u32 {
-        box_at(mut m,v((k.to_f32()-20.0)*0.145,0.55,1.39),v(0.115,1.05,0.07),0xD38248)
+        box_at(mut m, v((k.to_f32() - 20.0) * 0.145, 0.55, 1.39), v(0.115, 1.05, 0.07), 0xD38248)
     }
-    box_at(mut m,v(0.0,1.12,1.05),v(6.36,0.14,1.12),CREAM)
-    box_at(mut m,v(0.0,1.4,-1.37),v(6.0,2.8,0.16),TEAL)
+    box_at(mut m, v(0.0, 1.12, 1.05), v(6.36, 0.14, 1.12), CREAM)
+    box_at(mut m, v(0.0, 1.4, -1.37), v(6.0, 2.8, 0.16), TEAL)
     for k in 0..3u32 {
-        let y = 1.0f32 + k.to_f32()*0.53
-        box_at(mut m,v(0.0,y,-1.12),v(5.8,0.08,0.4),WOOD)
+        let y = 1.0f32 + k.to_f32() * 0.53
+        box_at(mut m, v(0.0, y, -1.12), v(5.8, 0.08, 0.4), WOOD)
         for i in 0..18u32 {
-            let x = (i.to_f32()-8.5)*0.25
-            let bottle = matte([LAGOON,CORAL,CREAM,MANGO][(k+i).to_u64()%4])
-            m.tube([v(x,y,-1.1),v(x,y+0.28,-1.1)],0.086,bottle)
-            m.tube([v(x,y+0.24,-1.1),v(x,y+0.38,-1.1)],0.042,bottle)
+            let x = (i.to_f32() - 8.5) * 0.25
+            let bottle = matte([LAGOON, CORAL, CREAM, MANGO][(k + i).to_u64() % 4])
+            m.tube([v(x, y, -1.1), v(x, y + 0.28, -1.1)], 0.086, bottle)
+            m.tube([v(x, y + 0.24, -1.1), v(x, y + 0.38, -1.1)], 0.042, bottle)
         }
     }
-    for x in [-2.94f32,2.94] {
-        for z in [-1.25f32,1.25] {
-            m.tube([v(x,0.0,z),v(x,2.96,z)],0.116,matte(WOOD))
+    for x in [-2.94f32, 2.94] {
+        for z in [-1.25f32, 1.25] {
+            m.tube([v(x, 0.0, z), v(x, 2.96, z)], 0.116, matte(WOOD))
         }
     }
     for k in 0..5u32 {
         let x = (k.to_f32() - 2.0) * 1.1
-        m.tube([v(x,0.0,2.0),v(x,0.7,2.0)],0.07,RAIL)
-        bead(mut m,v(x,0.06,2.0),v(0.29,0.08,0.29),RAIL)
-        bead(mut m,v(x,0.75,2.0),v(0.34,0.115,0.34),models.Paint.vinyl(CORAL))
-        if k%2 == 1 { cocktail(mut m,v(x,1.19,1.13)) }
+        m.tube([v(x, 0.0, 2.0), v(x, 0.7, 2.0)], 0.07, RAIL)
+        bead(mut m, v(x, 0.06, 2.0), v(0.29, 0.08, 0.29), RAIL)
+        bead(mut m, v(x, 0.75, 2.0), v(0.34, 0.115, 0.34), models.Paint.vinyl(CORAL))
+        if k % 2 == 1 { cocktail(mut m, v(x, 1.19, 1.13)) }
     }
     for k in 0..16u32 {
-        let x = (k.to_f32()-7.5)*0.46
-        let color = if k%2 == 0 { CORAL } else { MELON }
-        plank(mut m,v(x,3.25,0.98),v(0.46,0.15,2.38),0.54,color)
-        plank(mut m,v(x,3.25,-0.98),v(0.46,0.15,2.38),-0.54,color)
-        box_at(mut m,v(x,2.6,1.98),v(0.46,0.24,0.16),color)
+        let x = (k.to_f32() - 7.5) * 0.46
+        let color = if k % 2 == 0 { CORAL } else { MELON }
+        plank(mut m, v(x, 3.25, 0.98), v(0.46, 0.15, 2.38), 0.54, color)
+        plank(mut m, v(x, 3.25, -0.98), v(0.46, 0.15, 2.38), -0.54, color)
+        box_at(mut m, v(x, 2.6, 1.98), v(0.46, 0.24, 0.16), color)
     }
-    box_at(mut m,v(0.0,3.39,2.07),v(3.04,1.21,0.14),TEAL)
+    box_at(mut m, v(0.0, 3.39, 2.07), v(3.04, 1.21, 0.14), TEAL)
     let neon = models.Paint { color: 0xFFCB57, glow: 1.0 }
-    m.tube([v(-1.17,3.0,2.2),v(-1.17,3.78,2.2),v(-0.76,3.78,2.2),v(-0.64,3.63,2.2),v(-0.74,3.43,2.2),v(-1.16,3.43,2.2)],0.064,neon)
-    m.tube([v(-0.77,3.43,2.2),v(-0.59,3.25,2.2),v(-0.72,3.04,2.2),v(-1.17,3.04,2.2)],0.064,neon)
-    m.tube([v(-0.36,3.0,2.2),v(-0.05,3.78,2.2),v(0.05,3.78,2.2),v(0.36,3.0,2.2)],0.067,neon)
-    m.tube([v(-0.24,3.28,2.2),v(0.24,3.28,2.2)],0.065,neon)
-    m.tube([v(0.63,3.0,2.2),v(0.63,3.78,2.2),v(1.03,3.78,2.2),v(1.17,3.59,2.2),v(1.04,3.39,2.2),v(0.64,3.39,2.2)],0.065,neon)
-    m.tube([v(0.87,3.4,2.2),v(1.21,3.0,2.2)],0.065,neon)
+    m.tube([v(-1.17, 3.0, 2.2), v(-1.17, 3.78, 2.2), v(-0.76, 3.78, 2.2), v(-0.64, 3.63, 2.2), v(-0.74, 3.43, 2.2), v(-1.16, 3.43, 2.2)], 0.064, neon)
+    m.tube([v(-0.77, 3.43, 2.2), v(-0.59, 3.25, 2.2), v(-0.72, 3.04, 2.2), v(-1.17, 3.04, 2.2)], 0.064, neon)
+    m.tube([v(-0.36, 3.0, 2.2), v(-0.05, 3.78, 2.2), v(0.05, 3.78, 2.2), v(0.36, 3.0, 2.2)], 0.067, neon)
+    m.tube([v(-0.24, 3.28, 2.2), v(0.24, 3.28, 2.2)], 0.065, neon)
+    m.tube([v(0.63, 3.0, 2.2), v(0.63, 3.78, 2.2), v(1.03, 3.78, 2.2), v(1.17, 3.59, 2.2), v(1.04, 3.39, 2.2), v(0.64, 3.39, 2.2)], 0.065, neon)
+    m.tube([v(0.87, 3.4, 2.2), v(1.21, 3.0, 2.2)], 0.065, neon)
     m
 }
 
 priv fn lettering(mut m: models.Mesh, at: math.Vec3, text: str, unit: f32, color: u32) {
-    let pen = -(text.len().to_f32()*4.0-2.0)*0.5
+    let pen = -(text.len().to_f32() * 4.0 - 2.0) * 0.5
     for c in text.chars() {
         let glyph: u32 = match c {
             'D' => 0x6B6E
@@ -356,24 +356,24 @@ priv fn lettering(mut m: models.Mesh, at: math.Vec3, text: str, unit: f32, color
             _ => 0
         }
         for bit in 0..15u32 {
-            if (glyph >> (14-bit)) & 1 == 0 { continue }
-            let x = pen + (bit%3).to_f32()
-            let y = 2.0f32 - (bit/3).to_f32()
-            box_at(mut m,at.add(v(x*unit,y*unit,0.0)),v(unit,unit,unit*0.37),color)
+            if (glyph >> (14 - bit)) & 1 == 0 { continue }
+            let x = pen + (bit % 3).to_f32()
+            let y = 2.0f32 - (bit / 3).to_f32()
+            box_at(mut m, at.add(v(x * unit, y * unit, 0.0)), v(unit, unit, unit * 0.37), color)
         }
         pen += 4.0
     }
 }
 
 priv fn cocktail(mut m: models.Mesh, at: math.Vec3) {
-    bead(mut m,at.add(v(0.0,0.16,0.0)),v(0.17,0.18,0.17),matte(0x763B22))
-    bead(mut m,at.add(v(0.0,0.31,0.0)),v(0.121,0.026,0.121),matte(CREAM))
-    m.tube([at.add(v(0.0,0.32,0.0)),at.add(v(0.08,0.54,0.0)),at.add(v(0.17,0.56,0.0))],0.018,matte(CORAL))
+    bead(mut m, at.add(v(0.0, 0.16, 0.0)), v(0.17, 0.18, 0.17), matte(0x763B22))
+    bead(mut m, at.add(v(0.0, 0.31, 0.0)), v(0.121, 0.026, 0.121), matte(CREAM))
+    m.tube([at.add(v(0.0, 0.32, 0.0)), at.add(v(0.08, 0.54, 0.0)), at.add(v(0.17, 0.56, 0.0))], 0.018, matte(CORAL))
     let umbrella = models.Mesh {}
-    parasol(mut umbrella,MANGO)
+    parasol(mut umbrella, MANGO)
     let scale = 0.093f32
-    m.add(umbrella,math.Transform {
-        translation: at.add(v(-0.091,0.29,0.0))
+    m.add(umbrella, math.Transform {
+        translation: at.add(v(-0.091, 0.29, 0.0))
         x_axis: math.Vec3.X.scale(scale)
         y_axis: math.Vec3.Y.scale(scale)
         z_axis: math.Vec3.Z.scale(scale)
@@ -382,39 +382,39 @@ priv fn cocktail(mut m: models.Mesh, at: math.Vec3) {
 
 priv fn lifeguard() -> models.Mesh {
     let m = models.Mesh {}
-    for x in [-0.65f32,0.65] {
-        for z in [-0.53f32,0.53] {
-            m.tube([v(x*1.26,0.0,z*1.42),v(x,2.29,z)],0.078,matte(CREAM))
+    for x in [-0.65f32, 0.65] {
+        for z in [-0.53f32, 0.53] {
+            m.tube([v(x * 1.26, 0.0, z * 1.42), v(x, 2.29, z)], 0.078, matte(CREAM))
         }
-        m.tube([v(x,2.29,-0.53),v(x,2.29,0.53)],0.068,matte(CREAM))
+        m.tube([v(x, 2.29, -0.53), v(x, 2.29, 0.53)], 0.068, matte(CREAM))
     }
-    box_at(mut m,v(0.0,1.54,0.0),v(1.54,0.16,1.36),CORAL)
+    box_at(mut m, v(0.0, 1.54, 0.0), v(1.54, 0.16, 1.36), CORAL)
     for i in 0..5u32 {
-        let t = i.to_f32()*0.285
-        box_at(mut m,v(0.0,0.19+t,0.731-0.09*t),v(1.51,0.088,0.19),CREAM)
+        let t = i.to_f32() * 0.285
+        box_at(mut m, v(0.0, 0.19 + t, 0.731 - 0.09 * t), v(1.51, 0.088, 0.19), CREAM)
     }
-    box_at(mut m,v(0.0,1.56,0.72),v(1.64,0.39,0.083),CORAL)
-    lettering(mut m,v(0.0,1.56,0.769),"OFF DUTY",0.046,CREAM)
-    box_at(mut m,v(0.0,2.17,-0.59),v(1.42,1.16,0.14),CREAM)
-    bead(mut m,v(0.0,2.10,0.0),v(0.51,0.54,0.48),matte(0xAC5A27))
-    for x in [-0.193f32,0.193] {
-        bead(mut m,v(x,2.25,0.417),v(0.183,0.152,0.051),models.Paint { color: 0x12121C, gloss: 0.93 })
+    box_at(mut m, v(0.0, 1.56, 0.72), v(1.64, 0.39, 0.083), CORAL)
+    lettering(mut m, v(0.0, 1.56, 0.769),"OFF DUTY", 0.046, CREAM)
+    box_at(mut m, v(0.0, 2.17, -0.59), v(1.42, 1.16, 0.14), CREAM)
+    bead(mut m, v(0.0, 2.10, 0.0), v(0.51, 0.54, 0.48), matte(0xAC5A27))
+    for x in [-0.193f32, 0.193] {
+        bead(mut m, v(x, 2.25, 0.417), v(0.183, 0.152, 0.051), models.Paint { color: 0x12121C, gloss: 0.93 })
     }
-    m.tube([v(-0.39,2.32,0.455),v(0.39,2.32,0.455)],0.024,matte(TEAL))
-    m.tube([v(0.14,2.58,0.0),v(0.26,2.98,0.0),v(0.49,3.06,0.0)],0.035,matte(CORAL))
-    hoop(mut m,v(-0.73,1.09,0.71),v(0.35,0.0,0.0),v(0.0,0.35,0.0),0.104,models.Paint.vinyl(CORAL))
+    m.tube([v(-0.39, 2.32, 0.455), v(0.39, 2.32, 0.455)], 0.024, matte(TEAL))
+    m.tube([v(0.14, 2.58, 0.0), v(0.26, 2.98, 0.0), v(0.49, 3.06, 0.0)], 0.035, matte(CORAL))
+    hoop(mut m, v(-0.73, 1.09, 0.71), v(0.35, 0.0, 0.0), v(0.0, 0.35, 0.0), 0.104, models.Paint.vinyl(CORAL))
     m
 }
 
 priv fn sailboat(color: u32) -> models.Mesh {
     let m = models.Mesh {}
-    bead(mut m,v(0.0,0.22,0.0),v(1.87,0.32,0.52),matte(TEAL))
-    m.tube([v(0.0,0.43,0.0),v(0.0,4.8,0.0)],0.049,matte(CREAM))
-    face(mut m,v(0.09,0.72,0.0),v(1.61,0.72,0.0),v(0.104,4.29,0.0),v(0.09,4.29,0.0),matte(CREAM))
+    bead(mut m, v(0.0, 0.22, 0.0), v(1.87, 0.32, 0.52), matte(TEAL))
+    m.tube([v(0.0, 0.43, 0.0), v(0.0, 4.8, 0.0)], 0.049, matte(CREAM))
+    face(mut m, v(0.09, 0.72, 0.0), v(1.61, 0.72, 0.0), v(0.104, 4.29, 0.0), v(0.09, 4.29, 0.0), matte(CREAM))
     for k in 0..4u32 {
-        let t = k.to_f32()/4.0
-        let y = 0.72f32+t*3.88
-        face(mut m,v(-0.087,y,0.0),v(-1.86+1.77*t,y,0.0),v(-1.42+1.77*t,y+0.97,0.0),v(-0.087,y+0.97,0.0),matte(if k%2 == 1 { CREAM } else { color }))
+        let t = k.to_f32() / 4.0
+        let y = 0.72f32 + t * 3.88
+        face(mut m, v(-0.087, y, 0.0), v(-1.86 + 1.77 * t, y, 0.0), v(-1.42 + 1.77 * t, y + 0.97, 0.0), v(-0.087, y + 0.97, 0.0), matte(if k % 2 == 1 { CREAM } else { color }))
     }
     m
 }

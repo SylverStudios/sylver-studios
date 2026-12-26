@@ -8,73 +8,73 @@ priv fn puff(mut d: Drops, style: f32, at: math.Vec3, vel: math.Vec3, size: f32,
 
 priv fn scatter(mut d: Drops, style: f32, at: math.Vec3, count: u32, spread: f32, size: f32, life: f32, tint: math.Vec3) {
     for k in 0..count {
-        let dir = radial(d.rng.range_f32(0.0,std.f32.TAU))
-        let speed = spread * d.rng.range_f32(0.24,1.0)
-        let vel = dir.scale(speed).add(v(0.0,spread*d.rng.range_f32(0.16,1.53),0.0))
-        let radius = size*d.rng.range_f32(0.47,1.18)
-        let span = life*d.rng.range_f32(0.45,1.0)
+        let dir = radial(d.rng.range_f32(0.0, std.f32.TAU))
+        let speed = spread * d.rng.range_f32(0.24, 1.0)
+        let vel = dir.scale(speed).add(v(0.0, spread * d.rng.range_f32(0.16, 1.53), 0.0))
+        let radius = size * d.rng.range_f32(0.47, 1.18)
+        let span = life * d.rng.range_f32(0.45, 1.0)
         let color = if style == STREAMER {
-            [HEAT, SUN, AQUA, v(0.95,0.18,0.73),v(0.33,1.0,0.11)][k.to_u64()%5]
+            [HEAT, SUN, AQUA, v(0.95, 0.18, 0.73), v(0.33, 1.0, 0.11)][k.to_u64() % 5]
         } else { tint }
-        puff(mut d,style,at,vel,radius,span,color)
+        puff(mut d, style, at, vel, radius, span, color)
     }
 }
 
 priv fn outburst(mut d: Drops, burst: sim.Burst, at: math.Vec3, power: f32, level: f32) {
-    let force = 0.4f32 + std.f32.clamp(power,0.0,1.0)*0.85
-    let wet = v(at.x,level,at.z)
+    let force = 0.4f32 + std.f32.clamp(power, 0.0, 1.0) * 0.85
+    let wet = v(at.x, level, at.z)
     match burst {
         .Steam => {
-            scatter(mut d,VAPOR,wet,31,1.35,0.39,1.3,AQUA)
-            d.splash(wet,force*3.0)
+            scatter(mut d, VAPOR, wet, 31, 1.35, 0.39, 1.3, AQUA)
+            d.splash(wet, force * 3.0)
         }
         .Column => {
-            d.splash(wet,force*9.0)
-            scatter(mut d,BUBBLE,at,52,0.85,0.064,1.9,AQUA)
+            d.splash(wet, force * 9.0)
+            scatter(mut d, BUBBLE, at, 52, 0.85, 0.064, 1.9, AQUA)
             for _i in 0..94u32 {
-                let dir = radial(d.rng.range_f32(0.0,std.f32.TAU))
-                let p = wet.add(dir.scale(d.rng.range_f32(0.02,0.41)))
-                let speed = d.rng.range_f32(2.3,10.6) * force
-                let vel = dir.scale(d.rng.range_f32(0.09,0.82)).add(v(0.0,speed,0.0))
-                puff(mut d,JET,p,vel,0.121,1.64,AQUA)
+                let dir = radial(d.rng.range_f32(0.0, std.f32.TAU))
+                let p = wet.add(dir.scale(d.rng.range_f32(0.02, 0.41)))
+                let speed = d.rng.range_f32(2.3, 10.6) * force
+                let vel = dir.scale(d.rng.range_f32(0.09, 0.82)).add(v(0.0, speed, 0.0))
+                puff(mut d, JET, p, vel, 0.121, 1.64, AQUA)
             }
         }
         .Midnight => {
-            puff(mut d,FLASH,at,math.Vec3.ZERO,2.3,0.28,SUN)
-            scatter(mut d,FIRE,at,61,4.1,0.55,0.68,HEAT)
-            scatter(mut d,SPARK,at,88,8.8,0.027,0.92,SUN)
-            scatter(mut d,VAPOR,at,22,2.14,0.57,1.63,v(0.19,0.1,0.18))
-            d.splash(wet,9.0)
+            puff(mut d, FLASH, at, math.Vec3.ZERO, 2.3, 0.28, SUN)
+            scatter(mut d, FIRE, at, 61, 4.1, 0.55, 0.68, HEAT)
+            scatter(mut d, SPARK, at, 88, 8.8, 0.027, 0.92, SUN)
+            scatter(mut d, VAPOR, at, 22, 2.14, 0.57, 1.63, v(0.19, 0.1, 0.18))
+            d.splash(wet, 9.0)
         }
         .Smoke => {
-            puff(mut d,FLASH,at,math.Vec3.ZERO,0.42,0.12,SUN)
-            scatter(mut d,VAPOR,at,11,0.87,0.26,0.89,v(0.69,0.62,0.61))
+            puff(mut d, FLASH, at, math.Vec3.ZERO, 0.42, 0.12, SUN)
+            scatter(mut d, VAPOR, at, 11, 0.87, 0.26, 0.89, v(0.69, 0.62, 0.61))
         }
-        .Shards => scatter(mut d,SHARD,at,37,3.9,0.104,0.94,AQUA)
-        .Foam => scatter(mut d,FROTH,wet,64,0.82,0.113,1.66,v(1.0,0.56,0.91))
+        .Shards => scatter(mut d, SHARD, at, 37, 3.9, 0.104, 0.94, AQUA)
+        .Foam => scatter(mut d, FROTH, wet, 64, 0.82, 0.113, 1.66, v(1.0, 0.56, 0.91))
         .Cannonball => {
-            d.splash(wet,12.4)
-            scatter(mut d,FROTH,wet,89,1.06,0.095,0.86,AQUA)
+            d.splash(wet, 12.4)
+            scatter(mut d, FROTH, wet, 89, 1.06, 0.095, 0.86, AQUA)
         }
-        .Confetti => scatter(mut d,STREAMER,at,51,2.74,0.057,1.6,SUN)
+        .Confetti => scatter(mut d, STREAMER, at, 51, 2.74, 0.057, 1.6, SUN)
     }
 }
 
 priv fn hit(mut d: Drops, cause: sim.Cause, at: math.Vec3, power: f32) {
-    let speed = 1.4f32 + power*3.7
+    let speed = 1.4f32 + power * 3.7
     match cause {
-        .Paperwork => scatter(mut d,PAPER,at,14,speed*0.53,0.15,1.66,math.Vec3.ONE)
+        .Paperwork => scatter(mut d, PAPER, at, 14, speed * 0.53, 0.15, 1.66, math.Vec3.ONE)
         .Lava | .Torch | .Hellfire | .Sunbeam => {
-            scatter(mut d,FIRE,at,8,speed*0.24,0.13,0.43,HEAT)
-            scatter(mut d,SPARK,at,9,speed,0.016,0.45,SUN)
+            scatter(mut d, FIRE, at, 8, speed * 0.24, 0.13, 0.43, HEAT)
+            scatter(mut d, SPARK, at, 9, speed, 0.016, 0.45, SUN)
         }
-        .Cold | .Shattered => scatter(mut d,SHARD,at,17,speed,0.08,0.74,AQUA)
-        .Fizz => scatter(mut d,FROTH,at,22,0.82,0.081,0.68,v(1.0,0.44,0.93))
-        .Haunted | .Magnet => scatter(mut d,SPARK,at,16,speed,0.029,0.34,v(0.62,0.36,4.3))
-        .Saw | .Blades | .Lance | .Stowaway | .Cannonball => scatter(mut d,SPARK,at,35,speed*1.5,0.021,0.47,SUN)
+        .Cold | .Shattered => scatter(mut d, SHARD, at, 17, speed, 0.08, 0.74, AQUA)
+        .Fizz => scatter(mut d, FROTH, at, 22, 0.82, 0.081, 0.68, v(1.0, 0.44, 0.93))
+        .Haunted | .Magnet => scatter(mut d, SPARK, at, 16, speed, 0.029, 0.34, v(0.62, 0.36, 4.3))
+        .Saw | .Blades | .Lance | .Stowaway | .Cannonball => scatter(mut d, SPARK, at, 35, speed * 1.5, 0.021, 0.47, SUN)
         _ => {
-            puff(mut d,FLASH,at,math.Vec3.ZERO,0.37,0.13,SUN)
-            d.splash(at,speed)
+            puff(mut d, FLASH, at, math.Vec3.ZERO, 0.37, 0.13, SUN)
+            d.splash(at, speed)
         }
     }
 }
@@ -83,45 +83,45 @@ priv fn attack(mut d: Drops, duck: sim.Duck, light: Light) {
     let weapon = duck.weapon
     let at = duck.body.pose.at
     let aim = weapon.aim
-    let tip = at.add(aim.scale(weapon.reach)).add(v(0.0,0.23,0.0))
-    let amount = std.f32.clamp(weapon.amount,0.0,1.0)
+    let tip = at.add(aim.scale(weapon.reach)).add(v(0.0, 0.23, 0.0))
+    let amount = std.f32.clamp(weapon.amount, 0.0, 1.0)
     if amount < 0.025 { return }
     match duck.kind {
         .SunnySide => {
             if light.night > 0.72 { return }
             let lens = models.weapon_tip(duck)
-            puff(mut d,FLASH,lens,math.Vec3.ZERO,0.26*amount,0.055,SUN)
+            puff(mut d, FLASH, lens, math.Vec3.ZERO, 0.26 * amount, 0.055, SUN)
             if duck.act is .Striking {
-                puff(mut d,BEAM,lens,tip.sub(lens),0.083*amount,sim.DT,SUN)
-                puff(mut d,BEAM,lens,light.toward.scale(16.0),0.044*amount,sim.DT,SUN)
-                puff(mut d,FLASH,tip,math.Vec3.ZERO,0.38*amount,0.06,SUN)
-                scatter(mut d,SPARK,tip,2,1.66,0.016,0.32,SUN)
+                puff(mut d, BEAM, lens, tip.sub(lens), 0.083 * amount, sim.DT, SUN)
+                puff(mut d, BEAM, lens, light.toward.scale(16.0), 0.044 * amount, sim.DT, SUN)
+                puff(mut d, FLASH, tip, math.Vec3.ZERO, 0.38 * amount, 0.06, SUN)
+                scatter(mut d, SPARK, tip, 2, 1.66, 0.016, 0.32, SUN)
             }
         }
         .MallardReaction | .ColdDuck => {
             let hot = duck.kind is .MallardReaction
             let mouth = models.weapon_tip(duck)
-            let length = std.f32.clamp(tip.distance(mouth),0.19,3.0)*amount
+            let length = std.f32.clamp(tip.distance(mouth), 0.19, 3.0) * amount
             let toward = tip.sub(mouth).try_normalize() ?? aim
             for _k in 0..4u32 {
-                let noise = radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.53)
-                let vel = toward.scale(4.8*length).add(noise).add(v(0.0,d.rng.range_f32(-0.69,0.86),0.0))
-                let size = d.rng.range_f32(0.067,0.23)*amount
-                puff(mut d,if hot { FIRE } else { VAPOR },mouth,vel,size,0.24,if hot { HEAT } else { AQUA })
+                let noise = radial(d.rng.range_f32(0.0, std.f32.TAU)).scale(0.53)
+                let vel = toward.scale(4.8 * length).add(noise).add(v(0.0, d.rng.range_f32(-0.69, 0.86), 0.0))
+                let size = d.rng.range_f32(0.067, 0.23) * amount
+                puff(mut d, if hot { FIRE } else { VAPOR }, mouth, vel, size, 0.24, if hot { HEAT } else { AQUA })
             }
         }
-        .BathBomb => scatter(mut d,FROTH,at,3,0.84,0.085,1.2,v(1.0,0.51,0.94))
+        .BathBomb => scatter(mut d, FROTH, at, 3, 0.84, 0.085, 1.2, v(1.0, 0.51, 0.94))
         .Goosifer | .Quackatoa => {
             let plume = if duck.kind is .Quackatoa { models.weapon_tip(duck) }
-                else { at.add(radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.68)) }
-            scatter(mut d,FIRE,plume,2,0.91*amount,0.18*amount,0.37,HEAT)
-            scatter(mut d,SPARK,plume,1,3.12*amount,0.016,0.44,SUN)
+                else { at.add(radial(d.rng.range_f32(0.0, std.f32.TAU)).scale(0.68)) }
+            scatter(mut d, FIRE, plume, 2, 0.91 * amount, 0.18 * amount, 0.37, HEAT)
+            scatter(mut d, SPARK, plume, 1, 3.12 * amount, 0.016, 0.44, SUN)
         }
         .Quackuum | .PolarBill => {
             if duck.act is .Striking {
-                let pos = tip.add(radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.51))
+                let pos = tip.add(radial(d.rng.range_f32(0.0, std.f32.TAU)).scale(0.51))
                 let vel = at.sub(pos).scale(3.2)
-                puff(mut d,SPARK,pos,vel,0.017,0.29,if duck.kind is .PolarBill { v(0.35,0.49,3.8) } else { AQUA })
+                puff(mut d, SPARK, pos, vel, 0.017, 0.29, if duck.kind is .PolarBill { v(0.35, 0.49, 3.8) } else { AQUA })
             }
         }
         _ => {}
@@ -132,29 +132,29 @@ priv fn effects(mut d: Drops, world: sim.World) {
     let level = world.pool.level
     for e in world.events {
         match e {
-            .Went { burst, at, power, .. } => outburst(mut d,burst,at,power,level)
+            .Went { burst, at, power, .. } => outburst(mut d, burst, at, power, level)
             .Splashed { duck, at, speed } => {
                 let size = if world.find(duck) is .Some(i) { world.ducks[i].size } else { 1.0f32 }
-                let wet = v(at.x,world.pool.surface(at.x,at.z,world.time()),at.z)
-                d.splash(wet,std.f32.min(13.2,speed*size))
-                scatter(mut d,BUBBLE,wet.sub(v(0.0,0.62,0.0)),31,0.91,0.064,1.33,AQUA)
+                let wet = v(at.x, world.pool.surface(at.x, at.z, world.time()), at.z)
+                d.splash(wet, std.f32.min(13.2, speed * size))
+                scatter(mut d, BUBBLE, wet.sub(v(0.0, 0.62, 0.0)), 31, 0.91, 0.064, 1.33, AQUA)
             }
-            .Bumped { at, speed, .. } | .HitWall { at, speed, .. } => if speed > 0.8 { d.splash(at,speed) }
-            .Hit { cause, at, power, .. } => hit(mut d,cause,at,power)
-            .Punctured { at, .. } | .SeamSplit { at, .. } => scatter(mut d,JET,at,16,3.0,0.028,0.35,AQUA)
-            .Patched { at, .. } | .DentPopped { at, .. } => scatter(mut d,SPARK,at,9,2.3,0.026,0.21,SUN)
+            .Bumped { at, speed, .. } | .HitWall { at, speed, .. } => if speed > 0.8 { d.splash(at, speed) }
+            .Hit { cause, at, power, .. } => hit(mut d, cause, at, power)
+            .Punctured { at, .. } | .SeamSplit { at, .. } => scatter(mut d, JET, at, 16, 3.0, 0.028, 0.35, AQUA)
+            .Patched { at, .. } | .DentPopped { at, .. } => scatter(mut d, SPARK, at, 9, 2.3, 0.026, 0.21, SUN)
             .Defeated { at, .. } => {
-                puff(mut d,FLASH,at,math.Vec3.ZERO,0.57,0.16,AQUA)
-                d.splash(at,4.85)
+                puff(mut d, FLASH, at, math.Vec3.ZERO, 0.57, 0.16, AQUA)
+                d.splash(at, 4.85)
             }
-            .Landed { at, .. } => if at.y > level-0.2 { d.splash(at,3.3) }
+            .Landed { at, .. } => if at.y > level - 0.2 { d.splash(at, 3.3) }
             .FrozeSolid { duck, .. } | .Thawed { duck } => if world.find(duck) is .Some(i) {
-                scatter(mut d,SHARD,world.ducks[i].body.pose.at,17,2.94,0.07,0.82,AQUA)
+                scatter(mut d, SHARD, world.ducks[i].body.pose.at, 17, 2.94, 0.07, 0.82, AQUA)
             }
-            .PlugPulled => scatter(mut d,BUBBLE,sim.DRAIN,87,0.84,0.095,2.6,AQUA)
-            .Drained => scatter(mut d,FROTH,sim.DRAIN,38,0.93,0.106,0.91,AQUA)
+            .PlugPulled => scatter(mut d, BUBBLE, sim.DRAIN, 87, 0.84, 0.095, 2.6, AQUA)
+            .Drained => scatter(mut d, FROTH, sim.DRAIN, 38, 0.93, 0.106, 0.91, AQUA)
             .Won { duck } => if world.find(duck) is .Some(i) {
-                outburst(mut d,.Confetti,world.ducks[i].body.pose.at,1.0,level)
+                outburst(mut d, .Confetti, world.ducks[i].body.pose.at, 1.0, level)
             }
             _ => {}
         }
@@ -164,19 +164,19 @@ priv fn effects(mut d: Drops, world: sim.World) {
         let at = duck.body.pose.at
         if duck.act is .Deflating {
             let vel = duck.body.vel.scale(-0.094)
-            puff(mut d,VAPOR,at,vel,0.143,0.53,AQUA)
-            puff(mut d,FROTH,at,vel,0.052,0.21,AQUA)
+            puff(mut d, VAPOR, at, vel, 0.143, 0.53, AQUA)
+            puff(mut d, FROTH, at, vel, 0.052, 0.21, AQUA)
         }
         if !duck.alive() { continue }
-        if duck.act is .Winding | .Striking { attack(mut d,duck,light) }
+        if duck.act is .Winding | .Striking { attack(mut d, duck, light) }
         if duck.leaking() > 0.0 {
             for wound in duck.wounds {
-                if !(wound.mark is .Puncture | .Split) || d.rng.range_f32(0.0,1.0) > wound.size { continue }
+                if !(wound.mark is .Puncture | .Split) || d.rng.range_f32(0.0, 1.0) > wound.size { continue }
                 let out = duck.body.pose.rot.mul_vec3(wound.toward)
-                let hole = at.add(out.scale(duck.body.radius*0.83))
-                puff(mut d,VAPOR,hole,out.scale(2.06),0.065,0.24,AQUA)
-                let lower = v(hole.x,level-0.27,hole.z)
-                puff(mut d,BUBBLE,lower,out.scale(0.47).add(v(0.0,0.66,0.0)),0.033,0.65,AQUA)
+                let hole = at.add(out.scale(duck.body.radius * 0.83))
+                puff(mut d, VAPOR, hole, out.scale(2.06), 0.065, 0.24, AQUA)
+                let lower = v(hole.x, level - 0.27, hole.z)
+                puff(mut d, BUBBLE, lower, out.scale(0.47).add(v(0.0, 0.66, 0.0)), 0.033, 0.65, AQUA)
             }
         }
     }
@@ -184,31 +184,31 @@ priv fn effects(mut d: Drops, world: sim.World) {
         let p = thing.body.pose.at
         match thing.kind {
             .LavaBomb | .Hellfire => {
-                puff(mut d,FIRE,p,thing.body.vel.scale(-0.056),0.19,0.31,HEAT)
-                scatter(mut d,SPARK,p,2,1.63,0.023,0.39,SUN)
+                puff(mut d, FIRE, p, thing.body.vel.scale(-0.056), 0.19, 0.31, HEAT)
+                scatter(mut d, SPARK, p, 2, 1.63, 0.023, 0.39, SUN)
             }
-            .DepthCharge | .PoolRobot => if world.tick%3 == 0 {
-                puff(mut d,BUBBLE,p,v(0.0,0.9,0.0),0.038,1.74,AQUA)
+            .DepthCharge | .PoolRobot => if world.tick % 3 == 0 {
+                puff(mut d, BUBBLE, p, v(0.0, 0.9, 0.0), 0.038, 1.74, AQUA)
             }
-            .Foam => if world.tick%2 == 0 {
-                let dir = radial(d.rng.range_f32(0.0,std.f32.TAU))
-                puff(mut d,FROTH,p.add(dir.scale(thing.body.radius*0.61)),v(0.0,0.33,0.0),0.095,0.83,AQUA)
+            .Foam => if world.tick % 2 == 0 {
+                let dir = radial(d.rng.range_f32(0.0, std.f32.TAU))
+                puff(mut d, FROTH, p.add(dir.scale(thing.body.radius * 0.61)), v(0.0, 0.33, 0.0), 0.095, 0.83, AQUA)
             }
             _ => {}
         }
     }
-    if world.tick%4 == 0 && level > -1.3 {
-        for angle in [1.28f32,3.48,5.14] {
+    if world.tick % 4 == 0 && level > -1.3 {
+        for angle in [1.28f32, 3.48, 5.14] {
             let dir = radial(angle)
-            let p = dir.scale(reach(dir.x,dir.z)-0.39).sub(v(0.0,1.23,0.0))
-            let velocity = v(d.rng.range_f32(-0.2,0.2),0.47,d.rng.range_f32(-0.2,0.2))
-            puff(mut d,BUBBLE,p,velocity,0.029,1.7,AQUA)
+            let p = dir.scale(reach(dir.x, dir.z) - 0.39).sub(v(0.0, 1.23, 0.0))
+            let velocity = v(d.rng.range_f32(-0.2, 0.2), 0.47, d.rng.range_f32(-0.2, 0.2))
+            puff(mut d, BUBBLE, p, velocity, 0.029, 1.7, AQUA)
         }
     }
-    if world.tick%3 == 0 && level > -2.64 {
-        let plume = radial(d.rng.range_f32(0.0,std.f32.TAU)).scale(0.36)
-        let radius = d.rng.range_f32(0.009,0.036)
-        let velocity = plume.scale(0.28).add(v(0.0,0.37,0.0))
-        puff(mut d,BUBBLE,sim.DRAIN.add(plume),velocity,radius,2.63,AQUA)
+    if world.tick % 3 == 0 && level > -2.64 {
+        let plume = radial(d.rng.range_f32(0.0, std.f32.TAU)).scale(0.36)
+        let radius = d.rng.range_f32(0.009, 0.036)
+        let velocity = plume.scale(0.28).add(v(0.0, 0.37, 0.0))
+        puff(mut d, BUBBLE, sim.DRAIN.add(plume), velocity, radius, 2.63, AQUA)
     }
 }

@@ -118,3 +118,12 @@ test "the scene fits the host uniform buffer including wakes and ice" {
     assert r.frame.commands[0] == UNIFORMS
     assert r.frame.commands[1] * 4 <= 1024
 }
+
+test "the drain can look straight up" {
+    let r = Renderer.new()
+    let eye = sim.DRAIN.add(math.Vec3.Y)
+    let view = View { eye, target: eye.add(math.Vec3.Y) }
+    r.draw(world_with_ducks(),view,0.5,1280,720)
+    let x = std.f32.from_bits(r.frame.commands[2])
+    assert x.abs() > 0.1
+}

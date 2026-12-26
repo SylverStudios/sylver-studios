@@ -28,39 +28,39 @@ priv fn hoop(mut m: models.Mesh, at: math.Vec3, a: math.Vec3, b: math.Vec3, thic
     let steps: u32 = if a.length() > 0.17 { 48 } else { 14 }
     let i = m.vertices.len().to_u32()
     for k in 0..=steps {
-        let (s,c) = std.f32.sin_cos(k.to_f32() / steps.to_f32() * std.f32.TAU)
+        let (s, c) = std.f32.sin_cos(k.to_f32() / steps.to_f32() * std.f32.TAU)
         let p = at.add(a.scale(c)).add(b.scale(s))
         let out = b.scale(c).sub(a.scale(s)).cross(n).normalize_or_zero()
         for j in 0..=7u32 {
-            let (u,w) = std.f32.sin_cos(j.to_f32()/7.0*std.f32.TAU)
+            let (u, w) = std.f32.sin_cos(j.to_f32() / 7.0 * std.f32.TAU)
             let normal = out.scale(w).add(n.scale(u))
-            m.corner(p.add(normal.scale(thickness)),normal,paint)
+            m.corner(p.add(normal.scale(thickness)), normal, paint)
         }
     }
-    m.weave(i,8,steps+1)
+    m.weave(i, 8, steps + 1)
 }
 
 priv fn plug_mesh() -> models.Mesh {
     let m = models.Mesh {}
     let black = matte(0x080D1D)
     let gold = models.Paint { color: 0xFFD453, gloss: 0.77, metal: 0.68 }
-    bead(mut m,v(0.0,0.039,0.0),v(0.51,0.018,0.51),black)
-    hoop(mut m,v(0.0,0.07,0.0),v(0.51,0.0,0.0),v(0.0,0.0,0.51),0.067,RAIL)
-    hoop(mut m,v(0.0,0.088,0.0),v(0.445,0.0,0.0),v(0.0,0.0,0.445),0.021,gold)
+    bead(mut m, v(0.0, 0.039, 0.0), v(0.51, 0.018, 0.51), black)
+    hoop(mut m, v(0.0, 0.07, 0.0), v(0.51, 0.0, 0.0), v(0.0, 0.0, 0.51), 0.067, RAIL)
+    hoop(mut m, v(0.0, 0.088, 0.0), v(0.445, 0.0, 0.0), v(0.0, 0.0, 0.445), 0.021, gold)
     let start = m.vertices.len()
-    m.lathe([math.Vec2.new(0.0,0.212),math.Vec2.new(0.38,0.212),math.Vec2.new(0.44,0.19),
-        math.Vec2.new(0.44,0.123),math.Vec2.new(0.39,0.087),math.Vec2.new(0.0,0.087)],40,models.Paint.vinyl(CORAL))
-    bead(mut m,v(0.0,0.21,0.0),v(0.113,0.067,0.113),gold)
-    hoop(mut m,v(0.0,0.34,0.0),v(0.0,0.14,0.0),v(0.0,0.0,0.14),0.034,gold)
+    m.lathe([math.Vec2.new(0.0, 0.212), math.Vec2.new(0.38, 0.212), math.Vec2.new(0.44, 0.19),
+        math.Vec2.new(0.44, 0.123), math.Vec2.new(0.39, 0.087), math.Vec2.new(0.0, 0.087)], 40, models.Paint.vinyl(CORAL))
+    bead(mut m, v(0.0, 0.21, 0.0), v(0.113, 0.067, 0.113), gold)
+    hoop(mut m, v(0.0, 0.34, 0.0), v(0.0, 0.14, 0.0), v(0.0, 0.0, 0.14), 0.034, gold)
     for i in start..m.vertices.len() { m.vertices[i].color &= 0xFFFFFF }
     for k in 0..24u32 {
         let first = m.vertices.len()
-        let t = k.to_f32()/23.0
+        let t = k.to_f32() / 23.0
         let x = t * 2.6
-        let y = sim.floor_height(sim.DRAIN.x+x,sim.DRAIN.z) - sim.DRAIN.y
-        let p = v(x, y + 0.07 + 0.32*(1.0-std.f32.smoothstep(0.18,0.31,t)), 0.105*std.f32.cos(12.0*t))
-        let side = if k%2 == 1 { math.Vec3.Y } else { math.Vec3.Z }
-        hoop(mut m,p,v(0.086,0.0,0.0),side.scale(0.055),0.018,gold)
+        let y = sim.floor_height(sim.DRAIN.x + x, sim.DRAIN.z) - sim.DRAIN.y
+        let p = v(x, y + 0.07 + 0.32 * (1.0 - std.f32.smoothstep(0.18, 0.31, t)), 0.105 * std.f32.cos(12.0 * t))
+        let side = if k % 2 == 1 { math.Vec3.Y } else { math.Vec3.Z }
+        hoop(mut m, p, v(0.086, 0.0, 0.0), side.scale(0.055), 0.018, gold)
         let tag = (t * 255.0).to_u32() << 24
         for i in first..m.vertices.len() {
             m.vertices[i].color = (m.vertices[i].color & 0xFFFFFF) | tag

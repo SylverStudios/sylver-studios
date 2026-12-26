@@ -58,11 +58,12 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     light.high = light.high.lerp(v(0.053,0.007,0.11),world.omen)
     light.low = light.low.lerp(v(1.0,0.095,0.03),world.omen)
     light.sun = light.sun.lerp(v(3.8,0.69,0.23),world.omen)
-    let look = math.Mat4.look_at_rh(view.eye, view.target, math.Vec3.Y)
+    let forward = view.target.sub(view.eye).normalize_or_zero()
+    let vertical = if forward.y.abs() > 0.99999 { math.Vec3.Z } else { math.Vec3.Y }
+    let look = math.Mat4.look_at_rh(view.eye, view.target, vertical)
     let view_proj = math.Mat4.perspective_rh_no(view.fov, w / h, 0.1, 240.0).mul(look)
     let from_sun = math.Mat4.look_at_rh(light.toward.scale(40.0), math.Vec3.ZERO, math.Vec3.Y)
-    let forward = view.target.sub(view.eye).normalize_or_zero()
-    let right = forward.cross(math.Vec3.Y).normalize_or_zero()
+    let right = forward.cross(vertical).normalize_or_zero()
     let up = right.cross(forward)
     r.frame.clear()
     let uniforms = Uniforms {
