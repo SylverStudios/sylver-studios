@@ -31,6 +31,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cabinet/bush-out",
     ended: {
       text: "Billy said that he was embarrassed and ashamed, and he lost his job. You said that it was locker room talk, and you got one.",
       date: "2016-10-17",
@@ -317,6 +318,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cabinet/tillerson-out",
     ended: {
       text: "You fired Rex in a tweet on March 13, 2018. The tweet began with the name of the man who got his job.",
       date: "2018-03-13",
@@ -363,6 +365,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cabinet/bornstein-out",
     ended: {
       text: "He signed the letter that called you the healthiest individual ever elected. In 2018 he said that you had dictated it.",
       date: "2018-05-01",

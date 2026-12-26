@@ -1,4 +1,3 @@
-import { ALL_LINES } from "../audio/voice.ts";
 import type { VoiceMoment } from "../audio/voice.ts";
 import { leavingOf, person } from "../economy/cabinet.ts";
 import type { GameState } from "../economy/economy.ts";
@@ -9,6 +8,7 @@ import { BEFORE_NOON, subjectOf } from "./dilemmas.ts";
 import { thingOf } from "./facts.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
 import type { Item } from "./readings.ts";
+import { spokenOn } from "./spoken.ts";
 import { offers } from "./words.ts";
 
 /** What a moment points at. */
@@ -41,9 +41,7 @@ export function momentOf(state: GameState, { id }: Item): Moment | null {
     case "thing": {
       const thing = thingOf(which);
       const words = thing.kind === "finale" ? "" : offers(state, thing);
-      const own = `thing/${which}` as const;
-      const speaks = ALL_LINES.has(own) ? own : "buy";
-      return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks };
+      return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks: spokenOn(id) };
     }
     case "hired": {
       const { name, hired, bark } = person(which);

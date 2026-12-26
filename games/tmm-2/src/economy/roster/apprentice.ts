@@ -148,7 +148,8 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.nytimes.com/2018/08/12/us/politics/omarosa-trump-tape.html",
       ],
     },
-    bark: "hire",
+    bark: "cabinet/hers",
+    farewell: "cabinet/omarosa-out",
     quote: {
       text: "Wacky Omarosa, who got fired 3 times on the Apprentice, now got fired for the last time. She never made it, never will. She begged me for a job, tears in her eyes, I said Ok.",
       date: "2018-08-13",
@@ -225,7 +226,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     ],
     turned: ["MARK HAS OTHER SHOWS", "SOME OF THEM ARE NOT ABOUT YOU. FIRE HIM!"],
     fired: "CUT!",
-    bark: "hire",
+    bark: "cabinet/burnett",
     ended: {
       text: "Mark never left. In 2025 he was your special envoy to the United Kingdom.",
       date: "2025-02-13",
@@ -270,7 +271,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://abcnews.com/GMA/story?id=2399555",
       ],
     },
-    bark: "hire",
+    bark: "cabinet/hers",
     ended: {
       text: "Carolyn had worked for you for 11 years. She said you parted as friends in 2006. The papers said you fired her.",
       date: "2006-09-06",
@@ -450,6 +451,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     bark: "hire",
+    farewell: "cabinet/rodman-out",
     ended: {
       text: "You fired Dennis twice, both times on television. The second time his team had spelled your wife's name wrong.",
       date: "2013",

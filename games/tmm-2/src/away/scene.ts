@@ -46,6 +46,7 @@ import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
 import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
 import { receipts } from "./book.ts";
+import { spokenOn } from "./spoken.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -469,7 +470,10 @@ export class AwayScene extends GameScene {
     this.audio.play("buy-property", 0.6);
     if (offer.how === "new") {
       this.audio.play("whoosh", 0.35);
-      this.audio.speak("buy");
+      const line = spokenOn(`thing/${offer.thing.id}`);
+      if (line) {
+        this.audio.speak(line);
+      }
     }
     return true;
   }
