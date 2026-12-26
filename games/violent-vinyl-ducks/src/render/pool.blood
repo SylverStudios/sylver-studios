@@ -60,7 +60,7 @@ void main() {
 "#
 
 priv const DECK_HEIGHT: f32 = 0.28
-priv const DECK_WIDTH: f32 = 40.0
+priv const DECK_WIDTH: f32 = 15.8
 priv const AROUND: u32 = 192
 
 /// Distance from the origin to the edge of the pool towards (x, z), which has length 1.
@@ -101,7 +101,7 @@ priv fn pool_mesh() -> models.Mesh {
         { (t: f32, edge: f32) -> f32 => t * edge },
         { (x: f32, z: f32) -> f32 => sim.floor_height(x, z) })
     sheet(mut m, 10, stone,
-        { (t: f32, edge: f32) -> f32 => edge + t * t * DECK_WIDTH },
+        { (t: f32, edge: f32) -> f32 => std.f32.lerp(edge, DECK_WIDTH, t) },
         { (_x: f32, _z: f32) -> f32 => DECK_HEIGHT })
     let wall = models.Mesh {}
     for row in 0..2u32 {

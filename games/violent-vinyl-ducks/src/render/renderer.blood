@@ -26,6 +26,7 @@ pub fn Renderer.meshes(mut r: Renderer) -> Vec<Upload> {
     all.push(Upload { id: POOL_MESH, mesh: pool_mesh() })
     all.push(Upload { id: WATER_MESH, mesh: water_mesh() })
     all.push(Upload { id: SCREEN_MESH, mesh: screen_mesh() })
+    all.push(Upload { id: RESORT_MESH, mesh: resort_mesh() })
     r.parts.clear()
     let id = FIRST_DUCK_MESH
     for kind in models.KINDS {
@@ -67,7 +68,7 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.uniforms(Uniforms {
         view_proj
         inverse_view_proj: view_proj.try_inverse() ?? math.Mat4.IDENTITY
-        sun_view_proj: math.Mat4.orthographic_rh_no(-13.0, 13.0, -13.0, 13.0, 1.0, 80.0).mul(from_sun)
+        sun_view_proj: math.Mat4.orthographic_rh_no(-17.0, 17.0, -17.0, 17.0, 1.0, 80.0).mul(from_sun)
         eye: view.eye.extend(world.time() + (blend - 1.0) * sim.DT)
         sun: light.toward.extend(light.night)
         sun_color: light.sun.extend(0.0)
@@ -82,6 +83,9 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     let backdrop = Raster { depth_test: false, depth_write: false, cull: false }
 
     r.frame.target(SHADOW_TARGET, math.Vec4.ONE)
+    r.frame.raster(Raster { cull: false })
+    r.frame.program(RESORT_SHADOW_PROGRAM)
+    r.frame.draw(RESORT_MESH)
     r.frame.raster(solid)
     r.frame.program(DUCK_SHADOW_PROGRAM)
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
@@ -95,6 +99,10 @@ pub fn Renderer.draw(mut r: Renderer, world: sim.World, view: View, blend: f32, 
     r.frame.raster(solid)
     r.frame.program(POOL_PROGRAM)
     r.frame.draw(POOL_MESH)
+    r.frame.raster(Raster { cull: false })
+    r.frame.program(RESORT_PROGRAM)
+    r.frame.draw(RESORT_MESH)
+    r.frame.raster(solid)
     r.frame.program(DUCK_PROGRAM)
     for b in r.batches { r.frame.draw_many(b.mesh, DUCK_LAYOUT, b.first, b.count) }
     r.frame.resolve(SCENE_TARGET)

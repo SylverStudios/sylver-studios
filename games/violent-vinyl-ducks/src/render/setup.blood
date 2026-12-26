@@ -47,6 +47,7 @@ pub const SHADOW_TARGET: u32 = 2
 pub const POOL_MESH: u32 = 1
 pub const WATER_MESH: u32 = 2
 pub const SCREEN_MESH: u32 = 3
+priv const RESORT_MESH: u32 = 4
 priv const FIRST_DUCK_MESH: u32 = 100
 
 pub fn layouts() -> Vec<Layout> {

@@ -14,8 +14,8 @@ pub struct Light {
 priv const DAY: Light = Light {
     toward: math.Vec3 { x: 0.45, y: 0.80, z: 0.38 }
     sun: math.Vec3 { x: 2.7, y: 2.45, z: 2.0 }
-    high: math.Vec3 { x: 0.16, y: 0.42, z: 0.86 }
-    low: math.Vec3 { x: 0.66, y: 0.84, z: 0.96 }
+    high: math.Vec3 { x: 0.026, y: 0.30, z: 0.84 }
+    low: math.Vec3 { x: 0.57, y: 0.86, z: 1.00 }
     night: 0.0
 }
 priv const SUNSET: Light = Light {
