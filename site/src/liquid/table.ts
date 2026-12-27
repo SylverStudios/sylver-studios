@@ -486,12 +486,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         c.yaw = c.target;
         c.pitch = c.vy = c.vp = 0;
       }
-      body.group.rotation.set(
-        c.pitch + tip,
-        c.yaw,
-        still ? 0 : i % 2 ? 0.023 : -0.023,
-        "YXZ",
-      );
+      body.group.rotation.set(c.pitch + tip, c.yaw, still ? 0 : i % 2 ? 0.023 : -0.023, "YXZ");
       // Under the pointer the card rises toward it. Pressed, it is pushed down toward the silver.
       body.group.position.set(
         body.center.x,

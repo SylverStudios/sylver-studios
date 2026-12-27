@@ -33,7 +33,7 @@ A game also owns how the website shows it. All of this is optional, and it is in
 | `keys`   | The controls listed under the game's frame, one line each: `{ "text": "[Space] or click to dash" }`. A key to press is written in square brackets |
 | `touch`  | The same for a phone, shown in place of `keys` on a narrow screen. Either kind of line may have an `icon`: `mouse-pointer-click` or `hand`        |
 | `size`   | `[width, height]` in pixels, for a game made at one fixed size. The website scales its frame to fit the screen                                    |
-| `remake` | A classic game only: the slug of the game that remakes it. On a touch screen the page links to it under the frame                                |
+| `remake` | A classic game only: the slug of the game that remakes it. On a touch screen the page links to it under the frame                                 |
 
 Without `keys`, the website lists the game's `controls` under its frame. On a touch screen a classic game's page says instead when it was published and that it was made for a desktop with those controls.
 
@@ -44,7 +44,7 @@ In `card`:
 | `glyph`     | The symbol on the back of the card: an SVG picture in one color on a clear background. The website uses only its shape, drawn in the card's own color in the 200 by 200 square at the middle of the ring. A character is not taken |
 | `hint`      | The line under the title on the back                                                                                                                                                                                               |
 | `blurb`     | The text on the front, when `description` is too long for a card. A line break is kept                                                                                                                                             |
-| `picture`   | The picture on the front. A modern game's is its figure, cut out on a clear background. A classic game's is a screenshot, three wide by two high                                                                                  |
+| `picture`   | The picture on the front. A modern game's is its figure, cut out on a clear background. A classic game's is a screenshot, three wide by two high                                                                                   |
 | `sky`       | A modern game only: what is behind the figure, `sunburst` or `deep`                                                                                                                                                                |
 | `token`     | A modern game only: a small piece drawn twice in front of the figure                                                                                                                                                               |
 | `scatter`   | A modern game only: a small piece scattered seven times behind the figure                                                                                                                                                          |

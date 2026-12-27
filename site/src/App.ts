@@ -100,10 +100,7 @@ export const App = Html.component({
     ChangedRoute: ($, { route }) =>
       $.evolve({
         route,
-        turns: (turns) =>
-          route._tag === "Game"
-            ? { ...turns, [route.params.slug]: 0 }
-            : turns,
+        turns: (turns) => (route._tag === "Game" ? { ...turns, [route.params.slug]: 0 } : turns),
       })
         .viewTransition()
         .run(KeepCurrent.make().pipe(Command.asNoop)),
@@ -129,7 +126,7 @@ export const App = Html.component({
         case "Games":
           return Shelf(h, { turns, onTurn });
         case "Game":
-              return GamePage(h, { key, props: { slug: route.params.slug } });
+          return GamePage(h, { key, props: { slug: route.params.slug } });
         case "Blog":
           return Blog(h);
         case "Article": {

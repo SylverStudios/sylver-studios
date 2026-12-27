@@ -364,7 +364,8 @@ function album(arrived: () => void) {
       const small = matchMedia("(max-width:720px)").matches;
       const key = JSON.stringify([small, card]);
       let made = prints.get(key);
-      if (made === undefined) prints.set(key, (made = print(card, small, pictures.drawing, arrived)));
+      if (made === undefined)
+        prints.set(key, (made = print(card, small, pictures.drawing, arrived)));
       made.ask();
       return made;
     },
