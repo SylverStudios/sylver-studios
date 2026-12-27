@@ -94,7 +94,7 @@ const view: MakeView = (stage) => {
 
   if (visitors.of(stage.state).seed === UNDRAWN) {
     const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
-    stage.act((state) => visitors.put(state, { seed }));
+    stage.note((state) => visitors.put(state, { seed }));
   }
 
   tips.add({
@@ -175,7 +175,7 @@ const view: MakeView = (stage) => {
     const { kind } = stage.floor;
     const behind = kind === "case" || kind === "dilemma";
     if (visitors.of(stage.state).behind !== behind) {
-      stage.act((state) => visitors.put(state, { behind }));
+      stage.note((state) => visitors.put(state, { behind }));
     }
   };
 

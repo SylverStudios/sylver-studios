@@ -883,6 +883,7 @@ export default defineMechanic(works, {
     { target: works.id, multiplier: 1 + (fameOf(state) * factor(state, "fame")) / 100 },
   ],
   holds: isHeld,
+  shows: (state) => isCounting(state) || works.of(state).ending !== null,
   nextChange(state, watching) {
     const { runs, quiet, ending, returned, count: counting } = works.of(state);
     return Math.min(

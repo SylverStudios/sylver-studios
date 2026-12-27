@@ -155,10 +155,10 @@ describe("saves", () => {
     const filed = declare(during("golden-age", 1e20))!;
     const loaded = deserialize(serialize(filed, 1000))!;
     const back = catchUp(loaded.state, 1000, 1000 + 3_600_000);
-    expect(back.state.era).toBe("trust-fund-kid");
-    expect(back.earned).toBe(0);
-    expect(bankruptcy.of(back.state)).toEqual(bankruptcy.of(restart(filed)));
-    expect(advance(back.state, 1).cash).toBe(0);
+    expect(back.era).toBe("trust-fund-kid");
+    expect(back.lifetimeEarned).toBe(0);
+    expect(bankruptcy.of(back)).toEqual(bankruptcy.of(restart(filed)));
+    expect(advance(back, 1).cash).toBe(0);
   });
 });
 

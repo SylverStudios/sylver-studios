@@ -377,7 +377,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
       .setDepth(LAYER.sheet);
     open = { item, at: scene.time.now, root, bounds };
-    stage.act((state) => read(state, item.id));
+    stage.note((state) => read(state, item.id));
     return true;
   };
 
@@ -552,7 +552,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   /** Everything that has happened since the last frame. Of those who left with their era, one speaks for all. */
   const popAll = (): void => {
     const { news, told } = reading.of(stage.state);
-    const fresh = news.filter(({ n }) => n > shown);
+    // The one he is talking about comes last, so that none of the others takes its place.
+    const fresh = news
+      .filter(({ n }) => n > shown)
+      .toSorted((a, b) => Number(a.id === "woken") - Number(b.id === "woken"));
     shown = told;
     const gone = fresh.filter(({ id }) => id.startsWith("goodbye/"));
     for (const item of fresh) {
@@ -648,7 +651,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       }
     },
 
-    update(deltaMs) {
+    update(_, __, realMs) {
       const { state } = stage;
       const { book: all, unread } = reading.of(state);
       dot.setVisible(unread.length > 0);
@@ -707,7 +710,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
           outline(one);
         }
         if (!held && !under) {
-          one.leftMs -= deltaMs;
+          one.leftMs -= realMs;
         }
         drawBar(one);
         if (one.leftMs <= 0) {

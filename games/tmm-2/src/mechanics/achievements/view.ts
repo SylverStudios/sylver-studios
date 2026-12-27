@@ -33,7 +33,7 @@ const view: MakeView = (stage) => {
       dot.setPosition(button.x + 15, button.y + 3);
     },
     update() {
-      stage.act((state) => date(state, Date.now()));
+      stage.note((state) => date(state, Date.now()));
       dot.setVisible(achievements.of(stage.state).unread.length > 0);
     },
   };

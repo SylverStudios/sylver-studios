@@ -58,6 +58,8 @@ export interface Stage {
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
   act: (change: (state: GameState) => GameState | null) => boolean;
+  /** Writes down something that the player did not do, or only read, which does not keep Trump awake. */
+  note: (change: (state: GameState) => GameState | null) => boolean;
   /** Clicks him, wherever the press was. */
   poke: (at: Point) => void;
   /** Throws the run away, except for what mechanics keep, and shows the new one. */
@@ -70,7 +72,7 @@ export interface MechanicView {
   /** Called once at the start, and again when the era changes the furniture. */
   dress?: (look: EraId) => void;
   /** Every frame. `before` is the state one frame ago, so compare it with `stage.state`. */
-  update?: (deltaMs: number, before: GameState) => void;
+  update?: (deltaMs: number, before: GameState, realMs: number) => void;
   /**
    * Whether it is covering the game now. While it is, the game counts as unwatched, nothing under it
    * can be pressed, and every key comes here.

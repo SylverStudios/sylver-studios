@@ -950,6 +950,11 @@ const momentMakers = (things) => {
       kinds: ["fight"],
       steps: [...Array(4).fill(""), CALIFORNIA],
     },
+    {
+      state: { ...rich, idle: 29, mechanics: { ...begun, ...calm } },
+      kinds: ["woken"],
+      steps: ["", "Space"],
+    },
   ];
 };
 
@@ -1025,7 +1030,7 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   }
   const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
   assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
-  assert.deepEqual(bare, ["first-cent", "unsaved"], "these have nothing more to say");
+  assert.deepEqual(bare, ["first-cent", "woken", "unsaved"], "these have nothing more to say");
 });
 
 /** Two things he has bought and somebody he has hired, and the story of none of them read. */
@@ -1134,6 +1139,38 @@ test("a line of RECEIPTS is new until it is pressed", { timeout: 90_000 }, async
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test(
+  "he falls asleep when he is left alone, and only a press on him wakes him",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await open(
+      { width: 390, height: 664 },
+      { ...save, state: { ...save.state, idle: 28 } },
+      { hasTouch: true, isMobile: true },
+    );
+    await page.keyboard.press("Enter");
+    await play(page, 4);
+    const asleep = await savedState(page);
+    const { at } = await receipts(page);
+    await page.touchscreen.tap(...at);
+    await play(page, 30);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
+    await play(page, 6);
+    const later = await savedState(page);
+    assert.deepEqual([later.cash, later.mintTier], [asleep.cash, asleep.mintTier], "nothing moves");
+    assert.equal(await momentAt(page, "woken"), null);
+    await page.touchscreen.tap(285, 480);
+    await play(page, 1);
+    assert.ok(await momentAt(page, "woken"), "a press on him wakes him");
+    await play(page, 6);
+    assert.ok((await savedState(page)).cash > later.cash, "and the money comes in again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
 
 test("a finger has 44 pixels to open RECEIPTS with", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await openStill({ width: 320, height: 568 }, unopened(), {

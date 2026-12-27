@@ -13,6 +13,7 @@ export const MOMENT_KINDS = [
   "achievement",
   "honors",
   "first-cent",
+  "woken",
   "unsaved",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];

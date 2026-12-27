@@ -172,7 +172,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "printed-in-hangzhou": launches("bible", "exile"),
     "thirty-four": () => lands("hush-money", "exile"),
     "ten-days-before": () => closeEra(tried("documents", "exile")),
-    "beautiful-blue-eyes": () => tick(lands("hush-money", "exile"), 9),
+    "beautiful-blue-eyes": () => tick(click(createGame()), 30),
     "shark-or-battery": catches("shark", "exile", 1),
     "one-more-than-we-have": clicked(11_780),
     "a-dollar-in-damages": () =>
@@ -240,7 +240,7 @@ describe("every achievement", () => {
 });
 
 test("nobody gets one for nothing", () => {
-  const quiet = tick(click(counting(createGame())), 60);
+  const quiet = tick(click(counting(createGame())), 29);
   expect(earnedCount(quiet)).toBe(0);
   expect(earnedCount(tick(rich("golden-age", { gilded: [] }), 1))).toBeLessThan(8);
 });
@@ -249,11 +249,6 @@ describe("the ones that are easy to get wrong", () => {
   it("only fires somebody in five seconds if the chance has only just come", () => {
     const late = fire(sweating("roy-cohn", "casinos", 6), "roy-cohn")!;
     expect(isEarned(late, "half-a-scaramucci")).toBe(false);
-  });
-
-  it("wakes him up with a click", () => {
-    const court = lands("hush-money", "exile");
-    expect(isEarned(tick(click(tick(court, 5)), 5), "beautiful-blue-eyes")).toBe(false);
   });
 
   it("does not count a casino from the run before", () => {
@@ -319,7 +314,7 @@ describe("saves and bankruptcy", () => {
   it("announces what was earned while the game was closed", () => {
     const save = serialize(rich("casinos", { lifetimeEarned: 5 }), 1000);
     const { state } = deserialize(save)!;
-    const away = catchUp(heat.put(state, {}), 1000, 61_000).state;
+    const away = catchUp(heat.put(state, {}), 1000, 61_000);
     expect(earnedCount(state)).toBe(0);
     expect(achievements.of(away).fresh).toEqual(["artistic-merit"]);
     expect(achievements.of(away).backdated).toBe(0);

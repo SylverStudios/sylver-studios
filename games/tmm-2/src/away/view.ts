@@ -63,7 +63,7 @@ const view: MakeView = (stage) => {
 
   if (works.of(stage.state).seed === UNDRAWN) {
     const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
-    stage.act((state) => works.put(state, { seed }));
+    stage.note((state) => works.put(state, { seed }));
   }
 
   const refuse = (at: Point, words: string): void => {

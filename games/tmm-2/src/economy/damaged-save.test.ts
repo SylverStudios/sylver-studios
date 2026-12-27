@@ -70,6 +70,7 @@ it("works out half a day away in a blink, whatever was going on", () => {
     JSON.stringify({ version: SAVE_VERSION, state: { ...state, mechanics } }),
   )!;
   const start = performance.now();
-  expect(catchUp(loaded.state, 0, 12 * 3_600_000).earned).toBeGreaterThan(0);
+  const { cash } = loaded.state;
+  expect(catchUp(loaded.state, 0, 12 * 3_600_000).cash).toBeGreaterThan(cash);
   expect(performance.now() - start).toBeLessThan(500);
 });

@@ -23,8 +23,6 @@ export type Job =
       over?: "grows";
       label: string;
     }
-  /** Multiplies everything while you are not clicking, or not there at all. */
-  | { kind: "sleep"; times: number; label: string }
   /** Divides prices in the shop: property alone, or its upgrades too. */
   | { kind: "cuts"; target: "property" | "all"; times: number; label: string }
   /** Multiplies what firing anybody else pays. */
@@ -74,6 +72,8 @@ export interface PersonDef {
   /** Free to use again once whoever had it has left. */
   hotkey: string;
   basePrice: number;
+  /** Multiplies how long he stays awake when he is left alone. */
+  wakes?: number;
   /** What they want in a later era, where everything costs more. */
   again?: Partial<Record<EraId, number>>;
   job: Job;

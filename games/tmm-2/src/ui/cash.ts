@@ -116,7 +116,12 @@ export class CashReadout {
     }
   }
 
-  update(deltaMs: number, cash: number, perSecond: number, fame: string): void {
+  update(
+    deltaMs: number,
+    cash: number,
+    perSecond: number,
+    { fame, stopped }: { fame: string; stopped: boolean },
+  ): void {
     this.shown += (cash - this.shown) * (1 - Math.exp(-deltaMs / 90));
     if (Math.abs(cash - this.shown) < 0.005) {
       this.shown = cash;
@@ -134,7 +139,7 @@ export class CashReadout {
     this.word.setX(Math.round(this.text.x + this.text.width / 2) + 2);
     const losing = perSecond < 0;
     this.rate.setText(losing ? `-${rate(-perSecond)}` : rate(perSecond));
-    this.rate.setTint(losing ? PALETTE.crimson : this.good);
+    this.rate.setTint(losing || stopped ? PALETTE.crimson : this.good);
     if (fame !== this.fame.text) {
       this.fame.setText(fame);
       this.settle();

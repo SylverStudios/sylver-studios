@@ -46,7 +46,7 @@ const fees = (state: GameState): number => rates(state).mechanics["golden-age"] 
 
 /** Closes the game and comes back an hour later. */
 const load = (state: GameState): GameState =>
-  catchUp(deserialize(serialize(state, 1000))!.state, 1000, 3_600_000).state;
+  catchUp(deserialize(serialize(state, 1000))!.state, 1000, 3_600_000);
 
 describe("naming rights", () => {
   it("finishes exactly the states no property can reach", () => {

@@ -167,6 +167,8 @@ const COUNTED = {
 function counts(event: GameEvent): Counted | null {
   switch (event.type) {
     case "era":
+    case "asleep":
+    case "awake":
       return null;
     case "mechanic":
       return NEWS.get(`${event.from} ${event.what}`) ?? null;

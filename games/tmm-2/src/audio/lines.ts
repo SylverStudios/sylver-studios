@@ -183,6 +183,19 @@ export const VOICE_LINES = {
     eras: { exile: ["fired-get-out"] },
     ...CURTAIN,
   },
+  /** What he says for himself when he is woken. */
+  woken: {
+    clips: [
+      "let-you-know",
+      "pretty-boring",
+      "dont-fall-asleep",
+      "probably-will",
+      "waking-me-up",
+      "didnt-sleep",
+      "supposed-to-be",
+    ],
+    ...MOMENT,
+  },
   "sound-check": { clips: ["im-really-rich"], quietMs: 0 },
   "era-casinos": { clips: ["building-like-this"], from: "casinos", ...CURTAIN },
   "era-apprentice": { clips: ["billions-in-debt"], from: "apprentice", ...CURTAIN },

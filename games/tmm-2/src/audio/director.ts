@@ -95,6 +95,8 @@ export class AudioDirector {
   private line: (Utterance & { moment: VoiceMoment; at: number; sound: Track | null }) | null =
     null;
   private lineMs = 0;
+  /** He is asleep, and says nothing until he is woken. */
+  private asleep = false;
   /** How loud what he is saying is, by how far into it he is. */
   private heard: (seconds: number) => number = () => 0;
 
@@ -168,7 +170,11 @@ export class AudioDirector {
 
   /** Gives Trump the chance to say something. Call it before the effects it should be heard over. */
   speak(moment: VoiceMoment): boolean {
-    if (this.muzzled || (this.hearing && !this.hearing.on && !this.hearing.soon)) {
+    if (
+      (this.asleep && moment !== "woken") ||
+      this.muzzled ||
+      (this.hearing && !this.hearing.on && !this.hearing.soon)
+    ) {
       return false;
     }
     const said = VOICE.pick(moment, {
@@ -282,8 +288,9 @@ export class AudioDirector {
     this.band.setLayer(name, level);
   }
 
-  /** One track plays while you work; the other takes over when you idle. */
-  update(deltaMs: number, idle: boolean): void {
+  /** One track plays while you work; the other takes over when you idle, and neither while he is asleep. */
+  update(deltaMs: number, { idle, asleep }: { idle: boolean; asleep: boolean }): void {
+    this.asleep = asleep;
     // A busy browser can report the end of a clip seconds late.
     this.lineMs -= deltaMs;
     if (this.lineMs <= 0) {
@@ -293,7 +300,7 @@ export class AudioDirector {
     const ducked = performance.now() < this.duckUntil ? 0.25 : talking;
     this.band.update(deltaMs, {
       idle,
-      loops: MUSIC_VOLUME * this.musicVolume * ducked,
+      loops: asleep ? 0 : MUSIC_VOLUME * this.musicVolume * ducked,
       sting: STING_VOLUME * this.musicVolume * talking,
       speed: ducked < 1 ? 12 : 1.5,
     });
