@@ -39,7 +39,7 @@ describe("money without end", () => {
   it("stops at all the money there is, and goes on working", () => {
     let state = advance(click(tycoon), 60);
     expect(state.cash).toBe(ALL_THE_MONEY);
-    state = catchUp(state, 0, 43_200_000).state;
+    state = catchUp(state, 0, 43_200_000);
     expect(state.lifetimeEarned).toBe(ALL_THE_MONEY);
     expect(deserialize(serialize(state, 0))?.state.cash).toBe(ALL_THE_MONEY);
   });

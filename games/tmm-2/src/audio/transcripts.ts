@@ -3,11 +3,14 @@ import { array, object, safeParse, string } from "valibot";
 /** The sources of every recording that this game can play. */
 const FILES = [
   "sources",
-  "sources-cabinet",
-  "sources-events",
-  "sources-soundbites",
-  "sources-heat",
+  "sources-cronies",
   "sources-cards",
+  "sources-dozing",
+  "sources-events",
+  "sources-heat",
+  "sources-posting",
+  "sources-soundbites",
+  "sources-spoken",
 ];
 const sources = object({ clips: array(object({ file: string(), transcript: string() })) });
 

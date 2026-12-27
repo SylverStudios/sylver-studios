@@ -8,7 +8,7 @@ import type { Rect } from "../layout.ts";
  */
 export const TABLE = { width: 384, land: { top: 44, tall: 124, back: 240, front: 280 } };
 
-/** From the front of the land to the foot of its place on the screen, where the Cabinet's sign is. A short phone has no room for it. */
+/** From the front of the land to the foot of its place on the screen, where his cronies' sign is. A short phone has no room for it. */
 const FOOT = 13;
 
 const { width: W, height: H } = mapData;

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
-import { around, PEOPLE, person, stayOf } from "../economy/cabinet.ts";
+import { around, PEOPLE, person, stayOf } from "../economy/cronies.ts";
 import { createGame, estate } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { TIPS } from "./tips.ts";
@@ -13,7 +13,7 @@ const base: GameState = {
 };
 const office = (id: string, served = 0, from = base): GameState => ({
   ...from,
-  cabinet: { [id]: { served } },
+  cronies: { [id]: { served } },
   working: [id],
 });
 

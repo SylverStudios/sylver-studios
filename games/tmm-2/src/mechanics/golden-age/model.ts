@@ -44,7 +44,7 @@ const FIRST_PRICE = 7e20;
 const DEARER = 2;
 /**
  * A deal pays for itself in this many seconds, before anything multiplies it. The fees so far can
- * then always save up for the next one, even when nobody in the Cabinet is any help.
+ * then always save up for the next one, even when none of his cronies is any help.
  */
 const PAYBACK = 20;
 /** How long the letters take to go up. Nothing else gets his name meanwhile. */

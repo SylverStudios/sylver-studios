@@ -3,6 +3,13 @@
   "slug": "circuit-simulator",
   "description": "Flip the inputs and logic gates in a circuit and watch the signal change.",
   "published": "2016-02-15",
-  "era": "archive",
-  "controls": ["mouse"]
+  "era": "classic",
+  "controls": ["mouse"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Switch inputs to route signals",
+    "blurb": "Flip inputs and logic gates and watch the signal change.",
+    "picture": "card/screenshot.webp"
+  },
+  "size": [1160, 716]
 }

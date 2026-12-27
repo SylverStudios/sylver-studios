@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat Training</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <div id="safe" aria-hidden="true"></div>
+    <canvas id="game" aria-label="Training room. F and J are the two buttons."></canvas>
+
+    <section data-screen="menu">
+      <button class="corner left exit" type="button" aria-label="Back to Downbeat Live">
+        <i data-icon="home"></i>
+      </button>
+      <h1><i data-text="TRAINING" data-color="#ffe680"></i></h1>
+      <i id="mascot" class="mascot"></i>
+      <div class="sheet">
+        <div class="group heroes" role="group" aria-label="Fighter">
+          <button type="button" data-hero="tank" aria-label="Tank"><i></i></button>
+          <button type="button" data-hero="archer" aria-label="Archer"><i></i></button>
+        </div>
+        <div class="group tempos" role="group" aria-label="Beats per minute"></div>
+        <div class="group" role="group" aria-label="Combos">
+          <button type="button" data-level="basic" aria-label="Basic combos"><i></i></button>
+          <button type="button" data-level="advanced" aria-label="Advanced combos"><i></i></button>
+        </div>
+        <div class="group">
+          <button id="learn" type="button" aria-label="Tutorial">
+            <i data-icon="learn"></i>
+          </button>
+          <button id="play" class="main" type="button" aria-label="Free play">
+            <i data-icon="play"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen="play" hidden>
+      <button class="corner left home" type="button" aria-label="Menu">
+        <i data-icon="home"></i>
+      </button>
+      <button class="corner right mute" type="button"></button>
+      <button class="corner second combos" type="button" aria-label="Combos" aria-pressed="false">
+        <i data-icon="list"></i>
+      </button>
+    </section>
+
+    <section data-screen="done" role="dialog" aria-label="Tutorial finished" hidden>
+      <div class="group">
+        <button class="home" type="button" aria-label="Menu"><i data-icon="home"></i></button>
+        <button id="free" class="main" type="button" aria-label="Free play">
+          <i data-icon="play"></i>
+        </button>
+      </div>
+    </section>
+    <noscript>Downbeat Training needs JavaScript.</noscript>
+    <script type="module">
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

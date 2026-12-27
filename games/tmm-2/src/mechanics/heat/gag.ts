@@ -45,12 +45,12 @@ export class Gag {
       [y + 8, bottom - 6],
       [bottom - 6, y + 8],
     ] as const) {
-      for (const [thick, colour, up] of [
+      for (const [thick, color, up] of [
         [TAPE + 2, PALETTE.ink, 0],
         [TAPE, 0xb4_b6_be, 0],
         [2, 0xe4_e6_ec, -2],
       ] as const) {
-        this.tape.lineStyle(thick, colour).lineBetween(x - 2, from + up, x + width + 2, to + up);
+        this.tape.lineStyle(thick, color).lineBetween(x - 2, from + up, x + width + 2, to + up);
       }
     }
     this.show(0);

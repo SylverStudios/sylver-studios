@@ -236,4 +236,3 @@ export const GILDED_BONUS = 0.02;
 
 /** There is no more money than this. It is where the names for it end, in `format.ts`. */
 export const ALL_THE_MONEY = 9.99e65;
-export const OFFLINE_CAP_SECONDS = 12 * 60 * 60;

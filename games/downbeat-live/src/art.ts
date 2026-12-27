@@ -1,5 +1,8 @@
 import NS from "../../downbeat/night-sprites.js";
+import type { ComboId, KitId } from "./contract.ts";
+import { comboOf, notesOf } from "./data/combos.ts";
 import { WEAPON_COLORS, WEAPONS } from "./stage/weapons.js";
+import { PICTURES } from "./theme.ts";
 
 export { NS };
 
@@ -193,9 +196,58 @@ const SIGN_NO = [
   "....wwwww....",
 ];
 const LETTERS = {
-  q: [".wwwww.", "ww...ww", "ww...ww", "ww...ww", "ww.w.ww", "ww..ww.", ".www.ww"],
-  w: ["w.....w", "w.....w", "w.....w", "w..w..w", "w..w..w", "ww.w.ww", ".ww.ww."],
+  f: ["wwwwwww", "ww.....", "ww.....", "wwwww..", "ww.....", "ww.....", "ww....."],
+  j: ["....www", ".....ww", ".....ww", ".....ww", "ww...ww", "ww...ww", ".wwwww."],
+  k: ["ww...ww", "ww..ww.", "ww.ww..", "wwww...", "ww.ww..", "ww..ww.", "ww...ww"],
+  d: ["wwwww..", "ww..ww.", "ww...ww", "ww...ww", "ww...ww", "ww..ww.", "wwwww.."],
+  s: [".wwwww.", "ww...ww", "ww.....", ".wwwww.", ".....ww", "ww...ww", ".wwwww."],
+  l: ["ww.....", "ww.....", "ww.....", "ww.....", "ww.....", "ww.....", "wwwwwww"],
 };
+/** The healer's three: a bell to hold, a cross to mend with, and the dome. */
+const CHARM = [
+  "......kk......",
+  ".....kGGk.....",
+  "....kkggkk....",
+  "...kTTttttk...",
+  "..kTwwttttTk..",
+  "..kTwtttttTk..",
+  "..kTwtttttTk..",
+  "..kTttttttTk..",
+  ".kTTttttttTTk.",
+  "kTTtttttttttTk",
+  "kggggggggggggk",
+  "kkkkkGGGGkkkkk",
+  "....kgGGgk....",
+  ".....kkkk.....",
+];
+const MEND = [
+  "....kkkkk....",
+  "....kLLLk....",
+  "....kLwlk....",
+  "....kLwlk....",
+  "kkkkkLwlkkkkk",
+  "kLLLLLwlllllk",
+  "kLwwwwwwwwwlk",
+  "kLlllLwlllllk",
+  "kkkkkLwlkkkkk",
+  "....kLwlk....",
+  "....kLwlk....",
+  "....klllk....",
+  "....kkkkk....",
+];
+const HELM = [
+  "....rrrr...",
+  "...rRRRRr..",
+  "...rR......",
+  "..kkRkkkk..",
+  ".kwsssssdk.",
+  "kwsssssssdk",
+  "kkkkkkkkkkk",
+  "kwsskksssdk",
+  "kwssskssddk",
+  ".kwsskssdk.",
+  "..kkk.kkk..",
+];
 const DOME = [
   "....kkkkk....",
   "..kkTTTTTkk..",
@@ -258,6 +310,37 @@ const DRUM = [
   "..wwwww..",
 ];
 
+const AXE = [
+  "......kkkk......",
+  "....kkwwwwkk....",
+  "...kwwwwssswk...",
+  "..kwwwsssssbk...",
+  "..kwwsssssbbGk..",
+  "..kwssssdkkGgk..",
+  "..kwsssdkkGgk...",
+  "...kssdk.kGgkk..",
+  "...kkkk.kGgkssk.",
+  ".......kGgk.kk..",
+  "......kGgk......",
+  ".....kbbk.......",
+  "....kbbk........",
+  "...kbbk.........",
+  "..kgbk..........",
+  "..kkk...........",
+];
+/** A teammate's bar: what kind, by shape as much as colour. White so the strip can tint them. */
+const TYPE_OFFENCE = ["...w...", "..www..", ".wwwww.", "wwwwwww", "..www..", "..www..", "..www.."];
+const TYPE_SUPPORT = ["...w...", "..w.w..", ".w...w.", "w..w..w", "..w.w..", ".w...w.", "w.....w"];
+const TYPE_HEAL = ["..www..", "..www..", "wwwwwww", "wwwwwww", "wwwwwww", "..www..", "..www.."];
+const TYPE_SOLO = ["...w...", "...w...", "wwwwwww", ".wwwww.", "..www..", ".ww.ww.", ".w...w."];
+const TYPE_DOME = ["..www..", ".w...w.", "w.....w", "w.....w", "w.....w", "w.....w", "wwwwwww"];
+/** One defence stack. */
+const STACK = ["kkkkkkk", "kTTTTTk", "kTwtttk", "kTttttk", "kTttttk", ".kTttk.", "..kkk.."];
+/** With two earning them, whose a stack is: plain for the tank, crossed for a ward. White to tint. */
+const KITE = ["kkkkkkk", "kwwwwwk", "kwwwwwk", "kwwwwwk", "kwwwwwk", ".kwwwk.", "..kkk.."];
+const SEAL = ["kkkkkkk", "kwwkwwk", "kwwkwwk", "kkkkkkk", "kwwkwwk", ".kwkwk.", "..kkk.."];
+/** One stack's worth of a crash. */
+const PIP = ["...k...", "..kRk..", ".kRwRk.", "kRRRrrk", ".krrrk.", "..krk..", "...k..."];
 function canvas(width: number, height: number) {
   const node = document.createElement("canvas");
   node.width = width;
@@ -297,18 +380,36 @@ function weapon(rows: Array<string>) {
 export type IconName =
   | "sword"
   | "shield"
+  | "axe"
+  | "crossed"
   | "maceLow"
   | "maceHigh"
   | "fill"
   | "crash"
+  | "offence"
+  | "support"
+  | "heal"
+  | "solo"
+  | "dome"
+  | "stack"
+  | "kite"
+  | "seal"
+  | "pip"
   | "ward"
   | "signCrash"
   | "signWard"
   | "signFill"
   | "signNo"
   | "broken"
-  | "keyQ"
-  | "keyW"
+  | "keyF"
+  | "keyJ"
+  | "keyK"
+  | "keyD"
+  | "keyS"
+  | "keyL"
+  | "charm"
+  | "mend"
+  | "tank"
   | "rewind"
   | "archer"
   | "healer"
@@ -325,18 +426,40 @@ export type IconName =
 const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
   sword: () => weapon(WEAPONS.shield.q),
   shield: () => weapon(WEAPONS.shield.w),
+  axe: () => plot(AXE),
+  crossed: () => {
+    const node = weapon(WEAPONS.mace.q);
+    node.getContext("2d")!.drawImage(weapon(WEAPONS.mace.w), 0, 0);
+    return node;
+  },
   maceLow: () => weapon(WEAPONS.mace.q),
   maceHigh: () => weapon(WEAPONS.mace.w),
   fill: () => plot(BOLT),
   crash: () => plot(SLAM),
+  offence: () => plot(TYPE_OFFENCE),
+  support: () => plot(TYPE_SUPPORT),
+  heal: () => plot(TYPE_HEAL),
+  solo: () => plot(TYPE_SOLO),
+  dome: () => plot(TYPE_DOME),
+  stack: () => plot(STACK),
+  kite: () => plot(KITE),
+  seal: () => plot(SEAL),
+  pip: () => plot(PIP),
   ward: () => plot(DOME),
   signCrash: () => plot(SIGN_CRASH),
   signWard: () => plot(SIGN_WARD),
   signFill: () => plot(SIGN_FILL),
   signNo: () => plot(SIGN_NO),
   broken: () => plot(BROKEN),
-  keyQ: () => plot(LETTERS.q),
-  keyW: () => plot(LETTERS.w),
+  keyF: () => plot(LETTERS.f),
+  keyJ: () => plot(LETTERS.j),
+  keyK: () => plot(LETTERS.k),
+  keyD: () => plot(LETTERS.d),
+  keyS: () => plot(LETTERS.s),
+  keyL: () => plot(LETTERS.l),
+  charm: () => plot(CHARM),
+  mend: () => plot(MEND),
+  tank: () => plot(HELM),
   rewind: () => plot(SKIP.map((row) => row.split("").toReversed().join(""))),
   archer: () => plot(BOW),
   healer: () => plot(LAMP),
@@ -363,138 +486,52 @@ export function icon(name: IconName) {
   return node;
 }
 
-export type Plate = "q" | "w" | "attack" | "guard";
-/** A note that may not come: its rim in dashes and the weapon faint inside. */
-export function ghostPlate(kind: Plate, picture: IconName) {
-  const { round, rim } = PLATES[kind];
-  const radius = 9;
-  const size = radius * 2 + 1;
-  const { node, ctx } = canvas(size, size);
-  ctx.fillStyle = rim;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
-      const turn = (Math.atan2(y - radius, x - radius) / Math.PI + 1) * 6;
-      if (at(radius - 1) && !at(radius - 2) && turn % 1 < 0.55) {
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  ctx.globalAlpha = 0.34;
-  const image = icon(picture);
-  ctx.drawImage(image, Math.round((size - image.width) / 2), Math.round((size - image.height) / 2));
-  return node;
-}
+/** How wide one beat is on a combo card. */
+const BEAT = 10;
+const ROW = 11;
 
-/** The two hands keep their shape everywhere; a lead wears the colour of the groove it starts. */
-const PLATES: Record<Plate, { round: boolean; rim: string; shade: string; face: string }> = {
-  q: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c" },
-  w: { round: false, rim: "#a9d8ff", shade: "#7162da", face: "#2f2a66" },
-  attack: { round: true, rim: "#ff8561", shade: "#d9414d", face: "#5a1f2c" },
-  guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63" },
-};
-
-function inside(round: boolean, x: number, y: number, radius: number) {
-  const dx = Math.abs(x);
-  const dy = Math.abs(y);
-  return round
-    ? dx * dx + dy * dy <= (radius + 0.3) ** 2
-    : dx <= radius - 1 && dy <= radius - 1 && dx + dy <= radius * 2 - 4;
-}
-
-/** One note head: a plate with the weapon on it. A lead is a size larger and has a double rim. */
-export function plate(kind: Plate, picture: IconName) {
-  const { round, rim, shade, face } = PLATES[kind];
-  const lead = kind === "attack" || kind === "guard";
-  const radius = lead ? 10 : 9;
-  const size = radius * 2 + 1;
-  const { node, ctx } = canvas(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
-      let color = "";
-      if (at(radius - (lead ? 3 : 2))) {
-        color = face;
-      } else if (at(radius - 1)) {
-        color = y > radius + 2 ? shade : rim;
-      } else if (at(radius)) {
-        color = "#120d1f";
-      }
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  const image = icon(picture);
-  ctx.drawImage(image, Math.round((size - image.width) / 2), Math.round((size - image.height) / 2));
-  return node;
-}
-
-/** Half the width of the shield the stage raises over the tank, by height, both from -1 to 1. */
-const GUARD: Array<[number, number]> = [
-  [-1, 0],
-  [-0.83, 0.89],
-  [0, 1],
-  [0.6, 0.58],
-  [1, 0],
-];
-function guardReach(y: number) {
-  const below = GUARD.findIndex(([height]) => height >= y);
-  if (below < 1) {
-    return y === -1 ? 0 : -1;
-  }
-  const [top, from] = GUARD[below - 1];
-  const [bottom, to] = GUARD[below];
-  return from + ((to - from) * (y - top)) / (bottom - top);
-}
-export const guardSize = (scale: number) => ({ width: 27 * scale, height: 33 * scale });
-
-/** That shield as an outline, white so it can be tinted. */
-export function guardShape(scale: number) {
-  const { width, height } = guardSize(scale);
+/**
+ * A combo as the player remembers it: the hand that opens it, then its bars in time. A coin is light, a
+ * diamond heavy, a bar the guard for as long as it is held.
+ */
+export function card(kit: KitId, combo: ComboId) {
+  const { key, bars } = comboOf(kit, combo);
+  const notes = notesOf(comboOf(kit, combo));
+  const hers = combo === "mend" || combo === "ward" || combo === "dome";
+  const width = 16 + BEAT * 4 + 4;
+  const height = Math.max(17, bars * ROW + 2);
   const { node, ctx } = canvas(width, height);
-  const rx = width / 2;
-  const ry = height / 2;
-  const covers = (x: number, y: number, rim: number) =>
-    Math.abs((x + 0.5 - rx) / (rx - rim)) <= guardReach((y + 0.5 - ry) / (ry - rim * 1.3));
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (covers(x, y, 0) && !covers(x, y, 2 + scale * 1.5)) {
-        const line = covers(x, y, 1) && !covers(x, y, 1 + scale * 1.5);
-        ctx.fillStyle = line ? "#ffffff" : "#120d1f";
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  return node;
-}
-
-/** The hand that stops a crash, wearing that shield. */
-export function guardHand(picture: IconName) {
-  const node = guardShape(1);
-  const image = icon(picture);
-  node.getContext("2d")!.drawImage(image, Math.round((node.width - image.width) / 2), 7);
-  return node;
-}
-
-/** A fill is one object across both rows: two hands on one plate. */
-export function joinedPlate(low: IconName, high: IconName, apart: number) {
-  const width = 25;
-  const height = apart + 23;
-  const { node, ctx } = canvas(width, height);
-  const box = (inset: number, color: string) => {
+  const picture = icon(PICTURES[kit][hers ? "healer" : "tank"][key]);
+  ctx.drawImage(
+    picture,
+    Math.round((16 - picture.width) / 2),
+    Math.round((height - picture.height) / 2),
+  );
+  const top = Math.round((height - bars * ROW) / 2);
+  const fill = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
-    ctx.fillRect(inset + 2, inset, width - inset * 2 - 4, height - inset * 2);
-    ctx.fillRect(inset, inset + 2, width - inset * 2, height - inset * 2 - 4);
-    ctx.fillRect(inset + 1, inset + 1, width - inset * 2 - 2, height - inset * 2 - 2);
+    ctx.fillRect(x, y, w, h);
   };
-  box(0, "#120d1f");
-  box(1, "#ffe680");
-  box(3, "#7a4416");
-  ctx.drawImage(icon(high), 4, 4);
-  ctx.drawImage(icon(low), 4, height - 20);
-  ctx.drawImage(icon("signFill"), 8, (height - 7) / 2);
+  for (let beat = 0; beat < bars * 4; beat++) {
+    const x = 19 + (beat % 4) * BEAT;
+    fill("#3d2f6b", x, top + Math.floor(beat / 4) * ROW, 1, ROW - 2);
+  }
+  for (const note of notes) {
+    const x = 19 + Math.round((note.step % 4) * BEAT);
+    const y = top + Math.floor(note.step / 4) * ROW;
+    if (note.hold) {
+      fill("#3cc7b2", x, y, Math.round(note.hold * BEAT) - 1, 3);
+      fill("#9ff5da", x, y, 2, 3);
+    } else if (note.key === "heavy") {
+      for (let i = -3; i <= 3; i++) {
+        const half = 3 - Math.abs(i);
+        fill(hers ? "#eef3fb" : "#ff8561", x + 2 - half, y + 4 + i, half * 2 + 1, 1);
+      }
+    } else {
+      fill(hers ? "#3cc7b2" : "#f5b835", x, y + 4, 4, 4);
+      fill(hers ? "#9ff5da" : "#ffe680", x + 1, y + 5, 2, 2);
+    }
+  }
   return node;
 }
 

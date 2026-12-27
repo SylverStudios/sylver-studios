@@ -2,8 +2,17 @@
   "title": "Gigavirus",
   "slug": "gigavirus",
   "description": "Eat anything smaller than you, grow, and outgrow the boss of each stage.",
-  "published": null,
+  "published": "2026-12-26",
   "stage": "alpha",
   "era": "modern",
-  "controls": ["keyboard", "mouse", "touch"]
+  "controls": ["keyboard", "mouse", "touch"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Steer to eat and grow. Dash to pounce.",
+    "picture": "card/figure.webp",
+    "sky": "deep",
+    "token": "card/powerup.webp",
+    "scatter": "card/enemy.webp",
+    "placement": { "width": 219, "height": 219, "down": 0, "slide": 0.18 }
+  }
 }

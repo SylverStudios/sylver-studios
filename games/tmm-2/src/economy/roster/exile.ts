@@ -1,4 +1,4 @@
-import type { PersonDef } from "../cabinet.ts";
+import type { PersonDef } from "../cronies.ts";
 
 export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
   {
@@ -30,8 +30,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.reuters.com/legal/former-trump-lawyer-powell-pleads-guilty-georgia-election-subversion-case-2023-10-19/",
       ],
     },
-    bark: "cabinet/powell",
-    farewell: "cabinet/powell-out",
+    bark: "cronies/powell",
+    farewell: "cronies/powell-out",
     quote: {
       text: "MS. POWELL WAS NOT MY ATTORNEY, AND NEVER WAS.",
       date: "2023-10-22",
@@ -69,9 +69,10 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "exile",
     hotkey: "l",
     basePrice: 1.4e16,
-    job: { kind: "sleep", times: 3, label: "ASLEEP" },
+    job: { kind: "boost", target: "all", times: 1.3, label: "ALL" },
+    wakes: 0.5,
     shelfLife: 170,
-    hired: ["SLEEP ON IT", "STOP CLICKING FOR 5 SECONDS AND EVERYTHING PAYS MORE."],
+    hired: ["SLEEP ON IT", "EVERYTHING PAYS MORE, AND YOU FALL ASLEEP TWICE AS FAST."],
     turned: [
       "MIKE IS OUT OF MONEY",
       "HIS LAWYERS WANT TO QUIT. HE STILL BELIEVES. FIRE HIM ANYWAY!",
@@ -89,8 +90,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.cbsnews.com/news/my-pillow-mike-lindell-attorneys-millions-unpaid-fees/",
       ],
     },
-    bark: "hire",
-    farewell: "cabinet/lindell-out",
+    bark: "cronies/lindell",
+    farewell: "cronies/lindell-out",
     ended: {
       text: "Mike ran for Governor of Minnesota with your endorsement. He lost the primary by 11 points, and refused to concede.",
       date: "2026-08-11",
@@ -118,17 +119,19 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "n",
     basePrice: 4.7e14,
     job: {
-      kind: "sleep",
-      times: 1.2,
-      label: "ASLEEP",
+      kind: "boost",
+      target: "all",
+      times: 1.1,
+      label: "ALL",
     },
+    wakes: 2,
     habit: {
       what: "hushed",
       every: 20,
       amount: 4,
     },
     shelfLife: 95,
-    hired: ["HE BRINGS THE DIET COKE", "AND HE MOVES THE BOXES. BEST NOT TO WATCH. STOP CLICKING."],
+    hired: ["HE BRINGS THE DIET COKE", "AND HE MOVES THE BOXES. YOU STAY AWAKE TWICE AS LONG."],
     turned: [
       "WALT IS ASKED ABOUT BOXES",
       "HE SAYS: I WISH I COULD TELL YOU. FIRE HIM BEFORE HE DOES!",
@@ -146,7 +149,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://apnews.com/article/trump-justice-department-classified-documents-c887926663beeb5a04d45c7c896609ba",
       ],
     },
-    bark: "hire",
+    bark: "cronies/nauta",
+    farewell: "cronies/nauta-out",
     ended: {
       text: "The case against Walt was dropped in January 2025. By then he was back at the White House with you.",
       date: "2025-01-29",
@@ -195,7 +199,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://abcnews.com/US/absent-court-donald-trump-finds-voice-defense-attorney/story?id=104893771",
       ],
     },
-    bark: "hire",
+    bark: "cronies/hers",
+    farewell: "cronies/habba-out",
     ended: {
       text: "Alina stayed. She was still speaking for you at your civil fraud trial in the fall of 2023.",
       date: "2023-10",
@@ -240,7 +245,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.cnbc.com/2025/12/02/trump-media-djt-united-atlantic-ventures-settlement.html",
       ],
     },
-    bark: "hire",
+    bark: "cronies/litinsky",
+    farewell: "cronies/litinsky-out",
     ended: {
       text: "Andy and Wes pitched you Truth Social in January 2021. Your company sued them for their shares, and settled in December 2025.",
       date: "2025-12-02",
@@ -274,7 +280,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     hired: ["THE HUMAN PRINTER", "SHE CARRIES A PRINTER, AND HANDS YOU GOOD NEWS ON PAPER."],
     turned: ["THE PRINTER IS OUT OF INK", "THERE IS NO MORE GOOD NEWS. FIRE HER!"],
     fired: "SHE PRINTED IT OUT FOR YOU. IN COLOR.",
-    bark: "hire",
+    bark: "cronies/harp",
+    farewell: "cronies/harp-out",
     ended: {
       text: "Natalie never left. She joined you in 2022 and followed your golf cart, sometimes on foot. Then she followed you to the White House.",
       date: "2022",
@@ -296,6 +303,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "exile",
     hotkey: "v",
     basePrice: 4.2e17,
+    again: { "second-term": 2.5e20 },
+    elected: "second-term",
     job: {
       kind: "boost",
       target: "all",
@@ -310,8 +319,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     ],
     turned: ["JD'S OLD MESSAGE IS OUT", "HE HAD WONDERED IF YOU WERE AMERICA'S HITLER. FIRE HIM!"],
     fired: "HE'LL BE BACK. YOU PICKED HIM.",
-    bark: "cabinet/vance",
-    farewell: "cabinet/vance-out",
+    bark: "cronies/vance",
+    farewell: "cronies/vance-out",
     quote: {
       text: "JD is kissing my ass. He wants my support.",
       date: "2022-09-17",

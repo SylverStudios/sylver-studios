@@ -1,6 +1,8 @@
 {
-  "circuit-simulator": "/assets/circuitgame/",
-  "ferryman": "/assets/unity/ferryman/",
-  "supervirus": "/assets/supervirus/",
-  "tmm": "/assets/tmm/"
+  "circuit-simulator": "/play/circuit-simulator/",
+  "ferryman": "/play/ferryman/",
+  "supervirus": "/play/supervirus/",
+  "tmm": "/play/tmm/",
+  "tmm-2": "/play/tmm-2/",
+  "gigavirus": "/play/gigavirus/"
 }

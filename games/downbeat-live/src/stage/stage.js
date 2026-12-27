@@ -24,6 +24,7 @@ SOFTWARE.
 
 // src/stage.js
 import { Container as Container2, Sprite as Sprite2 } from "pixi.js";
+import { createArmour } from "./weapons.js";
 
 // src/atlas.js
 import { BufferImageSource, Texture, Rectangle } from "pixi.js";
@@ -375,7 +376,6 @@ var clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => 
 }, COL = {
   attack: 16751164,
   brace: 3662032,
-  fill: 16736208,
   solo: 16769658,
   danger: 16726843,
   charge: 15231999,
@@ -488,7 +488,7 @@ function compose(layout) {
 var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grotto", "fuzz", "eye"] }, PULSE = (b) => {
   let f = mod(b, 1);
   return f < 0.5 ? Math.pow(1 - f * 2, 1.6) : 0;
-}, LIGHT = { tank: 16767370, healer: 6287576, archer: 12708974 }, KEY = { q: 16761690, w: 9031167 }, Stage = class {
+}, LIGHT = { tank: 16767370, healer: 6287576, archer: 12708974 }, Stage = class {
   constructor(o) {
     let [bn, theme, chip, icon] = BOSS[o.boss] || BOSS.gate;
     this.o = { ...o }, this.kit = o.kit === "mace" ? "mace" : "shield", this.themeName = theme, this.chip = chip, this.icon = icon, this.theme = THEMES[theme] || THEMES.foundry, this.pg = {
@@ -508,7 +508,8 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       fire: this.spr(this.pg.fx, "flame", this.fireC)
     })), this.fireGlow = C(), this.fireGlow.blendMode = "add";
     for (let f of this.fires) f.glow = this.spr(this.pg.fx, "glow48", this.fireGlow);
-    this.dim = this.spr(this.pg.fx, "px", this.root), this.dim.tint = 656920, this.mark = C(), this.zone = this.spr(this.pg.fx, "shadow", this.mark), this.zoneRing = this.spr(this.pg.fx, "shock", this.mark, 1), this.floorShock = [0, 1, 2].map(() => this.spr(this.pg.fx, "shock", this.mark, 1)), this.world = C(), this.halo = C(), this.world.addChild(this.halo), this.halo.blendMode = "add", this.haloT = this.spr(this.pg.fx, "glow48", this.halo), this.haloB = this.spr(this.pg.fx, "glow90", this.halo), this.drums = [0, 1].map(() => this.spr(this.pg.fx, this.kit === "mace" ? "taiko" : "gong", this.world)), this.pyres = [0, 1, 2, 3].map(() => this.spr(this.pg.fx, "pyre", this.world)), this.boss = this.actor(this.pg.boss, "shadow", 3), this.healer = this.actor(this.pg.ally, "shadowS", 1), this.archer = this.actor(this.pg.ally, "shadowS", 1), this.tankFire = [0, 1, 2].map(() => this.spr(this.pg.fx, "flame", this.world)), this.ghost = [0, 1].map(() => this.spr(this.pg.tank, "attack", this.world, 1)), this.tank = this.actor(this.pg.tank, "shadow", 2), this.links = C(), this.linkDots = Array.from({ length: 18 }, () => this.spr(this.pg.fx, "mote", this.links)), this.domeS = C(), this.domeBody = this.spr(this.pg.fx, "domeBody", this.domeS), this.domeRim = this.spr(this.pg.fx, "domeRim", this.domeS), this.domeC = C(), this.domeC.blendMode = "add", this.dome = this.spr(this.pg.fx, "dome", this.domeC), this.domeRing = this.spr(this.pg.fx, "shock", this.domeC, 1), this.parts = new Particles(this.pg.fx, 300), this.root.addChild(this.parts.view), this.cue = C(), this.ward = this.spr(this.pg.fx, "ward1", this.cue), this.reason = this.spr(this.pg.fx, "missed", this.cue), this.crown = this.spr(this.pg.fx, "star", this.cue), this.over = C(), this.over.blendMode = "add", this.over.addChild(this.parts.lit), this.spot = this.spr(this.pg.fx, "beam", this.over), this.keyLight = this.spr(this.pg.fx, "shaft", this.floorLit), this.keyPool = this.spr(this.pg.fx, "pool", this.floorLit), this.hands = [0, 1].map(() => this.spr(this.pg.fx, "orbq", this.over)), this.pips = Array.from({ length: 4 }, () => this.spr(this.pg.fx, "px", this.view)), this.readyLights = [this.tank, this.healer, this.archer].map(() => this.spr(this.pg.fx, "glow48", this.over)), this.chord = Array.from({ length: 3 }, () => this.spr(this.pg.fx, "shaft", this.floorLit)), this.flash = this.spr(this.pg.fx, "px", this.root), this.edge = [0, 1, 2, 3].map(() => this.spr(this.pg.fx, "px", this.root)), this.cut = C(), this.cutBar = this.spr(this.pg.fx, "px", this.cut), this.cutBar.tint = 1706532, this.cutLines = Array.from({ length: 12 }, () => this.spr(this.pg.fx, "px", this.cut)), this.cutEdge = [0, 1].map(() => this.spr(this.pg.fx, "px", this.cut)), this.cutFace = this.spr(this.pg.fx, "cutin", this.cut), this.hud = new Container2(), this.view.addChild(this.hud), this.dizzy = [0, 1, 2].map(() => {
+    this.armour = createArmour();
+    this.dim = this.spr(this.pg.fx, "px", this.root), this.dim.tint = 656920, this.mark = C(), this.zone = this.spr(this.pg.fx, "shadow", this.mark), this.zoneRing = this.spr(this.pg.fx, "shock", this.mark, 1), this.floorShock = [0, 1, 2].map(() => this.spr(this.pg.fx, "shock", this.mark, 1)), this.world = C(), this.halo = C(), this.world.addChild(this.halo), this.halo.blendMode = "add", this.haloT = this.spr(this.pg.fx, "glow48", this.halo), this.haloB = this.spr(this.pg.fx, "glow90", this.halo), this.drums = [0, 1].map(() => this.spr(this.pg.fx, this.kit === "mace" ? "taiko" : "gong", this.world)), this.pyres = [0, 1, 2, 3].map(() => this.spr(this.pg.fx, "pyre", this.world)), this.boss = this.actor(this.pg.boss, "shadow", 3), this.healer = this.actor(this.pg.ally, "shadowS", 1), this.archer = this.actor(this.pg.ally, "shadowS", 1), this.tankFire = [0, 1, 2].map(() => this.spr(this.pg.fx, "flame", this.world)), this.ghost = [0, 1].map(() => this.spr(this.pg.tank, "attack", this.world, 1)), this.tank = this.actor(this.pg.tank, "shadow", 2), this.domeS = C(), this.domeBody = this.spr(this.pg.fx, "domeBody", this.domeS), this.domeRim = this.spr(this.pg.fx, "domeRim", this.domeS), this.domeC = C(), this.domeC.blendMode = "add", this.dome = this.spr(this.pg.fx, "dome", this.domeC), this.domeRing = this.spr(this.pg.fx, "shock", this.domeC, 1), this.parts = new Particles(this.pg.fx, 300), this.root.addChild(this.parts.view), this.cue = C(), this.ward = this.spr(this.pg.fx, "ward1", this.cue), this.over = C(), this.over.blendMode = "add", this.over.addChild(this.parts.lit), this.spot = this.spr(this.pg.fx, "beam", this.over), this.pips = Array.from({ length: 4 }, () => this.spr(this.pg.fx, "px", this.view)), this.readyLights = [this.tank, this.healer, this.archer].map(() => this.spr(this.pg.fx, "glow48", this.over)), this.chord = Array.from({ length: 3 }, () => this.spr(this.pg.fx, "shaft", this.floorLit)), this.flash = this.spr(this.pg.fx, "px", this.root), this.edge = [0, 1, 2, 3].map(() => this.spr(this.pg.fx, "px", this.root)), this.cut = C(), this.cutBar = this.spr(this.pg.fx, "px", this.cut), this.cutBar.tint = 1706532, this.cutLines = Array.from({ length: 12 }, () => this.spr(this.pg.fx, "px", this.cut)), this.cutEdge = [0, 1].map(() => this.spr(this.pg.fx, "px", this.cut)), this.cutFace = this.spr(this.pg.fx, "cutin", this.cut), this.hud = new Container2(), this.view.addChild(this.hud), this.dizzy = [0, 1, 2].map(() => {
       let star = new Container2();
       for (let [x2, y, w, h, tint] of [
         [-3, -1, 7, 3, 1183007],
@@ -523,6 +524,65 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       }
       return star.visible = !1, this.hud.addChild(star), star;
     }), this.bars = { boss: this.meter(icon, 16739146), party: this.meter("heart", 7331946) }, this.r = rng(9), this.configure(o), this.clear(), this.resize(o.layout);
+    const wear = (texture) => {
+      const sprite = new Sprite2(texture);
+      sprite.anchor.set(0.5);
+      sprite.visible = false;
+      this.tank.c.addChild(sprite);
+      return sprite;
+    };
+    this.guard = wear(this.armour.guard);
+    this.plates = Array.from({ length: 3 }, () => wear(this.armour.plate));
+    this.departing = Array.from({ length: 3 }, () => wear(this.armour.plate));
+  }
+  stackChange(e, view) {
+    const T = this.tank, t = this.ms(view);
+    if (e.why === "earned") {
+      this.earned = { at: e.beat, index: e.now - 1 };
+      const x = T.x - 17, y = T.y - 39 + 13 * (e.now - 1);
+      this.parts.emit(t, { a: "ring", x, y, tint: 0x67edff, life: 420, add: 1 });
+      this.parts.spray(t, 10, { a: "twinkle", x, y, life: 440, drag: 4 }, 35, 100, 90, 270);
+      return;
+    }
+    const spent = e.why === "spent";
+    for (let i = 0; i < -e.delta; i++) {
+      const slot = this.stackFx.findIndex(fx => e.beat - fx.at > 0.8);
+      const fx = { at: e.beat, index: e.now + i, spent };
+      if (slot >= 0) this.stackFx[slot] = fx;
+      else this.stackFx.push(fx);
+      if (spent) this.parts.spray(t, 6, { a: "shard" + i, x: T.x + 22, y: T.y - 28,
+        life: 560, delay: 120, g: 320 }, 50, 150, -135, 35);
+    }
+  }
+  drawArmour(view, b, pulse) {
+    const guard = this.guard, age = b - this.act?.at;
+    guard.visible = this.kit === "mace" && view.held && !this.end;
+    if (guard.visible) {
+      const hit = this.act?.bang ? clamp(1 - age / 0.32) : 0;
+      guard.position.set(22 + Math.round(hit * 4), -20);
+      guard.scale.set(1.55 + hit * 0.35, 2.45);
+      guard.alpha = 0.92 + pulse * 0.08;
+    }
+    for (let i = 0; i < 3; i++) {
+      const plate = this.plates[i], x = i === 1 ? -22 : -16, y = -39 + 13 * i;
+      plate.visible = i < view.stacks.now;
+      if (plate.visible) {
+        const pop = this.earned?.index === i ? clamp(1 - (b - this.earned.at) / 0.65) : 0;
+        plate.position.set(x - Math.round(8 * pop), y);
+        plate.scale.set(1 + pop * 0.9);
+        plate.alpha = view.stacks.left[i] === 1 ? 0.67 + 0.33 * pulse : 1;
+      }
+      const ghost = this.departing[i], fx = this.stackFx[i];
+      ghost.visible = !!fx && b - fx.at < 0.8;
+      if (!ghost.visible) continue;
+      const p = clamp((b - fx.at) / 0.8), u = eOut(clamp(p * 2.3));
+      const startY = -39 + 13 * fx.index;
+      ghost.position.set(Math.round(fx.spent ? lerp(-17, 24, u) : -17 - 12 * p),
+        Math.round(fx.spent ? lerp(startY, -40 + 13 * fx.index, u) - 15 * arc(u) : startY + 18 * p));
+      ghost.scale.set(fx.spent ? 1 + 0.6 * u : 1 - p * 0.65);
+      ghost.alpha = 1 - p * p;
+      ghost.tint = fx.spent ? 0xffffff : 0xa391d1;
+    }
   }
   spr(page, anim, parent, white) {
     let s = new Sprite2();
@@ -632,20 +692,21 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     ), this.last && this.draw(this.last, 0);
   }
   clear() {
-    this.r = rng(9), this.domeB = null, this.domeAt = null, this.parts.clear(), this.act = null, this.wind = null, this.hurtT = null, this.bossHit = null, this.stop = null, this.shakes = [], this.landed = null, this.end = null, this.solo = null, this.roar = -99, this.blow = null, this.combo = 0, this.lastDecay = null, this.flashes = [], this.L = { brace: 0, fill: 0, flow: 0, threat: 0, solo: 0 }, this.fresh = !0, this.play = { healer: null, archer: null }, this.recoil = null, this.wardState = null, this.lightFrom = null, this.lightTo = null, this.lightAt = -99, this.V = 0, this.bm = 750, this.floorHit = null, this.embers = 0, this.fault = null, this.closed = { q: null, w: null }, this.last = null, this.lastStrike = null, this.finalTime = 0, this.grooveAt = -99;
+    this.earned = null;
+    this.r = rng(9), this.domeB = null, this.domeAt = null, this.parts.clear(), this.act = null, this.wind = null, this.hurtT = null, this.bossHit = null, this.stop = null, this.shakes = [], this.landed = null, this.end = null, this.solo = null, this.roar = -99, this.blow = null, this.combo = 0, this.lastDecay = null, this.flashes = [], this.L = { brace: 0, flow: 0, threat: 0, solo: 0 }, this.fresh = !0, this.play = { healer: null, archer: null }, this.recoil = null, this.wardState = null, this.V = 0, this.bm = 750, this.floorHit = null, this.embers = 0, this.fault = null, this.closed = {}, this.last = null, this.lastStrike = null, this.finalTime = 0, this.stackFx = [], this.plant = -99;
   }
   reset(view) {
-    this.clear(), this.bm = view.beatMs, this.closed = { ...view.closed }, this.bars.boss.lag = this.bars.boss.now = view.bossHp.now / view.bossHp.max, this.bars.party.lag = this.bars.party.now = view.hp.now / view.hp.max, view.flow.solo === "playing" && (this.solo = { at: view.phrase.fill?.from ?? view.beat - 8, on: !0 }), (view.phase === "won" || view.phase === "lost") && (this.end = { at: view.beat - 4, won: view.phase === "won", fled: view.phase === "lost" && view.hp.now > 0 }), this.draw(view, 0);
+    this.clear(), this.bm = view.beatMs, this.closed = { ...view.closed }, this.bars.boss.lag = this.bars.boss.now = view.bossHp.now / view.bossHp.max, this.bars.party.lag = this.bars.party.now = view.hp.now / view.hp.max, (view.phase === "won" || view.phase === "lost") && (this.end = { at: view.beat - 4, won: view.phase === "won", fled: view.phase === "lost" && view.hp.now > 0 }), this.draw(view, 0);
   }
   /* ---- events: only record what happened and when; everything is drawn from the beat ---- */
   event(e, view) {
     let b = e.beat;
     switch (this.bm = view.beatMs, this.V = this.warp(b), e.type) {
       case "armed":
-        this.fault = null, this.wind = { from: b, to: e.lands, key: e.key, move: e.move };
+        this.fault = null, this.wind = { from: b, to: e.lands, key: e.key };
         break;
       case "hit":
-        e.actor === "tank" ? (this.fault = null, this.contact({ ...e, at: b, mode: view.mode }, view)) : (e.actor === "healer" || e.actor === "archer") && this.partner(e.actor, b);
+        e.actor === "tank" ? (this.fault = null, this.contact({ ...e, at: b }, view)) : (e.actor === "healer" || e.actor === "archer") && this.partner(e.actor, b);
         break;
       case "miss":
         e.actor === "tank" ? (!this.fault || b - this.fault.at > 0.16) && (this.fault = { at: b, kind: "miss", key: e.key }) : (e.actor === "healer" || e.actor === "archer") && this.partner(e.actor, b, { miss: !0 });
@@ -653,25 +714,31 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       case "stray":
         this.fault = { at: b, key: e.key, kind: this.closed[e.key] > b ? "closed" : "whiff" }, this.closed[e.key] = e.until, this.puff(this.tank.x + 8, this.tank.y, 2, b);
         break;
-      case "groove":
-        this.grooveAt = b;
+      case "combo":
+        if (e.combo === "solo") {
+          this.roar = b;
+          this.solo = { at: b, n: 0 };
+          this.kick(5, 0.5, b);
+          this.freeze(b, 110, view);
+        }
         break;
-      case "fill":
-        this.roar = b, e.kind === "solo" && (this.solo = { at: b, on: !0, n: 0 }, this.kick(5, 0.5, b), this.freeze(b, 110, view));
+      case "guard":
+        if (e.held) this.plant = b;
         break;
-      case "payoff":
-        e.kind === "solo" && this.solo && (this.solo.on = !1), e.damage > 0 && !view.crash?.last && !view.finish && this.payoff(e, view);
+      case "stack":
+        this.stackChange(e, view);
+        break;
+      case "clean":
+        if (e.combo === "solo" && e.damage > 0 && !view.finish) this.payoff(e, view);
         break;
       case "crash":
-        if (!e.last) {
-          this.landed = { at: b }, this.onLand(b, view);
-          break;
-        }
+        this.landed = { at: b }, this.onLand(b, view);
+        break;
       case "reeling":
         this.stagger(b, view);
         break;
       case "finish":
-        this.lastStrike = b, this.payoff({ ...e, held: ["tank", "healer", "archer"] }, view, !0), (e.warded || this.wardState) && this.breakWard(b, view);
+        this.lastStrike = b, this.payoff(e, view, !0), this.wardState && this.breakWard(b, view);
         break;
       case "block":
         this.block(e, view);
@@ -778,7 +845,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
   }
   onImpact(e, view) {
     let b = e.beat, t = this.ms(view), T = this.tank;
-    this.blow = null, this.recoil && b - this.recoil.at < 0.5 && (this.recoil = null, this.landed = { at: b }), this.hurtT = { at: b, cov: !1, why: e.why }, this.kick(8, 0.9, b), this.freeze(b, 130, view), this.flashAt(b, 0.34, 16726843), this.parts.emit(t, { a: "burst", x: T.x, y: T.y - 26, life: 320, tint: 16739146 }), this.parts.spray(
+    this.blow = null, this.recoil && b - this.recoil.at < 0.5 && (this.recoil = null, this.landed = { at: b }), this.hurtT = { at: b, cov: !1 }, this.kick(8, 0.9, b), this.freeze(b, 130, view), this.flashAt(b, 0.34, 16726843), this.parts.emit(t, { a: "burst", x: T.x, y: T.y - 26, life: 320, tint: 16739146 }), this.parts.spray(
       t,
       Math.ceil(16 * this.pk),
       { a0: "rock", x: T.x, y: T.y - 10, g: 520, floor: T.y + 4, life: 950 },
@@ -842,7 +909,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       );
   }
   payoff(e, view, last = !1) {
-    let t = this.ms(view), k = this.core(), b = e.beat, actors = last ? e.held : [e.actor, ...e.held];
+    let t = this.ms(view), k = this.core(), b = e.beat, actors = ["tank", "healer", "archer"];
     this.kick(last ? 8 : 5, 0.65, b), this.freeze(b, last ? 150 : 85, view), this.flashAt(b, last ? 0.35 : 0.19, 16769658), this.bossHit = { at: b, power: last ? 3 : 2 };
     for (let who of actors) {
       let a = this[who], c = LIGHT[who], x2 = a.px ?? a.x, y = (a.py ?? a.y) - 30, n = this.hq ? 15 : 8;
@@ -891,10 +958,15 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     this.flashAt(b, 0.45, 16777215);
   }
   contact(q, view) {
-    let b = q.at, t = this.ms(view), T = this.tank, soloing = this.solo?.on || q.mode === "solo" || q.move === "solo", big = q.move === "fill" || q.mode === "fill", perfect = q.grade === "perfect", sw = this.grooveAt === b, w = q.key === "w", brace = q.mode === "guard";
+    const b = q.at, t = this.ms(view), T = this.tank, soloing = q.mode === "solo", big = q.key === "heavy", perfect = q.grade === "perfect", sw = q.move === "lead", brace = q.mode === "guard";
     this.combo++;
-    let pose = soloing || big ? w ? "r2" : "r1" : brace ? w ? "bwHit" : "bqHit" : w ? "wHit" : "qHit", power = soloing ? 2.6 : big ? 2 : perfect ? 1.35 : 1, hold = soloing ? 95 : big ? 80 : perfect ? 55 : 28;
-    if (this.act = { at: b, pose, hold: hold / view.beatMs * (this.calm ? 0.4 : 1), power, key: q.key, sw }, this.wind = null, this.freeze(b, hold, view), sw) {
+    const bang = brace && q.key === "light";
+    const pose = big ? (this.kit === "shield" ? "r2" : "r1") : soloing ? (this.kit === "shield" ? "r1" : "r2") : "qHit";
+    const power = soloing ? 2.6 : big ? 2 : perfect ? 1.35 : 1, hold = soloing ? 95 : big ? 80 : perfect ? 55 : 28;
+    this.act = { at: b, pose, hold: hold / view.beatMs * (this.calm ? 0.4 : 1), power, big, bang, brace, sw };
+    this.wind = null;
+    this.freeze(b, hold, view);
+    if (sw) {
       let to = brace ? COL.brace : COL.attack;
       this.floorHit = { at: b, x: T.x, y: T.y, n: 3, tint: to }, this.parts.emit(t, { a: "glow90", x: T.x, y: T.y - 24, life: 420, tint: to, add: 1, alpha: 0.4 }), this.parts.emit(t, { a: "ring", x: T.x, y: T.y - 26, life: 380, tint: to, add: 1 }), this.parts.spray(
         t,
@@ -906,7 +978,17 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
         360
       ), this.kick(2, 0.3, b);
     }
-    let k = this.core(), ty = w ? -16 : 12, x2 = lerp(k.x, T.x, 0.16) + (w ? -2 : -6), y = k.y + ty, col = soloing ? [16769658, 16748512, 10483162][this.combo % 3] : big ? COL.fill : KEY[q.key] || 16777215;
+    if (brace) {
+      if (bang) {
+        const x = T.x + (this.kit === "shield" ? 10 : 23), y = T.y - 24;
+        this.parts.emit(t, { a: "burst", x, y, life: 150, scale: 0.8 });
+        for (const delay of [0, 68]) this.parts.emit(t, { a: "ring", x, y, life: 290, delay, scale: 1.25, tint: delay ? 0x73ceff : 0xfff9ce, add: 1 });
+        this.parts.spray(t, 8, { a: "spark", x, y, life: 290, drag: 4 }, 75, 175, -72, 72);
+        this.kick(2, 0.22, b);
+      } else this.puff(T.x, T.y, 4, b);
+      return;
+    }
+    const k = this.core(), x2 = lerp(k.x, T.x, 0.16) - 6, y = k.y + (big ? -16 : 12), col = soloing ? [16769658, 16748512, 10483162][this.combo % 3] : big ? 0xff903b : 16761690;
     this.bossHit = { at: b, power, x: x2, y }, (!sw || perfect) && this.kick(power * (perfect ? 1.25 : 1), 0.22 + 0.08 * power, b), this.parts.emit(t, {
       a: perfect || power > 1.5 ? "burst" : "pop",
       x: x2,
@@ -915,7 +997,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       tint: perfect ? 16777215 : col
     }), perfect && this.parts.emit(t, { a: "ring", x: x2, y, life: 300, tint: col, add: 1 });
     let dx = x2 - T.x, dy = y - (T.y - 28), L = Math.hypot(dx, dy) || 1;
-    (!brace || big || soloing) && this.parts.emit(t, {
+    this.parts.emit(t, {
       a: "slash",
       x: x2 - dx * 0.6,
       y: y - dy * 0.6,
@@ -946,19 +1028,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     ), this.puff(T.x - 12, T.y, power > 1.5 ? 4 : 2, b), (big || soloing) && (this.floorHit = { at: b, x: T.x, y: T.y, n: 2, tint: col }), soloing && (this.solo && (this.solo.last = b, this.solo.col = col, this.solo.n = (this.solo.n || 0) + 1), this.flashAt(b, 0.16, col));
   }
   update(view, dt) {
-    this.bm = view.beatMs, this.closed.q = view.closed.q, this.closed.w = view.closed.w, this.end && dt > 0 && (this.finalTime += dt / this.bm), this.draw(view, dt);
-  }
-  norm(view) {
-    let p = view.phrase;
-    return {
-      light: p.light,
-      ward: {
-        up: view.warded && this.lastStrike == null && !this.end && (!view.finish || view.beat < view.finish.beat),
-        from: p.ward?.from
-      },
-      both: p.light === "tank" ? p.offer?.beat : null,
-      hold: { tank: view.hold.tank >= 0.75, healer: view.hold.healer >= 0.75, archer: view.hold.archer >= 0.75 }
-    };
+    this.bm = view.beatMs, Object.assign(this.closed, view.closed), this.end && dt > 0 && (this.finalTime += dt / this.bm), this.draw(view, dt);
   }
   partner(who, b, o = {}) {
     let p = this.play[who];
@@ -1013,33 +1083,17 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     return { p: clamp((i2 + step) / n), n, i: i2, left, since };
   }
   draw(view, dt) {
-    this.last = {
-      beat: view.beat,
-      beatMs: view.beatMs,
-      phase: view.phase,
-      mode: view.mode,
-      flow: { ...view.flow },
-      bossHp: { ...view.bossHp },
-      hp: { ...view.hp },
-      phrase: {
-        light: view.phrase.light,
-        crash: view.phrase.crash && { last: view.phrase.crash.last },
-        offer: view.phrase.offer && { ...view.phrase.offer },
-        ward: view.phrase.ward && { ...view.phrase.ward },
-        fill: view.phrase.fill && { ...view.phrase.fill }
-      },
-      hold: { ...view.hold },
-      crash: view.crash && { ...view.crash },
-      finish: view.finish && { ...view.finish },
-      warded: view.warded
-    };
-    let b = this.end ? Math.max(view.beat, this.end.at + this.finalTime) : view.beat, V = this.V = this.warp(b), t = this.ms(view), c = this.c, L = this.L, pulse = PULSE(b), bar = mod(b, 4), one = PULSE(b / 1) * (bar < 1 ? 1 : 0), tier = view.flow.tier, mode = view.mode, k = this.fresh ? 1 : 1 - Math.exp(-dt / 120), ks = this.fresh ? 1 : 1 - Math.exp(-dt / 420);
+    this.last = view;
+    let b = this.end ? Math.max(view.beat, this.end.at + this.finalTime) : view.beat, V = this.V = this.warp(b), t = this.ms(view), c = this.c, L = this.L, pulse = PULSE(b), bar = mod(b, 4), one = PULSE(b / 1) * (bar < 1 ? 1 : 0), tier = view.flow.tier, k = this.fresh ? 1 : 1 - Math.exp(-dt / 120), ks = this.fresh ? 1 : 1 - Math.exp(-dt / 420);
     this.fresh = !1;
-    let n = this.norm(view), over = view.phase === "won" || view.phase === "lost", solo = !over && !!(this.solo?.on || view.flow.solo === "playing"), winding = view.crash?.state === "winding" ? view.crash : null, threat = winding && !winding.last ? winding : null, final = view.finish && b < view.finish.beat ? this.ratchet(view.finish, b) : winding?.last ? this.ratchet(winding, b) : null, R = threat ? this.ratchet(threat, b) : null, covered = !!n.ward.up, locked = view.phrase.fill?.actor === "tank" && !covered;
-    L.brace += ((mode === "guard" ? 1 : 0) - L.brace) * k, L.fill += ((mode === "fill" ? 1 : 0) - L.fill) * k, L.flow += (view.flow.level - L.flow) * ks, L.threat += ((R ? 0.3 + 0.7 * R.p : 0) - L.threat) * k, L.solo += ((solo ? 1 : 0) - L.solo) * k;
-    let F = clamp(Math.max(L.flow, tier / 3 * 0.92) + L.solo), stanceCol = mix(mix(mix(COL.attack, COL.brace, L.brace), COL.fill, L.fill), COL.solo, L.solo), dead = this.end && !this.end.won && !this.end.fled;
-    this.stanceCol = stanceCol, this.n = n;
-    let quiet = mix(5723519, 16777215, F), stanceWall = mix(mix(16752491, 4775935, L.brace), 16752616, L.fill * 0.8), wall = mix(quiet, stanceWall, 0.51 + 0.18 * pulse * F - 0.18 * F);
+    const over = view.phase === "won" || view.phase === "lost", solo = !over && !!view.solo.playing;
+    const threat = view.crash?.state === "winding" ? view.crash : null;
+    const final = view.finish && b < view.finish.beat ? this.ratchet(view.finish, b) : null, R = threat ? this.ratchet(threat, b) : null;
+    const ward = { up: view.warded && this.lastStrike == null && !over, from: view.phrase.ward?.from };
+    const covered = ward.up || !!(threat && !solo && view.stacks.now >= threat.size);
+    L.brace += ((view.held ? 1 : 0) - L.brace) * k, L.flow += (view.flow.level - L.flow) * ks, L.threat += ((R ? 0.3 + 0.7 * R.p : 0) - L.threat) * k, L.solo += ((solo ? 1 : 0) - L.solo) * k;
+    let F = clamp(Math.max(L.flow, tier / 3 * 0.92) + L.solo), stanceCol = mix(mix(COL.attack, COL.brace, L.brace), COL.solo, L.solo), dead = this.end && !this.end.won && !this.end.fled;
+    let quiet = mix(5723519, 16777215, F), stanceWall = mix(16752491, 4775935, L.brace), wall = mix(quiet, stanceWall, 0.51 + 0.18 * pulse * F - 0.18 * F);
     wall = mul(mix(wall, 16743034, L.threat * 0.65), 1 - L.threat * 0.38 - L.solo * 0.45 - (dead ? 0.35 : 0)), this.wall.tint = wall, this.rail.tint = mix(wall, 16777215, 0.12), this.floor.tint = mul(
       mix(mix(9407680, 16777215, F), mix(16759667, 5499647, L.brace), 0.5),
       1 - L.threat * 0.22 - L.solo * 0.4
@@ -1085,7 +1139,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     if (this.floorShock.forEach((s, i2) => {
       let a = fh ? b - fh.at - i2 * 0.09 : -1;
       s.visible = !!fh && i2 < fh.n && a >= 0 && a < 0.62, s.visible && (this.put(s, this.pg.fx.at("shock", eOut(a / 0.62))), s.position.set(fh.x, fh.y), s.tint = i2 === 1 ? 16777215 : fh.tint, s.alpha = 1 - a / 0.62);
-    }), this.drawBoss(view, b, V, { threat, R, final, pulse, solo, over, F }), this.drawTank(view, b, V, { threat, R, mode, stanceCol, pulse, solo, over, tier, F }), this.drawAllies(view, b, V, { pulse, tier, F, stanceCol, solo, over, mode }), this.drawCues(view, b, { threat, R, final, covered, locked, pulse, over, solo }), this.drawLight(b, n, pulse, over, solo), this.drawLinks(b, n, pulse, over), this.drawWard(b, n, pulse, threat ? R.left : null), this.drawHands(b, n), this.drawSolo(view, b, solo, pulse), tier === 3 && !over && this.hq && dt > 0)
+    }), this.drawBoss(view, b, V, { threat, R, final, pulse, solo, over, F }), this.drawTank(view, b, V, { threat, R, stanceCol, pulse, solo, over, tier, F }), this.drawAllies(view, b, V, { pulse, tier, F, stanceCol, solo, over, ward }), this.drawCues(view, b, { threat, R, final, covered, pulse, over, solo }), this.drawWard(b, ward, pulse, threat ? R.left : null), this.drawSolo(view, b, solo, pulse), tier === 3 && !over && this.hq && dt > 0)
       for (this.embers = (this.embers || 0) + dt * 0.02 * this.pk; this.embers > 1; )
         this.embers--, this.parts.emit(t, {
           a: this.r() < 0.5 ? "spark" : "dot2",
@@ -1120,7 +1174,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       v > fa && (fa = v, ft = f.tint);
     }
     this.flash.visible = fa > 0.01, this.flash.alpha = fa, this.flash.tint = ft;
-    let warn = threat && !covered && !solo && R.left < 1.02 ? 0.35 + 0.65 * pulse : 0;
+    let warn = threat && !covered && R.left < 1.02 ? 0.35 + 0.65 * pulse : 0;
     this.edge.forEach((s, i2) => {
       if (s.visible = warn > 0, !warn) return;
       s.tint = COL.danger, s.alpha = warn;
@@ -1160,7 +1214,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     let away = this.end?.fled ? clamp((V - this.end.at - 0.6) / 1.9) : 0;
     B.c.alpha = 1 - clamp((away - 0.75) / 0.25), away && (dx += Math.round(eIn(away) * (this.c.screen.width - B.x + frame[4] * sx)), dy -= Math.round(arc(away * 5 % 1) * 9), tint = mix(tint, 6971278, away * 0.6)), this.pose(B, i2, dx, dy, sx, sy, trim, ta, this.calm ? flash * 0.4 : flash, tint);
     let k = this.core();
-    this.haloB.position.set(k.x, k.y), this.haloB.tint = threat ? COL.danger : view.phrase.crash && !view.phrase.crash.last ? 14699314 : 4009835, this.haloB.alpha = this.end ? 0 : threat ? 0.12 + 0.5 * R.p + 0.15 * s.pulse : 0.16 + 0.2 * s.pulse;
+    this.haloB.position.set(k.x, k.y), this.haloB.tint = threat ? COL.danger : view.phrase.crash ? 14699314 : 4009835, this.haloB.alpha = this.end ? 0 : threat ? 0.12 + 0.5 * R.p + 0.15 * s.pulse : 0.16 + 0.2 * s.pulse;
     let dizzy = view.bossHp.reeling && !this.end;
     this.dizzy.forEach((o, i3) => {
       if (o.visible = dizzy, !dizzy) return;
@@ -1188,33 +1242,46 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     })));
   }
   drawTank(view, b, V, s) {
-    let T = this.tank, pg = this.pg.tank, i2, dx = 0, dy = 0, sx = 1, sy = 1, flash = 0, trim = s.stanceCol, ta = 0.55 + 0.35 * s.pulse, brace = s.mode === "guard", base = brace ? "brace" : "attack", A = this.act, age = A ? b - A.at : 9, H = this.hurtT, hu = this.since(H?.at, b), dur = A && A.power > 1.9 ? 0.5 : 0.4, p = A ? clamp((age - A.hold) / dur) : 1, ghosts = 0;
+    let T = this.tank, pg = this.pg.tank, i2, dx = 0, dy = 0, sx = 1, sy = 1, flash = 0, trim = s.stanceCol, ta = 0.55 + 0.35 * s.pulse, brace = view.held, A = this.act, age = A ? b - A.at : 9, H = this.hurtT, hu = this.since(H?.at, b), dur = A && A.power > 1.9 ? 0.5 : 0.4, p = A ? clamp((age - A.hold) / dur) : 1, ghosts = 0;
     if (this.end && !this.end.fled) i2 = this.end.won ? pg.loop("cheer", b) : pg.at("down", (V - this.end.at) / 0.8);
     else if (hu < 0.6 && (!A || A.at <= H.at + 0.07 || hu < 0.24))
       H.cov ? (i2 = pg.at("block", hu / 0.6), dx = -Math.round(9 * eOut(clamp(hu / 0.18)) * (1 - eIO(clamp((hu - 0.25) / 0.35)))), flash = hu < 0.08 ? 0.45 : 0, trim = COL.brace, ta = 1) : (i2 = pg.at("hurt", hu / 0.6), dx = -Math.round(15 * eOut(clamp(hu / 0.2)) * (1 - eIO(clamp((hu - 0.25) / 0.35)))), dy = -Math.round(arc(clamp(hu / 0.3)) * 5), flash = hu < 0.1 ? 0.6 : 0, trim = COL.danger, ta = 1);
-    else if (age < A?.hold + dur && !(this.fault && this.fault.at > A.at) && !(this.wind && b > A.at + 0.02 && this.wind.from > A.at)) {
+    else if (brace) {
+      const bang = A?.bang && age < 0.34, jolt = bang ? 1 - age / 0.34 : clamp(1 - (b - this.plant) / 0.28);
+      i2 = bang ? pg.at("bqHit", age / 0.34) : pg.at("bwHit", 0.12);
+      sx = 1.04 + 0.08 * jolt;
+      sy = 0.95 - 0.09 * jolt;
+      trim = COL.brace;
+      ta = 1;
+      flash = bang && age < 0.07 ? 0.45 : 0;
+    } else if (A?.big && age < 0.16) {
+      i2 = pg.at(this.kit === "shield" ? "r2w" : "r1w", 1);
+      dy = this.calm ? 0 : -Math.round(5 * arc(age / 0.16));
+      trim = COL.solo;
+      ta = 1;
+    } else if (!A?.brace && age < A?.hold + dur && !(this.fault && this.fault.at > A.at) && !(this.wind && b > A.at + 0.02 && this.wind.from > A.at)) {
       let rec = p > 0.72;
-      A.sw && p > 0.3 ? i2 = pg.at(brace ? "toBrace" : "toAttack", (p - 0.3) / 0.5) : i2 = pg.at(A.pose, Math.min(1, p * 1.25));
-      let reach = (A.sw ? 3 : brace ? 7 : 12) * Math.min(1.5, A.power);
+      i2 = pg.at(A.pose, Math.min(1, p * 1.25));
+      const reach = (A.big ? 15 : 9) * Math.min(1.5, A.power);
       dx = Math.round(reach * (1 - eIO(clamp((p - 0.25) / 0.75)))), this.c.tall && (dy = -Math.round(dx * 0.35));
       let q = clamp(1 - age / 0.16);
       sx = 1 + 0.1 * q * Math.min(1.4, A.power), sy = 1 - 0.09 * q * Math.min(1.4, A.power), rec && !A.sw && (ta *= 0.8), ghosts = A.power > 1.5 || s.tier === 3 ? 1 - p : 0, A.sw && (flash = age < 0.08 ? 0.4 : 0, ta = 1);
     } else if (this.wind) {
       let w = this.wind, q = w.to > w.from ? clamp((b - w.from) / (w.to - w.from)) : 1;
-      i2 = brace ? pg.loop("brace", 0.95) : pg.at(
-        w.move === "fill" || s.mode === "fill" || s.solo ? "r1w" : w.key === "w" ? "wWind" : "qWind",
+      i2 = pg.at(
+        w.key === "heavy" ? (this.kit === "shield" ? "r2w" : "r1w") : "qWind",
         0.35 + 0.65 * q
       ), dx = -Math.round(3 * q), sy = 1 - 0.05 * q, sx = 1 + 0.04 * q;
     } else if (this.fault && b - this.fault.at < 0.44) {
       let m = clamp((b - this.fault.at) / 0.44), z = 1 - m;
-      this.fault.kind === "miss" ? (i2 = pg.at("miss", m), sy = 1 - 0.09 * z, ta = 0.15, trim = 8877752) : this.fault.kind === "closed" ? (i2 = pg.loop("brace", 0.98), sx = 1 + 0.13 * z, sy = 1 - 0.16 * z, trim = 16732214, ta = 1, dx = -Math.round(3 * z)) : (i2 = pg.at(this.fault.key === "w" ? "wWind" : "qWind", 0.22 + 0.28 * z), dx = -Math.round(7 * z), sy = 1 + 0.06 * z, trim = 16752708, ta = 0.8);
+      this.fault.kind === "miss" ? (i2 = pg.at("miss", m), sy = 1 - 0.09 * z, ta = 0.15, trim = 8877752) : this.fault.kind === "closed" ? (i2 = pg.loop("brace", 0.98), sx = 1 + 0.13 * z, sy = 1 - 0.16 * z, trim = 16732214, ta = 1, dx = -Math.round(3 * z)) : (i2 = pg.at(this.fault.key === "heavy" ? "r1w" : "qWind", 0.22 + 0.28 * z), dx = -Math.round(7 * z), sy = 1 + 0.06 * z, trim = 16752708, ta = 0.8);
     } else {
-      i2 = pg.loop(s.solo || view.phase === "won" ? "cheer" : base, V);
+      i2 = pg.loop(s.solo || view.phase === "won" ? "cheer" : "attack", V);
       let q = PULSE(V);
       sy = 1 - 0.045 * q, sx = 1 + 0.04 * q;
     }
-    let buffed = s.mode === "fill";
-    s.solo && (trim = 16769658, ta = 1), this.pose(T, i2, dx, dy, sx, sy, trim, ta, this.calm ? flash * 0.4 : flash, 16777215), this.haloT.position.set(T.px + 2, T.py - 26), this.haloT.tint = trim, this.haloT.alpha = (this.end ? 0.2 : 1) * clamp(0.16 + 0.22 * s.F + 0.2 * s.pulse + (s.solo ? 0.4 : 0) + (buffed ? 0.2 : 0));
+    s.solo && (trim = 16769658, ta = 1), this.pose(T, i2, dx, dy, sx, sy, trim, ta, this.calm ? flash * 0.4 : flash, 16777215), this.haloT.position.set(T.px + 2, T.py - 26), this.haloT.tint = trim, this.haloT.alpha = (this.end ? 0.2 : 1) * clamp(0.16 + 0.22 * s.F + 0.2 * s.pulse + (s.solo ? 0.4 : 0) + 0.08 * view.stacks.now);
+    this.drawArmour(view, b, s.pulse);
     let on = (s.tier === 3 || s.solo) && !this.end;
     this.tankFire.forEach((f, n) => {
       if (f.visible = on, !on) return;
@@ -1228,7 +1295,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
   drawAllies(view, b, V, s) {
     let pg = this.pg.ally, H = this.healer, A = this.archer, up = this.c.archer.up, low = this.end && !this.end.won, over = this.end && !this.end.fled, hu = this.hurtT && !this.hurtT.cov ? this.since(this.hurtT.at, b) : 99, trim = s.tier === 3 || s.solo ? 16758085 : s.stanceCol, ta = s.tier >= 2 || s.solo ? 0.3 + 0.4 * s.pulse : 0;
     for (let r of ["archer", "healer"]) {
-      let a = this[r], play = this.play[r], age = this.since(play?.at, b), lit = this.n.light === r, ward = r === "healer" && this.n.ward.up, i2, dy = 0, sy = 1, sx = 1;
+      let a = this[r], play = this.play[r], age = this.since(play?.at, b), ward = r === "healer" && s.ward.up, i2, dy = 0, sy = 1, sx = 1;
       if (over)
         i2 = low ? pg.at(r + ".down", (V - this.end.at) / 0.8) : pg.loop(r + ".cheer", b + (r === "archer" ? 0.12 : 0));
       else if (hu < 0.4) i2 = pg.at(r + ".hurt", hu / 0.4);
@@ -1238,11 +1305,11 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
         let z = clamp(1 - u / 0.38);
         sy = 1 - 0.06 * z, sx = 1 + 0.06 * z;
       } else if (ward)
-        i2 = b - this.n.ward.from < 0.5 ? pg.at("healer.wardUp", (b - this.n.ward.from) / 0.5) : pg.loop("healer.ward", V);
+        i2 = b - s.ward.from < 0.5 ? pg.at("healer.wardUp", (b - s.ward.from) / 0.5) : pg.loop("healer.ward", V);
       else if (r === "healer" && this.since(this.domeB, b) < 0.6)
         i2 = pg.at("healer.wardBreak", this.since(this.domeB, b) / 0.6);
       else {
-        i2 = pg.loop(r + "." + (s.solo ? "cheer" : lit ? "shine" : "idle"), V + (r === "archer" ? 0.04 : -0.03));
+        i2 = pg.loop(r + "." + (s.solo ? "cheer" : "idle"), V + (r === "archer" ? 0.04 : -0.03));
         let q = PULSE(V);
         sy = 1 - 0.035 * q, sx = 1 + 0.03 * q;
       }
@@ -1254,10 +1321,10 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
         dy,
         sx * scale,
         sy * scale,
-        stroke || lit || ward ? LIGHT[r] : trim,
-        stroke || ward ? 1 : lit ? 0.7 : ta,
+        stroke || ward ? LIGHT[r] : trim,
+        stroke || ward ? 1 : ta,
         stroke && !this.calm ? 0.28 * (1 - age / 0.22) : 0,
-        mix(12170464, 16777215, lit ? 1 : 0.3 + 0.2 * s.F)
+        mix(12170464, 16777215, ward ? 1 : 0.3 + 0.2 * s.F)
       );
     }
     let hand = (a) => {
@@ -1267,11 +1334,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     this.hand = { h: hand(H), a: hand(A) };
   }
   drawCues(view, b, s) {
-    let T = this.tank, fx = this.pg.fx, k = this.core(), { threat, R } = s, lead = T.x + 21, f = this.c.f, band = s.final, step = R ?? band, why = this.hurtT?.why, age = b - this.hurtT?.at, denied = s.locked && threat;
-    if (this.reason.visible = !!(denied || why && age < 1.04), this.reason.visible) {
-      let kind = denied ? "filling" : why === "sword" && this.kit === "mace" ? "mace" : why;
-      this.put(this.reason, fx.a[kind][0]), this.reason.position.set(T.x + (kind === "filling" ? 30 : 26), T.y - (kind === "filling" ? 60 : 47)), this.reason.scale.set(denied ? 1 : 1 + 0.25 * clamp(1 - age / 0.4));
-    }
+    let T = this.tank, fx = this.pg.fx, k = this.core(), { threat, R } = s, lead = T.x + 21, f = this.c.f, band = s.final, step = R ?? band;
     this.pips.forEach((o, i2) => {
       if (o.visible = !!step || s.covered, !o.visible) return;
       let width = Math.floor((f.w - 12) / 4);
@@ -1285,7 +1348,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       let a = [T, this.healer, this.archer][i2], y = f.y - 15, x2 = this.c.cx, dx = x2 - a.x, h = a.y - y;
       o.position.set(x2, y), o.scale.set(0.42 + 0.35 * band.p, Math.hypot(dx, h) / 240), o.rotation = Math.atan2(dx, h), o.tint = [16767858, 6287576, 12708974][i2], o.alpha = 0.32 + 0.48 * band.p + 0.2 * s.pulse;
     });
-    let br = !!threat && !s.locked && !s.over && !this.n.ward.up && !s.solo;
+    let br = !!threat && !s.over && !s.covered;
     if (this.zone.visible = br, this.zoneRing.visible = br, this.ward.visible = br, br) {
       let g = R.p;
       this.zone.position.set(T.x + 4, T.y), this.zone.scale.set(0.5 + 0.95 * g, 0.6 + 0.9 * g), this.zone.tint = 5900824, this.zone.alpha = 0.35 + 0.45 * g, this.put(this.zoneRing, fx.a.shock[clamp(Math.round(1 + R.left * 2), 1, 8)]), this.zoneRing.position.set(T.x + 4, T.y), this.zoneRing.tint = COL.danger, this.zoneRing.alpha = 0.55 + 0.35 * s.pulse;
@@ -1311,32 +1374,9 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       } else q > 1.3 && (this.blow = null);
     }
   }
-  /** the spotlight says whose phrase it is; it swings across the stage when the phrase changes hands */
-  drawLight(b, n, pulse, over, solo) {
-    let K = this.keyLight, P = this.keyPool;
-    n.light !== this.lightTo && (this.lightFrom = this.lightTo, this.lightTo = n.light, this.lightAt = b);
-    let on = !!this.lightTo && !over && !solo && !this.chord[0].visible;
-    if (K.visible = P.visible = this.crown.visible = on, !on) return;
-    let a = this[this.lightTo], f = this.lightFrom ? this[this.lightFrom] : a, u = this.calm ? 1 : eIO(clamp((b - this.lightAt) / 0.7)), x2 = lerp(f.x, a.x, u), y = lerp(f.y, a.y, u), top = this.c.f.y - 30, H = y - top;
-    K.position.set(Math.round(lerp(x2, this.c.cx, 0.28)), top), K.scale.set(0.95, Math.hypot(H, (x2 - this.c.cx) * 0.28) / 240), K.rotation = Math.atan2(lerp(x2, this.c.cx, 0.28) - x2, H), K.tint = LIGHT[this.lightTo], K.alpha = 0.78 + 0.22 * pulse, this.crown.position.set(Math.round(x2), Math.round(y - (this.lightTo === "healer" ? 82 : 76) - pulse * 3)), this.crown.tint = LIGHT[this.lightTo], this.crown.scale.set(0.8 + 0.2 * pulse), P.position.set(Math.round(x2), Math.round(y)), P.scale.set(0.62, 0.8), P.tint = LIGHT[this.lightTo], P.alpha = 0.75 + 0.25 * pulse;
-  }
-  /** partners who are holding their groove feed whoever has the light: a chain of beads that steps on the beat */
-  drawLinks(b, n, pulse, over) {
-    let k = 0, to = n.light ? this[n.light] : null;
-    if (to && !over)
-      for (let who of ["tank", "healer", "archer"]) {
-        if (who === n.light || !n.hold[who]) continue;
-        let f = this[who], m = 9;
-        for (let i2 = 0; i2 < m && k < this.linkDots.length; i2++, k++) {
-          let s = this.linkDots[k], q = (i2 + mod(b * 2, 1)) / m, x2 = lerp(f.x, to.x, q), y = lerp(f.y - 30, to.y - 30, q) - arc(q) * (this.c.tall ? 26 : 30);
-          s.visible = !0, this.put(s, this.pg.fx.a[who === "archer" ? "spark" : who === "tank" ? "dot4" : "mote"][0]), s.tint = who === "tank" ? this.stanceCol : 16777215, s.position.set(Math.round(x2), Math.round(y)), s.alpha = clamp(arc(q) * 1.6) * (0.45 + 0.55 * pulse);
-        }
-      }
-    for (; k < this.linkDots.length; k++) this.linkDots[k].visible = !1;
-  }
   /** the ward: a dome over the whole party. Up from the moment the healer raises it until a crash lands on it */
-  drawWard(b, n, pulse, left) {
-    let D = this.dome, G = this.domeRing, w = n.ward;
+  drawWard(b, w, pulse, left) {
+    let D = this.dome, G = this.domeRing;
     if (w.up && !this.wardState && (this.wardState = { at: w.from ?? b }, this.parts.emit(this.V * this.bm, {
       a: "glow90",
       x: this.healer.x,
@@ -1352,16 +1392,6 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       q.position.copyFrom(D.position), q.scale.copyFrom(D.scale);
     this.domeRim.alpha = 0.75 + 0.25 * pulse, this.domeBody.alpha = 0.45 + 0.3 * pulse, this.put(G, this.pg.fx.a.shock[6]), G.position.set(x2, y - 2), G.scale.set(sx * 1.06, 0.7), G.tint = 10483162, G.alpha = 0.35 + 0.5 * pulse;
   }
-  /** both hands on the 1: two lights, one per pad, close on the tank and meet exactly on the beat */
-  drawHands(b, n) {
-    let at = n.both;
-    for (let i2 = 0; i2 < 2; i2++) {
-      let s = this.hands[i2], left = at == null ? 9 : at - b, on = left <= 2 && left > -0.06;
-      if (s.visible = on, !on) continue;
-      let u = clamp(left / 2), T = this.tank, step = Math.ceil(left) - 1 + eIn(mod(left, 1) || (left > 0 ? 1 : 0)), d = 6 + 34 * Math.max(0, step) / 2 + u * 8;
-      this.put(s, this.pg.fx.loop("orbq", b * 4)), s.tint = i2 ? KEY.w : KEY.q, s.position.set(Math.round(T.x + (i2 ? d : -d)), Math.round(T.y - 30 - (1 - u) * 6)), s.scale.set(1 + (1 - u) * 0.5), s.alpha = 0.7 + 0.3 * (1 - u);
-    }
-  }
   drawSolo(view, b, solo, pulse) {
     let S = this.solo, c = this.c, L = this.L.solo, T = this.tank, fx = this.pg.fx, hitA = S && S.last != null ? clamp(1 - (b - S.last) / 0.5) : 0;
     this.spot.visible = L > 0.02, this.spot.visible && (this.spot.position.set(T.px, T.py - 216), this.spot.tint = mix(16771504, S?.col || 16777215, hitA), this.spot.alpha = L * (0.7 + 0.3 * hitA)), this.drums.forEach((d, i2) => {
@@ -1374,7 +1404,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
       let z = L * (0.5 + 0.3 * pulse + 0.75 * hitA * ((i2 + (S?.n || 0)) % 2 ? 1 : 0.55));
       p.scale.set(z * (i2 & 1 ? -1 : 1), z * 1.15), p.tint = S?.col && hitA > 0.4 ? mix(16777215, S.col, 0.5) : 16777215;
     });
-    let a = S && S.on ? b - S.at : 9;
+    let a = solo && S ? b - S.at : 9;
     if (this.cut.visible = !this.calm && a >= 0 && a < 1.15, !this.cut.visible) return;
     let f = c.f, W = this.o.layout.width, h = c.tall ? 62 : 54, y = Math.round(f.y + f.h * (c.tall ? 0.3 : 0.36)), open = eOut(clamp(a / 0.12)) * (1 - eIn(clamp((a - 0.95) / 0.2))), hh = Math.round(h * open), slide = a < 0.2 ? lerp(-150, -6, eOut(a / 0.2)) : a < 0.9 ? lerp(-6, 8, (a - 0.2) / 0.7) : lerp(8, W, eIn((a - 0.9) / 0.25));
     this.cutBar.position.set(-20, y - (hh >> 1)), this.cutBar.scale.set(W + 40, hh), this.cutEdge.forEach((e, i2) => {
@@ -1403,6 +1433,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
   }
   destroy() {
     this.view.destroy({ children: !0 });
+    for (const texture of Object.values(this.armour)) texture.destroy(true);
     for (let p of Object.values(this.pg)) p.destroy();
   }
 };

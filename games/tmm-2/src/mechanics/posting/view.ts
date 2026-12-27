@@ -1,13 +1,19 @@
+import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
-import { tightMoney } from "../../economy/format.ts";
+import { works } from "../../away/model.ts";
+import { rates } from "../../economy/economy.ts";
+import type { GameState } from "../../economy/economy.ts";
+import { shortMoney, tightMoney } from "../../economy/format.ts";
+import { centerOf, receiptsButton } from "../../layout.ts";
+import type { Layout, Rect } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
-import { Card } from "./card.ts";
+import { Card, STAY_MS } from "./card.ts";
 import type { Brand } from "./card.ts";
 import { Glow } from "./glow.ts";
 import {
-  FRENZY,
   frenzy,
   FULL,
+  isBanned,
   isNight,
   isReady,
   marks,
@@ -16,108 +22,186 @@ import {
   post,
   posting,
 } from "./model.ts";
+import { isHeld } from "../../economy/mechanics.ts";
+import { reached } from "../../economy/eras.ts";
 import { Phone } from "./phone.ts";
+import type { Face } from "./phone.ts";
+import { phoneSpot } from "./spot.ts";
 import { clockTime, phoneTip } from "./words.ts";
 
-const TWITTER: Brand = { name: "TWITTER", colour: 0x1d_9b_f0 };
-const TRUTH: Brand = { name: "TRUTH SOCIAL", colour: 0x7a_4d_ff };
+const TWITTER: Brand = { name: "TWITTER", color: 0x1d_9b_f0 };
+const TRUTH: Brand = { name: "TRUTH SOCIAL", color: 0x7a_4d_ff };
 const KEY = "p";
 const LIKE_MS = 130;
+/** A frenzy that loses more seconds than this in one frame was not watched. */
+const LAPSE = 1;
+/** While they count the votes he needs his map. */
+const GLANCE_MS = 2200;
+/** The least a finger can hit, in the pixels of the screen it is on. */
+const FINGER = 44;
 
 const hour = (): number => new Date().getHours();
 
 const view: MakeView = (stage) => {
-  const { scene, audio, juice, settings, trump } = stage;
+  const { scene, audio, juice, settings, trump, floor } = stage;
   const calm = (): boolean => settings.reducedMotion;
   const brand = (): Brand => (onTruthSocial(stage.state) ? TRUTH : TWITTER);
-  const card = new Card(scene, stage.floor);
+  const card = new Card(scene);
   const phone = new Phone(scene, calm);
   const glow = new Glow(scene, calm);
   let sinceLike = 0;
-  /** The most seconds this frenzy has had left. Somebody in the Cabinet may stretch it. */
-  let longest = FRENZY.seconds;
-  /** What he had made in his life when the frenzy began. */
-  let earnedBefore = stage.state.lifetimeEarned;
-  let middle = { x: 0, y: 0 };
+  /** What the frenzy has brought in on top of the usual. Null if it was not seen from the start. */
+  let made: number | null = null;
+  let foot = 0;
+  let face: Face | null = null;
+  audio.layer("frenzy", 0);
 
-  stage.tips.add(
-    { bounds: () => phone.countBounds, tip: () => phoneTip(stage.state, hour()) },
-    { bounds: () => phone.bounds, tip: () => phoneTip(stage.state, hour()), press: true },
-  );
+  stage.tips.add({
+    bounds: () => (reached(stage.look, "apprentice") ? phone.bounds : null),
+    tip: () => phoneTip(stage.state, hour()),
+    press: true,
+  });
+
+  /** Under the counter, and clear of his phone and of the buttons. */
+  const total = { x: 0, y: 0 };
 
   const send = (): void => {
     const { state } = stage;
     const now = new Date();
     const next = nextPost(state, now.getHours());
     const loud = marks(state);
+    const before = rates(state).perSecond;
     if (!stage.act((current) => post(current, now.getHours()))) {
-      if (!frenzy(state)) {
-        const { x, y } = phone.bounds;
-        audio.play("denied", 0.3);
-        phone.tap(1);
-        juice.words(x + 40, y + 20, `${FULL - posting.of(state).typed} LETTERS TO GO`, {
-          font: "label",
-          tint: PALETTE.red,
-          rise: 16,
-          ms: 1100,
-        });
-      }
+      audio.play("denied", 0.3);
+      phone.tap(1);
       return;
     }
-    const { colour } = brand();
-    const bonus = isNight(now.getHours())
-      ? `IT IS ${clockTime(now.getHours(), now.getMinutes())}. THIS ONE PAYS DOUBLE.`
-      : null;
-    earnedBefore = state.lifetimeEarned;
+    const { color } = brand();
+    const night = isNight(now.getHours());
+    const more = rates(stage.state).perSecond - before;
+    const pays = `+${shortMoney(more).toUpperCase()} A SECOND`;
+    const counting = works.of(state).count !== null;
+    made = 0;
     phone.jolt();
-    glow.paint(colour);
+    glow.paint(color, foot);
     trump.shout(1500);
-    card.slam(next, brand(), bonus, calm(), (x, y) => {
+    const landing = {
+      post: next,
+      brand: brand(),
+      pays: night ? `${clockTime(now.getHours(), now.getMinutes())}: DOUBLE. ${pays}` : pays,
+      ms: counting ? GLANCE_MS : STAY_MS,
+    };
+    card.slam(landing, calm(), ({ x, y }) => {
       audio.duck(3500);
       audio.play("posting/slam", 1);
       audio.play("posting/frenzy", 0.55);
       juice.hitPause(130);
-      juice.flash(colour, 0.75, 360);
+      juice.flash(color, 0.75, 360);
       juice.shake(0.8 + loud * 0.07);
-      juice.ring(x, y, 190, colour);
-      juice.burst(x, y, { frame: state.mintTier, count: 46, power: 1.6, spread: 3 });
-      juice.words(middle.x, middle.y, `EVERYTHING X${frenzy(stage.state)?.multiplier}!`, {
-        tint: PALETTE.gold,
-        scale: 1.2,
-        ms: 1900,
-        rise: 20,
+      juice.ring(x, y, 190, color);
+      juice.burst(x, y, {
+        frame: state.mintTier,
+        count: 46,
+        power: 1.6,
+        spread: 3,
+        behindHim: true,
       });
-      const app = onTruthSocial(stage.state) ? "posting/truthed" : "posting/tweeted";
-      scene.time.delayedCall(750, () => audio.speak(bonus ? "posting/at-night" : app));
+      const tweeted =
+        stage.state.era === "apprentice" ? "posting/tweeted-early" : "posting/tweeted";
+      const app = onTruthSocial(stage.state) ? "posting/truthed" : tweeted;
+      scene.time.delayedCall(750, () => audio.speak(night ? "posting/at-night" : app));
     });
   };
 
-  const finish = (): void => {
-    const made = stage.state.lifetimeEarned - earnedBefore;
+  const finish = (before: GameState): void => {
+    if (posting.of(before).left > LAPSE || made === null) {
+      // It ended while he was away, and nobody saw what it brought.
+      made = null;
+      return;
+    }
     audio.play("posting/over", 0.7);
     phone.jolt();
     juice.shake(0.2);
-    juice.words(middle.x, middle.y, "FRENZY OVER", { font: "label", ms: 2600, rise: 14 });
-    juice.words(middle.x, middle.y + 18, `IT MADE ${tightMoney(made)}`, {
+    juice.words(total.x, total.y, `POST MADE ${tightMoney(made)}`, {
       tint: PALETTE.green,
-      ms: 2600,
-      rise: 14,
+      rise: -14,
+      ms: 2400,
     });
+    made = null;
   };
 
   phone.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-    stage.tips.tap(pointer, send);
+    const at = { x: pointer.worldX, y: pointer.worldY };
+    stage.tips.tap(pointer, () => (isReady(stage.state) ? send() : stage.poke(at)));
   });
 
+  /** Until it can be sent, only what looks like his phone is. After that it is at least a finger wide. */
+  const reachOf = (ready: boolean): Rect => {
+    const { x, y, width, height } = phone.bounds;
+    const { canvas } = scene.game;
+    const least = (FINGER * canvas.width) / Math.max(1, canvas.getBoundingClientRect().width);
+    const wide = ready ? Math.max(width, Math.ceil(least)) : width;
+    return { x, y, width: wide, height };
+  };
+
+  const faceOf = (state: GameState): Face => {
+    const { typed } = posting.of(state);
+    const progress = Math.min(1, typed / FULL);
+    return {
+      brand: brand(),
+      text: nextPost(state, hour()).text,
+      progress,
+      send: isReady(state) ? marks(state) : null,
+      frenzy: frenzy(state) !== null,
+      banned: isBanned(state),
+      waits: isHeld(state),
+      night: isNight(hour()),
+    };
+  };
+
+  /** A letter more, and what that does to the phone. */
+  const typing = (before: GameState): void => {
+    const { state } = stage;
+    const { typed } = posting.of(state);
+    const was = posting.of(before).typed;
+    if (typed <= was) {
+      return;
+    }
+    const progress = Math.min(1, typed / FULL);
+    audio.play("posting/type", 0.12 + progress * 0.3, 0.85 + progress * 0.5);
+    phone.tap(progress);
+    if ((was < FULL && typed >= FULL) || marks(state) > marks(before)) {
+      audio.play("posting/ready", 0.5, 1 + marks(state) * 0.12);
+      phone.jolt();
+      const { x, y } = phone.middle;
+      juice.ring(x, y, 60, brand().color);
+    }
+  };
+
   return {
-    place(layout) {
-      phone.place(layout.phone);
-      card.place(layout.map);
-      glow.paint(brand().colour);
-      middle = {
-        x: Math.max(74, layout.trump.x + layout.trump.width / 2),
-        y: layout.trump.y + 30,
-      };
+    place(layout: Layout) {
+      phone.place(phoneSpot(layout.trump, trump));
+      foot = layout.ticker.y;
+      const { map } = layout;
+      const { reach } = trump;
+      const top = map.y + 5;
+      const under = reach.x + reach.width > map.x + 6 && reach.y < map.y + map.height;
+      const bottom = under ? reach.y - 5 : map.y + map.height - 3;
+      card.place(
+        { x: map.x + 5, y: top, width: map.width - 10, height: bottom - top },
+        centerOf(receiptsButton(map)),
+      );
+      const { x, y, width } = phone.bounds;
+      const beside = y < map.y;
+      total.x = beside ? x + width + 70 : map.x + map.width / 2;
+      total.y = beside ? y + 6 : map.y + 26;
+      glow.paint(brand().color, foot);
+    },
+
+    dress(look) {
+      phone.show(reached(look, "apprentice"));
+      card.clear();
+      face = null;
     },
 
     key(key, repeat) {
@@ -132,54 +216,37 @@ const view: MakeView = (stage) => {
 
     update(deltaMs, before) {
       const { state } = stage;
-      const { typed, posts } = posting.of(state);
-      const was = posting.of(before).typed;
       const now = frenzy(state);
-      const progress = Math.min(1, typed / FULL);
-      if (typed > was) {
-        audio.play("posting/type", 0.12 + progress * 0.3, 0.85 + progress * 0.5);
-        phone.tap(progress);
-        const louder = marks(state) > marks(before);
-        if ((was < FULL && typed >= FULL) || louder) {
-          audio.play("posting/ready", 0.5, 1 + marks(state) * 0.12);
-          phone.jolt();
-          const { x, y } = phone.bounds;
-          juice.ring(x + 23, y + 50, 60, brand().colour);
-          if (posts === 0 && !louder) {
-            stage.banner.show("YOU HAVE A PHONE", "TAP IT, OR PRESS P. NOTHING CAN STOP YOU NOW.");
-          }
-        }
+      card.update(deltaMs, { out: floor.kind !== null });
+      stage.landed = card.bounds;
+      typing(before);
+      if (isBanned(before) && !isBanned(state)) {
+        audio.play("posting/ready", 0.5);
+        phone.jolt();
       }
-      longest = now ? Math.max(longest, now.secondsLeft) : FRENZY.seconds;
-      if (now) {
+      if (now && !isHeld(state)) {
         sinceLike += deltaMs;
-        const { x, y } = phone.bounds;
-        const from = { x: x + 20, y: y + 30 };
-        const clicked = state.clicks > before.clicks;
-        if (clicked || sinceLike > LIKE_MS) {
-          glow.like(from, brand().colour);
+        if (state.clicks > before.clicks || sinceLike > LIKE_MS) {
+          glow.like({ x: phone.middle.x, y: phone.bounds.y + 30 }, brand().color);
           sinceLike = 0;
         }
-      } else if (frenzy(before)) {
-        finish();
+      }
+      if (made !== null && frenzy(before) && !isHeld(before)) {
+        const { pays } = posting.of(before);
+        made += Math.max(0, state.lifetimeEarned - before.lifetimeEarned) * (1 - 1 / pays);
+      }
+      if (!now && frenzy(before)) {
+        finish(before);
       }
       glow.update(deltaMs, now !== null);
       audio.layer("frenzy", now ? 1 : 0);
-      const night = isNight(hour());
-      const { text } = nextPost(state, hour());
-      phone.update(deltaMs, {
-        brand: brand(),
-        typed: text.slice(0, Math.ceil(progress * text.length)),
-        letters: typed,
-        full: FULL,
-        send: isReady(state) ? { label: `POST${"!".repeat(marks(state))}` } : null,
-        frenzy: now && {
-          multiplier: now.multiplier,
-          left: now.secondsLeft / longest,
-          seconds: Math.ceil(now.secondsLeft),
-        },
-        night,
-      });
+      // Behind the curtain it is still what it was before.
+      if (stage.look === state.era || !face) {
+        face = faceOf(state);
+      }
+      const area = reachOf(face.send !== null);
+      phone.zone.setPosition(area.x, area.y).setSize(area.width, area.height);
+      phone.update(deltaMs, face);
     },
   };
 };

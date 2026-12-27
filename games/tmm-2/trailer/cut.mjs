@@ -70,8 +70,8 @@ function arrow(picture, [x, y, pressed]) {
   ARROW.forEach((row, down) =>
     row.split("").forEach((dot, across) => {
       if (dot !== " ") {
-        const colour = dot === "#" ? 0 : pressed ? 0xff_d5_4a : 0xff_ff_ff;
-        picture.fill(colour, x + across, y + down + (pressed ? 1 : 0), 1, 1);
+        const color = dot === "#" ? 0 : pressed ? 0xff_d5_4a : 0xff_ff_ff;
+        picture.fill(color, x + across, y + down + (pressed ? 1 : 0), 1, 1);
       }
     }),
   );

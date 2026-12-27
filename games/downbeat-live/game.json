@@ -1,7 +1,7 @@
 {
   "title": "Downbeat Live",
   "slug": "downbeat-live",
-  "description": "A tank's rhythm fight on two pads, where the first beat of each bar picks attack or guard.",
+  "description": "A rhythm boss fight for a tank and a healer, alone or two on one keyboard, picking combos to match the boss's next move.",
   "published": null,
   "era": "modern",
   "controls": ["keyboard", "touch"]

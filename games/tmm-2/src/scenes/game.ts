@@ -11,22 +11,27 @@ import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import type { Tip } from "../content/tips.ts";
 import { DENOMINATIONS } from "../economy/balance.ts";
-import { calledBy, chanceFor, leavingOf, person } from "../economy/cabinet.ts";
+import { calledBy, chanceFor, leavingOf, person } from "../economy/cronies.ts";
 import {
+  askToWait,
   canAfford,
   denomination,
+  DOZE,
+  isAsleep,
+  isStill,
   nextDenomination,
   rates,
   secondsLeft,
   severance,
   standing,
+  untilStill,
 } from "../economy/economy.ts";
+import { isHeld } from "../economy/mechanics.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { duration, money, shortMoney, tightMoney } from "../economy/format.ts";
-import type { OfflineReport } from "../economy/save.ts";
+import { money, shortMoney, tightMoney } from "../economy/format.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { layout } from "../layout.ts";
+import { centerOf, DOCK_BUTTONS, dockButton, layout, receiptsButton } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
@@ -40,6 +45,7 @@ import { Curtain } from "../ui/curtain.ts";
 import { Dock } from "../ui/dock.ts";
 import type { DockButton } from "../ui/dock.ts";
 import { EraBar } from "../ui/era-bar.ts";
+import { Dusk } from "../ui/dusk.ts";
 import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
 import { Guide } from "../ui/guide.ts";
@@ -60,18 +66,19 @@ import { Trump } from "../ui/trump.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
 const VERB = HOVERS ? "CLICK" : "TAP";
-const IDLE_MS = 25_000;
+/** Alone for this many seconds, he hums another tune, and thinks aloud before he nods off. */
+const ALONE = 10;
 const RENT_MS = 1600;
 /** The numbers off each click take turns, so that none lands on the last. */
 const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
+/** And this long after that somebody new is in the chair. */
+const SEATED_MS = 350;
 /** The last seconds of a chance to fire somebody are counted out loud. */
 const COUNTDOWN = 10;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
 const FRENZY = { at: 0.9, over: 0.4 };
-/** Below this, time away is too short to be worth a letter. */
-const WORTH_MENTIONING_SECONDS = 60;
 
 /** Him, his money, his people and everything round them. What there is to buy, and the map it stands on, are up to the game. */
 export abstract class GameScene extends Phaser.Scene {
@@ -82,7 +89,7 @@ export abstract class GameScene extends Phaser.Scene {
   protected floor!: Floor;
   protected audio!: AudioDirector;
   protected juice!: Juice;
-  private room!: Room;
+  protected room!: Room;
   protected look!: EraId;
   protected trump!: Trump;
   private cash!: CashReadout;
@@ -94,6 +101,7 @@ export abstract class GameScene extends Phaser.Scene {
   private exits!: Exits;
   private curtain!: Curtain;
   private guide!: Guide;
+  private dusk!: Dusk;
   protected tips!: Tips;
   protected mintButton!: ShopButton;
   protected shop!: Shop;
@@ -101,12 +109,9 @@ export abstract class GameScene extends Phaser.Scene {
   private eraBar!: EraBar;
   private overlays!: Overlays;
   private views!: Views;
-  private sinceClick = 0;
   private rentMs = 0;
   private started = false;
   private frenzied = false;
-  /** He has said the line, and the cannon is about to go off. */
-  private firing = false;
   /** The player knows that the last save failed. */
   private warned = false;
   /** Another tab has the game now. */
@@ -131,12 +136,11 @@ export abstract class GameScene extends Phaser.Scene {
 
   create(): void {
     this.started = false;
-    this.firing = false;
     this.floor = new Floor();
     drawInterface(this);
     composeArt(this, this.eras);
     drawLooks(this, this.eras);
-    const offline = this.session.load();
+    this.session.load();
     this.look = this.session.state.era;
     this.audio = new AudioDirector(this, this.settings.now);
     this.juice = new Juice(this, this.settings.now);
@@ -170,8 +174,9 @@ export abstract class GameScene extends Phaser.Scene {
       },
     );
     this.lineup = new Lineup(this, this.audio, this.tips, this.session.state, {
-      hire: (id) => this.hire(id),
-      fire: (id) => this.fire(id),
+      hire: (id, instead) => (instead === undefined ? this.hire(id) : this.replace(id, instead)),
+      ask: () => void this.session.act(askToWait),
+      fire: (id) => void this.fire(id),
       calm: () => this.settings.now.reducedMotion,
       hung: (at, fired) => this.hang(at, fired),
     });
@@ -191,6 +196,7 @@ export abstract class GameScene extends Phaser.Scene {
       this.juice.shake(0.5);
     };
     this.guide = new Guide(this, () => this.settings.now.reducedMotion);
+    this.dusk = new Dusk(this);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
     this.overlays = new Overlays(this, this.audio);
@@ -219,7 +225,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.place();
     this.bindKeys();
     this.listen();
-    this.greet(offline);
+    this.greet();
     document.body.dataset.ready = "true";
     doneLoading();
   }
@@ -290,6 +296,7 @@ export abstract class GameScene extends Phaser.Scene {
       trump: this.trump,
       settings: this.settings.now,
       crossed: { x: 0, y: 0 },
+      landed: null,
       get state() {
         return session.state;
       },
@@ -300,6 +307,8 @@ export abstract class GameScene extends Phaser.Scene {
         return cash.point;
       },
       act: (change) => session.act(change),
+      note: (change) => session.note(change),
+      poke: ({ x, y }) => this.withdraw(x, y),
       restart: () => {
         // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => session.restart());
@@ -332,11 +341,6 @@ export abstract class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Whether a letter is telling him what came in while he was away. */
-  protected get reporting(): boolean {
-    return this.letter.open;
-  }
-
   /** Whether a card is covering the game. Nobody leaves behind one. */
   protected get covered(): boolean {
     return (
@@ -350,23 +354,31 @@ export abstract class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const before = this.session.state;
-    const away = this.session.tick(!this.covered);
+    this.session.tick({
+      watching: !this.covered,
+      dozes: !this.curtain.open && !this.views.covering,
+    });
     if (this.session.slept) {
       this.juice.clear();
     }
     this.checkSave();
-    if (away && this.started && !this.letter.open && !this.views.covering) {
-      this.overlays.close();
-      this.showOffline(away);
-    }
     const { state } = this.session;
     const income = rates(state);
-    this.sinceClick += delta;
+    const still = isStill(state);
+    const asleep = isAsleep(state);
+    /** Everything that goes on by itself stops when he does. */
+    const flow = asleep ? 0 : delta;
     this.juice.update(delta);
-    this.cash.update(delta, state.cash, income.perSecond, this.fame());
-    const idle = this.sinceClick > IDLE_MS;
-    this.audio.update(delta, idle);
-    if (idle && !this.covered) {
+    this.cash.update(delta, state.cash, still ? 0 : income.perSecond, {
+      fame: this.fame(),
+      stopped: still,
+    });
+    const idle = state.idle > ALONE;
+    const left = isHeld(state) ? Infinity : untilStill(state);
+    this.audio.update(delta, { idle, asleep });
+    if (left <= DOZE.shows) {
+      this.audio.prepare("woken");
+    } else if (idle && !this.covered) {
       this.audio.speak("idle");
     }
     this.lineup.show(state);
@@ -379,20 +391,23 @@ export abstract class GameScene extends Phaser.Scene {
     this.tips.update(delta);
     this.noticeLeavers(before);
     this.banner.update(delta, this.beingRead);
-    this.views.update(delta);
+    this.views.update(flow, delta);
     this.keepFloor(delta);
     if (this.juice.frozen) {
       return;
     }
-    this.trump.update(delta, this.settings.now.reducedMotion, this.audio.voice);
+    this.trump.update(delta, this.settings.now.reducedMotion, this.audio.voice, left);
+    this.dusk.show(asleep, this.settings.now.reducedMotion);
     this.shop.update(delta);
-    this.ticker.update(delta);
+    this.ticker.update(flow);
     if (!this.started) {
       return;
     }
-    this.pointOut(delta);
-    this.lineup.update(delta);
-    this.collectRent(delta, this.rent(income));
+    this.pointOut(delta, asleep);
+    this.lineup.update(delta, still);
+    if (!still) {
+      this.collectRent(delta, this.rent(income));
+    }
   }
 
   /** Whatever is open to be read, which nothing else may be half behind. */
@@ -400,9 +415,14 @@ export abstract class GameScene extends Phaser.Scene {
     return [this.tips.bounds, this.tips.card()].filter((each) => each !== null);
   }
 
-  /** Shows somebody new what to press next. */
-  private pointOut(delta: number): void {
-    const next = this.covered ? null : this.hint();
+  /** Shows somebody new what to press next, and anybody how to wake him. */
+  private pointOut(delta: number, asleep: boolean): void {
+    const { width, height } = this.scale;
+    const wake = {
+      nudge: { at: "asleep", says: "WAKE HIM UP", afterMs: 900 },
+      spot: this.trump.wakeSpot(layout(width, height).ticker.y),
+    };
+    const next = this.covered ? null : asleep ? wake : this.hint();
     this.guide.update(delta, next && next.nudge, next && next.spot, this.beingRead);
   }
 
@@ -554,12 +574,12 @@ export abstract class GameScene extends Phaser.Scene {
     const spots = layout(width, height);
     this.room.place(spots);
     this.trump.place(spots.trump);
+
     this.cash.place(spots.cash);
+    const buttons = Array.from({ length: DOCK_BUTTONS }, (_, i) => dockButton(spots.dock, i));
+    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...buttons]);
     this.map.place(spots.map);
-    this.lineup.place(spots.cabinet, spots.cabinetFrom, {
-      x: spots.map.x + spots.map.width - 20,
-      y: spots.map.y + 14,
-    });
+    this.lineup.place(spots.cronies, spots.croniesFrom, centerOf(receiptsButton(spots.map)));
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     if (this.curtain.open) {
@@ -609,6 +629,9 @@ export abstract class GameScene extends Phaser.Scene {
       if (this.views.firstKey(key, event.repeat)) {
         return;
       }
+      if (key === "escape" && this.lineup.callOff()) {
+        return;
+      }
       if ((key === " " || key === "enter") && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
@@ -633,17 +656,17 @@ export abstract class GameScene extends Phaser.Scene {
     this.scene.restart();
   }
 
-  private greet(offline: OfflineReport | null): void {
+  private greet(): void {
     const { arriving } = this;
     this.arriving = false;
     if (arriving && this.session.state.era !== "trust-fund-kid") {
       this.started = true;
-      this.sinceClick = 0;
       this.audio.startMusic();
       this.enterEra(true);
       return;
     }
     const staged = !this.session.returning;
+    const asleep = isAsleep(this.session.state);
     const begin = (): void => {
       if (staged) {
         this.curtain.raise(() => this.trump.enter(this.settings.now.reducedMotion));
@@ -652,17 +675,15 @@ export abstract class GameScene extends Phaser.Scene {
         this.audio.play("fanfare", 0.5);
       }
       this.started = true;
-      this.sinceClick = 0;
       this.audio.startMusic();
+      if (isAsleep(this.session.state)) {
+        return;
+      }
       this.audio.speak(this.session.returning ? "welcome-back" : "inherit");
       this.audio.play("news-stinger", 0.5);
       this.juice.rain([this.session.state.mintTier], 40);
       this.trump.cheer(900);
     };
-    if (offline && offline.seconds >= WORTH_MENTIONING_SECONDS && offline.earned > 0) {
-      this.showOffline(offline, begin);
-      return;
-    }
     if (staged) {
       this.curtain.drop();
     }
@@ -672,34 +693,12 @@ export abstract class GameScene extends Phaser.Scene {
         title: "",
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning
-          ? "Right where you left it. The accountants checked."
+          ? `Right where you left it. ${asleep ? "You fell asleep, and nothing has come in since." : "The accountants checked."}`
           : (this.views.greeting() ??
             `You are Donald Trump. Father has left you a trust fund. ${VERB === "TAP" ? "Tap" : "Click"} it until money comes out.`),
         action: this.session.returning ? "BACK TO WORK" : `${VERB} TO INHERIT`,
       },
       begin,
-    );
-  }
-
-  private showOffline(report: OfflineReport, after?: () => void): void {
-    this.letter.show(
-      {
-        title: "WHILE YOU WERE GOLFING",
-        amount: `+${money(report.earned)}`,
-        body: `${duration(report.seconds)} of other people's work.`,
-        action: "TAKE THE CREDIT",
-      },
-      () => {
-        after?.();
-        this.audio.speak("welcome-back");
-        this.audio.play("jackpot", 0.5);
-        this.juice.burst(this.scale.width / 2, this.scale.height / 2, {
-          frame: this.session.state.mintTier,
-          count: 40,
-          power: 1.4,
-          target: this.cash.point,
-        });
-      },
     );
   }
 
@@ -710,9 +709,14 @@ export abstract class GameScene extends Phaser.Scene {
     const { state } = this.session;
     const { perClick } = rates(state);
     const first = state.lifetimeEarned === 0;
+    const woken = isAsleep(state);
     this.session.click();
-    this.sinceClick = 0;
     this.trump.poke(x);
+    if (woken) {
+      this.trump.wake(this.settings.now.reducedMotion);
+      this.audio.play("whoosh", 0.6);
+      this.juice.shake(0.4);
+    }
     const { excitement } = this.trump;
     this.juice.burst(x, y, {
       frame: state.mintTier,
@@ -734,7 +738,9 @@ export abstract class GameScene extends Phaser.Scene {
     if (excitement < FRENZY.over) {
       this.frenzied = false;
     }
-    if (excitement > FRENZY.at && !this.frenzied) {
+    if (woken) {
+      this.audio.speak("woken");
+    } else if (excitement > FRENZY.at && !this.frenzied) {
       this.frenzied = this.audio.speak("frenzy");
     } else {
       this.audio.speak("click");
@@ -808,18 +814,38 @@ export abstract class GameScene extends Phaser.Scene {
     return true;
   }
 
+  /** Fires somebody, and gives their chair to somebody new once they are out of it. */
+  private replace(id: string, instead: string): boolean {
+    if (!this.fire(instead, () => this.session.hire(id, instead))) {
+      return false;
+    }
+    this.lineup.show(this.session.state);
+    this.lineup.delay(id, LAUNCH_DELAY_MS + SEATED_MS);
+    const { bark, hired } = person(id);
+    this.time.delayedCall(LAUNCH_DELAY_MS + SEATED_MS, () => {
+      const { x, y } = this.lineup.head(id);
+      this.audio.play("hire", 0.6);
+      this.juice.ring(x, y, 60);
+    });
+    this.time.delayedCall(LAUNCH_DELAY_MS + 1900, () => {
+      this.banner.show(hired[0]);
+      if (!person(instead).farewell) {
+        this.audio.speak(bark);
+      }
+    });
+    return true;
+  }
+
   /** The best moment in the game: the line, a beat, then everything goes off at once. It is paid at once, so it cannot come too late. */
-  private fire(id: string): void {
-    if (this.firing) {
-      return;
-    }
-    const waited = 1 - secondsLeft(this.session.state, id) / chanceFor(person(id));
-    const paid = severance(this.session.state, id);
+  private fire(id: string, act = (): boolean => this.session.fire(id)): boolean {
+    const { state } = this.session;
+    const waited =
+      standing(state, id) === "chance" ? 1 - secondsLeft(state, id) / chanceFor(person(id)) : 0;
+    const paid = severance(state, id);
     const at = this.lineup.head(id);
-    if (!this.session.fire(id)) {
-      return;
+    if (!act()) {
+      return false;
     }
-    this.firing = true;
     this.lineup.condemn(id);
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
@@ -828,11 +854,11 @@ export abstract class GameScene extends Phaser.Scene {
     this.juice.shake(0.4);
     this.juice.flash(0xff_3a_2a, 0.35, 260);
     this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, paid, waited));
+    return true;
   }
 
   private launch(id: string, at: Point, paid: number, waited: number): void {
     const { mintTier } = this.session.state;
-    this.firing = false;
     this.audio.play("fired", 0.9);
     this.lineup.eject(id);
     this.juice.hitPause(170);

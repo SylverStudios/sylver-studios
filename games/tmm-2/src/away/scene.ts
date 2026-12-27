@@ -1,17 +1,24 @@
 import { PALETTE } from "../art/art.ts";
+import { SHOP_KEYS } from "../content/keys.ts";
 import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { canAfford, nextDenomination } from "../economy/economy.ts";
+import { canAfford, isAsleep, nextDenomination } from "../economy/economy.ts";
+import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
+import { layout } from "../layout.ts";
+import type { Rect } from "../layout.ts";
 import { GameScene } from "../scenes/game.ts";
 import achievements from "../mechanics/achievements/view.ts";
+import posting from "../mechanics/posting/view.ts";
+import { isReady, posting as his } from "../mechanics/posting/model.ts";
+import { phoneSpot } from "../mechanics/posting/spot.ts";
 import statistics from "../mechanics/statistics/view.ts";
 import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { TableMap } from "../stage/stage.ts";
-import { above, after, beside } from "../ui/guide.ts";
+import { above, after, below, besideRow } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
 import type { ListId } from "../ui/shop.ts";
@@ -23,7 +30,6 @@ import { DROP, EraMap } from "./map.ts";
 import {
   isHeld,
   canBuy,
-  fameOf,
   forSale,
   gripOn,
   holdDown,
@@ -40,12 +46,16 @@ import { inShop, preloadAway } from "./pictures.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
 import { openEras } from "./switch-eras.ts";
-import { Press } from "./press.ts";
 import { lesson, moreOffers, newOffers, take } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
 import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
 import { receipts } from "./book.ts";
+import { fightCost, nextFight, pickFight } from "./second-term/model.ts";
+import { secondTerm } from "./second-term/slot.ts";
+import secondTermView from "./second-term/view.ts";
+import { furniture } from "./second-term/room.ts";
+import { spokenOn } from "./spoken.ts";
 import view from "./view.ts";
 import {
   fameLine,
@@ -55,6 +65,7 @@ import {
   offersBriefly,
   adds,
   addsBriefly,
+  grewTo,
   moreTip,
   MORE_TIP,
   priceBriefly,
@@ -71,12 +82,6 @@ const SAVE = "tmm2.away";
 const CLICKS = 3;
 /** Milliseconds without spending anything, with money for more of what he has, before he is shown where it goes. */
 const DITHERS = 8000;
-/** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
-const KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
-  build: ["1", "2", "3"],
-  more: ["4", "5", "6", "", ""],
-  once: ["7", "8", "9"],
-};
 /** How far off a state a finger may land, and how far off a thing, which is smaller. */
 const FINGER = { state: 5, thing: 9 };
 
@@ -97,7 +102,6 @@ export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
   private moments!: Moments;
-  private press!: Press;
   /** The last piece of news that the screen has shown. */
   private told = 0;
   /** What he can build, cheapest first. */
@@ -116,7 +120,7 @@ export class AwayScene extends GameScene {
 
   override create(): void {
     super.create();
-    this.press = new Press(this, this.trump, (volume) => this.audio.play("away/shutter", volume));
+    this.juice.keepRightOf = () => this.phoneAt();
     this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchMap(pointer));
   }
@@ -145,19 +149,20 @@ export class AwayScene extends GameScene {
 
   protected override makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      build: {
-        label: "BUILD",
-        lesson: () => {
-          const { state } = this.session;
-          return !HOVERS && !isHeld(state) && !reading.of(state).held;
+      lists: {
+        build: { label: "BUILD" },
+        more: {
+          label: "EXPAND",
+          tip: () => MORE_TIP,
+          count: (state) => moreOffers(state).length,
         },
+        once: { label: "PUBLICITY", tip: () => ONCE_TIP },
       },
-      more: {
-        label: "EXPAND",
-        tip: () => MORE_TIP,
-        count: (state) => moreOffers(state).length,
+      empty: "NONE FOR NOW",
+      lesson: () => {
+        const { state } = this.session;
+        return !HOVERS && !isHeld(state) && !reading.of(state).held;
       },
-      once: { label: "PUBLICITY", tip: () => ONCE_TIP },
     });
   }
 
@@ -169,6 +174,8 @@ export class AwayScene extends GameScene {
           return this.yard.boundsOf(which);
         case "crony":
           return this.lineup.boundsOf(which);
+        case "state":
+          return { ...this.yard.locate(which), width: 0, height: 0 };
         case "crossing":
           return { ...stage.crossed, width: 0, height: 0 };
         default:
@@ -179,13 +186,15 @@ export class AwayScene extends GameScene {
       achievements,
       statistics,
       visitors,
+      posting,
       [works.id]: view,
+      [secondTerm.id]: secondTermView,
       [reading.id]: () => this.moments.view,
     });
   }
 
   protected override warnUnsaved(): void {
-    this.session.act(warnUnsaved);
+    this.session.note(warnUnsaved);
   }
 
   protected override sellThings(): void {
@@ -211,17 +220,13 @@ export class AwayScene extends GameScene {
         }
       }
     }
-    if (!this.reporting) {
-      this.paidOut(over);
-    }
+    this.paidOut(over);
     this.told = told;
-    this.press.update(delta, {
-      fame: fameOf(state),
-      look: this.look,
-      calm: this.settings.now.reducedMotion,
-      hush: this.covered || this.juice.flashing,
-    });
     this.watchCount(before);
+    for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
+      this.juice.ring(x, y, 30, PALETTE.gold);
+      this.juice.burst(x, y, { frame: state.mintTier, count: 5, power: 0.5 });
+    }
     if (state.era !== before.era) {
       this.enterEra();
     }
@@ -257,20 +262,33 @@ export class AwayScene extends GameScene {
     if (works.of(state).open) {
       return null;
     }
+    if (isReady(state) && his.of(state).posts === 0) {
+      const phone = this.phoneAt();
+      return phone && say("phone", "POST IT", 500, below(phone));
+    }
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
-    const point = (button: ShopButton | undefined): Spot | null =>
-      button?.visible ? (upright ? after(button.area, this.trump.tie) : beside(button.area)) : null;
+    const point = (button: ShopButton | undefined): Spot | null => {
+      const way = this.shop.way(button);
+      if (!way || !upright) {
+        return way && besideRow(way, this.lineup.crowd);
+      }
+      if (way.to === "tab") {
+        return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
+      }
+      // Beside what he has are his phone, his face and his hands, so nothing but the row lights up.
+      const spot = after(way.at, this.trump.tie);
+      return way.under ? { ...spot, frame: way.at, silent: true } : spot;
+    };
     const [lot] = this.lots;
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
     const { done, more, told } = works.of(state);
-    const { first } = this.shop;
-    const inSight = this.more.filter(({ visible }) => visible).length;
-    const row = lesson(state, moreOffers(state).slice(first, first + inSight));
+    const { first, rows } = this.shop;
+    const row = lesson(state, moreOffers(state).slice(first, first + rows));
     const expand = (afterMs: number) => {
       // It waits all over again whenever he has spent something.
-      const spent = [told, state.mintTier, Object.keys(state.cabinet).length].join();
+      const spent = [told, state.mintTier, Object.keys(state.cronies).length].join();
       return row === null
         ? null
         : say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(this.more[row]));
@@ -284,7 +302,7 @@ export class AwayScene extends GameScene {
     if (done.length === 0) {
       return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
     }
-    if (Object.keys(state.cabinet).length === 0 && canAfford(state, 1)) {
+    if (Object.keys(state.cronies).length === 0 && canAfford(state, 1)) {
       const tag = this.lineup.offer("fred-trump");
       return say("fred", "HIRE FATHER", 2500, tag && above(tag));
     }
@@ -313,12 +331,20 @@ export class AwayScene extends GameScene {
     if (this.covered || behind || this.input.hitTestPointer(pointer).length > 0) {
       return;
     }
+    if (this.yard.daredAt(at, pointer.wasTouch ? FINGER.state : 1) !== null) {
+      this.pickFight();
+      return;
+    }
     const thing = this.yard.thingAt(at, pointer.wasTouch ? FINGER.thing : 0);
     if (thing && this.moments.open(thing.id, pointer)) {
       return;
     }
     const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER.state : 1);
     if (name === null) {
+      return;
+    }
+    if (isAsleep(this.session.state)) {
+      this.audio.play("denied", 0.45);
       return;
     }
     if (works.of(this.session.state).count) {
@@ -353,6 +379,31 @@ export class AwayScene extends GameScene {
     });
   }
 
+  /** Where his phone is, once he has one. */
+  private phoneAt(): Rect | null {
+    const { width, height } = this.scale;
+    return reached(this.look, "apprentice")
+      ? phoneSpot(layout(width, height).trump, this.trump)
+      : null;
+  }
+
+  private pickFight(): void {
+    const { state } = this.session;
+    const name = nextFight(state)?.state;
+    const cost = fightCost(state);
+    if (name === undefined || !this.session.act(pickFight)) {
+      this.audio.play("denied", 0.45);
+      return;
+    }
+    const calm = this.settings.now.reducedMotion;
+    const { x, y } = this.yard.gild(name, calm);
+    this.audio.play("heat/gavel", 0.5);
+    this.audio.play("mint-upgrade", 0.4);
+    this.juice.shake(0.3);
+    this.juice.ring(x, y, 44);
+    this.say(name, `-${tightMoney(cost)}`, PALETTE.red);
+  }
+
   private say(name: string, words: string, tint: number): void {
     const { x, y } = this.yard.locate(name);
     this.juice.words(x, y - 16, words, { font: "label", tint, ms: 1500, rise: 18, as: "state" });
@@ -381,7 +432,7 @@ export class AwayScene extends GameScene {
     }
     if (this.hand && !this.hand.isDown) {
       this.hand = null;
-      this.session.act(letGo);
+      this.session.note(letGo);
     }
     const [was, now] = [peeling(before), peeling(state)];
     const { holding = null } = works.of(before).count ?? {};
@@ -404,7 +455,7 @@ export class AwayScene extends GameScene {
 
   /** Puts a button in a list for each of the first things in it. */
   private sell(list: ListId): ReadonlyArray<ShopButton> {
-    return KEYS[list].map((key, i) => {
+    return SHOP_KEYS[list].map((key, i) => {
       const next = (): Offer | undefined =>
         list === "more"
           ? moreOffers(this.session.state)[this.shop.first + i]
@@ -421,7 +472,7 @@ export class AwayScene extends GameScene {
           return offer ? this.printed(state, offer) : null;
         },
         tips: {
-          story: () => void this.session.act(learnToHold),
+          story: () => void this.session.note(learnToHold),
           detail: () => {
             const offer = next();
             const { state } = this.session;
@@ -469,7 +520,10 @@ export class AwayScene extends GameScene {
     this.audio.play("buy-property", 0.6);
     if (offer.how === "new") {
       this.audio.play("whoosh", 0.35);
-      this.audio.speak("buy");
+      const line = spokenOn(`thing/${offer.thing.id}`);
+      if (line) {
+        this.audio.speak(line);
+      }
     }
     return true;
   }
@@ -492,11 +546,7 @@ export class AwayScene extends GameScene {
       });
       this.announce(at, (upgradeFor(thing.id)?.name ?? "").toUpperCase(), PALETTE.gold);
     } else {
-      this.announce(
-        at,
-        `${thing.name.toUpperCase()} X${stakeIn(this.session.state, thing)}`,
-        PALETTE.gold,
-      );
+      this.announce(at, grewTo(this.session.state, thing), PALETTE.gold);
     }
   }
 

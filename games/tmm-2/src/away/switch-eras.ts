@@ -3,6 +3,7 @@ import { era as eraOf } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import { money, shortMoney } from "../economy/format.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
+import { posting } from "../mechanics/posting/slot.ts";
 import { UNDRAWN, visitors } from "../mechanics/visitors/slot.ts";
 import { asPlaytest } from "../playtest.ts";
 import type { Session } from "../session.ts";
@@ -28,7 +29,8 @@ export function landingIn(era: EraId, own: GameState): GameState {
     (each: GameState) => achievements.put(each, { ...achievements.initial, earned, unread }),
     (each: GameState) => works.put(each, { seed: UNDRAWN, best: works.of(own).best }),
     (each: GameState) => visitors.put(each, { seed: UNDRAWN }),
-    (each: GameState) => reading.put(each, { fresh: [], held: reading.of(own).held }),
+    (each: GameState) => posting.put(each, { typed: 0, posts: 0, nightPosts: 0, left: 0 }),
+    (each: GameState) => reading.put(each, { unread: [], held: reading.of(own).held }),
   ].reduce((now, change) => change(now), state);
 }
 

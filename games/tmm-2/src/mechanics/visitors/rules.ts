@@ -1,4 +1,4 @@
-import { addEffect, click, member } from "../../economy/economy.ts";
+import { addEffect, click, cronyOf } from "../../economy/economy.ts";
 import type { EffectTarget, GameState } from "../../economy/economy.ts";
 import type { Modifier } from "../../economy/mechanic.ts";
 import { emit } from "../../economy/mechanics.ts";
@@ -340,10 +340,10 @@ const RULES_BY_ID = {
     seconds: 12,
     press: ({ state }) => {
       const healed = Object.fromEntries(
-        state.working.map((id) => [id, { ...member(state, id), served: 0 }]),
+        state.working.map((id) => [id, { ...cronyOf(state, id), served: 0 }]),
       );
       return {
-        state: heat({ ...state, cabinet: { ...state.cabinet, ...healed } }, "cooled", 3),
+        state: heat({ ...state, cronies: { ...state.cronies, ...healed } }, "cooled", 3),
         words: "YOUR CRONIES ARE HEALED. THEY STAY LONGER",
       };
     },
@@ -355,9 +355,9 @@ const RULES_BY_ID = {
       if (lucky === undefined) {
         return { words: "NOBODY TO WEAR THEM. SOLD", pay: takings(60) };
       }
-      const flattered = { ...member(state, lucky), served: 0 };
+      const flattered = { ...cronyOf(state, lucky), served: 0 };
       return {
-        state: { ...state, cabinet: { ...state.cabinet, [lucky]: flattered } },
+        state: { ...state, cronies: { ...state.cronies, [lucky]: flattered } },
         words: "TWO SIZES TOO BIG. WORN ANYWAY",
       };
     },

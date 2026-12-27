@@ -1,14 +1,17 @@
-import type { Quote } from "../economy/cabinet.ts";
-import { PEOPLE } from "../economy/cabinet.ts";
+import type { Quote } from "../economy/cronies.ts";
+import { PEOPLE } from "../economy/cronies.ts";
 import { dated, shortMoney } from "../economy/format.ts";
 import { PRONOUNS } from "../content/tips.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { cite } from "../mechanics/statistics/rows.ts";
+import { postCalled } from "../mechanics/posting/model.ts";
+import { appOf, counted, day, stamp } from "../mechanics/posting/words.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { byline, dateline } from "../mechanics/visitors/words.ts";
 import { dilemmaOf, subjectOf, withYears } from "./dilemmas.ts";
 import { isThing, thingOf } from "./facts.ts";
 import { inShop, upClose } from "./pictures.ts";
+import { fightWith, isTribute, judgeOf, tributeOf } from "./second-term/facts.ts";
 import { aboutOf } from "./words.ts";
 
 const REALLY = "WHAT REALLY HAPPENED";
@@ -58,13 +61,18 @@ const KINDS = {
   bought: ["thing"],
   decided: ["decision"],
   cronies: ["hired", "stiffed", "fired", "flipped", "left", "goodbye"],
-  news: ["clipping"],
+  news: ["clipping", "tribute", "fight", "ruled"],
+  posted: ["post"],
 } as const;
 export type Chapter = keyof typeof KINDS;
-export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "news"];
+export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies", "posted", "news"];
 
 export const chapterOf = (id: string): Chapter | undefined =>
   CHAPTERS.find((each) => KINDS[each].some((kind) => id.startsWith(`${kind}/`)));
+
+/** Which line of RECEIPTS something is on. All there is about one person is on one. */
+export const entryOf = (id: string): string =>
+  chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id;
 
 function aboutPerson(
   what: string,
@@ -134,7 +142,7 @@ function aboutPerson(
   }
 }
 
-/** Finds what a name stands for. Null for something that is not in the game any more. */
+/** Finds what a name stands for. Null for something that is not in the game anymore. */
 export function readingOf({ id, paid }: Item): Reading | null {
   const [kind = "", which = "", ...rest] = id.split("/");
   const [first = 0, second = 0] = rest.map(Number);
@@ -191,6 +199,58 @@ export function readingOf({ id, paid }: Item): Reading | null {
             ]
           : [happened],
       };
+    }
+    case "post": {
+      const found = postCalled(which);
+      return found
+        ? {
+            kicker: `${appOf(found)}, ${day(found)}`,
+            title: "Donald J. Trump",
+            picture: { texture: "posting/avatar", scale: 2 },
+            note: "@realDonaldTrump",
+            parts: [{ text: found.text, by: [stamp(found), counted(found)].join("\n").trim() }],
+          }
+        : null;
+    }
+    case "tribute": {
+      if (!isTribute(which)) {
+        return null;
+      }
+      const { name, line, happened } = tributeOf(which);
+      return {
+        kicker: "A GIFT",
+        title: name,
+        picture: { texture: `second-term/${which}-gift` },
+        parts: [{ text: line, by: dateline(happened) }],
+      };
+    }
+    case "fight": {
+      const fight = fightWith(which);
+      return fight
+        ? {
+            kicker: fight.state.toUpperCase(),
+            title: fight.name,
+            parts: [
+              { text: fight.line, by: dateline(fight.happened) },
+              { head: "HOW IT ENDED", text: `${fight.ended}.` },
+            ],
+          }
+        : null;
+    }
+    case "blocked":
+    case "ruled": {
+      const judge = judgeOf(which);
+      return judge
+        ? {
+            kicker: judge.who.toUpperCase(),
+            title: thingOf(judge.thing).name,
+            picture: pictureOf(thingOf(judge.thing).art),
+            parts: [
+              { text: judge.text, by: dateline(judge.happened) },
+              ...(kind === "ruled" ? [{ head: "HOW IT ENDED", text: judge.ended }] : []),
+            ],
+          }
+        : null;
     }
     case "achievement": {
       const frame = ACHIEVEMENTS.findIndex((each) => each.id === which);

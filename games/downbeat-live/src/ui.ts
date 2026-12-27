@@ -1,10 +1,11 @@
-import { guardHand, icon, isIcon, joinedPlate, text } from "./art.ts";
+import { card, icon, isIcon, text } from "./art.ts";
+import { playersOf } from "./app.ts";
 import type { Choice, Mode, Screen, Summary } from "./app.ts";
-import type { Layout } from "./contract.ts";
+import type { ComboId, Key, Layout, Seat } from "./contract.ts";
+import { comboOf, OPENINGS } from "./data/combos.ts";
 import { TEMPOS } from "./data/rules.ts";
-import { remember } from "./memory.ts";
 import { FACES } from "./stage/faces.js";
-import { PICTURES } from "./theme.ts";
+import { DUO_KEYS, LETTER_ICON } from "./theme.ts";
 
 interface Actions {
   choice(): Choice;
@@ -12,6 +13,8 @@ interface Actions {
   play(mode: Mode): Promise<void>;
   /** Has the first minute been played or skipped? */
   learned(): boolean;
+  /** Go without the first minute. */
+  skip(): void;
   resume(): Promise<void>;
   again(): Promise<void>;
   home(): void;
@@ -20,8 +23,9 @@ interface Actions {
   offset(): number;
   setOffset(ms: number): void;
   calibrate(): Promise<void>;
-  audition(key: "q" | "w"): Promise<void>;
+  audition(key: Key, seat?: Seat): Promise<void>;
   tap(at: number): void;
+  train(): void;
 }
 
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
@@ -61,6 +65,19 @@ function dots(count: number) {
   }
 }
 
+/** A combo card. Two people also get the key that opens each. */
+function entry(kit: Choice["kit"], seat: Seat, id: ComboId, two: boolean) {
+  const row = document.createElement("i");
+  picture(row, card(kit, id), `${id} combo`);
+  if (two) {
+    const letter = DUO_KEYS[seat][comboOf(kit, id).key];
+    const cap = document.createElement("i");
+    picture(cap, icon(LETTER_ICON[letter]), `${letter} key`);
+    row.append(...cap.children);
+  }
+  return row;
+}
+
 export function createMenus(actions: Actions) {
   for (const node of $$("[data-icon]")) {
     const name = node.dataset.icon ?? "";
@@ -73,8 +90,36 @@ export function createMenus(actions: Actions) {
     picture(node, text(content, node.dataset.color ?? BONE), content);
   }
 
+  /** The combos of whoever plays, redrawn only when that or the weapon changes. */
+  let listed = "";
+  function list({ kit, who }: Choice) {
+    if (listed === `${who} ${kit}`) {
+      return;
+    }
+    listed = `${who} ${kit}`;
+    const seats = playersOf(who);
+    const two = seats.length > 1;
+    const hands = seats.map((seat) => {
+      const cards = OPENINGS[seat].map((id) => entry(kit, seat, id, two));
+      if (!two) {
+        return cards;
+      }
+      const row = document.createElement("div");
+      row.className = "hand";
+      row.dataset.seat = seat;
+      row.append(...cards);
+      return [row];
+    });
+    $("#combos").dataset.two = String(two);
+    $("#combos").replaceChildren(...hands.flat());
+  }
+
   function refresh() {
-    const { kit, boss, tempo, form } = actions.choice();
+    const { who, kit, boss, tempo, form } = actions.choice();
+    list(actions.choice());
+    for (const node of $$("[data-who]")) {
+      node.setAttribute("aria-pressed", String(node.dataset.who === who));
+    }
     for (const node of $$("[data-kit]")) {
       node.setAttribute("aria-pressed", String(node.dataset.kit === kit));
     }
@@ -100,11 +145,19 @@ export function createMenus(actions: Actions) {
     picture($("#offset"), text(signed(ms), "#ffe680"), `Offset ${ms} milliseconds`);
   }
 
+  for (const who of ["tank", "healer", "both"] as const) {
+    on(`[data-who="${who}"]`, () => {
+      actions.choose({ who });
+      refresh();
+      const [seat] = playersOf(who);
+      void actions.audition("light", seat);
+    });
+  }
   for (const kit of ["shield", "mace"] as const) {
     on(`[data-kit="${kit}"]`, () => {
       actions.choose({ kit });
       refresh();
-      void actions.audition("q");
+      void actions.audition("light");
     });
   }
   for (const boss of ["gate", "moth"] as const) {
@@ -129,8 +182,9 @@ export function createMenus(actions: Actions) {
   // The first Play is the first minute. After that it is the fight.
   on("#play", () => void actions.play(actions.learned() ? "fight" : "lesson"));
   on("#learn", () => void actions.play("lesson"));
+  on("#train", () => actions.train());
   on(".fight", () => {
-    remember({ learned: true });
+    actions.skip();
     void actions.play("fight");
   });
   on("#resume", () => void actions.resume());
@@ -236,22 +290,30 @@ export function createMenus(actions: Actions) {
       refresh();
       $(`section[data-screen="${screen}"] .first`)?.focus({ preventScroll: true });
     },
-    result({ won, stands, hits, misses, drift }: Summary) {
+    result({ won, stands, hits, misses, drift, players }: Summary) {
       $("section[data-screen=result]").dataset.won = String(won);
       const verdict = won ? "Boss down" : stands ? "Boss got away" : "They fell";
       const color = won ? "#ffe680" : stands ? BONE : "#ff8561";
       picture($("#verdict"), text(verdict.toUpperCase(), color), verdict);
-      // The cause, as a picture: the crash and the hand that stops it, or the boss running and a fill.
-      const { q, w } = PICTURES[actions.choice().kit];
+      // The cause, as a picture: the crash and the combo that builds against it, or the boss running.
+      const { kit } = actions.choice();
       $("#cause").hidden = won;
+      // Each person's answer to what went wrong.
+      const answers = players.map((seat) => OPENINGS[seat][stands ? 0 : 1]);
+      const shields = players.length > 1 ? "Defence and Ward bars" : null;
+      const shield = players[0] === "tank" ? "Defence bars" : "Ward bars";
       $("#cause").setAttribute(
         "aria-label",
         stands
-          ? "The song ran out and the boss ran off. Fills with both pads hurt it most."
-          : "A crash landed. The right pad on the 1 stops it.",
+          ? `The song ran out and the boss ran off. ${players[0] === "tank" ? "Offence and solos hurt" : "Mend bars hurt"} it most.`
+          : `A crash landed. ${shields ?? shield} build the stacks that stop it.`,
       );
       picture($("#blow"), icon(stands ? "skip" : "crash"));
-      picture($("#answer"), stands ? joinedPlate(q, w, 18) : guardHand(w));
+      picture($("#answer"), card(kit, answers[0]));
+      $("#answer-two").hidden = answers.length < 2;
+      if (answers[1]) {
+        picture($("#answer-two"), card(kit, answers[1]));
+      }
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
       const off = drift !== null && Math.abs(drift) >= STEADY_MS;

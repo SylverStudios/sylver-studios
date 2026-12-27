@@ -19,7 +19,7 @@ export const BRANDED = {
 };
 
 const PLATE = { width: 27, height: 9, every: 31 };
-/** The sign on the far edge of the table, and the one of the Cabinet at the near edge. */
+/** The sign on the far edge of the table, and the one of his cronies at the near edge. */
 const SIGN = 72;
 /** Down to a pixel a finger is not on. */
 const COIN = 32;
@@ -64,7 +64,7 @@ export class Brand {
     scene.events.once("shutdown", () => document.querySelector(`#${CURSOR_ID}`)?.remove());
   }
 
-  place({ ticker, map, cabinet }: Layout): void {
+  place({ ticker, map, cronies }: Layout): void {
     const { width, height } = this.stage.scene.scale;
     this.wall.setSize(width, height);
     this.badge.setPosition(ticker.x, ticker.y + 2).setSize(92, ticker.height - 2);
@@ -74,7 +74,7 @@ export class Brand {
     const spots = [
       ...edge,
       // Across his chest, where there is room beside the map.
-      ...(width >= height ? along(20, map.x - 20, cabinet.y + 1) : []),
+      ...(width >= height ? along(20, map.x - 20, cronies.y + 1) : []),
     ];
     this.plates = scattered(spots).map((spot, i) => ({
       image: this.stage.scene.add

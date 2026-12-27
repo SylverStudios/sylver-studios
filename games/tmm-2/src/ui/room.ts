@@ -2,11 +2,12 @@ import type Phaser from "phaser";
 import { roomKey } from "../art/art.ts";
 import { wallpaper } from "../art/drawn.ts";
 import { look, tableKey } from "../art/looks.ts";
-import { CEILING, floorLine, hang, partKey, settle } from "../art/rooms.ts";
-import type { Parts } from "../art/rooms.ts";
+import { CEILING, floorLine, hang, isThere, partKey, settle } from "../art/rooms.ts";
+import type { Parts, Piece } from "../art/rooms.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
-import type { Layout } from "../layout.ts";
+import type { Point } from "../juice/juice.ts";
+import type { Layout, Rect } from "../layout.ts";
 import { middleOf, TABLE } from "./tilt.ts";
 
 /** Half as wide as the picture of a room. */
@@ -28,6 +29,11 @@ export class Room {
   private backdrop: Array<Backdrop> = [];
   private dressed: EraId;
   private spots: Layout | null = null;
+  /** What he has that belongs in the room. */
+  private has: ReadonlySet<string> = new Set();
+  /** What has just come, and where it was put. */
+  private fresh: ReadonlySet<string> = new Set();
+  private arrived: Array<Point> = [];
 
   constructor(scene: Phaser.Scene, id: EraId) {
     this.scene = scene;
@@ -41,6 +47,25 @@ export class Room {
     if (this.spots) {
       this.place(this.spots);
     }
+  }
+
+  /** Brings in whatever he has that is not there yet. Returns the middle of each new piece, if anybody is looking. */
+  furnish(has: ReadonlySet<string>, watched: boolean): ReadonlyArray<Point> {
+    const { spots } = this;
+    const fresh = new Set([...has].filter((each) => !this.has.has(each)));
+    if (fresh.size === 0 && has.size === this.has.size) {
+      return [];
+    }
+    this.has = has;
+    const { room } = look(this.dressed);
+    if (!spots || !("parts" in room)) {
+      return [];
+    }
+    this.fresh = watched ? fresh : new Set();
+    this.arrived = [];
+    this.place(spots);
+    this.fresh = new Set();
+    return this.arrived;
   }
 
   place(spots: Layout): void {
@@ -73,6 +98,18 @@ export class Room {
     );
   }
 
+  /** Puts a piece in the room, if he has it by now, and notes it if it has just come. */
+  private stand(
+    parts: Parts,
+    piece: Pick<Piece, "art" | "needs">,
+    { x, y, width, height }: Rect,
+  ): void {
+    this.backdrop.push(this.scene.add.image(x, y, partKey(parts, piece.art)));
+    if (piece.needs !== undefined && this.fresh.has(piece.needs)) {
+      this.arrived.push({ x: x + width / 2, y: y + height / 2 });
+    }
+  }
+
   private build(parts: Parts, spots: Layout): void {
     const { scale, textures } = this.scene;
     const { width, height } = scale;
@@ -84,8 +121,6 @@ export class Room {
       return { width: across, height: tall };
     };
     const strip = (art: string, y: number) => this.cover(key(art), -BLEED, y, sizeOf(art).height);
-    const stand = (art: string, x: number, y: number) =>
-      this.backdrop.push(this.scene.add.image(x, y, key(art)));
 
     this.cover(key(parts.wall), -BLEED, -BLEED, line + BLEED, { x: 0, y: line });
     strip(parts.floor, line);
@@ -93,13 +128,14 @@ export class Room {
     if (line > CEILING.over) {
       strip(parts.cornice, CEILING.down - sizeOf(parts.cornice).height);
     }
-    for (const { art, at } of hang(parts, spots, scale, sizeOf)) {
-      stand(art, at.x, at.y);
+    const here = { ...parts, hung: parts.hung.filter((piece) => isThere(piece, this.has)) };
+    for (const piece of hang(here, spots, scale, sizeOf)) {
+      this.stand(parts, piece, piece.at);
     }
     for (const piece of parts.aloft ?? []) {
       const at = settle(piece, spots, scale, sizeOf(piece.art));
       if (at) {
-        stand(piece.art, at.x, at.y);
+        this.stand(parts, piece, at);
       }
     }
     const start = settle(row, spots, scale, { ...sizeOf(row.art), width: 0 });
@@ -108,13 +144,13 @@ export class Room {
       const from = row.by === "left" ? -BLEED : start.x;
       this.cover(key(row.art), from, start.y, start.height, start);
       if (row.end) {
-        stand(row.end, start.x - post, start.y);
+        this.stand(parts, { art: row.end }, { ...start, x: start.x - post });
       }
     }
-    for (const piece of pieces) {
+    for (const piece of pieces.filter((each) => isThere(each, this.has))) {
       const at = settle(piece, spots, scale, sizeOf(piece.art));
       if (at) {
-        stand(piece.art, at.x, at.y);
+        this.stand(parts, piece, at);
       }
     }
   }

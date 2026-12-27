@@ -148,7 +148,7 @@ export const bestTimes = (state: GameState): ReadonlyArray<number> =>
 /** What each kind of news from another mechanic adds one to. */
 const NEWS = new Map<string, Counted>(
   Object.entries({
-    "cabinet jailed": "jailed",
+    "cronies jailed": "jailed",
     "grift launched": "launched",
     "visitors missed": "missed",
   }),
@@ -167,6 +167,8 @@ const COUNTED = {
 function counts(event: GameEvent): Counted | null {
   switch (event.type) {
     case "era":
+    case "asleep":
+    case "awake":
       return null;
     case "mechanic":
       return NEWS.get(`${event.from} ${event.what}`) ?? null;

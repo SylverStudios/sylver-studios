@@ -1,0 +1,87 @@
+[
+  {
+    "id": "ballroom",
+    "thing": "ballroom",
+    "who": "Judge Richard Leon",
+    "what": "the ballroom",
+    "did": "NOTHING ABOVE THE GROUND",
+    "waits": 6,
+    "seconds": 60,
+    "lifts": 30,
+    "end": "THE SUPREME COURT LIFTED IT, AUGUST 31, 2026",
+    "happened": "2026-03-31",
+    "text": "A judge stopped all building above the ground, because Congress had not agreed.",
+    "ended": "The Supreme Court lifted it, 5 to 4, on August 31, 2026.",
+    "sources": [
+      "https://www.scotusblog.com/2026/08/supreme-court-allows-construction-on-white-house-ballroom-to-continue/"
+    ]
+  },
+  {
+    "id": "arch",
+    "thing": "arch",
+    "who": "Judge Leonie Brinkema",
+    "what": "the arch",
+    "did": "SHE CALLS IT A RUSHED JOB",
+    "waits": 8,
+    "seconds": 50,
+    "end": "IN COURT IT IS STILL BLOCKED, DECEMBER 2026",
+    "happened": "2026-11-20",
+    "text": "Two courts blocked the arch. One of the judges called it a rushed job.",
+    "ended": "It pays you again here. In court it is still blocked. On December 14, 2026 you asked an appeals court to let you build it, and said that it was about national security.",
+    "sources": [
+      "https://www.huffpost.com/entry/trump-arch-construction-blocked_n_6b0077b9e4b0213d862693cd",
+      "https://www.theguardian.com/us-news/2026/dec/04/second-federal-judge-blocks-trumps-proposed-arch",
+      "https://www.pbs.org/newshour/politics/trump-administration-cites-national-security-in-asking-an-appeals-court-to-allow-arch-construction-to-begin"
+    ]
+  },
+  {
+    "id": "china",
+    "thing": "china",
+    "who": "The trade court",
+    "what": "the tariff on China",
+    "did": "YOU HAD NO POWER TO DO THAT",
+    "waits": 45,
+    "seconds": 40,
+    "lifts": 20,
+    "end": "ANOTHER COURT LET IT BACK THE NEXT DAY, MAY 29, 2025",
+    "happened": "2025-05-28",
+    "text": "The trade court said that the emergency tariffs were not legal, this one among them.",
+    "ended": "The next day another court let them carry on. The Supreme Court struck them down for good on February 20, 2026.",
+    "sources": [
+      "https://www.wiley.law/alert-CIT-Strikes-Down-Trumps-IEEPA-Tariffs-Federal-Circuit-Grants-Temporary-Stay",
+      "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf"
+    ]
+  },
+  {
+    "id": "kennedy-center",
+    "thing": "kennedy-center",
+    "who": "Judge Christopher Cooper",
+    "what": "the Trump Kennedy Center",
+    "did": "YOUR NAME HAS TO COME OFF",
+    "waits": 25,
+    "seconds": 45,
+    "end": "YOUR NAME IS STILL OFF IT, DECEMBER 2026",
+    "happened": "2026-05-29",
+    "text": "A judge said that your name had to come off the building.",
+    "ended": "It pays you again here. The appeals court would not put your name back, on July 8, 2026. You have since won the right to close the building for two years.",
+    "sources": [
+      "https://www.npr.org/2026/05/29/nx-s1-5839349/president-trump-kennedy-center-name-judge-order",
+      "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html"
+    ]
+  },
+  {
+    "id": "golf",
+    "thing": "golf",
+    "who": "Judge Ana Reyes",
+    "what": "the golf course",
+    "did": "GIVE THE OLD ONE BACK",
+    "waits": 8,
+    "seconds": 45,
+    "end": "IN COURT IT IS STILL BLOCKED, DECEMBER 2026",
+    "happened": "2026-12-12",
+    "text": "A judge told you to give the old course back, and to open it again.",
+    "ended": "It pays you again here. In court it is still blocked. The White House expects to win on appeal.",
+    "sources": ["https://www.politico.com/news/2026/12/13/east-potomac-golf-course-ruling"]
+  }
+]

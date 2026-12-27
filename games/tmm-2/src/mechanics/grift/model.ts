@@ -98,7 +98,7 @@ export const PRODUCTS: ReadonlyArray<Product> = products;
 export const STALLS = 3;
 /**
  * What a launch brings in before anything multiplies it, as a share of its first price. A second
- * launch only pays when the base, a frenzy or the Cabinet helps, which is what Heat is for.
+ * launch only pays when the base, a frenzy or a crony helps, which is what Heat is for.
  */
 const TAKE = 1.3;
 const takings = (id: string): number => termsOf(id).price * TAKE;
@@ -177,7 +177,7 @@ export const timeLeft = (state: GameState, id: string): number =>
 
 const PROBE = PRODUCTS[0]!.id;
 
-/** What everything that multiplies grifts comes to right now: the Cabinet, a frenzy, and Heat. */
+/** What everything that multiplies grifts comes to right now: his cronies, a frenzy, and Heat. */
 export function boost(state: GameState): number {
   const probe = grift.put(state, { running: { [PROBE]: 0 } });
   return (rates(probe).mechanics.grift ?? 0) / flow(PROBE, 1);

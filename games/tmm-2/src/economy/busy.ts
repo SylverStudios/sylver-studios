@@ -28,7 +28,7 @@ export const BUSY = {
     caught: { "thirteen-cents": 1 },
     told: { n: 1, id: "thirteen-cents", words: "", pay: 1, good: true, times: 0 },
   },
-  cabinet: { idle: 2 },
+  cronies: {},
   bankruptcy: { filings: 1, stiffed: 9, runs: [{ seconds: 60, states: 3, finished: false }] },
   "golden-age": { named: ["seattle-tower"], crew: 5, won: null, seen: false },
 } satisfies Record<string, Slice>;

@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { isAround, PEOPLE } from "../economy/cabinet.ts";
+import { isAround, PEOPLE } from "../economy/cronies.ts";
 import type { EraId } from "../economy/eras.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { loadedAssets } from "../mechanics/assets.ts";
@@ -22,8 +22,6 @@ const SHEETS = {
   /** The same frames with his hands held in front of him, for a phone. tools/near-hands.mjs makes it. */
   "trump-near": { frameWidth: 256, frameHeight: 256 },
   "trump-talk": { frameWidth: 256, frameHeight: 256 },
-  /** Only his hands, to go over whatever is held up in front of him. */
-  "trump-hands": { frameWidth: 256, frameHeight: 112 },
   money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
@@ -46,8 +44,36 @@ export const TRUMP_FRAMES = {
  * for each frame above, then his mouth half and wide open.
  */
 export const TALK_FRAMES = { heads: 4, mouths: [4, 19, 20] };
-/** Where each picture's hands begin in "trump-hands", and the row of the picture that is its foot. */
-export const HAND_FRAMES = { trump: 0, "trump-near": 15, "trump-talk": 30, foot: 236 };
+
+/** Every way he sleeps: A with his arms down, B with his hands laced, C with his arms crossed. */
+export const NAPS = [
+  "A-chin-down",
+  "A-head-back",
+  "B-chin-down",
+  "B-head-back",
+  "C-chin-down",
+  "C-head-back",
+] as const;
+export type Nap = (typeof NAPS)[number];
+
+/** Him nodding off that way, frame by frame as `DOZE_FRAMES` has them, and the same for a phone. */
+export const napSheet = (nap: Nap, near: boolean): string =>
+  `doze/${nap}/trump-doze${near ? "-near" : ""}`;
+
+/** In the order they are in on their sheets. He no longer catches himself, so nothing shows `catch`. */
+export const DOZE_FRAMES = [
+  "droop",
+  "low",
+  "yawn",
+  "nod",
+  "dip",
+  "catch",
+  "asleep",
+  "breath",
+  "start",
+] as const;
+/** On a phone his laced or crossed arms are a picture of their own, after those, to be put wherever the news begins. */
+export const FOLDED_ARMS = DOZE_FRAMES.length;
 
 /** Every person's sheet has the same frames: standing, doing their job, and being fired. */
 export const PERSON_FRAMES = { stand: 0, act: [1, 2, 3, 4], shock: [5, 6, 7, 8] };
@@ -67,7 +93,7 @@ export const FONT_SIZE = {
 };
 export type FontKey = keyof typeof FONT_SIZE;
 
-/** Colours the game paints with in code: the map, the text tints and the light show. */
+/** Colors the game paints with in code: the map, the text tints and the light show. */
 export const PALETTE = {
   gold: 0xff_d5_4a,
   goldDark: 0xa8_69_0f,
@@ -104,6 +130,9 @@ export function preloadArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): voi
   const sheets = loadedAssets().flatMap(({ sheets: own = {} }) => Object.entries(own));
   for (const [key, size] of [...Object.entries(SHEETS), ...sheets]) {
     scene.load.spritesheet(key, `art/${key}.png`, size);
+  }
+  for (const key of NAPS.flatMap((nap) => [napSheet(nap, false), napSheet(nap, true)])) {
+    scene.load.spritesheet(key, `art/${key}.png`, SHEETS.trump);
   }
   for (const def of PEOPLE) {
     const key = personSheet(def.id);

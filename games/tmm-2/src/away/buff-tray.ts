@@ -1,12 +1,14 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { isAsleep } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import type { Layout, Rect } from "../layout.ts";
+import { phoneSpot } from "../mechanics/posting/spot.ts";
 import type { Tips } from "../ui/tips.ts";
 import type { Trump } from "../ui/trump.ts";
-import { BUFFS, isGood, MOST, running } from "./buffs.ts";
+import { frameOf, isGood, PLACES, POSTED, running } from "./buffs.ts";
 import type { Running } from "./buffs.ts";
 import { buffTip } from "./words.ts";
 
@@ -22,8 +24,10 @@ interface Size {
 const CARD: Size = { sheet: "buffs", side: 34, step: 0, time: 0 };
 const LARGE: Size = { sheet: "buffs-small", side: 28, step: 36, time: 13 };
 const SMALL: Size = { sheet: "buffs-tiny", side: 18, step: 28, time: 13 };
-/** The last seconds of it blink. */
-const ENDS = 10;
+/** The seconds are over the foot of each. */
+const TIGHT: Size = { sheet: "buffs-tiny", side: 18, step: 21, time: 7 };
+/** The last seconds of it blink, or the last quarter of one that is short. */
+const ENDS = { most: 10, share: 0.25 };
 
 interface Medallion {
   root: Phaser.GameObjects.Container;
@@ -89,29 +93,40 @@ function face(plate: Phaser.GameObjects.Graphics, side: number, good: boolean, l
 }
 
 /**
- * The middles of up to `MOST` of one size, clear of his face and hands: down the side of him that has room,
- * and then down the other. `within` is the part of the screen that is his.
+ * The middles of up to `PLACES` of one size, clear of his face and hands: down the side of him that has room,
+ * and then down the other. `within` is the part of the screen that is his. While he has his phone they
+ * are on the other side of him first, and only under it on that one.
  */
 function spots(
   { side, step, time }: Size,
   within: Rect,
   him: Pick<Trump, "face" | "grasp" | "open">,
+  phone: Rect | null,
 ): ReadonlyArray<Point> {
   const { face, grasp, open } = him;
-  const left = { from: within.x, to: face.x };
-  const right = { from: face.x + face.width, to: within.x + within.width };
-  const top = within.y + side / 2 + (side > SMALL.side ? 5 : 2);
-  const most = Math.floor((grasp.y - top - time - LABEL) / step) + 1;
-  return (open > 0 ? [right, left] : [left, right])
+  const air = side / 2 + (side > SMALL.side ? 5 : 2);
+  const left = {
+    from: within.x,
+    to: face.x,
+    top: phone ? phone.y + phone.height + air : within.y + air,
+  };
+  const right = {
+    from: face.x + face.width,
+    to: within.x + within.width + (phone && open < 0 ? LEDGE : 0),
+    top: within.y + air,
+  };
+  return (open > 0 || phone ? [right, left] : [left, right])
     .filter(({ from, to }) => to - from >= side + 1)
-    .flatMap(({ from, to }) =>
-      Array.from({ length: Math.max(0, most) }, (_, i) => ({
-        x: Math.round((from + to) / 2),
-        y: Math.round(top + i * step),
-      })),
+    .flatMap(({ from, to, top }) =>
+      Array.from(
+        { length: Math.max(0, Math.floor((grasp.y - top - time - LABEL) / step) + 1) },
+        (_, i) => ({ x: Math.round((from + to) / 2), y: Math.round(top + i * step) }),
+      ),
     )
-    .slice(0, MOST);
+    .slice(0, PLACES);
 }
+/** How far over the edge of the table one may be. */
+const LEDGE = 4;
 /** Half of the height of the seconds. */
 const LABEL = 4;
 
@@ -131,11 +146,14 @@ export class Tray {
   private table: Rect = { x: 0, y: 0, width: 0, height: 0 };
   /** The table is over him, as on a phone. */
   private over = false;
+  private within: Rect = this.table;
+  private him: Trump | null = null;
+  private hasPhone = false;
   private places: ReadonlyArray<{ size: Size; spots: ReadonlyArray<Point> }> = [];
 
   constructor(scene: Phaser.Scene, tips: Tips, now: () => GameState) {
     this.scene = scene;
-    for (let i = 0; i < MOST; i++) {
+    for (let i = 0; i < PLACES; i++) {
       tips.add({
         bounds: () => this.boundsOf(i),
         tip: () => buffTip(now(), this.list[i]!),
@@ -148,8 +166,21 @@ export class Tray {
   place({ trump, map }: Layout, him: Trump): void {
     this.table = map;
     this.over = map.y + map.height <= trump.y;
-    this.places = [LARGE, SMALL].map((size) => ({ size, spots: spots(size, trump, him) }));
-    this.clear();
+    this.within = trump;
+    this.him = him;
+    this.arrange();
+  }
+
+  private arrange(): void {
+    const { within, him } = this;
+    if (him) {
+      const phone = this.hasPhone ? phoneSpot(within, him) : null;
+      this.places = [LARGE, SMALL, TIGHT].map((size) => ({
+        size,
+        spots: spots(size, within, him, phone),
+      }));
+      this.clear();
+    }
   }
 
   /** What one says goes on the table, in the corner by him, clear of him, his cronies and the nameplate. */
@@ -182,12 +213,23 @@ export class Tray {
   private boundsOf(i: number): Rect | null {
     const { side } = this.size;
     const spot = this.list[i] && this.spots[i];
-    return spot ? { x: spot.x - side / 2, y: spot.y - side / 2, width: side, height: side } : null;
+    return spot && this.shown.get(this.list[i]!.key)?.root.visible
+      ? { x: spot.x - side / 2, y: spot.y - side / 2, width: side, height: side }
+      : null;
   }
 
-  /** `from` is where a new one flies in from: the card that gave it. */
-  update(deltaMs: number, state: GameState, from: { x: number; y: number }, calm: boolean): void {
+  /** `from` is where a new one flies in from: the card that gave it, or the post. */
+  update(
+    deltaMs: number,
+    state: GameState,
+    { card, post, phone }: { card: Point; post: Point; phone: boolean },
+    calm: boolean,
+  ): void {
     this.list = running(state);
+    if (phone !== this.hasPhone) {
+      this.hasPhone = phone;
+      this.arrange();
+    }
     const { spots: all, size } = this;
     const keys = new Set(this.list.map(({ key }) => key));
     for (const [key, { root }] of this.shown) {
@@ -203,11 +245,12 @@ export class Tray {
       }
       let each = this.shown.get(key);
       if (!each) {
-        const made = medallion(this.scene, BUFFS.indexOf(buff), isGood(buff), size);
+        const made = medallion(this.scene, frameOf(buff), isGood(buff), size);
         const time = this.scene.add.bitmapText(0, size.time, "label", "").setOrigin(0.5);
         // A finger on it is not a finger on him.
         const zone = this.scene.add.zone(0, 3, size.side + 2, size.step - 1).setInteractive();
         made.root.add([time, zone]).setDepth(DEPTH.words - 1);
+        const from = key === POSTED ? post : card;
         each = { ...made, time, from: calm || left < seconds - 1 ? null : from, ms: 0 };
         this.shown.set(key, each);
       }
@@ -220,8 +263,14 @@ export class Tray {
           Math.round(start.x + (spot.x - start.x) * eased),
           Math.round(start.y + (spot.y - start.y) * eased),
         )
+        // Nothing runs out while he is asleep, and his head may lie where these are.
+        .setVisible(!isAsleep(state))
         .setScale(t < 1 ? 2 - eased : 1)
-        .setAlpha(left < ENDS && Math.floor(left * 3) % 2 === 1 ? 0.6 : 1);
+        .setAlpha(
+          left < Math.min(ENDS.most, seconds * ENDS.share) && Math.floor(left * 3) % 2 === 1
+            ? 0.6
+            : 1,
+        );
       face(each.plate, size.side, isGood(buff), Math.min(1, left / seconds));
       each.time.setText(String(Math.ceil(left)));
     });

@@ -15,8 +15,8 @@ import type { Trump } from "../ui/trump.ts";
 /** Whatever map is lying on the table. */
 export interface TableMap {
   readonly titleBounds: Rect | null;
-  /** Takes its name away while something would cover part of it, and the names of the places on it while a story is over them. */
-  hideNames: (title: boolean, places: boolean) => void;
+  /** Takes its name away while something would cover part of it, and the name of each place that is covered. */
+  hideNames: (title: boolean, isCovered: (place: Rect) => boolean) => void;
   /** What was last found under a finger or the mouse. */
   readonly pointed: { area: Rect } | null;
   dress: (id: EraId) => void;
@@ -52,10 +52,16 @@ export interface Stage {
   readonly started: boolean;
   /** Where the last thing to cross the screen was when it went. */
   crossed: Point;
+  /** Where a post of his has landed on the map, until it leaves. Nothing is read from behind it. */
+  landed: Rect | null;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
   act: (change: (state: GameState) => GameState | null) => boolean;
+  /** Writes down something that the player did not do, or only read, which does not keep Trump awake. */
+  note: (change: (state: GameState) => GameState | null) => boolean;
+  /** Clicks him, wherever the press was. */
+  poke: (at: Point) => void;
   /** Throws the run away, except for what mechanics keep, and shows the new one. */
   restart: () => void;
 }
@@ -66,7 +72,7 @@ export interface MechanicView {
   /** Called once at the start, and again when the era changes the furniture. */
   dress?: (look: EraId) => void;
   /** Every frame. `before` is the state one frame ago, so compare it with `stage.state`. */
-  update?: (deltaMs: number, before: GameState) => void;
+  update?: (deltaMs: number, before: GameState, realMs: number) => void;
   /**
    * Whether it is covering the game now. While it is, the game counts as unwatched, nothing under it
    * can be pressed, and every key comes here.

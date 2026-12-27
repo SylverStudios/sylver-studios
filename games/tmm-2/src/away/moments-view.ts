@@ -3,7 +3,8 @@ import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import type { FontKey } from "../art/art.ts";
 import { fetchTranscripts, transcriptOf } from "../audio/transcripts.ts";
 import { DEPTH } from "../juice/juice.ts";
-import { dockButton, overlap } from "../layout.ts";
+import { dockKey } from "../art/looks.ts";
+import { centerOf, dockButton, overlap, receiptsButton } from "../layout.ts";
 import type { Layout, Rect } from "../layout.ts";
 import type { MechanicView, Stage } from "../stage/stage.ts";
 import type { Book } from "./book.ts";
@@ -12,9 +13,10 @@ import { momentOf } from "./moments.ts";
 import type { Moment, Place } from "./moments.ts";
 import { chapterOf, readingOf } from "./readings.ts";
 import type { Item, Reading } from "./readings.ts";
-import { look, reading } from "./receipts.ts";
+import { read, reading } from "./receipts.ts";
 import { PAPER, print } from "./sheet.ts";
 import type { Sheet } from "./sheet.ts";
+import type { TipSpot } from "../ui/tips.ts";
 import { spotFor } from "./spot.ts";
 import type { Shy } from "./spot.ts";
 
@@ -30,11 +32,14 @@ const TOP = 5;
 const HEAD = 9;
 /** So that a line of his can be read to the end of it. */
 const AFTER_WORDS_MS = 2500;
-/** A finger down for longer than this was keeping it there, not opening it. */
+/** A finger down for longer than this was keeping it there, not pressing it. */
 const REST_MS = 380;
+/** The least a finger can press, in pixels of the real screen. */
+const THUMB = 44;
 /** A quote is printed whole or not at all. */
 const MOST_WORDS = 120;
-const BUTTON = { width: 64, height: 16 };
+/** The frame of RECEIPTS in the sheet of the dock. */
+const ICON = 12;
 const CROSS = 15;
 /** Behind the shouts and any card. An open one is in front of the shouts, because he is reading. */
 const LAYER = { moment: DEPTH.shout - 1, sheet: DEPTH.shout + 0.5 };
@@ -49,6 +54,7 @@ interface Live {
   frame: Phaser.GameObjects.Graphics;
   bar: Phaser.GameObjects.Graphics;
   more: Phaser.GameObjects.BitmapText | null;
+  zone: Phaser.GameObjects.Zone;
   bounds: Rect;
   /** Where the timer runs. */
   track: Rect;
@@ -56,9 +62,11 @@ interface Live {
   caption: string;
   leftMs: number;
   totalMs: number;
-  /** A finger is on it. */
-  pressed: boolean;
+  /** The finger that is on it. */
+  finger: Phaser.Input.Pointer | null;
   held: boolean;
+  /** What he has pressed. It is done with the next frame, so that the press goes no further than this. */
+  asked: "dismiss" | "open" | null;
 }
 
 /** One that has been opened. It has no timer: it stays. */
@@ -123,7 +131,7 @@ const isUnder = ({ x, y, width, height }: Rect, front: ReadonlyArray<Rect>): boo
 
 /**
  * What happens is on the screen for a moment, where it happens, several at once. Each goes by itself,
- * unless it is pointed at or opened. Nobody ever has to press one. The button to the book is here too.
+ * unless it is pointed at. A press on one puts it away, and MORE opens its story. Nobody ever has to press one. The button to the book is here too.
  */
 export function moments(stage: Stage, book: Book, find: Find): Moments {
   const { scene, audio, tips, settings, trump, floor } = stage;
@@ -136,52 +144,41 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   let saying: typeof audio.saying = null;
   fetchTranscripts();
 
-  const plate = scene.add.graphics();
-  const label = scene.add
-    .bitmapText(0, 0, "label-plain", "RECEIPTS")
-    .setOrigin(0.5)
-    .setTint(PALETTE.ink);
+  const icon = scene.add.image(0, 0, dockKey(stage.look), ICON);
   const dot = scene.add
-    .rectangle(0, 0, 5, 5, PALETTE.red)
+    .rectangle(7, -7, 5, 5, PALETTE.red)
     .setStrokeStyle(1, PALETTE.ink)
     .setVisible(false);
-  const button = scene.add
-    .container(0, 0, [plate, label, dot])
-    .setDepth(DEPTH.hud)
-    .setVisible(false);
-  // Paper, torn off along its foot.
-  plate.fillStyle(0, 0.35).fillRect(2, 3, BUTTON.width, BUTTON.height - 2);
-  plate
-    .fillStyle(PALETTE.ink)
-    .fillRect(-1, -1, BUTTON.width + 2, BUTTON.height)
-    .fillStyle(PAPER)
-    .fillRect(0, 0, BUTTON.width, BUTTON.height - 3);
-  for (let x = 0; x < BUTTON.width; x += 4) {
-    plate
-      .fillStyle(PALETTE.ink)
-      .fillRect(x - 1, BUTTON.height - 3, 4, 3)
-      .fillStyle(PAPER)
-      .fillRect(x, BUTTON.height - 3, 2, 2);
-  }
-  label.setPosition(BUTTON.width / 2, 7);
-  dot.setPosition(BUTTON.width - 1, 1);
-  const buttonAt = (): Rect => ({ x: button.x, y: button.y, ...BUTTON });
-  const press = scene.add
-    .zone(0, 0, BUTTON.width + 8, BUTTON.height + 16)
-    .setInteractive({ useHandCursor: true })
-    .on("pointerdown", (pointer: Phaser.Input.Pointer) => tips.tap(pointer, book.show));
-  tips.add({
-    bounds: () => (button.visible ? buttonAt() : null),
+  const button = scene.add.container(0, 0, [icon, dot]).setDepth(DEPTH.hud).setVisible(false);
+  let buttonAt: Rect = { x: 0, y: 0, width: 0, height: 0 };
+  const spot: TipSpot = {
+    bounds: () => (button.visible ? buttonAt : null),
     tip: () => ({
       title: "Receipts",
       body: "Everything you bought, everything you decided, and how everybody left. It keeps, so you can miss things.",
     }),
     press: true,
-  });
+    // Beside it on a wide screen, or it would be over the sign on the map. On a phone there is only room above.
+    put: ({ width, height }) =>
+      scene.scale.width >= scene.scale.height
+        ? { x: buttonAt.x - width - 6, y: buttonAt.y }
+        : { x: buttonAt.x + (buttonAt.width - width) / 2, y: buttonAt.y - height - 6 },
+  };
+  tips.add(spot);
+  const press = scene.add
+    .zone(0, 0, 1, 1)
+    .setOrigin(1, 0)
+    .setInteractive({ useHandCursor: true })
+    .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      tips.tap(pointer, book.show, spot);
+      scene.tweens.killTweensOf(button);
+      button.setScale(1.4);
+      scene.tweens.add({ targets: button, scale: 1, duration: 300, ease: "Back.easeOut" });
+    });
 
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
-  tips.card = () => card() ?? open?.bounds ?? null;
+  tips.card = () => card() ?? stage.landed ?? open?.bounds ?? null;
 
   const targetOf = ({ at, which }: Moment): Rect => {
     const { map, dock } = layout!;
@@ -198,18 +195,21 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
   };
 
-  /** Everything over the map that is in front of a moment. Whatever would be half behind it is taken away until it is gone. */
-  const inFront = (): ReadonlyArray<Rect> =>
+  /** Everything open over the map, but for a tooltip. Whatever would be half behind it is taken away until it is gone. */
+  const opened = (): ReadonlyArray<Rect> =>
     [
       open?.root.visible ? open.bounds : null,
-      tips.bounds,
       floor.bounds,
+      stage.landed,
       stage.banner.bounds,
     ].filter((each) => each !== null);
 
+  /** With the tooltip, which a moment waits for too. */
+  const inFront = (): ReadonlyArray<Rect> => [...opened(), ...(tips.bounds ? [tips.bounds] : [])];
+
   const shyOf = (one?: Live): ReadonlyArray<Shy> => [
     { rect: trump.reach, matters: MATTERS.never },
-    { rect: buttonAt(), matters: MATTERS.much },
+    { rect: framed(buttonAt), matters: MATTERS.never },
     ...(stage.map.titleBounds ? [{ rect: stage.map.titleBounds, matters: MATTERS.little }] : []),
     ...inFront().map((rect) => ({ rect, matters: MATTERS.never })),
     ...live
@@ -226,7 +226,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     frame.clear().fillStyle(0, 0.4).fillRect(3, 4, width, height);
     const rim = held ? 0xff_ff_ff : PALETTE.gold;
     const middle = target.x + target.width / 2 - bounds.x;
-    const points = moment.at !== "map" && moment.at !== "card" && middle > 4 && middle < width - 4;
+    const points = moment.at !== "map" && middle > 4 && middle < width - 4;
     const above = target.y >= bounds.y + height;
     const below = target.y + target.height <= bounds.y;
     if (points && (above || below)) {
@@ -248,9 +248,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .fillRect(0, 0, width, height);
   };
 
-  /** The timer runs from right to left. While somebody is holding it, it is full and lit. */
+  /** The timer runs from right to left. While somebody is holding it, it stands still and is lit. */
   const drawBar = ({ bar, track, held, leftMs, totalMs, more }: Live): void => {
-    const share = held ? 1 : Math.max(0, leftMs / totalMs);
+    const share = Math.max(0, leftMs / totalMs);
     bar
       .clear()
       .fillStyle(held ? PALETTE.ink : 0xd8_cf_bb)
@@ -268,14 +268,15 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   /** Off it goes: into the book, if it is kept there. */
   const leave = (one: Live, quickly = false): void => {
     live = live.filter((each) => each !== one);
-    const { root, item, bounds } = one;
+    const { root, item, bounds, zone } = one;
+    zone.disableInteractive();
     if (settings.reducedMotion || quickly) {
       destroy(one);
       return;
     }
     const kept = chapterOf(item.id) !== undefined && button.visible;
     const to = kept
-      ? { x: button.x + BUTTON.width / 2, y: button.y + 6, scale: 0.08 }
+      ? { x: button.x, y: button.y, scale: 0.08 }
       : { y: Math.max(bounds.y - 6, layout ? areaOf(layout).y : 0) };
     scene.tweens.killTweensOf(root);
     scene.tweens.add({
@@ -376,7 +377,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
       .setDepth(LAYER.sheet);
     open = { item, at: scene.time.now, root, bounds };
-    stage.act((state) => look(state, item.id));
+    stage.note((state) => read(state, item.id));
     return true;
   };
 
@@ -392,9 +393,25 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
   };
 
+  /** How far around a moment a press still counts, so that even the smallest is as tall as a finger. */
+  const airOf = ({ height }: Pick<Rect, "height">): number =>
+    Math.max(3, Math.ceil((THUMB / scene.scale.zoom - height) / 2));
+
+  /** MORE opens the story, with room for a finger around it. Anywhere else puts the moment away. */
+  const answerTo = ({ bounds, more }: Live, pointer: Phaser.Input.Pointer): Live["asked"] => {
+    const { x, y, width, height } = bounds;
+    const least = pointer.wasTouch ? THUMB / scene.scale.zoom : 0;
+    const air = airOf(bounds);
+    const wide = Math.max(least, (more?.width ?? 0) + PAD * 2);
+    const tall = Math.max(least, BAR.row + air);
+    const [left, top] = [x + width + air - wide, y + height + air - tall];
+    const corner = { x: left, y: top, width: wide, height: tall };
+    return more && inside(corner, pointer) ? "open" : "dismiss";
+  };
+
   /** Prints one, and finds a place for it. `again` is for one that was already up. */
   const put = (
-    one: Omit<Live, "root" | "frame" | "bar" | "more" | "bounds" | "track">,
+    one: Omit<Live, "root" | "frame" | "bar" | "more" | "zone" | "bounds" | "track">,
     again: boolean,
   ): Live => {
     const { moment, item, caption } = one;
@@ -433,10 +450,11 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     more?.setPosition(width - PAD - Math.ceil(more.width), height - 12);
     const frame = scene.add.graphics();
     const bar = scene.add.graphics();
+    const air = airOf(bounds);
     const zone = scene.add
-      .zone(-3, -3, width + 6, height + 6)
+      .zone(-air, -air, width + air * 2, height + air * 2)
       .setOrigin(0)
-      .setInteractive({ useHandCursor: more !== null });
+      .setInteractive({ useHandCursor: true });
     const root = scene.add
       .container(bounds.x, bounds.y, [
         frame,
@@ -448,20 +466,19 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         zone,
       ])
       .setDepth(LAYER.moment);
-    const made: Live = { ...one, root, frame, bar, more, bounds, track };
+    const made: Live = { ...one, root, frame, bar, more, zone, bounds, track };
     zone
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         tips.take(pointer);
         if (pointer.wasTouch) {
-          made.pressed = true;
-          scene.input.once("pointerup", () => (made.pressed = false));
+          made.finger = pointer;
         } else {
-          openUp(made);
+          made.asked = answerTo(made, pointer);
         }
       })
       .on("pointerup", (pointer: Phaser.Input.Pointer) => {
-        if (pointer.wasTouch && made.pressed && pointer.upTime - pointer.downTime < REST_MS) {
-          openUp(made);
+        if (made.finger === pointer && pointer.upTime - pointer.downTime < REST_MS) {
+          made.asked = answerTo(made, pointer);
         }
       });
     outline(made);
@@ -522,8 +539,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       caption: "",
       leftMs: totalMs,
       totalMs,
-      pressed: false,
+      finger: null,
       held: false,
+      asked: null,
     };
     join(put(fresh, false));
     if (moment.at === "trophy") {
@@ -534,7 +552,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   /** Everything that has happened since the last frame. Of those who left with their era, one speaks for all. */
   const popAll = (): void => {
     const { news, told } = reading.of(stage.state);
-    const fresh = news.filter(({ n }) => n > shown);
+    // The one he is talking about comes last, so that none of the others takes its place.
+    const fresh = news
+      .filter(({ n }) => n > shown)
+      .toSorted((a, b) => Number(a.id === "woken") - Number(b.id === "woken"));
     shown = told;
     const gone = fresh.filter(({ id }) => id.startsWith("goodbye/"));
     for (const item of fresh) {
@@ -546,7 +567,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
     const [first] = gone;
     if (first) {
-      audio.play("cabinet/sendoff", 0.9);
+      audio.play("cronies/sendoff", 0.9);
       const { speaks } = momentOf(stage.state, first) ?? {};
       if (speaks) {
         audio.speak(speaks);
@@ -606,7 +627,8 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   };
 
   const view: MechanicView = {
-    dress() {
+    dress(look) {
+      icon.setTexture(dockKey(look), ICON);
       live.forEach((each) => leave(each, true));
       close();
     },
@@ -614,8 +636,12 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     place(spots) {
       layout = spots;
       const { map } = spots;
-      button.setPosition(Math.round(map.x + map.width - BUTTON.width - 5), Math.round(map.y + 5));
-      press.setPosition(button.x + BUTTON.width / 2, button.y + BUTTON.height / 2);
+      buttonAt = receiptsButton(map);
+      const { x, y } = centerOf(buttonAt);
+      button.setPosition(x, y);
+      // Into the corner of the map as far as a finger needs, and never onto the dock above it.
+      const thumb = Math.max(buttonAt.width + 8, Math.ceil(THUMB / scene.scale.zoom));
+      press.setPosition(map.x + map.width + 4, map.y).setSize(thumb, thumb);
       live.forEach(renew);
       if (open) {
         const { item } = open;
@@ -625,55 +651,66 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       }
     },
 
-    update(deltaMs) {
+    update(_, __, realMs) {
       const { state } = stage;
-      const { book: all, fresh } = reading.of(state);
-      dot.setVisible(fresh.length > 0);
-      const here = live.map(({ bounds }) => bounds);
-      const opened = [tips.bounds, floor.bounds].filter((each) => each !== null);
+      const { book: all, unread } = reading.of(state);
+      dot.setVisible(unread.length > 0);
+      const here = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
+      const over = [tips.bounds, floor.bounds, stage.landed].filter((each) => each !== null);
       if (floor.kind !== null && open?.item.id.split("/")[1] === works.of(state).open?.thing) {
         // The card tells the same story, and more of it.
         close();
       }
-      open?.root.setVisible(floor.kind === null && !isUnder(open.bounds, opened));
+      open?.root.setVisible(floor.kind === null && !isUnder(open.bounds, over));
       const front = inFront();
-      button.setVisible(all.length > 0 && !isUnder(buttonAt(), front));
-      press.input!.enabled = button.visible;
+      // A tooltip is drawn over whatever is there, and takes away neither this nor a name on the map.
+      const reads = opened();
+      button.setVisible(all.length > 0 && !isUnder(buttonAt, reads));
+      press.input!.enabled = button.visible && !(tips.bounds && overlap(tips.bounds, buttonAt));
       const { titleBounds } = stage.map;
-      const story = tips.bounds ?? (open?.root.visible ? open.bounds : null);
       stage.map.hideNames(
-        titleBounds !== null && isUnder(titleBounds, [...front, ...here]),
-        story !== null && layout !== null && overlap(story, layout.map),
+        titleBounds !== null && isUnder(titleBounds, [...reads, ...here]),
+        (place) => reads.some((each) => overlap(framed(each), place)),
       );
-      // Behind a curtain or a page nothing runs out, and what happened there comes up afterwards.
+      document.body.dataset.receipts = button.visible
+        ? [button.x, button.y, unread.length].join()
+        : "";
+      // Behind a curtain or a page nothing runs out, and what happened there comes up afterward.
       if (floor.closed || stage.look !== state.era) {
         return;
       }
       if (isCounting(state)) {
-        // He needs his map for that. All that comes up is what a card is about to ask him.
-        live.filter(({ moment }) => moment.at !== "card").forEach((each) => leave(each));
-        if (!works.of(state).open) {
-          shown = reading.of(state).told;
-        }
-      }
-      if (floor.kind === "dilemma") {
-        live.filter(({ moment }) => moment.at === "card").forEach((each) => leave(each));
+        // He needs his map for that.
+        live.forEach((each) => leave(each));
+        shown = reading.of(state).told;
       }
       popAll();
       caption();
       const { mousePointer, isOver } = scene.input;
       const mouse = isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
       for (const one of live) {
+        if (one.asked === "open") {
+          openUp(one);
+          continue;
+        }
+        if (one.asked === "dismiss") {
+          audio.play("ui-press", 0.4, 0.85);
+          leave(one);
+          continue;
+        }
+        if (!one.finger?.isDown) {
+          one.finger = null;
+        }
         const under = floor.kind !== null || isUnder(one.bounds, front);
         one.root.setVisible(!under);
-        const held = !under && (one.pressed || (mouse !== null && inside(one.bounds, mouse)));
+        const held =
+          !under && (one.finger !== null || (mouse !== null && inside(one.bounds, mouse)));
         if (held !== one.held) {
           one.held = held;
-          one.leftMs = one.totalMs;
           outline(one);
         }
         if (!held && !under) {
-          one.leftMs -= deltaMs;
+          one.leftMs -= realMs;
         }
         drawBar(one);
         if (one.leftMs <= 0) {

@@ -17,7 +17,7 @@ import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { gildedCount, gildedShare } from "../../economy/territory.ts";
 
-/** Everything pays this much more for each contractor he never paid, for ever. */
+/** Everything pays this much more for each contractor he never paid, forever. */
 export const BONUS = 0.02;
 /** Nobody to stiff until you have made this much. */
 const FIRST_JOB = 100_000;

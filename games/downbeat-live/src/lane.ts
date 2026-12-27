@@ -1,33 +1,45 @@
-import type { BarView, CoreEvent, Key, Layout, NoteView, Partner, View } from "./contract.ts";
+import { head } from "../../downbeat-training/src/groove/head.ts";
+import { across, drawLane } from "../../downbeat-training/src/groove/lane.ts";
+import type {
+  LaneChoices,
+  LaneGhost,
+  LaneHold,
+  LaneNote,
+} from "../../downbeat-training/src/groove/lane.ts";
+import { brushFor, hex } from "./brush.ts";
+import type { BarView, CoreEvent, Key, Layout, NoteView, Partner, Seat, View } from "./contract.ts";
 import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
-import { RULES } from "./data/rules.ts";
 import type { Painter } from "./painter.ts";
+import { iconTexture } from "./plates.ts";
+import { signOf } from "./signs.ts";
 import {
-  ghostTexture,
-  guardTexture,
-  iconTexture,
-  joinedTexture,
-  plateTexture,
-  textTexture,
-} from "./plates.ts";
-import {
+  COMBO_COLOR,
+  COMBO_SIGN,
   DUSK,
+  EMBER,
   FLOW_COLOR,
   HAND_COLOR,
   HAZE,
+  HEALER_COLOR,
   INK,
+  LEAF,
   LIGHT,
-  LIGHT_COLOR,
+  MINT,
   MODE_COLOR,
-  PICTURES,
+  PARTNER_COLOR,
   RED,
+  SEAT_COLOR,
+  SEAT_ICON,
+  SKY,
   TEAL,
+  TYPE_COLOR,
   WHITE,
 } from "./theme.ts";
 
-const KEYS: Array<Key> = ["q", "w"];
-const BAND: Array<Partner> = ["archer", "healer"];
+type Mate = Partner | "tank";
+/** The other two, as each character sees them. */
+const MATES: Record<Seat, Array<Mate>> = { tank: ["archer", "healer"], healer: ["archer", "tank"] };
 const POP_MS: Record<Verdict, number> = {
   perfect: 300,
   early: 400,
@@ -35,136 +47,95 @@ const POP_MS: Record<Verdict, number> = {
   shut: 400,
   free: 160,
   miss: 460,
+  bare: 420,
 };
-const LAMP_MS = 220;
-/** Both pads on a 1 that asks for one: the fork comes back and each branch lights in turn. */
-const FORK_MS = 640;
-const BREAK_MS = 900;
-/** The ward goes up four beats before the fill it covers, so nothing is said before that. */
-const BADGE_FROM = 4;
-/** How long a note the choice took away still shows. */
-const GONE_MS = 220;
-/** Room over the rows for the sign on each 1. */
+const HOP_MS = 220;
+/** Room over the row for the sign on the 1 that closes the song. */
 const SIGN_Y = 4;
+/** The three openings on a 1, left to right as the pads are. */
+const ORDER: Array<Key> = ["guard", "light", "heavy"];
 
 interface Pop {
   key: Key;
   verdict: Verdict;
   offset: number;
   age: number;
-  /** A wild press while the other hand had a note to play. */
-  other: boolean;
+  boosted: boolean;
 }
-/** Which pads to point at on one 1: the first minute and the replay of a loss. */
+/** What to point at on one 1: the first minute and the replay of a loss. */
 export interface Coach {
   beat: number;
   keys: Array<Key>;
-  /** The pads as one answer, for a fill, rather than either of them. */
-  together?: boolean;
 }
 export interface LaneMood {
   coach: Coach | null;
-  /** Keep counting 1 2 3 4: nobody has played the first 1 yet. */
-  counting?: boolean;
 }
 
-/** The crash still to be answered by hand, if there is one. In a fill both hands are busy. */
-export function openCrash({ crash, warded, phrase }: View) {
+/** The crash that still needs stacks, if there is one. */
+export function openCrash({ crash, warded }: View) {
   const live =
     crash?.state === "waiting" || crash?.state === "winding" || crash?.state === "landed";
-  const busy = phrase.fill?.actor === "tank" && crash?.beat === phrase.end;
-  return live && !warded && !busy ? crash : null;
+  return live && !crash.dome && !warded ? crash : null;
 }
 
-/** What an offered fill leaves the tank with when the crash comes, or null if none is coming. */
-export function cover({ phrase, warded, beat }: View) {
-  const { offer, crash, light } = phrase;
-  if (!offer || light !== "tank" || !crash || offer.beat - beat > BADGE_FROM) {
-    return null;
-  }
-  return warded ? "ward" : "broken";
-}
+/** One character's own side of a bar, held and shut pads included. */
+export const sideOf = (bar: BarView, seat: Seat): BarView =>
+  seat === "tank" ? bar : { ...bar, ...bar.healer!, notes: bar.parts.healer };
+export const heldBy = (view: View, seat: Seat) => (seat === "tank" ? view.held : view.healer!.held);
+export const closedFor = (view: View, seat: Seat) =>
+  seat === "tank" ? view.closed : view.healer!.closed;
 
-type Spot = Pick<NoteView, "beat" | "key">;
-const at = (some: Array<Spot>, { beat, key }: Spot) =>
-  some.some((other) => other.beat === beat && other.key === key);
+export type Area = Pick<Layout, "lane" | "strip">;
 
-/** The rolling score. Notes travel right to left and are played on the hit line. */
+/** One character's rolling score. Notes travel right to left and are played on the hit line. */
 export class Lane {
   #pops: Array<Pop> = [];
-  /** Ghosts on the lane in the last frame, and those a hand has just ruled out. */
-  #ghosts: Array<Spot> = [];
-  #gone: Array<Spot & { age: number }> = [];
-  #fork = Infinity;
-  #broken = Infinity;
-  #lamps: Record<Partner, { age: number; hit: boolean }> = {
+  #hops: Record<Mate, { age: number; hit: boolean }> = {
+    tank: { age: Infinity, hit: true },
     archer: { age: Infinity, hit: true },
     healer: { age: Infinity, hit: true },
   };
-  #layout: Layout;
+  #layout: Area;
   #at: (beat: number) => number = () => 0;
   readonly #painter: Painter;
+  readonly #seat: Seat;
 
-  constructor(painter: Painter, layout: Layout) {
+  constructor(painter: Painter, layout: Area, seat: Seat) {
     this.#painter = painter;
     this.#layout = layout;
+    this.#seat = seat;
   }
 
-  resize(layout: Layout) {
+  resize(layout: Area) {
     this.#layout = layout;
   }
 
   reset() {
     this.#pops = [];
-    this.#ghosts = [];
-    this.#gone = [];
-    this.#fork = Infinity;
-    this.#broken = Infinity;
-    for (const name of BAND) {
-      this.#lamps[name] = { age: Infinity, hit: true };
+    for (const name of Object.values(this.#hops)) {
+      name.age = Infinity;
     }
   }
 
-  event(event: CoreEvent, view: View) {
-    if (event.type === "choice") {
-      this.#pops = [];
-      this.#fork = 0;
-      return;
-    }
-    if (event.type === "impact" && event.why === "filling") {
-      this.#broken = 0;
-      return;
-    }
-    const verdict = judge(event);
+  event(event: CoreEvent) {
+    const verdict = judge(event, this.#seat);
     if (verdict) {
-      const other = view.bars.some(({ notes }) =>
-        notes.some(
-          ({ state, beat, keys }) =>
-            state === "upcoming" &&
-            Math.abs(beat - event.beat) <= RULES.windows.early &&
-            !keys.includes(verdict.key),
-        ),
-      );
-      this.#pops.push({ ...verdict, other, age: 0 });
-    } else if (event.type === "hit" || event.type === "miss") {
-      const { actor } = event;
-      if (actor === "archer" || actor === "healer") {
-        this.#lamps[actor] = { age: 0, hit: event.type === "hit" };
+      this.#pops.push({ ...verdict, age: 0, boosted: false });
+    } else if (event.type === "hit" && event.boosted && event.actor === this.#seat) {
+      this.#pops.push({ key: event.key, verdict: "free", offset: 0, age: 0, boosted: true });
+    }
+    if ((event.type === "hit" || event.type === "miss") && event.actor !== this.#seat) {
+      if (event.actor !== "boss") {
+        this.#hops[event.actor] = { age: 0, hit: event.type === "hit" };
       }
     }
   }
 
   /** Moves the marks on by some milliseconds. */
   age(dt: number) {
-    for (const mark of [...this.#pops, this.#lamps.archer, this.#lamps.healer]) {
+    for (const mark of [...this.#pops, ...Object.values(this.#hops)]) {
       mark.age += dt;
     }
-    for (const note of this.#gone) {
-      note.age += dt;
-    }
-    this.#gone = this.#gone.filter(({ age }) => age < GONE_MS);
-    this.#fork += dt;
-    this.#broken += dt;
     this.#pops = this.#pops.filter(({ age, verdict }) => age < POP_MS[verdict]);
   }
 
@@ -174,91 +145,109 @@ export class Lane {
   }
 
   /** `beat` can differ from view.beat while the score rolls back in after a pause. */
-  draw(view: View, beat: number, { coach, counting = false }: LaneMood) {
+  draw(view: View, beat: number, { coach }: LaneMood) {
     const paint = this.#painter;
-    const { x, y, w, h, hitX, beatW } = this.#layout.lane;
-    this.#at = (when) => hitX + (when - beat) * beatW;
-    paint.rect(x, y, w, h, INK, 0.88);
-    for (const bar of view.bars) {
-      this.#ground(bar);
-    }
-    this.#swells(view);
-    this.#line(view, beat, coach);
-    for (const { start } of beat < 0.5 ? [{ start: -4 }] : []) {
-      this.#count(start, 0);
-    }
-    for (const bar of view.bars) {
-      if (counting && bar.start >= 0) {
-        this.#count(bar.start, 1);
-      }
-      // Everyone strikes the last 1 together, so its two notes are one plate as well.
-      const { notes, step4, start } = bar;
-      if (step4 === 4 && notes.every(({ state }) => state === "upcoming")) {
-        this.#joined(start, view, null);
-        continue;
-      }
-      for (const note of notes.filter(({ keys }) => keys.length === 1)) {
-        if (!at(bar.ghosts, note)) {
-          this.#note(note, view);
+    const { lane } = this.#layout;
+    const { x, y, w, h } = lane;
+    this.#at = (when) => across(lane, beat, when);
+    const bars = view.bars.map((bar) => sideOf(bar, this.#seat));
+    const chosen = bars.filter((bar) => bar.chosen);
+    const open = bars.filter((bar) => !bar.chosen);
+    const held = heldBy(view, this.#seat);
+    const guard = hex((this.#seat === "healer" ? HEALER_COLOR : HAND_COLOR).guard);
+    const flow = hex(FLOW_COLOR[view.flow.tier]);
+    const brush = brushFor(paint);
+    drawLane(brush, lane, {
+      beat,
+      under: () => {
+        for (const bar of bars) {
+          this.#ground(bar);
         }
-      }
-      this.#one(bar, view);
+        this.#swells(view);
+      },
+      holds: chosen.flatMap((bar) => bar.notes.flatMap((note) => this.#hold(note, view, beat))),
+      ghosts: open.flatMap((bar) => this.#ghosts(bar, view)),
+      choices: open.flatMap((bar) => this.#choices(bar, view, coach)),
+      notes: chosen.flatMap((bar) => bar.notes.flatMap((note) => this.#note(note, view))),
+      ring: held
+        ? { colour: guard, alpha: 1, fill: 0.5 }
+        : { colour: flow, alpha: 0.8, fill: 0.14 },
+      glow: flow,
+      over: () => {
+        this.#line(view, beat);
+        if (held) {
+          const { look, icon } = signOf(view.kit, this.#seat, "guard");
+          head(brush, look, lane.hitX, lane.row);
+          brush.image(icon, lane.hitX, lane.row);
+        }
+        if (coach) {
+          this.#point(coach, beat);
+        }
+        this.#burst();
+      },
+    });
+    const own = bars.find(({ index }) => index === view.bar);
+    paint.rect(x, y, w, 1, own ? COMBO_COLOR[own.combo] : MODE_COLOR[view.mode]);
+    this.#strip(view, beat);
+    if (view.healer) {
+      // Whose lane this is, by colour and face.
+      const { strip } = this.#layout;
+      const color = SEAT_COLOR[this.#seat];
+      paint.rect(x, y, 2, h + strip.h, color);
+      paint.rect(x + w - 2, y, 2, h + strip.h, color);
+      paint.rect(x + 2, y + 2, 11, 11, INK);
+      paint.image(iconTexture(SEAT_ICON[this.#seat]), x + 7.5, y + 7.5, {
+        scale: this.#seat === "tank" ? 1 : 0.75,
+        tint: this.#seat === "tank" ? color : WHITE,
+      });
     }
-    this.#maybe(view);
-    if (coach && !coach.together) {
-      this.#point(coach, beat);
-    }
-    this.#burst();
-    this.#answer(view);
-    // What the others hold only matters to the player who is about to choose a fill.
-    if (view.phrase.light === "tank" && (view.phrase.offer || view.phrase.fill)) {
-      this.#band(view);
-    }
-    paint.rect(x, y, w, 1, MODE_COLOR[view.mode]);
   }
 
-  #ground({ start, mode, light, step4 }: BarView) {
+  /** The colour of each bar's combo behind its beats. */
+  #ground({ start, combo, chosen, step4, types }: BarView) {
     const paint = this.#painter;
     const { x, y, h } = this.#layout.lane;
     const left = Math.max(x, this.#at(start));
     const end = step4 === 4 ? left : Math.min(this.#right, this.#at(start + 4));
     if (end > left) {
-      const color = MODE_COLOR[mode];
-      paint.rect(left, y, end - left, h, color, mode === "attack" ? 0.07 : 0.15);
-      paint.rect(left, y + 1, end - left, 2, color, 0.9);
-      const filling = step4 === 3 && light === "tank";
-      paint.rect(left, y + h - 2, end - left, 2, LIGHT_COLOR[light], filling ? 1 : 0.45);
-    }
-    for (let step = 0; step < (step4 === 4 ? 1 : 4); step++) {
-      const line = this.#at(start + step);
-      if (line >= x && line < this.#right) {
-        paint.rect(line, y + 3, 1, h - 5, step ? DUSK : HAZE, step ? 0.8 : 1);
+      const color = chosen ? COMBO_COLOR[combo] : HAZE;
+      const quiet = combo === "offence" || combo === "mend";
+      paint.rect(left, y, end - left, h, color, chosen ? (quiet ? 0.07 : 0.14) : 0.05);
+      paint.rect(left, y + 1, end - left, 2, color, chosen ? 0.9 : 0.4);
+      // The archer's support bar: the tank's strikes land harder here.
+      if (this.#seat === "tank" && types.archer === "support") {
+        paint.rect(left, y + h - 2, end - left, 2, LEAF, 1);
       }
     }
   }
 
-  /** Four notches that grow into the 1: red for the boss, teal under the ward, gold for the band. */
+  /** Four notches that grow into the 1, with one pip for each stack the crash will take. */
   #swells(view: View) {
     const paint = this.#painter;
-    const { y } = this.#layout.lane;
-    const crashes = [view.phrase.crash, view.crash].filter(
+    const { y, h } = this.#layout.lane;
+    const crashes = [view.phrase.crash, view.next?.crash, view.crash].filter(
       (crash, i, all) => crash && all.findIndex((other) => other?.beat === crash.beat) === i,
     );
     for (const crash of crashes) {
       if (!crash) {
         continue;
       }
-      const done = crash.beat < view.phrase.end && view.phrase.crash?.beat !== crash.beat;
-      const safe = done ? crash.state === "blocked" : view.warded;
+      const done = crash.state === "blocked" || crash.state === "hit";
+      const domed = crash.dome || (!done && crash.state !== "landed" && view.healer?.dome.up);
+      const safe = domed || crash.state === "blocked";
       const color = safe ? TEAL : RED;
       this.#swell(crash.beat, color, done);
-      const { fill, end } = view.phrase;
-      if (fill?.actor === "tank" && crash.beat === end && !safe) {
-        paint.image(iconTexture("broken"), this.#at(crash.beat), y + 4);
-      } else if (this.#seen(crash.beat)) {
-        const sign = safe ? "signWard" : "signCrash";
-        paint.image(iconTexture(sign), this.#at(crash.beat), y + SIGN_Y, {
-          tint: done ? HAZE : safe ? 0x9f_f5_da : 0xff_85_61,
+      const left = this.#at(crash.beat - 0.55);
+      if (!this.#seen(crash.beat - 0.55)) {
+        continue;
+      }
+      if (domed) {
+        paint.image(iconTexture("dome"), left, y + h - 7, { tint: MINT });
+        continue;
+      }
+      for (let i = 0; i < crash.size; i++) {
+        paint.image(iconTexture("pip"), left + (i - (crash.size - 1) / 2) * 7, y + h - 5, {
+          alpha: done ? 0.4 : 1,
         });
       }
     }
@@ -266,9 +255,9 @@ export class Lane {
     if (closing) {
       this.#swell(closing.start, LIGHT, false);
       if (this.#seen(closing.start)) {
-        for (const [i, player] of (["archer", "tank", "healer"] as const).entries()) {
-          paint.image(iconTexture("signFill"), this.#at(closing.start) + (i - 1) * 8, y + SIGN_Y, {
-            tint: LIGHT_COLOR[player],
+        for (let i = -1; i <= 1; i++) {
+          paint.image(iconTexture("signFill"), this.#at(closing.start) + i * 8, y + SIGN_Y, {
+            tint: LIGHT,
           });
         }
       }
@@ -283,70 +272,37 @@ export class Lane {
 
   #swell(lands: number, color: number, done: boolean) {
     const paint = this.#painter;
-    const { x, y, h } = this.#layout.lane;
-    const middle = y + h / 2 + 3;
+    const { x, y, h, row } = this.#layout.lane;
     for (let i = 0; i < 4; i++) {
       const left = Math.max(x, this.#at(lands - 4 + i) + 1);
       const end = Math.min(this.#right, this.#at(lands - 3 + i));
-      const half = ((h - 12) / 2) * ((i + 1) / 4);
-      paint.rect(left, middle - half, end - left, half * 2, color, done ? 0.1 : 0.2 + i * 0.07);
+      const half = (y + h - row - 1) * ((i + 1) / 4);
+      paint.rect(left, row - half, end - left, half * 2, color, done ? 0.1 : 0.22 + i * 0.09);
     }
     const at = this.#at(lands);
     if (at > x - 12 && at < this.#right + 12) {
-      const left = Math.max(x, at - 13);
-      const end = Math.min(this.#right, at + 14);
-      paint.rect(left, y + 7, end - left, h - 9, color, done ? 0.12 : 0.55);
+      const left = Math.max(x, at - 3);
+      const end = Math.min(this.#right, at + 4);
+      paint.rect(left, y + 3, end - left, h - 5, color, done ? 0.12 : 0.55);
     }
   }
 
-  /** The hit line and one ring per hand. A shut pad is hatched until it opens again. */
-  #line(view: View, beat: number, coach: Coach | null) {
+  /** A wild press closes the strikes for a moment: the ring on the line is shut. */
+  #line(view: View, beat: number) {
     const paint = this.#painter;
-    const { y, h, hitX, rows } = this.#layout.lane;
-    const color = FLOW_COLOR[view.flow.tier];
-    const pulse = 1 - (((beat % 1) + 1) % 1);
-    paint.rect(hitX - 3, y + 3, 7, h - 5, color, 0.12 + pulse * 0.2);
-    paint.rect(hitX, y + 1, 1, h - 3, WHITE);
-    const one = view.bars.find(({ start }) => Math.abs(start - beat) <= 1 && start >= beat - 0.25);
-    const both = one?.notes[0]?.state === "upcoming" && one.notes[0].keys.length === 2;
-    for (const key of KEYS) {
-      const until = view.closed[key];
-      const tint = HAND_COLOR[key];
-      const top = rows[key] - 10;
-      const left = hitX - 10;
-      if (until !== null) {
-        const shut = Math.min(1, until - beat);
-        paint.rect(left + 1, top + 1, 19, 19, INK, 0.9);
-        for (let i = 0; i < Math.ceil(shut * 10); i++) {
-          paint.rect(left + 1, top + 1 + i * 2, 19, 1, HAZE, 0.8);
-        }
-        paint.frame(left, top, 21, 21, HAZE);
-        paint.image(iconTexture("signNo"), hitX + 0.5, rows[key] + 0.5, { tint: 0xf7_ef_d8 });
-        continue;
+    const { hitX, row } = this.#layout.lane;
+    const closed = closedFor(view, this.#seat);
+    const until = closed.light ?? closed.heavy;
+    if (heldBy(view, this.#seat)) {
+      paint.frame(hitX - 9, row - 9, 19, 19, WHITE);
+    } else if (until !== null) {
+      const shut = Math.min(1, until - beat);
+      paint.rect(hitX - 8, row - 8, 17, 17, INK, 0.9);
+      for (let i = 0; i < Math.ceil(shut * 9); i++) {
+        paint.rect(hitX - 8, row - 8 + i * 2, 17, 1, HAZE, 0.8);
       }
-      const open = both ? 1 - Math.max(0, one.start - beat) : 0;
-      paint.rect(left + 1, top + 1, 19, 19, tint, 0.14 + open * 0.3);
-      paint.frame(left, top, 21, 21, tint, 0.7 + open * 0.3);
-      if (open > 0 && !coach) {
-        const reach = Math.round((1 - open) * 8);
-        paint.frame(left - 1 - reach, top - 1 - reach, 23 + reach * 2, 23 + reach * 2, tint, open);
-      }
-    }
-  }
-
-  /** Counts 1 2 3 4 through a bar. The 1 itself is left out where a note stands on it. */
-  #count(start: number, first: number) {
-    const paint = this.#painter;
-    const { y, h, hitX } = this.#layout.lane;
-    for (let i = first; i < 4; i++) {
-      const left = this.#at(start + i);
-      if (this.#seen(start + i)) {
-        const now = Math.abs(left - hitX) < 9;
-        paint.image(textTexture(String(i + 1), "#f7efd8"), left, y + h / 2 + 3, {
-          scale: now ? 3 : 2,
-          alpha: left < hitX - 9 ? 0.25 : 1,
-        });
-      }
+      paint.frame(hitX - 9, row - 9, 19, 19, HAZE);
+      paint.image(iconTexture("signNo"), hitX + 0.5, row + 0.5, { tint: 0xf7_ef_d8 });
     }
   }
 
@@ -355,188 +311,88 @@ export class Lane {
     return Math.max(0, Math.min(1, (this.#right - left) / 14, (left - x - 6) / 8));
   }
 
-  /**
-   * What a 1 asks for. A choice is a fork: two separate notes on two branches. The player's own fill is
-   * one plate across both rows. Before a crash the hand that stops it wears the shield the tank raises.
-   */
-  #one(bar: BarView, view: View) {
-    const paint = this.#painter;
-    const { rows, hitX } = this.#layout.lane;
-    const at = this.#at(bar.start);
-    const alpha = this.#fade(at);
-    const ones = bar.notes.filter(({ step, keys }) => step === 0 && keys.length === 2);
-    const offered = view.phrase.light === "tank" && view.phrase.offer?.beat === bar.start;
-    if (at < hitX - 14 || at > this.#right - 3) {
-      return;
+  /** A held guard is a bar: bright while it is down, dim once let go early. */
+  #hold({ beat, hold = 0, state }: NoteView, view: View, now: number): Array<LaneHold> {
+    const down = state === "hit" || state === "locked";
+    if (!hold || (down && now > beat + hold)) {
+      return [];
     }
-    const [note] = ones;
-    if (!note || note.state !== "upcoming") {
-      if (note?.state === "miss") {
-        this.#note(note, view);
-      }
-      return;
-    }
-    if (offered) {
-      this.#joined(bar.start, view, cover(view));
-      return;
-    }
-    const pictures = PICTURES[view.kit];
-    const middle = (rows.q + rows.w) / 2;
-    const beating = 0.5 + 0.5 * Math.cos(view.beat * Math.PI * 2);
-    const danger = openCrash(view)?.beat === bar.start;
-    this.#branches(at, { middle, alpha, faint: danger ? "q" : null });
-    for (const key of KEYS) {
-      const quiet = danger && key === "q";
-      if (danger && key === "w") {
-        paint.image(guardTexture(1), at, rows.w + 2, {
-          alpha,
-          tint: beating > 0.5 ? WHITE : 0xb8_ed_ff,
-        });
-      }
-      const kind = key === "w" ? "guard" : "attack";
-      paint.image(plateTexture(kind, pictures[key]), at, rows[key], {
-        alpha: alpha * (quiet ? 0.35 : 1),
-      });
-    }
+    const held = heldBy(view, this.#seat);
+    const colour = state === "miss" ? RED : down && !held ? HAZE : TEAL;
+    const alpha = down && held ? 0.9 : 0.55;
+    return [{ from: down ? now : beat, to: beat + hold, colour: hex(colour), alpha }];
   }
 
-  /** Both hands as one note, with what it does to the tank's guard: a broken shield, or the dome over it. */
-  #joined(start: number, view: View, guard: ReturnType<typeof cover>) {
-    const paint = this.#painter;
-    const { rows, hitX } = this.#layout.lane;
-    const at = this.#at(start);
-    if (at < hitX - 14 || at > this.#right - 3) {
-      return;
-    }
-    const { q, w } = PICTURES[view.kit];
-    const plate = joinedTexture(q, w, rows.q - rows.w);
-    const { width, height } = plate;
-    const alpha = this.#fade(at);
-    const middle = (rows.q + rows.w) / 2;
-    const grow = Math.round(1 + Math.cos(view.beat * Math.PI * 2));
-    const left = at - width / 2 - grow;
-    paint.frame(
-      left,
-      middle - height / 2 - grow,
-      width + grow * 2,
-      height + grow * 2,
-      LIGHT,
-      alpha,
-    );
-    paint.image(plate, at, middle, { alpha });
-    if (guard) {
-      paint.image(iconTexture(guard), at, middle, { alpha });
-    }
-  }
-
-  /** At the line: the fork nobody took, and the guard a fill gave away. */
-  #answer(view: View) {
-    const paint = this.#painter;
-    const { hitX, rows } = this.#layout.lane;
-    const middle = (rows.q + rows.w) / 2;
-    if (this.#fork < FORK_MS) {
-      const pictures = PICTURES[view.kit];
-      const lit = Math.floor((this.#fork / FORK_MS) * 4) % 2 ? "q" : "w";
-      const fade = Math.min(1, (FORK_MS - this.#fork) / 160);
-      paint.rect(hitX - 11, rows.w - 12, 23, rows.q - rows.w + 24, INK, fade * 0.8);
-      for (const key of KEYS) {
-        const on = key === lit;
-        const kind = key === "w" ? "guard" : "attack";
-        paint.image(plateTexture(kind, pictures[key]), hitX + 0.5, rows[key] + 0.5, {
-          alpha: fade * (on ? 1 : 0.3),
-        });
-        if (on) {
-          paint.frame(hitX - 12, rows[key] - 12, 25, 25, WHITE, fade);
-        }
-      }
-      this.#branches(hitX, { middle, alpha: fade, faint: lit === "w" ? "q" : "w" });
-    }
-    if (this.#broken < BREAK_MS) {
-      const fade = Math.min(1, (BREAK_MS - this.#broken) / 200);
-      const scale = this.#broken < 90 ? 3 : 2;
-      paint.image(iconTexture("broken"), hitX + 0.5, middle, { scale, alpha: fade });
-    }
-  }
-
-  /** The two prongs in front of a choice. */
-  #branches(
-    at: number,
-    { middle, alpha, faint }: { middle: number; alpha: number; faint: Key | null },
-  ) {
-    const paint = this.#painter;
-    for (const key of KEYS) {
-      const side = key === "w" ? -1 : 1;
-      for (let i = 0; i < 6; i++) {
-        const height = middle + side * (i * 1.2) - 1;
-        paint.rect(at - 14 + i, height, 2, 3, WHITE, alpha * (faint === key ? 0.25 : 1));
-      }
-    }
-    paint.rect(at - 19, middle - 1, 6, 2, WHITE, alpha);
-  }
-
-  /** Notes that hang on the next hand. Once it lands they turn solid, or fade where they stood. */
-  #maybe(view: View) {
-    const { x, rows } = this.#layout.lane;
-    const pictures = PICTURES[view.kit];
-    const ghosts = view.bars.flatMap((bar) => bar.ghosts);
-    const notes = view.bars.flatMap((bar) => bar.notes);
-    for (const old of this.#ghosts) {
-      if (!at(ghosts, old) && !at(notes, old)) {
-        this.#gone.push({ ...old, age: 0 });
-      }
-    }
-    this.#ghosts = ghosts;
-    for (const { beat, key, age } of [
-      ...ghosts.map((ghost) => ({ ...ghost, age: 0 })),
-      ...this.#gone,
-    ]) {
-      const left = this.#at(beat);
-      if (left < this.#right - 3 && left > x + 6) {
-        this.#painter.image(ghostTexture(key, pictures[key]), left, rows[key], {
-          alpha: this.#fade(left) * (1 - age / GONE_MS),
-          scale: 1 + (age / GONE_MS) * 0.4,
-        });
-      }
-    }
-  }
-
-  #note({ state, beat, key }: NoteView, view: View) {
-    const { rows, x } = this.#layout.lane;
-    const left = this.#at(beat);
-    if (left > this.#right - 3 || left < x + 6 || state === "hit" || state === "locked") {
-      return;
+  #note({ state, beat, key, move }: NoteView, view: View): Array<LaneNote> {
+    if (state === "hit" || state === "locked") {
+      return [];
     }
     const missed = state === "miss";
-    this.#painter.image(
-      plateTexture(key, PICTURES[view.kit][key]),
-      left,
-      rows[key] + (missed ? Math.min(7, (view.beat - beat) * 7) : 0),
-      { alpha: this.#fade(left) * (missed ? 0.4 : 1), tint: missed ? 0xc0_40_58 : WHITE },
-    );
+    return [
+      {
+        ...signOf(view.kit, this.#seat, key),
+        beat,
+        ok: !missed,
+        alpha: this.#fade(this.#at(beat)),
+        drop: missed ? Math.min(7, (view.beat - beat) * 7) : 0,
+        ring: move === "solo" && !missed ? hex(LIGHT) : undefined,
+      },
+    ];
   }
 
-  #point({ beat, keys }: Coach, now: number) {
-    const { rows, hitX } = this.#layout.lane;
+  /** An open bar: what is left of the last combo, faint. */
+  #ghosts({ start, ghosts }: BarView, view: View): Array<LaneGhost> {
+    return ghosts
+      .filter((note) => note.step > 0)
+      .map(({ step, key, hold = 0 }) => ({
+        ...signOf(view.kit, this.#seat, key),
+        beat: start + step,
+        until: start + step + hold,
+        alpha: this.#fade(this.#at(start + step)) * 0.7,
+      }));
+  }
+
+  /** The three openings on its 1, side by side. */
+  #choices(bar: BarView, view: View, coach: Coach | null): Array<LaneChoices> {
+    const at = this.#at(bar.start);
+    if (at < this.#layout.lane.hitX - 14 || at > this.#right - 3) {
+      return [];
+    }
+    const beating = ((view.beat % 1) + 1) % 1 < 0.5;
+    const options = ORDER.flatMap((key) => bar.openings.filter((each) => each.key === key)).map(
+      ({ key, ready, combo }) => ({
+        ...signOf(view.kit, this.#seat, key),
+        ready,
+        alpha: this.#fade(at),
+        // The one being taught, and the earned one once it is ready.
+        lit:
+          (coach?.beat === bar.start && coach.keys.includes(key)) ||
+          (ready && beating && (combo === "solo" || combo === "dome")),
+      }),
+    );
+    return [{ beat: bar.start, options }];
+  }
+
+  #point({ beat }: Coach, now: number) {
+    const { row, hitX } = this.#layout.lane;
     const paint = this.#painter;
     if (now > beat + 0.5) {
       return;
     }
     const grow = Math.round(1 + Math.cos(now * Math.PI * 2));
-    for (const key of keys) {
-      for (const x of new Set([Math.max(hitX, this.#at(beat)), hitX])) {
-        const size = 13 + grow;
-        if (x < this.#right - 14) {
-          for (const [sx, sy] of [
-            [-1, -1],
-            [1, -1],
-            [-1, 1],
-            [1, 1],
-          ]) {
-            const cx = x + sx * size;
-            const cy = rows[key] + sy * size;
-            paint.rect(Math.min(cx, cx - sx * 5), cy - 1, 6, 2, WHITE);
-            paint.rect(cx - 1, Math.min(cy, cy - sy * 5), 2, 6, WHITE);
-          }
+    for (const x of new Set([Math.max(hitX, this.#at(beat)), hitX])) {
+      const size = 12 + grow;
+      if (x < this.#right - 14) {
+        for (const [sx, sy] of [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ]) {
+          const cx = x + sx * size;
+          const cy = row + sy * size;
+          paint.rect(Math.min(cx, cx - sx * 5), cy - 1, 6, 2, WHITE);
+          paint.rect(cx - 1, Math.min(cy, cy - sy * 5), 2, 6, WHITE);
         }
       }
     }
@@ -544,14 +400,20 @@ export class Lane {
 
   #burst() {
     const paint = this.#painter;
-    const { hitX, beatW, rows } = this.#layout.lane;
+    const { hitX, beatW, row } = this.#layout.lane;
     for (const pop of this.#pops) {
-      const { key, verdict, offset } = pop;
+      const { key, verdict, offset, boosted } = pop;
       const p = pop.age / POP_MS[verdict];
-      const y = rows[key];
+      const y = row;
       const color = VERDICT_COLOR[verdict];
       const fade = 1 - p * p;
-      if (verdict === "perfect") {
+      if (boosted) {
+        // Leaves fly up: the archer's support made it land harder.
+        for (let i = 0; i < 6; i++) {
+          const left = hitX - 10 + i * 4;
+          paint.rect(left, y - 8 - p * (10 + (i % 3) * 5), 3, 3, LEAF, fade);
+        }
+      } else if (verdict === "perfect") {
         paint.rect(hitX - 10, y - 10, 21, 21, WHITE, (1 - p) * 0.9);
         const reach = 9 + p * 15;
         for (let i = 0; i < 12; i++) {
@@ -572,11 +434,6 @@ export class Lane {
         const edge = hitX + side * gap;
         paint.rect(Math.min(hitX, edge), y - 4, gap, 9, color, fade * 0.85);
         paint.rect(edge - 1, y - 10, 3, 21, WHITE, fade);
-        // The arrow points the way the press was off. The partners' column leaves it no room past a late edge.
-        const tail = side > 0 ? edge + 4 : hitX + 9;
-        for (let i = 0; i < 3; i++) {
-          paint.rect(tail + side * i * 2, y - 5 + i * 2, 2, 11 - i * 4, color, fade);
-        }
       } else if (verdict === "miss") {
         // The note breaks: two halves of an empty ring fall apart.
         for (let i = 0; i < 16; i++) {
@@ -591,49 +448,88 @@ export class Lane {
             fade,
           );
         }
+      } else if (verdict === "bare") {
+        // A bang with no shield up: point to the guard row.
+        paint.frame(hitX - 11, y - 11, 23, 23, SKY, fade);
+        const raise = this.#seat === "tank" ? "shield" : "charm";
+        paint.image(iconTexture(raise), hitX + 0.5, row + 0.5, { alpha: fade });
+        for (let i = 0; i < 4; i++) {
+          paint.rect(hitX - 6 + i * 2, y - 13 - i * 2, 13 - i * 4, 2, SKY, fade);
+        }
       } else {
         const shake = Math.floor(pop.age / 30) % 2 ? 1 : -1;
         paint.frame(hitX - 11 + shake, y - 11, 23, 23, color, fade);
-        if (verdict === "shut" && pop.other) {
-          // The other hand had the note: point across to its row.
-          const way = key === "w" ? 1 : -1;
-          for (let i = 0; i < 5; i++) {
-            const wide = 11 - i * 2;
-            const tip = y + way * (13 + i * 2 + Math.round(p * 4));
-            paint.rect(
-              hitX + 13 - wide / 2 + 4,
-              tip,
-              wide,
-              2,
-              HAND_COLOR[key === "w" ? "q" : "w"],
-              fade,
-            );
-          }
-        }
       }
     }
   }
 
-  /** The other two players, beside the line: they light when they play and drop when they miss. */
-  #band({ phrase: { light }, hold }: View) {
-    const paint = this.#painter;
-    const { x, h, y, rows } = this.#layout.lane;
-    paint.rect(x, y + 1, 11, h - 1, INK, 0.9);
-    for (const [i, name] of BAND.entries()) {
-      const lamp = this.#lamps[name];
-      const lit = Math.max(0, 1 - lamp.age / LAMP_MS);
-      const color = LIGHT_COLOR[name];
-      const top = i ? rows.q : rows.w;
-      if (light === name) {
-        paint.rect(x, top - 10, 11, 20, color, 0.45);
+  /** What a teammate is doing in a bar, once it is known. */
+  #doing(view: View, bar: BarView, name: Mate) {
+    if (name === "tank" || (name === "healer" && view.healer)) {
+      const { combo, chosen } = name === "tank" ? bar : bar.healer!;
+      if (!chosen) {
+        return null;
       }
-      paint.rect(x, top - 8, 11, 16, lamp.hit ? color : DUSK, lit * 0.8);
-      paint.image(iconTexture(name), x + 5.5, top + (lamp.hit ? -lit * 2 : lit * 3), {
-        alpha: lit || light === name ? 1 : 0.55,
-        tint: lamp.hit || !lit ? WHITE : HAZE,
-      });
-      const full = hold[name] >= RULES.hold;
-      paint.rect(x + 1, top + 8, Math.round(9 * hold[name]), 2, full ? color : DUSK);
+      const shield = combo === "defence" || combo === "ward";
+      return {
+        sign: COMBO_SIGN[combo],
+        color: shield ? SEAT_COLOR[name] : COMBO_COLOR[combo],
+        // The pictures keep their own colours, but for the shield, which says whose it is.
+        tint: combo === "defence" ? SEAT_COLOR.tank : WHITE,
+        quiet: combo === "offence" || combo === "mend",
+      };
     }
+    const type = bar.types[name];
+    // The dome is the healer's own support, and stops a crash.
+    const domed = name === "healer" && type === "support";
+    return {
+      sign: domed ? ("dome" as const) : type,
+      color: TYPE_COLOR[type],
+      tint: domed ? MINT : TYPE_COLOR[type],
+      quiet: type === "offence",
+    };
+  }
+
+  /** The other two players, bar by bar: only the kind of thing each is doing. */
+  #strip(view: View, beat: number) {
+    const paint = this.#painter;
+    const { x, y, w, h } = this.#layout.strip;
+    const { hitX } = this.#layout.lane;
+    const row = Math.floor(h / 2);
+    paint.rect(x, y, w, h, INK, 0.92);
+    for (const [i, name] of MATES[this.#seat].entries()) {
+      const top = y + i * row;
+      for (const bar of view.bars) {
+        const from = Math.max(hitX - 8, this.#at(bar.start) + 1);
+        const to = Math.min(this.#right, this.#at(bar.start + 4));
+        const doing = bar.step4 === 4 || to - from < 2 ? null : this.#doing(view, bar, name);
+        if (!doing) {
+          continue;
+        }
+        const { sign, color, tint, quiet } = doing;
+        const current = beat >= bar.start && beat < bar.start + 4;
+        paint.rect(from, top + 1, to - from, row - 2, color, quiet ? 0.12 : 0.3);
+        if (to - from >= 9) {
+          paint.image(iconTexture(sign), from + 6, top + row / 2, {
+            tint,
+            alpha: current || !quiet ? 1 : 0.65,
+          });
+        }
+      }
+      const hop = this.#hops[name];
+      const lit = Math.max(0, 1 - hop.age / HOP_MS);
+      const own = name === "tank" ? SEAT_COLOR.tank : PARTNER_COLOR[name];
+      paint.rect(x, top + 1, 12, row - 2, hop.hit ? own : EMBER, lit * 0.7);
+      const face = name === "tank" ? "tank" : name === "healer" && view.healer ? "mend" : name;
+      const small = face === "mend" ? 0.75 : 1;
+      paint.image(iconTexture(face), x + 6, top + row / 2 - (hop.hit ? lit * 2 : -lit * 2), {
+        scale: small,
+        alpha: 0.9,
+        tint: name === "tank" ? SEAT_COLOR.tank : WHITE,
+      });
+    }
+    paint.rect(x, y, w, 1, DUSK);
+    paint.rect(hitX, y, 1, h, WHITE, 0.5);
+    paint.rect(x, y + h - 1, w, 1, DUSK);
   }
 }

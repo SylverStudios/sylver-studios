@@ -1,8 +1,9 @@
-import { isAround, leavingOf, person, stayOf } from "../economy/cabinet.ts";
-import type { PersonDef } from "../economy/cabinet.ts";
+import { canGo, isAround, leavingOf, person, stayOf } from "../economy/cronies.ts";
+import type { PersonDef } from "../economy/cronies.ts";
 import {
   clickShare,
-  member,
+  cronyOf,
+  needsChair,
   nextDenomination,
   personPrice,
   rates,
@@ -41,6 +42,14 @@ const PAYS = { click: "Clicks pay", property: "Income", all: "Everything pays" }
 /** What a price drops by when it is divided by this. */
 export const saving = (strength: number): string => `${Math.round((1 - 1 / strength) * 100)}%`;
 
+/** What somebody does to how soon he falls asleep. */
+const sleep = ({ wakes = 1 }: PersonDef): string =>
+  wakes === 1
+    ? ""
+    : wakes < 1
+      ? `, but you fall asleep ${factor(1 / wakes)} as fast`
+      : `, and you stay awake ${factor(wakes)} as long`;
+
 /** What someone does, in a few words. */
 export function pitch(def: PersonDef): string {
   const { job } = def;
@@ -50,10 +59,7 @@ export function pitch(def: PersonDef): string {
       return "Clicks for you";
     }
     case "boost": {
-      return `${PAYS[job.target]} ${factor(strength)}`;
-    }
-    case "sleep": {
-      return `Everything pays ${factor(strength)} when you stop clicking`;
+      return `${PAYS[job.target]} ${factor(strength)}${sleep(def)}`;
     }
     case "cuts": {
       return `${job.target === "all" ? "Property and upgrades cost" : "Property costs"} ${saving(strength)} less`;
@@ -78,7 +84,7 @@ function gain(state: GameState, id: string): string {
 function deedOf(state: GameState, { id, deeds = [], ...def }: PersonDef): string | undefined {
   const stay = stayOf({ id, ...def }, state.era);
   const each = (Number.isFinite(stay) ? stay : 300) / deeds.length;
-  return deeds[Math.floor(member(state, id).served / each) % deeds.length]?.note;
+  return deeds[Math.floor(cronyOf(state, id).served / each) % deeds.length]?.note;
 }
 
 export const TIPS = {
@@ -110,7 +116,7 @@ export const TIPS = {
     if (place === "available") {
       return {
         title: def.name,
-        body: `Hire ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.`,
+        body: `Hire ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.${needsChair(state, id) ? " Every chair is taken, so somebody has to go first." : ""}`,
       };
     }
     if (place === "chance") {
@@ -122,7 +128,13 @@ export const TIPS = {
     }
     if (place === "working") {
       const deed = deedOf(state, def);
-      return { title: def.name, body: `${pitch(def)}${gain(state, id)}.\n\n${deed ?? truth}` };
+      const pays = canGo(def, state.era)
+        ? ` Fire ${them} now for ${shortMoney(severance(state, id))}, or for much more in ${clock(secondsLeft(state, id))}.`
+        : "";
+      return {
+        title: def.name,
+        body: `${pitch(def)}${gain(state, id)}.${pays}\n\n${deed ?? truth}`,
+      };
     }
     const next = ERAS[eraIndex(state.era) + 1];
     const early = !leavingOf(def, state.era) && next !== undefined && isAround(def, next.id);

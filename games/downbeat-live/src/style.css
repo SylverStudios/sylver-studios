@@ -46,6 +46,17 @@ body {
 [hidden] {
   display: none !important;
 }
+/* The training room, over everything, clear of a notch: inside a frame it cannot see one. */
+#training-room {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: env(safe-area-inset-left, 0px);
+  width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: var(--ink);
+  z-index: 1;
+}
 img {
   display: block;
   width: calc(var(--w) * var(--px) * var(--k, 1));
@@ -186,6 +197,71 @@ section[data-screen="ready"] .fight {
 #cause {
   gap: calc(var(--px) * 3);
 }
+/* The chosen weapon's combo list, big enough to learn from. */
+#combos {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  padding: calc(var(--px) * 4);
+  background: #120d1f;
+  box-shadow: 0 0 0 var(--px) var(--dusk);
+  --k: 1.5;
+}
+#combos i {
+  padding: calc(var(--px) * 2);
+  box-shadow: 0 0 0 var(--px) var(--dusk);
+}
+[data-shape="landscape"] #combos {
+  flex-direction: row;
+  align-items: stretch;
+  padding: var(--px);
+  --k: 1;
+}
+[data-shape="landscape"] #combos i {
+  padding: var(--px);
+}
+/* Character and weapon share a row on a tall screen, so the menu is no taller than it was. */
+[data-shape="portrait"] .group.half {
+  width: calc(50% - var(--px) * 6);
+  gap: calc(var(--px) * 4);
+}
+[data-shape="portrait"] .group.half button {
+  min-width: 0;
+  padding-inline: 0;
+  gap: var(--px);
+}
+/* Two sets of cards, each a little smaller, on whole pixels. */
+#combos[data-two="true"] {
+  flex-direction: column;
+}
+#combos[data-two="true"] img {
+  width: calc(var(--w) * round(var(--px) * 0.75, 1px));
+  height: calc(var(--h) * round(var(--px) * 0.75, 1px));
+}
+.hand {
+  display: flex;
+  gap: calc(var(--px) * 3);
+}
+.hand > i {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+}
+.hand > i img:last-child {
+  order: -1;
+}
+[data-shape="landscape"] #combos[data-two="true"] {
+  flex-direction: column;
+  align-items: center;
+}
+/* Two players share a keyboard, so a phone is for one. */
+@media (pointer: coarse) {
+  [data-who="both"] {
+    display: none !important;
+  }
+}
 .corner {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + var(--px) * 4);
@@ -200,6 +276,20 @@ section[data-screen="ready"] .fight {
 }
 [data-shape="portrait"] h1 {
   margin-top: calc(var(--px) * 32);
+}
+/* A short screen, or two sets of cards, would push Play off the bottom. */
+@media (max-height: 700px) {
+  [data-shape="portrait"] h1 {
+    --k: 2;
+    margin-top: calc(var(--px) * 24);
+  }
+  [data-shape="portrait"] .sheet {
+    row-gap: calc(var(--px) * 4);
+  }
+}
+[data-shape="landscape"] section:has(#combos[data-two="true"]) h1 {
+  --k: 2;
+  margin-top: calc(var(--px) * 3);
 }
 .sheet {
   display: flex;

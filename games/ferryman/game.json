@@ -2,7 +2,13 @@
   "title": "The Ferryman's Due",
   "slug": "ferryman",
   "description": "Run a bar beside the river Styx to earn your passage across.",
-  "published": "2019-04-10",
-  "era": "archive",
-  "controls": ["mouse"]
+  "published": "2019-04-11",
+  "era": "classic",
+  "controls": ["mouse"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Run a bar by the Styx",
+    "picture": "card/screenshot.webp"
+  },
+  "size": [960, 600]
 }

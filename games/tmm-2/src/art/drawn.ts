@@ -17,14 +17,14 @@ type Draw = (ctx: CanvasRenderingContext2D, frame: number) => void;
 
 const INK = "#260e14";
 
-function box(ctx: CanvasRenderingContext2D, colour: string, ...rects: Array<Array<number>>): void {
-  ctx.fillStyle = colour;
+function box(ctx: CanvasRenderingContext2D, color: string, ...rects: Array<Array<number>>): void {
+  ctx.fillStyle = color;
   for (const [x = 0, y = 0, w = 0, h = 0] of rects) {
     ctx.fillRect(x, y, w, h);
   }
 }
 
-/** Sound, music, achievements, statistics, settings and what's new, each followed by itself switched off. */
+/** Sound, music, achievements, statistics, settings, what's new and RECEIPTS, each followed by itself switched off. */
 const DOCK: ReadonlyArray<Array<Array<number>>> = [
   [
     [3, 6, 3, 4],
@@ -75,6 +75,23 @@ const DOCK: ReadonlyArray<Array<Array<number>>> = [
     [7, 8, 3, 1],
     [7, 10, 3, 1],
   ],
+  [
+    [3, 2, 10, 1],
+    [3, 3, 1, 11],
+    [12, 3, 1, 11],
+    [4, 12, 1, 1],
+    [5, 11, 1, 1],
+    [6, 12, 1, 1],
+    [7, 13, 2, 1],
+    [9, 12, 1, 1],
+    [10, 11, 1, 1],
+    [11, 12, 1, 1],
+    [5, 4, 6, 1],
+    [5, 6, 3, 1],
+    [10, 6, 1, 1],
+    [5, 8, 3, 1],
+    [10, 8, 1, 1],
+  ],
 ];
 const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void => {
   const off = frame % 2 === 1;
@@ -95,8 +112,8 @@ const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void =
 const seal: Draw = (ctx) => {
   box(ctx, "#7a0d16", [10, 26, 8, 16], [24, 26, 8, 16]);
   box(ctx, "#c4141f", [11, 26, 5, 14], [26, 26, 5, 14]);
-  const disc = (radius: number, colour: string): void => {
-    ctx.fillStyle = colour;
+  const disc = (radius: number, color: string): void => {
+    ctx.fillStyle = color;
     for (let y = -radius; y <= radius; y++) {
       const half = Math.round(Math.sqrt(radius ** 2 - y ** 2));
       ctx.fillRect(21 - half, 17 + y, half * 2, 1);
@@ -121,7 +138,7 @@ const seal: Draw = (ctx) => {
   box(ctx, "#fff3b0", [12, 6, 4, 1], [9, 9, 2, 3]);
 };
 
-/** A tileable lip and shadow that sits on the counter of the Cabinet. */
+/** A tileable lip and shadow that sits on the counter in front of his cronies. */
 const lip = (ctx: CanvasRenderingContext2D, { light, middle, dark }: Metal): void => {
   box(ctx, INK, [0, 0, 32, 1], [0, 6, 32, 1]);
   box(ctx, light, [0, 1, 32, 1]);
@@ -186,21 +203,6 @@ const sweat: Draw = (ctx) => {
   box(ctx, "#ffffff", [1, 2, 1, 2]);
 };
 
-/** Press microphones, for someone who has decided to talk. */
-const mics: Draw = (ctx) => {
-  for (const [x, y, colour] of [
-    [3, 5, "#c4141f"],
-    [15, 1, "#2a5a9a"],
-    [27, 4, "#e8a724"],
-  ] as const) {
-    box(ctx, INK, [x, y, 9, 11], [x + 2, y + 11, 5, 24 - y]);
-    box(ctx, "#8d8d99", [x + 1, y + 1, 7, 5]);
-    box(ctx, "#d9d9e2", [x + 2, y + 1, 2, 4], [x + 5, y + 2, 1, 2]);
-    box(ctx, colour, [x + 1, y + 6, 7, 4]);
-    box(ctx, "#5a5a66", [x + 3, y + 11, 3, 24 - y]);
-  }
-};
-
 /** Gilt leaves in the corners of a card. */
 const LEAVES = [
   [0, 0, 9, 2],
@@ -213,7 +215,7 @@ const LEAVES = [
 ];
 
 /**
- * The rim of a card, with a coloured band along its foot: ready, pointed at, too expensive. The
+ * The rim of a card, with a colored band along its foot: ready, pointed at, too expensive. The
  * middle stays clear for what it is made of.
  */
 function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look): void {
@@ -297,11 +299,11 @@ function scatter(count: number, put: (random: () => number) => void): void {
 /** Paints a tile of what something is made of. */
 function fill(ctx: CanvasRenderingContext2D, stuff: Stuff, marble: CanvasImageSource): void {
   const { width, height } = ctx.canvas;
-  const flecks = (colours: ReadonlyArray<string>, share: number, longest: number): void =>
+  const flecks = (colors: ReadonlyArray<string>, share: number, longest: number): void =>
     scatter(width * height * share, (random) => {
-      const colour = colours[Math.floor(random() * colours.length)]!;
+      const color = colors[Math.floor(random() * colors.length)]!;
       const long = 1 + Math.floor(random() * longest);
-      box(ctx, colour, [Math.floor(random() * width), Math.floor(random() * height), long, 1]);
+      box(ctx, color, [Math.floor(random() * width), Math.floor(random() * height), long, 1]);
     });
   switch (stuff.kind) {
     case "paper":
@@ -412,7 +414,6 @@ const DRAWN = {
   timer: { width: 11, height: 11, frames: 1, draw: timer },
   sure: { width: 15, height: 14, frames: 1, draw: sure },
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
-  mics: { width: 39, height: 28, frames: 1, draw: mics },
   seal: { width: 42, height: 44, frames: 1, draw: seal },
 };
 

@@ -16,14 +16,16 @@ import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import type { GameEvent } from "../economy/mechanic.ts";
 import { announced } from "../mechanics/achievements/model.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
+import { idOf, lastPost } from "../mechanics/posting/model.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { factsOf, quoteFor } from "../mechanics/visitors/visitors.ts";
-import { isCase } from "./dilemmas.ts";
+import { dilemmaOf } from "./dilemmas.ts";
 import { isThing } from "./facts.ts";
 import { works } from "./model.ts";
 import type { Said } from "./model.ts";
-import { chapterOf, readingOf } from "./readings.ts";
+import { chapterOf, entryOf, readingOf } from "./readings.ts";
 import type { Item } from "./readings.ts";
+import { secondTerm } from "./second-term/slot.ts";
 
 /** Something that has just happened. `n` counts them, so that the screen can tell which are new. */
 type News = Item & { n: number };
@@ -31,8 +33,8 @@ type News = Item & { n: number };
 type Reading = {
   /** RECEIPTS: all of it, the latest last. It is kept from one run to the next. */
   book: ReadonlyArray<Item>;
-  /** What has gone into the book since he last looked. */
-  fresh: ReadonlyArray<string>;
+  /** The lines of the book whose story he has not had open: the latest name on each, the latest line last. */
+  unread: ReadonlyArray<string>;
   /** Everything that has happened in this run. Nothing happens twice. */
   seen: ReadonlyArray<string>;
   /** How many decisions, and which of what crossed the screen, have been written down. */
@@ -64,37 +66,48 @@ const paste = (book: ReadonlyArray<Item>, ...more: ReadonlyArray<Item>): Readonl
 
 export const reading = defineSlot<Reading>(
   "reading",
-  { book: [], fresh: [], seen: [], decided: 0, crossed: 0, news: [], told: 0, held: false },
+  { book: [], unread: [], seen: [], decided: 0, crossed: 0, news: [], told: 0, held: false },
   pipe(
     object({
       /** Until version 0.10.0 things waited here to be read, one at a time. */
       pile: items,
       book: items,
-      fresh: names,
+      /** Until version 0.17.6 this was `fresh`, which held everything since he last opened RECEIPTS. All of that counts as read. */
+      unread: names,
       seen: names,
       decided: whole,
       crossed: whole,
       held: optional(boolean(), false),
     }),
-    transform(({ pile, ...slice }) => ({
-      ...slice,
-      book: paste(slice.book, ...pile),
-      // Whatever was on the screen when the game closed is old news.
-      news: [],
-      told: 0,
-    })),
+    transform(({ pile, unread, ...slice }) => {
+      const book = paste(slice.book, ...pile);
+      const latest = new Map(book.map(({ id }) => [entryOf(id), id]));
+      return {
+        ...slice,
+        book,
+        // A name that means nothing anymore is not in the book, and nobody could ever read it.
+        unread: unread.filter((id) => latest.get(entryOf(id)) === id),
+        // Whatever was on the screen when the game closed is old news.
+        news: [],
+        told: 0,
+      };
+    }),
   ),
 );
 
 /** Puts something in the book without a word about it. */
-function file(state: GameState, ...more: ReadonlyArray<Item>): GameState {
-  const { book, fresh } = reading.of(state);
-  const ids = more.map(({ id }) => id);
-  return reading.put(state, {
-    book: paste(book, ...more),
-    fresh: [...fresh.filter((id) => !ids.includes(id)), ...ids],
-  });
+function file(state: GameState, item: Item): GameState {
+  const { book, unread } = reading.of(state);
+  const others = unread.filter((id) => entryOf(id) !== entryOf(item.id));
+  return reading.put(state, { book: paste(book, item), unread: [...others, item.id] });
 }
+
+/** He has had the story of this open. */
+export const read = (state: GameState, id: string): GameState =>
+  reading.put(state, { unread: reading.of(state).unread.filter((each) => each !== id) });
+
+/** For what he has just read whole on a card: it goes into the book as read. */
+const fileRead = (state: GameState, item: Item): GameState => read(file(state, item), item.id);
 
 /** Has the screen show it for a moment. */
 function show(state: GameState, item: Item): GameState {
@@ -116,12 +129,17 @@ export function tell(state: GameState, id: string, paid = 0): GameState {
   return chapterOf(id) ? file(shown, item) : shown;
 }
 
+/** What comes with a decision has a card, which says it all, so nothing comes up just ahead of that. */
+function bought(state: GameState, thing: string): GameState {
+  const id = `thing/${thing}`;
+  const { seen } = reading.of(state);
+  return dilemmaOf(thing) && !seen.includes(id)
+    ? file(reading.put(state, { seen: [...seen, id] }), { id, paid: 0 })
+    : tell(state, id);
+}
+
 /** Only true for now, so it is not kept, and may be said again. */
 export const warnUnsaved = (state: GameState): GameState => show(state, { id: "unsaved", paid: 0 });
-
-/** He has looked at these, or at the whole list of them. */
-export const look = (state: GameState, ...ids: ReadonlyArray<string>): GameState =>
-  reading.put(state, { fresh: reading.of(state).fresh.filter((id) => !ids.includes(id)) });
 
 export const learnToHold = (state: GameState): GameState | null =>
   reading.of(state).held ? null : reading.put(state, { held: true });
@@ -134,16 +152,34 @@ const ENDINGS = new Map([
   ["retired", "goodbye"],
 ]);
 
+/** What happens in his second term, and what is written about it. */
+const PAGES = new Map([
+  ["taken", "tribute"],
+  ["fight", "fight"],
+  ["blocked", "blocked"],
+  ["over", "ruled"],
+]);
+
 function hear(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case "click":
       return state.clicks === 1 ? tell(state, "first-cent") : state;
+    case "awake":
+      return show(state, { id: "woken", paid: 0 });
     case "buy":
-      return isThing(event.property) ? tell(state, `thing/${event.property}`) : state;
+      return isThing(event.property) ? bought(state, event.property) : state;
     case "hire":
       return tell(state, `hired/${event.person}`);
     case "mechanic": {
-      const ending = event.from === "cabinet" ? ENDINGS.get(event.what) : undefined;
+      const posted = event.from === "posting" ? lastPost(state) : undefined;
+      if (posted) {
+        return fileRead(state, { id: `post/${idOf(posted)}`, paid: 0 });
+      }
+      if (event.from === secondTerm.id && event.who) {
+        const page = PAGES.get(event.what);
+        return page ? tell(state, `${page}/${event.who}`, event.paid) : state;
+      }
+      const ending = event.from === "cronies" ? ENDINGS.get(event.what) : undefined;
       return ending && event.who
         ? tell(state, `${ending}/${event.who}/${state.era}`, event.paid)
         : state;
@@ -158,13 +194,18 @@ const decision = ({ thing, answer, outcome }: Said): Item => ({
   paid: 0,
 });
 
-/** A decision has been read on its card, so once that is away it goes straight into the book. */
+/** A decision has been read on its card, and so has the thing it was about, so once that is away it goes straight into the book. */
 function decide(state: GameState): GameState {
   const { answers, open } = works.of(state);
   const { decided } = reading.of(state);
   const away = open?.said ? answers.slice(0, -1) : answers;
   return away.length > decided
-    ? reading.put(file(state, ...away.slice(decided).map(decision)), { decided: away.length })
+    ? reading.put(
+        away
+          .slice(decided)
+          .reduce((now, said) => read(fileRead(now, decision(said)), `thing/${said.thing}`), state),
+        { decided: away.length },
+      )
     : state;
 }
 
@@ -194,12 +235,6 @@ function award(state: GameState): GameState {
     : honored;
 }
 
-/** A case has just come. The view leaves it a moment before the card. */
-function serve(state: GameState): GameState {
-  const { open } = works.of(state);
-  return open && !open.said && isCase(open.thing) ? tell(state, `served/${open.thing}`) : state;
-}
-
 /** Everything he has is in the book, whatever an older version left out of it. */
 function wake(state: GameState): GameState {
   const { book, seen } = reading.of(state);
@@ -222,6 +257,6 @@ export default defineMechanic(reading, {
   unlock: "trust-fund-kid",
   wake,
   react: hear,
-  advance: (state) => award(clip(serve(decide(state)))),
-  keep: ({ book, held }) => ({ ...reading.initial, book, held }),
+  advance: (state) => award(clip(decide(state))),
+  keep: ({ book, unread, held }) => ({ ...reading.initial, book, unread, held }),
 });

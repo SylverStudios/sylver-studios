@@ -2,7 +2,14 @@
   "title": "Supervirus",
   "slug": "supervirus",
   "description": "Eat anything smaller than you and avoid anything larger.",
-  "published": "2019-02-16",
-  "era": "archive",
-  "controls": ["keyboard"]
+  "published": "2013-07-25",
+  "era": "classic",
+  "controls": ["keyboard"],
+  "card": {
+    "glyph": "card/glyph.svg",
+    "hint": "Arrow keys to steer",
+    "picture": "card/screenshot.webp"
+  },
+  "size": [840, 808],
+  "remake": "gigavirus"
 }

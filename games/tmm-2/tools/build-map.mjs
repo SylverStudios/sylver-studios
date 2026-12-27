@@ -1,4 +1,4 @@
-/** Rasterises US state shapes (Census data via us-atlas) into the map the game paints at runtime. */
+/** Rasterizes US state shapes (Census data via us-atlas) into the map the game paints at runtime. */
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { geoAlbersUsa, geoPath } from "d3-geo";
