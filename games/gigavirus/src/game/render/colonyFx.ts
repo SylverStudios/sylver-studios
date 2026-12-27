@@ -358,17 +358,28 @@ export class ColonyFx {
   }
 
   /**
-   * Crawling buds, over the bud's creature sprite, whose edible outline shows round it: a soft, dull slug that stretches and bunches as it creeps and
-   * leaves a slime trail. Stand-in for boss.colony.bud. Nothing in it is a danger color.
+   * Buds, over the bud's creature sprite, whose edible outline shows round it: a soft, dull slug that stretches and
+   * bunches as it creeps and leaves a slime trail. One that has stopped to dig in draws itself into a ball inside
+   * its outline and loses the trail. Stand-in for boss.colony.bud. Nothing in it is a danger color.
    */
   private drawBuds(col: ColonyBoss, sim: Sim, css: number): void {
     const B = this.body;
     const F = this.fx;
     for (const s of col.satelliteViews(sim.time)) {
-      if (s.state !== "crawl") {
+      if (s.state !== "crawl" && s.state !== "dig") {
         continue;
       }
       const r = Math.max(s.bud, 9 * css);
+      if (s.state === "dig") {
+        const k = 0.9 - 0.12 * smoothstep(s.u);
+        F.fillStyle(COL.cellRim, 1);
+        F.fillCircle(s.x, s.y, r * k);
+        F.fillStyle(COL.bud, 1);
+        F.fillCircle(s.x, s.y, r * k * 0.84);
+        F.fillStyle(COL.cellRim, 0.55);
+        F.fillCircle(s.x, s.y, r * k * 0.3);
+        continue;
+      }
       const ca = Math.cos(s.dir);
       const sa = Math.sin(s.dir);
       const inch = col.broken() ? 0 : Math.sin(sim.time * 5);

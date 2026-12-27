@@ -1408,6 +1408,7 @@ export class PlayScene extends Phaser.Scene {
       case "partSet":
       case "partLand":
       case "partEnd":
+      case "colonyDig":
         break;
       case "chainBurst":
       case "virionHit":

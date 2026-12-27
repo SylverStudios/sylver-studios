@@ -65,6 +65,8 @@ export class BossTracker {
   private sets: Array<PartSet> = [];
   private readonly partSet = new Map<number, PartSet>();
   private setSeq = 0;
+  /** Colony buds that stopped to dig in, still in their bite window. */
+  private readonly digging = new Set<number>();
   /** The set whose catch the boss's next shrink pays for. */
   private lastCatch: PartSet | null = null;
 
@@ -80,6 +82,7 @@ export class BossTracker {
     this.fight = null;
     this.sets = [];
     this.partSet.clear();
+    this.digging.clear();
     this.setSeq = 0;
   }
 
@@ -140,11 +143,17 @@ export class BossTracker {
         this.satellite(sim, f, "plant", e);
         break;
       case "colonyRoot":
-        this.satellite(sim, f, "root", e);
+        this.satellite(sim, f, e.dug ? "dug" : "root", e);
+        break;
+      case "colonyDig":
+        this.digging.add(e.id);
+        this.satellite(sim, f, "stop", e);
         break;
       case "eat": {
-        if (e.species === "satellite" || e.species === "satbud") {
-          this.satellite(sim, f, e.species === "satbud" ? "eatBud" : "eat", e);
+        if (e.species === "satellite") {
+          this.satellite(sim, f, "eat", e);
+        } else if (e.species === "satbud") {
+          this.satellite(sim, f, this.digging.has(e.id) ? "bite" : "eatBud", e);
         }
         const set = this.partSet.get(e.id);
         if (set) {

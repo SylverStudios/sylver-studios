@@ -95,7 +95,7 @@ function satelliteBite(biteAt: number) {
   fightOn(sim);
   const p = sim.player;
   const r = p.r;
-  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+  for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
     stepN(sim, 1, idle, park(sim, r));
   }
   stepN(sim, 60 * 2, idle, park(sim, r));
@@ -153,7 +153,7 @@ function satelliteTouch(gap: number, bite: boolean, outgrownFirst = false): Arra
     cell.vx = 0;
     cell.vy = 0;
   };
-  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+  for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
     stepN(sim, 1, idle, wait);
   }
   stepN(sim, 60 * 2, idle, wait);
@@ -236,7 +236,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     ] as const) {
       const r = entry + (boss.r - entry) * f;
       const plants: Array<Extract<SimEvent, { type: "colonyPlant" }>> = [];
-      for (let i = 0; i < 60 * 15; i++) {
+      for (let i = 0; i < 60 * 15 || (i < 60 * 60 && sats(sim).length < cap); i++) {
         for (const e of stepN(sim, 1, idle, park(sim, r))) {
           if (e.type === "colonyPlant") {
             plants.push(e);
@@ -252,7 +252,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     }
   });
 
-  it("a bud crawls out from her side, slower than a loose cell swims home, and roots at a clear spot", () => {
+  it("a bud hurries out from her side until a satellite has room, then crawls slower than a loose cell swims home, and roots at a clear spot", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const sim = colonySim(seed);
       sim.godMode = true;
@@ -260,7 +260,9 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
       const boss = sim.bossCreature()!;
       const r = sim.player.r;
       const first = untilBud(sim, r);
-      expect(len(first.x - boss.x, first.y - boss.y)).toBeLessThan(boss.r + 10);
+      expect(len(first.x - boss.x, first.y - boss.y)).toBeLessThan(
+        boss.r + COLONY.budExit * dt + 1,
+      );
       expect(first.bud).toBeGreaterThan(r * COLONY.cellRatio * 1.5);
       expect(COLONY.budSpeed).toBeLessThan(sim.topSpeed() * COLONY.cellHome);
       let last = first;
@@ -272,7 +274,11 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
           expect(sats(sim)).toHaveLength(0);
           expect(col(sim).satelliteViews(sim.time)).toHaveLength(1);
           const moved = len(now.x - last.x, now.y - last.y);
-          expect(moved).toBeLessThanOrEqual(COLONY.budSpeed * dt + 1e-6);
+          const room =
+            COLONY.satRing * now.r + Math.max(COLONY.satChannelMin, r * COLONY.satChannel[0]);
+          const open = len(last.x - boss.x, last.y - boss.y) - boss.r > room + 10;
+          const top = open ? COLONY.budSpeed : COLONY.budExit;
+          expect(moved).toBeLessThanOrEqual(top * dt + 1e-6);
           last = now;
         }
       }
@@ -386,7 +392,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     fightOn(sim);
     const p = sim.player;
     const r = p.r;
-    for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
       stepN(sim, 1, idle, park(sim, r));
     }
     stepN(sim, 60 * 2, idle, park(sim, r));
@@ -451,7 +457,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     fightOn(sim);
     const p = sim.player;
     const r = p.r;
-    for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
       stepN(sim, 1, idle, park(sim, r));
     }
     stepN(sim, 60 * 2, idle, park(sim, r));
