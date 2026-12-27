@@ -6,7 +6,7 @@ export { posts };
 
 export const SITE = "https://sylverstudios.dev";
 
-/** An article's address. Its day is the day it was published in UTC, as it has always been. */
+/** A post's address. Its day is the day it was published in UTC, as it has always been. */
 export const path = ({ section, year, month, day, slug }: Post): string =>
   AppRoute.Article.href({ params: { section, year, month, day, slug } });
 
@@ -30,7 +30,7 @@ export const day = (post: Post): string =>
     timeZone: "UTC",
   });
 
-/** The articles either side of one, by date. */
+/** The posts either side of one, by date. */
 export const beside = (
   post: Post,
 ): { readonly older: Post | undefined; readonly newer: Post | undefined } => {
@@ -38,14 +38,14 @@ export const beside = (
   return { older: posts[at + 1], newer: at > 0 ? posts[at - 1] : undefined };
 };
 
-/** A tag as an anchor on the page of articles by tag. */
+/** A tag as an anchor on the page of posts by tag. */
 export const anchor = (tag: string): string =>
   tag
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** Every tag with its articles, newest first, in the order the tags were first used. */
+/** Every tag with its posts, newest first, in the order the tags were first used. */
 export const tags: ReadonlyArray<{ readonly name: string; readonly posts: ReadonlyArray<Post> }> =
   (() => {
     const found = new Map<string, Array<Post>>();

@@ -17,7 +17,7 @@ export type PoolEvent = typeof PoolEvent.Type;
  * Draws the liquid silver and the foil cards on a canvas, for as long as the canvas lives.
  *
  * Three.js and the shaders are their own chunk, fetched the first time a page with cards is in
- * front. A visitor who lands on an article never downloads them: reading pages show a still
+ * front. A visitor who lands on a post never downloads them: reading pages show a still
  * picture of the pool until then.
  */
 export const Pool = Mount.makeStream(
