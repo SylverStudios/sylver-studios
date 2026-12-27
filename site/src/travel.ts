@@ -7,7 +7,7 @@
 //   it, and the other way about.
 // - nest: a page that is reached from inside another grows out of whatever led to it (a card, a
 //   row of a list, a tag) and closes back into it.
-// - turn: between two pages of a kind, such as one article and the next, the panels pass
+// - turn: between two pages of a kind, such as one post and the next, the panels pass
 //   sideways.
 //
 // The new page is in place from the first frame, with its address, scroll and focus. What moves

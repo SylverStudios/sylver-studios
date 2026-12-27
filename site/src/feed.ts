@@ -15,7 +15,7 @@ const escape = (text: string) =>
 
 const sources = import.meta.glob<Source>("../content/posts/*.md");
 
-/** An article's text as HTML, rendered by the same view as its page. */
+/** A post's text as HTML, rendered by the same view as its page. */
 const html = (post: Post) =>
   Effect.gen(function* () {
     const source = yield* Effect.promise(() => sources[`../content/posts/${post.file}.md`]!());
@@ -55,7 +55,7 @@ const entry = (post: Post) =>
     ].join("");
   });
 
-/** The ten newest articles, as the feed has always carried them. */
+/** The ten newest posts, as the feed has always carried them. */
 export const feed = Effect.map(Effect.forEach(posts.slice(0, 10), entry), (entries) =>
   [
     `<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom">`,

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
-// The Markdown vocabulary of the articles and the About pages, shared by the build, which rejects
-// anything outside it, and by the views that draw each island. Articles are CommonMark with no raw
+// The Markdown vocabulary of the posts and the About pages, shared by the build, which rejects
+// anything outside it, and by the views that draw each island. Posts are CommonMark with no raw
 // HTML, so everything that used to be an HTML snippet in a post is an island here.
 
 /** Blocks: `::Name{key="value"}` on its own line, or `:::Name` ... `:::` around Markdown. */
@@ -43,7 +43,7 @@ export const PageFrontmatter = Schema.Struct({
   image: Schema.optionalKey(Schema.String),
 });
 
-/** One article as the lists, the feed and the sitemap know it. The text is loaded apart. */
+/** One post as the lists, the feed and the sitemap know it. The text is loaded apart. */
 export interface Post {
   /** The file in content/posts, without its extension. */
   readonly file: string;

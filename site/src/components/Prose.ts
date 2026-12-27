@@ -108,9 +108,9 @@ export const Text = <M>(h: Html.H<M>, source: Source) =>
   }).class("prose");
 
 /**
- * The text of an article or an About page, each in its own chunk. A page asks for it by the name
+ * The text of a post or an About page, each in its own chunk. A page asks for it by the name
  * of its file under content/. The build renders the text into the page's HTML; a visitor's browser
- * fetches the chunk only for the article it opens.
+ * fetches the chunk only for the post it opens.
  */
 export const prose = <Name extends string>(name: Name, load: () => Promise<unknown>) =>
   Component.lazy(name, () =>

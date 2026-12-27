@@ -1,4 +1,4 @@
-// Typographic punctuation for the articles. They are written with straight quotes, double hyphens
+// Typographic punctuation for the posts. They are written with straight quotes, double hyphens
 // and three full stops, and have always been published with curly quotes, dashes and an ellipsis.
 // Effect UI's Markdown leaves punctuation as written, so the build does it. Code is left alone.
 import type { Markdown } from "effect/ui/html";
@@ -87,7 +87,7 @@ function block(node: Block): Block {
   }
 }
 
-/** A compiled article with its punctuation set. */
+/** A compiled post with its punctuation set. */
 export const typesetDocument = (document: Markdown.DocumentEncoded): Markdown.DocumentEncoded => ({
   ...document,
   blocks: document.blocks.map(block),
