@@ -11,6 +11,7 @@ export interface Slice {
 /** What just happened, for mechanics that care. */
 export type GameEvent =
   | { type: "click" }
+  | { type: "asleep" | "awake" }
   | { type: "mint" }
   | { type: "buy" | "upgrade"; property: string }
   | { type: "hire" | "fire" | "walk"; person: string }
@@ -68,6 +69,8 @@ export interface Hooks<S extends Slice> {
   wake?(state: GameState): GameState;
   /** While true, nobody else comes up with anything new, and visitors stay away. Time goes on. */
   holds?(state: GameState): boolean;
+  /** While true there is something to watch and nothing to press, so he does not grow tired of waiting. */
+  shows?(state: GameState): boolean;
 }
 
 export type Mechanic<S extends Slice = Slice> = Hooks<S> & { slot: Slot<S> };

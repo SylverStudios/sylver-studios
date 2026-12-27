@@ -1,6 +1,18 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import "./set.ts";
-import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
+import {
+  addEffect,
+  advance,
+  click,
+  createGame,
+  DOZE,
+  hire,
+  isAsleep,
+  isStill,
+  rates,
+  restart,
+  upgradeMint,
+} from "../economy/economy.ts";
 import { person, stayOf } from "../economy/cronies.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
@@ -199,8 +211,51 @@ describe("what happens once", () => {
     const steady = (state: GameState, to: number) => state.cash + income(state) * to;
     const still = wait(start, seconds - 1);
     expect(still.cash / steady(start, seconds - 1)).toBeCloseTo(1, 6);
-    const { state } = catchUp({ ...still, cash: 0 }, 0, 600_000);
+    const state = catchUp({ ...still, cash: 0 }, 0, 600_000);
     expect(state.cash / (lump + income(start) * 600)).toBeCloseTo(1, 6);
+  });
+});
+
+const alone = (state: GameState): GameState => ({ ...state, clicks: 1, idle: 0 });
+const rich = (): GameState => own(before("shore-haven"), "shore-haven");
+
+describe("left alone", () => {
+  it("falls asleep after 30 seconds, and then everything stands still until he is pressed", () => {
+    const start = addEffect(alone(rich()), {
+      id: "x",
+      target: "all",
+      multiplier: 2,
+      secondsLeft: DOZE.after + 5,
+    });
+    const asleep = wait(start, DOZE.after);
+    expect(isAsleep(wait(start, DOZE.after - 1))).toBe(false);
+    expect(isAsleep(asleep)).toBe(true);
+    expect(wait(asleep, 3600)).toEqual(asleep);
+    expect(isAsleep(click(asleep))).toBe(false);
+    expect(wait(click(asleep), 1).seconds).toBeGreaterThan(asleep.seconds);
+  });
+
+  it("never falls asleep before his first press, nor while there is only something to watch", () => {
+    expect(wait({ ...rich(), clicks: 0 }, 100).idle).toBe(0);
+    const ending = works.put(alone(rich()), { ending: 100 });
+    expect(wait(ending, 60).idle).toBe(0);
+    expect(isAsleep(catchUp(ending, 0, 3_600_000))).toBe(true);
+  });
+
+  it("is not asleep behind a card, but nothing waits longer than that for an answer", () => {
+    const open = { ...asked("bonwit-teller"), clicks: 1, idle: 0 };
+    const stopped = wait(open, DOZE.after);
+    expect(wait(stopped, 3600)).toEqual(stopped);
+    expect(isStill(stopped)).toBe(true);
+    expect(isAsleep(stopped)).toBe(false);
+    expect(answer(stopped, 0) ?? answer(stopped, 1)).not.toBeNull();
+  });
+
+  it("starts counting again when a card comes up", () => {
+    const bought = alone(own(before("bonwit-teller"), "bonwit-teller"));
+    const up = wait({ ...bought, idle: 20 }, OPENS_AFTER + 0.5);
+    expect(onTheTable(up)).not.toBeNull();
+    expect(up.idle).toBeLessThan(OPENS_AFTER + 1);
   });
 });
 
@@ -213,7 +268,7 @@ describe("a dilemma", () => {
   });
 
   it("waits until somebody is there to ask", () => {
-    const { state } = catchUp(own(before("bonwit-teller"), "bonwit-teller"), 0, 600_000);
+    const state = catchUp(own(before("bonwit-teller"), "bonwit-teller"), 0, 600_000);
     expect(onTheTable(state)).toBeNull();
     expect(onTheTable(wait(state, OPENS_AFTER + 0.5))?.thing).toBe("bonwit-teller");
   });

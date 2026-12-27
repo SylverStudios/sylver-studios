@@ -1,6 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
 import { ALL_LINES } from "../../audio/voice.ts";
+import { isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -94,7 +95,7 @@ const view: MakeView = (stage) => {
 
   if (visitors.of(stage.state).seed === UNDRAWN) {
     const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
-    stage.act((state) => visitors.put(state, { seed }));
+    stage.note((state) => visitors.put(state, { seed }));
   }
 
   tips.add({
@@ -175,7 +176,7 @@ const view: MakeView = (stage) => {
     const { kind } = stage.floor;
     const behind = kind === "case" || kind === "dilemma";
     if (visitors.of(stage.state).behind !== behind) {
-      stage.act((state) => visitors.put(state, { behind }));
+      stage.note((state) => visitors.put(state, { behind }));
     }
   };
 
@@ -326,6 +327,7 @@ const view: MakeView = (stage) => {
       }
       if (here && where) {
         visitor?.update(deltaMs, here.progress, hits, taken, where);
+        visitor?.rest(isAsleep(state), [stage.trump.face, stage.trump.grasp]);
         last = visitor?.point ?? last;
       }
       wait();

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { OFFLINE_CAP_SECONDS } from "./balance.ts";
 import { BUSY } from "./busy.ts";
 import { createGame, estate } from "./economy.ts";
 import { duration, money, rate, shortMoney, split, tightMoney, tightRate } from "./format.ts";
-import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
+import { deserialize, pack, serialize, unpack } from "./save.ts";
 
 const landlord = {
   ...createGame(),
@@ -74,7 +73,7 @@ describe("saving", () => {
     const { cronies, ...others } = landlord;
     const state = { ...others, cabinet: cronies, mechanics: { cabinet: { idle: 2 } } };
     expect(deserialize(JSON.stringify({ version: 5, savedAt: 1000, state }))).toEqual({
-      state: { ...landlord, mechanics: { cronies: { idle: 2 } } },
+      state: { ...landlord, mechanics: { cronies: {} } },
       savedAt: 1000,
     });
   });
@@ -115,20 +114,6 @@ describe("carrying a save by hand", () => {
   it("refuses anything that is not a save", () => {
     expect(unpack("covfefe")).toBeNull();
     expect(unpack(pack('{"version":99}'))).toBeNull();
-  });
-});
-
-describe("offline income", () => {
-  it("pays rent for time away, raised by the two gold states", () => {
-    const report = catchUp(landlord, 0, 60_000);
-    expect(report.seconds).toBe(60);
-    expect(report.earned).toBeCloseTo(360 * 1.04);
-    expect(report.state.cash).toBeCloseTo(12.34 + 360 * 1.04);
-  });
-
-  it("caps a long absence and ignores a clock set backward", () => {
-    expect(catchUp(landlord, 0, 1e12).seconds).toBe(OFFLINE_CAP_SECONDS);
-    expect(catchUp(landlord, 5000, 0).earned).toBe(0);
   });
 });
 

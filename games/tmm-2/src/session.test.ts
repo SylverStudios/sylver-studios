@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createGame, estate } from "./economy/economy.ts";
+import { createGame, DOZE, estate, isAsleep, rates } from "./economy/economy.ts";
+import type { GameState } from "./economy/economy.ts";
 import { deserialize, pack, serialize } from "./economy/save.ts";
 import { declare } from "./mechanics/bankruptcy/model.ts";
 import { Session } from "./session.ts";
@@ -13,6 +14,8 @@ const rich = {
   eraStarts: [0, 0],
   properties: estate({ tenement: 10 }),
 } as const;
+
+const AWAKE = { watching: true, dozes: true };
 
 let kept: Map<string, string>;
 let full: boolean;
@@ -119,9 +122,51 @@ it("neither pays nor charges for a clock that is set back", () => {
   kept.set(SAVE, serialize(rich, Date.now()));
   const session = open();
   vi.setSystemTime(1e12 - 3_600_000);
-  session.tick(true);
+  session.tick(AWAKE);
   expect(session.state.cash).toBe(1e6);
   vi.setSystemTime(1e12 - 3_599_000);
-  session.tick(true);
+  session.tick(AWAKE);
   expect(session.state.cash).toBeGreaterThan(1e6);
+});
+
+const paid = (state: GameState): GameState => ({ ...state, cash: 7 });
+const same = (state: GameState): GameState => ({ ...state });
+
+const left = (hours: number): Session => {
+  kept.set(SAVE, serialize({ ...rich, clicks: 1 }, Date.now() - hours * 3_600_000));
+  return open();
+};
+
+describe("left alone", () => {
+  it("comes back to him asleep, with nothing paid since he dropped off", () => {
+    const { state } = left(5);
+    expect(isAsleep(state)).toBe(true);
+    expect(state.cash).toBeCloseTo(1e6 + rates(state).perSecond * DOZE.after);
+    expect(left(0.5).state.cash).toBe(state.cash);
+  });
+
+  it("falls asleep in a tab that is out of sight, even behind the curtain", () => {
+    const session = left(0);
+    vi.setSystemTime(1e12 + 3_600_000);
+    session.tick({ watching: false, dozes: false });
+    expect(isAsleep(session.state)).toBe(true);
+  });
+
+  it("does nothing for him while he is asleep but write down what he reads", () => {
+    const session = left(1);
+    expect(session.act(paid)).toBe(false);
+    expect(session.note(paid)).toBe(true);
+    expect(isAsleep(session.state)).toBe(true);
+    session.click();
+    expect(session.act(paid)).toBe(true);
+  });
+
+  it("is kept awake by what he does, and not by what he reads", () => {
+    const session = left(0);
+    session.state = { ...session.state, idle: 20 };
+    session.note(same);
+    expect(session.state.idle).toBe(20);
+    session.act(same);
+    expect(session.state.idle).toBe(0);
+  });
 });

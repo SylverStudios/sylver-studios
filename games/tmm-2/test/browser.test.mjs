@@ -950,6 +950,11 @@ const momentMakers = (things) => {
       kinds: ["fight"],
       steps: [...Array(4).fill(""), CALIFORNIA],
     },
+    {
+      state: { ...rich, idle: 29, mechanics: { ...begun, ...calm } },
+      kinds: ["woken"],
+      steps: ["", "Space"],
+    },
   ];
 };
 
@@ -1025,7 +1030,7 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   }
   const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
   assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
-  assert.deepEqual(bare, ["first-cent", "unsaved"], "these have nothing more to say");
+  assert.deepEqual(bare, ["first-cent", "woken", "unsaved"], "these have nothing more to say");
 });
 
 /** Two things he has bought and somebody he has hired, and the story of none of them read. */
@@ -1131,6 +1136,63 @@ test("a line of RECEIPTS is new until it is pressed", { timeout: 90_000 }, async
   await page.reload();
   await reopened(page);
   assert.equal((await receipts(page)).unread, 0, "and it stays read");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test(
+  "he falls asleep when he is left alone, and only a press on him wakes him",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await open(
+      { width: 390, height: 664 },
+      { ...save, state: { ...save.state, idle: 28 } },
+      { hasTouch: true, isMobile: true },
+    );
+    await page.keyboard.press("Enter");
+    await play(page, 4);
+    const asleep = await savedState(page);
+    const { at } = await receipts(page);
+    await page.touchscreen.tap(...at);
+    await play(page, 30);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
+    await play(page, 6);
+    const later = await savedState(page);
+    assert.deepEqual([later.cash, later.mintTier], [asleep.cash, asleep.mintTier], "nothing moves");
+    assert.equal(await momentAt(page, "woken"), null);
+    await page.touchscreen.tap(285, 480);
+    await play(page, 1);
+    assert.ok(await momentAt(page, "woken"), "a press on him wakes him");
+    await play(page, 6);
+    assert.ok((await savedState(page)).cash > later.cash, "and the money comes in again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test("he is asleep when a game is opened again, with nobody over his head", async () => {
+  const { page, errors, context } = await openStill(
+    { width: 390, height: 664 },
+    {
+      version: 6,
+      savedAt: Date.now() - 3_600_000,
+      state: { cash: 0, clicks: 5, mechanics: begun },
+    },
+    { hasTouch: true, isMobile: true, scale: 3 },
+  );
+  await page.keyboard.press("Enter");
+  await play(page, 2);
+  assert.match(await page.evaluate(() => document.body.dataset.room), /fred-trump\/offered/);
+  const { data, width } = PNG.sync.read(await page.screenshot({ scale: "css" }));
+  // His forehead and his hair, right under whoever is at the door.
+  const dots = Array.from({ length: 60 * 32 }, (_, i) => {
+    const at = ((398 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
+    return data[at] > 150 && data[at] - data[at + 2] > 60;
+  });
+  const his = dots.filter(Boolean).length / dots.length;
+  assert.ok(his > 0.7, `only ${his} of it is his`);
   assert.deepEqual(errors, []);
   await context.close();
 });

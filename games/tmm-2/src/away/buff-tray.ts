@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { isAsleep } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -212,7 +213,9 @@ export class Tray {
   private boundsOf(i: number): Rect | null {
     const { side } = this.size;
     const spot = this.list[i] && this.spots[i];
-    return spot ? { x: spot.x - side / 2, y: spot.y - side / 2, width: side, height: side } : null;
+    return spot && this.shown.get(this.list[i]!.key)?.root.visible
+      ? { x: spot.x - side / 2, y: spot.y - side / 2, width: side, height: side }
+      : null;
   }
 
   /** `from` is where a new one flies in from: the card that gave it, or the post. */
@@ -260,6 +263,8 @@ export class Tray {
           Math.round(start.x + (spot.x - start.x) * eased),
           Math.round(start.y + (spot.y - start.y) * eased),
         )
+        // Nothing runs out while he is asleep, and his head may lie where these are.
+        .setVisible(!isAsleep(state))
         .setScale(t < 1 ? 2 - eased : 1)
         .setAlpha(
           left < Math.min(ENDS.most, seconds * ENDS.share) && Math.floor(left * 3) % 2 === 1

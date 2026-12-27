@@ -3,7 +3,7 @@ import { SHOP_KEYS } from "../content/keys.ts";
 import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { canAfford, nextDenomination } from "../economy/economy.ts";
+import { canAfford, isAsleep, nextDenomination } from "../economy/economy.ts";
 import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
 import { layout } from "../layout.ts";
@@ -194,7 +194,7 @@ export class AwayScene extends GameScene {
   }
 
   protected override warnUnsaved(): void {
-    this.session.act(warnUnsaved);
+    this.session.note(warnUnsaved);
   }
 
   protected override sellThings(): void {
@@ -220,9 +220,7 @@ export class AwayScene extends GameScene {
         }
       }
     }
-    if (!this.reporting) {
-      this.paidOut(over);
-    }
+    this.paidOut(over);
     this.told = told;
     this.watchCount(before);
     for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
@@ -345,6 +343,10 @@ export class AwayScene extends GameScene {
     if (name === null) {
       return;
     }
+    if (isAsleep(this.session.state)) {
+      this.audio.play("denied", 0.45);
+      return;
+    }
     if (works.of(this.session.state).count) {
       if (this.session.act((state) => holdDown(state, name))) {
         this.hand = pointer;
@@ -430,7 +432,7 @@ export class AwayScene extends GameScene {
     }
     if (this.hand && !this.hand.isDown) {
       this.hand = null;
-      this.session.act(letGo);
+      this.session.note(letGo);
     }
     const [was, now] = [peeling(before), peeling(state)];
     const { holding = null } = works.of(before).count ?? {};
@@ -470,7 +472,7 @@ export class AwayScene extends GameScene {
           return offer ? this.printed(state, offer) : null;
         },
         tips: {
-          story: () => void this.session.act(learnToHold),
+          story: () => void this.session.note(learnToHold),
           detail: () => {
             const offer = next();
             const { state } = this.session;

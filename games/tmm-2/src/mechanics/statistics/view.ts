@@ -21,7 +21,7 @@ const view: MakeView = (stage) => {
   let button = { x: 0, y: 0, width: 0, height: 0 };
 
   stage.overlays.fill("statistics", (card, area) => {
-    stage.act((state) => emit(state, { type: "mechanic", from: "statistics", what: "opened" }));
+    stage.note((state) => emit(state, { type: "mechanic", from: "statistics", what: "opened" }));
     const right = area.x + area.width;
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
       card.add(thing);

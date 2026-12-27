@@ -252,10 +252,17 @@ export class Phone {
     const { draft } = this.laid;
     const letters = Math.ceil(progress * text.length);
     const typed = typedSoFar(draft, letters, inside.height).join("\n");
+    const words = draft.print.font === SMALL_PRINT.font ? inCapitals(typed) : typed;
     const caret = this.time % 700 < 350 && send === null ? "_" : "";
-    this.draft
-      .setText(`${draft.print.font === SMALL_PRINT.font ? inCapitals(typed) : typed}${caret}`)
-      .setPosition(-width / 2 + (this.narrow ? THIN : EDGE + MARGIN - 1), -height / 2 + 7 + strip);
+    this.draft.setText(`${words}${caret}`);
+    // After a full line there is no room for it on the screen of the phone.
+    if (this.draft.width > inside.width) {
+      this.draft.setText(words);
+    }
+    this.draft.setPosition(
+      -width / 2 + (this.narrow ? THIN : EDGE + MARGIN - 1),
+      -height / 2 + 7 + strip,
+    );
     const { narrow } = this;
     const marks = "!".repeat(send ?? 0);
     const post = narrow && marks !== "" ? `POST\n${marks}` : `POST${marks}`;

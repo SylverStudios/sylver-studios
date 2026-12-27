@@ -3,6 +3,7 @@ import { PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import { Spring } from "../../juice/spring.ts";
+import { overlap } from "../../layout.ts";
 import type { Rect } from "../../layout.ts";
 import { boundsOf } from "../../ui/tips.ts";
 import { makeBody } from "./body.ts";
@@ -101,7 +102,7 @@ export class Visitor {
   }
 
   get labelBounds(): Rect | null {
-    return boundsOf(this.label);
+    return this.root.visible ? boundsOf(this.label) : null;
   }
 
   /** All of it, with its label and its buttons. */
@@ -121,6 +122,13 @@ export class Visitor {
 
   hit(): void {
     this.hop.kick(6);
+  }
+
+  /** While he is asleep it waits in the dark, and out of sight where it would be over `him`. */
+  rest(asleep: boolean, him: ReadonlyArray<Rect>): void {
+    this.root
+      .setDepth(asleep ? DEPTH.shop + 1 : VISITOR_DEPTH)
+      .setVisible(!asleep || !him.some((each) => overlap(each, this.bounds)));
   }
 
   update(deltaMs: number, progress: number, hits: number, taken: number, ground: Ground): void {

@@ -49,12 +49,12 @@ export class Views {
     }
   }
 
-  update(deltaMs: number): void {
+  update(deltaMs: number, realMs: number): void {
     const { before } = this;
     this.before = this.stage.state;
     this.open();
     for (const view of this.shown.values()) {
-      view.update?.(deltaMs, before);
+      view.update?.(deltaMs, before, realMs);
     }
   }
 

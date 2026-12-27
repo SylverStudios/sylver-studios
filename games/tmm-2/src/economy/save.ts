@@ -22,7 +22,7 @@ import {
   unknown,
 } from "valibot";
 import type { InferOutput } from "valibot";
-import { ALL_THE_MONEY, DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
+import { ALL_THE_MONEY, DENOMINATIONS, UPGRADES } from "./balance.ts";
 import { isAround, PEOPLE } from "./cronies.ts";
 import { advance, mapProperties, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
@@ -127,12 +127,6 @@ interface SaveFile {
 export interface LoadedGame {
   state: GameState;
   savedAt: number;
-}
-
-export interface OfflineReport {
-  state: GameState;
-  seconds: number;
-  earned: number;
 }
 
 export function serialize(state: GameState, now: number): string {
@@ -241,6 +235,7 @@ const saveSchema = object({
       effects: optional(fallback(array(effectSchema), []), []),
       era: optional(eraSchema, FIRST_ERA),
       seconds: optional(amount, 0),
+      idle: optional(amount, 0),
       eraStarts: optional(fallback(array(amount), []), []),
       mechanics: optional(fallback(savedSlices, {}), {}),
     }),
@@ -299,9 +294,6 @@ export function unpack(code: string): string | null {
   }
 }
 
-/** Income for time away. Nobody leaves behind your back. */
-export function catchUp(state: GameState, since: number, now: number): OfflineReport {
-  const seconds = Math.min(OFFLINE_CAP_SECONDS, Math.max(0, (now - since) / 1000));
-  const caughtUp = advance(state, seconds, { watching: false });
-  return { state: caughtUp, seconds, earned: caughtUp.lifetimeEarned - state.lifetimeEarned };
-}
+/** Goes on from where he was left, for as long as he stays awake. Nobody leaves behind your back. */
+export const catchUp = (state: GameState, since: number, now: number): GameState =>
+  advance(state, Math.max(0, (now - since) / 1000), { watching: false });

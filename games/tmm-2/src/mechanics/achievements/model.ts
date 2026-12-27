@@ -81,15 +81,6 @@ function note(state: GameState, event: GameEvent): GameState {
     : state;
 }
 
-/** Counts how long he has sat in court with his eyes closed. */
-function doze(state: GameState, seconds: number): GameState {
-  const { dozing } = achievements.of(state);
-  if (heat.of(state).court > 0) {
-    return achievements.put(state, { dozing: dozing + seconds });
-  }
-  return dozing > 0 ? achievements.put(state, { dozing: 0 }) : state;
-}
-
 /** The first look at a game: whatever an older save shows it has done, it gets without a fuss. */
 function backdate(state: GameState): GameState {
   const ids = due(state);
@@ -99,16 +90,8 @@ function backdate(state: GameState): GameState {
 /** They pay nothing, so that nobody has to earn them to keep up. */
 export default defineMechanic(achievements, {
   unlock: "trust-fund-kid",
-  react(state, event) {
-    if (event.type === "click") {
-      return achievements.of(state).dozing > 0 ? achievements.put(state, { dozing: 0 }) : state;
-    }
-    return grant(note(state, event), event);
-  },
-  advance: (state, seconds, watching) =>
-    achievements.id in state.mechanics
-      ? grant(watching ? doze(state, seconds) : state)
-      : backdate(state),
+  react: (state, event) => (event.type === "click" ? state : grant(note(state, event), event)),
+  advance: (state) => (achievements.id in state.mechanics ? grant(state) : backdate(state)),
   keep: ({ earned, fresh, unread, backdated }) => ({
     ...achievements.initial,
     earned,

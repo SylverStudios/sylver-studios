@@ -120,7 +120,7 @@ export function receipts(stage: Stage): Book {
       open = where;
       const opened = where === null ? undefined : all[where];
       if (opened) {
-        stage.act((state) => read(state, opened.id));
+        stage.note((state) => read(state, opened.id));
       }
       audio.play("ui-press", 0.4);
       overlays.build();
