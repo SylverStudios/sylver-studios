@@ -84,7 +84,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   };
   const pictures = album(() => (dirty = true));
   function build(face: Face, i: number) {
-    const body = object3d(water.u, () => (dirty = true), pictures, face);
+    const body = object3d(water.u, pictures, face);
     scene.add(body.group);
     const yaw = target(face);
     return {

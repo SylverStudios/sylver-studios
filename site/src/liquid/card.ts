@@ -262,7 +262,7 @@ const CLASSIC = {
 };
 const SMALL = { title: [323, 50], text: [366, 29, 35], measure: 330, icon: 30, date: 29, rule: 2 };
 
-function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
+function label(back: boolean, card: Face, small: boolean, glyph?: HTMLImageElement) {
   const g = surface(400, 570);
   function text(str: string, x: number, y: number, font: string, max = 370) {
     g.font = font;
@@ -282,7 +282,7 @@ function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
     // Every card is arranged the same way: the art, the title, the description, a thin rule, then
     // one row with the Alpha stamp, the input icons and the date. Only the sizes differ: a classic
     // card's art is shorter and its type larger, and larger again where the cards are small.
-    const size = !card.classic ? MODERN : matchMedia("(max-width:720px)").matches ? SMALL : CLASSIC;
+    const size = !card.classic ? MODERN : small ? SMALL : CLASSIC;
     text(name, 24, size.title[0], `800 ${size.title[1]}px ${TITLE}`, 352);
     const font = `500 ${size.text[1]}px ${TEXT}`;
     wrap(g, card.blurb, font, size.measure).forEach((line, i) =>
@@ -307,7 +307,7 @@ function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
       text("ALPHA", 0.6, 5.5, "bold 17px monospace");
     }
   }
-  return new T.CanvasTexture(g.canvas);
+  return g.canvas;
 }
 
 /** Where the small pieces are scattered behind the figure: x, y, radius and turn. */
@@ -325,13 +325,16 @@ const SCATTER: ReadonlyArray<readonly [number, number, number, number]> = [
  * The pictures the cards are made with. Each is asked for once and kept for as long as the pool
  * lives, because the cards are dealt afresh at every change of page and of the window's size. A
  * card that asked the server again each time lost its art whenever the answer did not come: with
- * the connection gone, or after a deploy that moved the picture.
+ * the connection gone, or after a deploy that moved the picture. What is drawn from them for one
+ * card, its lettering and its scattered pieces, is kept the same way: drawing it for every card at
+ * once holds the page up as a game closes.
  */
 function album(arrived: () => void) {
   const loader = new T.TextureLoader();
   const textures = new Map<string, T.Texture>();
   const drawings = new Map<string, HTMLImageElement>();
-  return {
+  const prints = new Map<string, ReturnType<typeof print>>();
+  const pictures = {
     /** A picture to draw with in the shader. It is clear until it arrives. */
     texture(address: string) {
       let texture = textures.get(address);
@@ -353,10 +356,24 @@ function album(arrived: () => void) {
       }
       return drawing;
     },
+  };
+  return {
+    texture: pictures.texture,
+    /** What is drawn for a card, with anything that did not arrive the last time asked for again. */
+    print(card: Face) {
+      const small = matchMedia("(max-width:720px)").matches;
+      const key = JSON.stringify([small, card]);
+      let made = prints.get(key);
+      if (made === undefined) prints.set(key, (made = print(card, small, pictures.drawing, arrived)));
+      made.ask();
+      return made;
+    },
     dispose() {
       for (const texture of textures.values()) texture.dispose();
+      for (const made of prints.values()) made.dispose();
       textures.clear();
       drawings.clear();
+      prints.clear();
     },
   };
 }
@@ -364,11 +381,75 @@ type Album = ReturnType<typeof album>;
 
 const complete = (picture: HTMLImageElement) => picture.complete && picture.naturalWidth > 0;
 
+/** Draws the lettering of a card's two sides, and the pieces scattered behind its figure. */
+function print(
+  card: Face,
+  small: boolean,
+  drawing: (address: string) => HTMLImageElement,
+  arrived: () => void,
+) {
+  const away = new AbortController();
+  let glyph: HTMLImageElement | undefined;
+  const labels = [false, true].map((back) => new T.CanvasTexture(label(back, card, small)));
+  const letter = () => {
+    if (away.signal.aborted) return;
+    labels.forEach((tex, i) => {
+      tex.image = label(!!i, card, small, glyph);
+      tex.needsUpdate = true;
+    });
+    arrived();
+  };
+  void Promise.all([
+    document.fonts.load('800 46px "Barlow Condensed"'),
+    document.fonts.load('500 17px "DM Sans"'),
+    document.fonts.load('800 21px "DM Sans"'),
+  ]).then(letter);
+  const g = card.scatter === undefined ? undefined : surface(400, 352);
+  const coins = g && new T.CanvasTexture(g.canvas);
+  const scatter = (piece: HTMLImageElement) => {
+    if (g === undefined || coins === undefined) return;
+    for (const [x, y, r, a] of SCATTER) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.shadowColor = "#4d1638";
+      g.shadowBlur = 12;
+      g.drawImage(piece, -r, -r, r * 2, r * 2);
+      g.restore();
+    }
+    coins.needsUpdate = true;
+    arrived();
+  };
+  /** The pictures it is drawn with that it does not have yet, each with what to do with it. */
+  const wanted = new Map<string, (picture: HTMLImageElement) => void>();
+  if (card.glyph) wanted.set(card.glyph, (picture) => ((glyph = picture), letter()));
+  if (card.scatter) wanted.set(card.scatter, scatter);
+  return {
+    labels,
+    coins,
+    ask() {
+      for (const [address, draw] of wanted) {
+        const picture = drawing(address);
+        const use = () => {
+          if (wanted.delete(address)) draw(picture);
+        };
+        if (complete(picture)) use();
+        else picture.addEventListener("load", use, { once: true, signal: away.signal });
+      }
+    },
+    dispose() {
+      away.abort();
+      for (const tex of labels) tex.dispose();
+      coins?.dispose();
+    },
+  };
+}
+
 /**
  * One card: a thin slab with a foil face on each side. Its facts come from the Face that
  * the page writes from the game's game.json.
  */
-function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: Album, card: Face) {
+function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
   const center = new T.Vector2(),
     box = new T.Vector2();
   const group = new T.Group(),
@@ -396,34 +477,7 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: 
   const picture = (address: string | undefined) => (address ? pictures.texture(address) : blank);
   const portrait = picture(card.classic ? card.shot : card.figure);
   const token = picture(card.token);
-  // A picture the album already holds is drawn at once. One still on its way is drawn when it
-  // arrives, unless the card has been put away by then.
-  const away = new AbortController();
-  const once = (picture: HTMLImageElement, draw: () => void) => {
-    if (complete(picture)) draw();
-    else picture.addEventListener("load", draw, { once: true, signal: away.signal });
-  };
-  let coins: T.Texture = blank;
-  if (card.scatter) {
-    const g = surface(400, 352);
-    coins = new T.CanvasTexture(g.canvas);
-    const piece = pictures.drawing(card.scatter);
-    once(piece, () => {
-      for (const [x, y, r, a] of SCATTER) {
-        g.save();
-        g.translate(x, y);
-        g.rotate(a);
-        g.shadowColor = "#4d1638";
-        g.shadowBlur = 12;
-        g.drawImage(piece, -r, -r, r * 2, r * 2);
-        g.restore();
-      }
-      coins.needsUpdate = true;
-      refresh();
-    });
-  }
-  const glyph = card.glyph ? pictures.drawing(card.glyph) : undefined;
-  const labels = [label(false, card, glyph), label(true, card, glyph)];
+  const { labels, coins = blank } = pictures.print(card);
   // A face has the card's own outline. Cut from a rectangle inside the shader, its round corners
   // were stepped: the renderer smooths the edges of shapes, not what a shader throws away.
   const sheet = new T.ShapeGeometry(shape);
@@ -464,20 +518,6 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: 
     group.add(plane);
     return plane;
   });
-  const letter = () => {
-    if (away.signal.aborted) return;
-    labels.forEach((tex, i) => {
-      tex.image = label(!!i, card, glyph).image;
-      tex.needsUpdate = true;
-    });
-    refresh();
-  };
-  Promise.all([
-    document.fonts.load('800 46px "Barlow Condensed"'),
-    document.fonts.load('500 17px "DM Sans"'),
-    document.fonts.load('800 21px "DM Sans"'),
-  ]).then(letter);
-  if (glyph && !complete(glyph)) once(glyph, letter);
   return {
     group,
     faces,
@@ -493,11 +533,10 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: 
         material.transparent = amount < 1;
       }
     },
-    // The pictures stay in the album for the next card that wants them.
+    // The pictures and what is drawn from them stay in the album for the next card that wants them.
     dispose() {
-      away.abort();
       for (const mesh of faces) mesh.material.dispose();
-      for (const t of [...labels, coins, blank, edge, body, sheet]) t.dispose();
+      for (const t of [blank, edge, body, sheet]) t.dispose();
     },
   };
 }
