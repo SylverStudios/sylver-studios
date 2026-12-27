@@ -86,9 +86,10 @@ function roomGap(r: number): number {
   return sat * COLONY.satRing + Math.max(COLONY.satChannelMin, r * COLONY.satChannel.at(-1)!);
 }
 
-/** A bud crawling `far` or more from her skin, the swimmer at radius r having waited out of its way. */
-function crawlingBud(seed: number, r: number, far: number) {
+/** A bud crawling `far` or more from her skin for `creep` seconds, the swimmer at radius r having waited out of its way. */
+function crawlingBud(seed: number, r: number, far: number, creep = 0) {
   const sim = fight(seed);
+  let out: number | undefined;
   const b = sim.bossCreature()!;
   const bearing = Math.atan2(-b.y, -b.x);
   for (let i = 0; i < 60 * 20; i++) {
@@ -96,7 +97,10 @@ function crawlingBud(seed: number, r: number, far: number) {
     step(sim);
     const at = bud(sim);
     if (at && len(at.x - b.x, at.y - b.y) - b.r >= far) {
-      return { sim, at };
+      out ??= sim.time;
+      if (sim.time - out >= creep) {
+        return { sim, at };
+      }
     }
   }
   throw new Error("no bud came out");
@@ -113,7 +117,8 @@ function meet(dx: number, dy: number, dir: number, speed: number): number {
  * The swimmer goes for a crawling bud at full speed from `turn` round from straight behind it; with
  * `wait` he keeps still until it is that near his skin; with `dash` he presses DASH that long after it stops; with `line` it lies
  * between her and him, and he backs off once it stops; with `lead` he steers for where he will meet it, not for
- * where it is; with `straight` the bud does not turn to another spot meanwhile.
+ * where it is; with `straight` the bud crawls straight
+ * across open water, far from her, and she does not attack.
  */
 function goFor(o: {
   r: number;
@@ -125,24 +130,39 @@ function goFor(o: {
   lead?: boolean;
   straight?: boolean;
 }) {
-  const { sim, at } = crawlingBud(o.seed, o.r, roomGap(o.r) + 20);
+  const start = crawlingBud(o.seed, o.r, roomGap(o.r) + 20, 1);
+  const sim = start.sim;
+  let at = start.at;
   const p = sim.player;
   const b = sim.bossCreature()!;
+  if (o.straight) {
+    const s = col(sim)["sats"].find((q) => q.id === at.id)!;
+    const far = b.r + roomGap(o.r) + 700;
+    const l = len(b.x, b.y);
+    s.x = b.x - (b.x / l) * far;
+    s.y = b.y - (b.y / l) * far;
+    s.dir = Math.atan2(b.x, -b.y);
+    s.tx = s.x + Math.cos(s.dir) * 1000;
+    s.ty = s.y + Math.sin(s.dir) * 1000;
+    s.tryAt = Number.POSITIVE_INFINITY;
+    col(sim)["nextAt"] = Number.POSITIVE_INFINITY;
+    col(sim)["attacks"] = [];
+    at = { ...at, x: s.x, y: s.y, dir: s.dir };
+  }
   const a = o.line ? Math.atan2(at.y - b.y, at.x - b.x) : at.dir + Math.PI + (o.turn ?? 0);
   const swim = o.wait === undefined ? sim.topSpeed() : 0;
   const d = o.r + at.bud + (swim > 0 ? swim * 0.85 : 260);
   p.x = at.x + Math.cos(a) * d;
   p.y = at.y + Math.sin(a) * d;
-  p.vx = -Math.cos(a) * swim;
-  p.vy = -Math.sin(a) * swim;
+  const lead = o.lead ? meet(at.x - p.x, at.y - p.y, at.dir, swim) * COLONY.budSpeed : 0;
+  const aim = Math.atan2(
+    at.y + Math.sin(at.dir) * lead - p.y,
+    at.x + Math.cos(at.dir) * lead - p.x,
+  );
+  p.vx = Math.cos(aim) * swim;
+  p.vy = Math.sin(aim) * swim;
   sim.godMode = false;
   p.invuln = 0;
-  if (o.straight) {
-    const s = col(sim)["sats"].find((q) => q.id === at.id)!;
-    s.tx = at.x + Math.cos(at.dir) * 1000;
-    s.ty = at.y + Math.sin(at.dir) * 1000;
-    s.tryAt = Number.POSITIVE_INFINITY;
-  }
   let go = o.wait === undefined;
   let stop: { t: number; x: number; y: number } | null = null;
   let dashAt = Number.POSITIVE_INFINITY;
@@ -246,10 +266,10 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
     }
   });
 
-  it("is bitten by a swimmer who cuts it off at full stick, from ahead or either side, at any size", () => {
+  it("is bitten by a swimmer who crosses its path from either side at full stick, at any size", () => {
     for (const r of [56.5, 110, 150, 180]) {
-      for (const turn of [90, 135, 180, 225, 270]) {
-        for (const lead of [true, false]) {
+      for (const turn of [70, 90, 110, 250, 270, 290]) {
+        for (const lead of Math.cos((turn * Math.PI) / 180) > 0.1 ? [true] : [true, false]) {
           for (const seed of [3, 4, 5]) {
             const run = goFor({ r, seed, turn: (turn * Math.PI) / 180, lead, straight: true });
             const at = `radius ${r}, seed ${seed}, ${turn} degrees round, ${lead ? "leading it" : "straight at it"}`;
@@ -257,6 +277,21 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
             expect(run.rootAt, at).toBe(-1);
             expect(run.hurt, at).toBe(0);
           }
+        }
+      }
+    }
+  });
+
+  it("digs in before a swimmer who meets it head-on at full stick can bite it, at any size, dead ahead or a little to either side", () => {
+    for (const r of [56.5, 110, 150, 180]) {
+      for (const turn of [150, 165, 180, 195, 210]) {
+        for (const seed of [3, 4, 5]) {
+          const run = goFor({ r, seed, turn: (turn * Math.PI) / 180, straight: true });
+          const at = `radius ${r}, seed ${seed}, ${turn} degrees round`;
+          expect(run.stop, at).not.toBeNull();
+          expect(run.gain, at).toBe(0);
+          expect(run.rootAt, at).toBeGreaterThan(0);
+          expect(run.hurt, at).toBe(0);
         }
       }
     }
@@ -278,22 +313,29 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
   });
 
   it("keeps crawling and stays edible, however fast he comes, where a satellite has no room beside her", () => {
-    const { sim, at } = crawlingBud(3, 56.5, 60);
-    const p = sim.player;
-    const b = sim.bossCreature()!;
-    const out = Math.atan2(at.y - b.y, at.x - b.x);
-    p.x = at.x + Math.cos(out) * 260;
-    p.y = at.y + Math.sin(out) * 260;
-    const types: Array<string> = [];
-    for (let i = 0; i < 60 && bud(sim); i++) {
-      const s = bud(sim)!;
-      const l = len(s.x - p.x, s.y - p.y);
-      for (const e of step(sim, { moveX: (s.x - p.x) / l, moveY: (s.y - p.y) / l, lunge: false })) {
-        types.push(e.type === "eat" ? e.species : e.type);
+    let eaten = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { sim, at } = crawlingBud(seed, 56.5, 40);
+      const p = sim.player;
+      const b = sim.bossCreature()!;
+      const out = Math.atan2(at.y - b.y, at.x - b.x);
+      p.x = at.x + Math.cos(out) * (p.r + at.bud + 5);
+      p.y = at.y + Math.sin(out) * (p.r + at.bud + 5);
+      p.vx = -Math.cos(out) * sim.topSpeed();
+      p.vy = -Math.sin(out) * sim.topSpeed();
+      for (let i = 0; i < 60 && bud(sim)?.state === "crawl"; i++) {
+        const s = bud(sim)!;
+        const l = len(s.x - p.x, s.y - p.y);
+        const input = { moveX: (s.x - p.x) / l, moveY: (s.y - p.y) / l, lunge: false };
+        for (const e of step(sim, input)) {
+          eaten += e.type === "eat" && e.id === at.id ? 1 : 0;
+          if (e.type === "colonyDig") {
+            expect(len(e.x - b.x, e.y - b.y) - b.r).toBeGreaterThanOrEqual(roomGap(p.r) - 1);
+          }
+        }
       }
     }
-    expect(types).toContain("satbud");
-    expect(types).not.toContain("colonyDig");
+    expect(eaten).toBeGreaterThan(0);
   });
 
   it("shows as food until the bite window closes, then as danger while it grows, harmless and inedible", () => {
@@ -342,7 +384,7 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
         const grown = sim.time + COLONY.satGrow;
         let hitAt = -1;
         for (let i = 0; i < 60 * 5 && hitAt < 0; i++) {
-          if (sim.time < grown) {
+          if (sim.time < grown || !leave) {
             p.x = sat.x;
             p.y = sat.y;
             p.vx = 0;

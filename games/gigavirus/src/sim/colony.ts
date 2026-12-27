@@ -158,16 +158,20 @@ export const COLONY = {
   satSettle: 2.5,
   /** A bud crawls from her side to its spot at this speed, world units per second: slower than a loose cell swims home. */
   budSpeed: 170,
+  /** It hurries at this speed out of the water beside her where a satellite has no room, then creeps. */
+  budExit: 700,
+  /** It goes round her this far outside that water. */
+  budBerth: 60,
   /** It leaves her within this angle of the point facing straight away from the swimmer, on the side nearer its spot. */
   budSide: 60 * DEG,
   /** A crawling bud stops and digs in when the swimmer, at his speed and heading, would reach it within this many seconds. */
   budAlarm: 0.7,
-  /** The same for a swimmer who cuts it off, from ahead or the side, so that he can still bite it. */
+  /** The same for a swimmer who comes at its side, so that cutting across its path still gets the bite. */
   budCut: 0.4,
-  /** It judges which when he is this many seconds away, and holds to it until he breaks off, so turning as he chases does not help him. */
-  budNotice: 1,
-  /** He chases it when he is within this angle of straight behind it. */
-  budBehind: 60 * DEG,
+  /** He must be at its side all the way in from this many seconds away; once he is not, he has to break off and come again. */
+  budNotice: 1.4,
+  /** He is at its side when he is within this angle of square to its heading; past that he meets it head-on or chases it. */
+  budFlank: 30 * DEG,
   /** The swimmer's mouth closes on a bud this share of its radius inside his skin. */
   budMouth: 0.9,
   /** Seconds he still has to bite it once it has stopped; then it roots there. */
@@ -324,8 +328,8 @@ interface Satellite {
   tryAt: number;
   /** Fully grown, when it stops being harmless; 0 until that is settled. */
   hardAt: number;
-  /** Whether the swimmer closing on a bud came from behind it; null while none is. */
-  chased: boolean | null;
+  /** Whether the swimmer closing on a bud has been at its side all the way in; null while none is. */
+  flanked: boolean | null;
 }
 
 /** A satellite for drawing: its crawling bud, or its body and how far into a swell it is. */
@@ -2029,18 +2033,18 @@ export class ColonyBoss implements ApexBoss {
       bud,
       tryAt: 0,
       hardAt: 0,
-      chased: null,
+      flanked: null,
     });
     this.metrics.planted++;
     this.plantAt = t + COLONY.satStagger;
     host.emit({ type: "colonyPlant", id: c.id, x: spot.x, y: spot.y, r });
   }
 
-  /** Whether the swimmer, at his speed and heading now, would reach a bud too soon: a chase from behind alarms it earlier than a cut-off. */
+  /** Whether the swimmer, at his speed and heading now, would reach a bud too soon: a chase or a charge head-on alarms it earlier than coming at its side. */
   private threatened(host: BossHost, s: Satellite): boolean {
     const speed = len(host.playerVX, host.playerVY);
     if (speed < 1) {
-      s.chased = null;
+      s.flanked = null;
       return false;
     }
     const ox = s.x - host.playerX;
@@ -2053,12 +2057,14 @@ export class ColonyBoss implements ApexBoss {
         ? (along - Math.sqrt(reach * reach - across * across)) / speed
         : Number.POSITIVE_INFINITY;
     if (time >= COLONY.budNotice) {
-      s.chased = null;
+      s.flanked = null;
       return false;
     }
-    s.chased ??=
-      ox * Math.cos(s.dir) + oy * Math.sin(s.dir) > len(ox, oy) * Math.cos(COLONY.budBehind);
-    return time < (s.chased ? COLONY.budAlarm : COLONY.budCut);
+    s.flanked =
+      s.flanked !== false &&
+      Math.abs(ox * Math.cos(s.dir) + oy * Math.sin(s.dir)) <
+        len(ox, oy) * Math.sin(COLONY.budFlank);
+    return time < (s.flanked ? COLONY.budCut : COLONY.budAlarm);
   }
 
   /** Keeps a bud small enough for the swimmer to eat. */
@@ -2113,7 +2119,11 @@ export class ColonyBoss implements ApexBoss {
         }
       }
     }
-    const step = COLONY.budSpeed * dt;
+    const hx = s.x - c.x;
+    const hy = s.y - c.y;
+    const hd = len(hx, hy) || 1;
+    const room = c.r + r * COLONY.satRing + this.channel(host);
+    const step = (hd < room ? COLONY.budExit : COLONY.budSpeed) * dt;
     const dx = s.tx - s.x;
     const dy = s.ty - s.y;
     const d = len(dx, dy);
@@ -2128,9 +2138,6 @@ export class ColonyBoss implements ApexBoss {
     }
     let ux = dx / d;
     let uy = dy / d;
-    const hx = s.x - c.x;
-    const hy = s.y - c.y;
-    const hd = len(hx, hy) || 1;
     const tight = c.r + bud + COLONY.budGap;
     const boxed = this.sats.some(
       (o) =>
@@ -2139,7 +2146,7 @@ export class ColonyBoss implements ApexBoss {
         len(o.x - s.x, o.y - s.y) < o.r + bud + COLONY.budGap + COLONY.budLook,
     );
     const clear = Math.min(
-      boxed ? tight : c.r + r * COLONY.satRing + this.channel(host),
+      boxed ? tight : room + COLONY.budBerth,
       wallReach(c.x, c.y, Math.atan2(hy, hx), host.arenaR - bud) - COLONY.budGap,
     );
     const close = clamp01((clear - hd) / COLONY.budLook);
