@@ -1,9 +1,7 @@
-# The classic games' pages used to be at the dated address of their original post. Where two rules
-# match an address, Cloudflare was seen to take the last and its local server the first, so these work
-# in either order, and no rule that serves in place matches them.
-/games/2019/:month/:day/:slug/* /games/:slug 301
+# The classic games' pages used to be at the dated address of their original post. The rules below that
+# serve a .html form in place must not match these addresses: Cloudflare then takes them over these.
 /games/2019/:month/:day/:slug /games/:slug 301
-/games/2019/:month/:day/:slug.html /games/:slug 301
+/games/2019/:month/:day/:slug/* /games/:slug 301
 # A dated address answers with and without .html: links, the feed and the sitemap use both.
 # Cloudflare alone would redirect the .html form, so serve it in place.
 /blog/:year/:month/:day/:title.html /blog/:year/:month/:day/:title 200
