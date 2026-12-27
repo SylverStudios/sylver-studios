@@ -1,11 +1,22 @@
 import Phaser from "phaser";
 import { Accordion } from "./accordion.ts";
-import { DOZE_FRAMES, FONT_SIZE, PALETTE, TALK_FRAMES, TRUMP_FRAMES } from "../art/art.ts";
+import {
+  DOZE_FRAMES,
+  FOLDED_ARMS,
+  FONT_SIZE,
+  NAPS,
+  napSheet,
+  PALETTE,
+  TALK_FRAMES,
+  TRUMP_FRAMES,
+} from "../art/art.ts";
+import type { Nap } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
 import type { Spot } from "./guide.ts";
+import { Naps } from "./naps.ts";
 
 /** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
 const SUNK = 12;
@@ -46,15 +57,41 @@ const NODS: ReadonlyArray<readonly [seconds: number, frame: Doze]> = [
 /** One breath of his sleep. */
 const BREATH_MS = 2800;
 const START_MS = 750;
-/** Where a crown goes when his head does, with his hands wide and with them near: right, down, and how far it tilts. */
-const NODDED: Partial<Record<Doze, Record<"wide" | "near", readonly [number, number, number]>>> = {
-  nod: { wide: [0, 3, 0], near: [0, 2, 0] },
-  dip: { wide: [3, 11, 5], near: [0, 4, 0] },
-  asleep: { wide: [-5, -3, 12], near: [11, -3, 5] },
-  breath: { wide: [-5, -1, 12], near: [11, -2, 5] },
+/** How far his head is to the right in the frames for a phone, and how long he takes to slump over there. */
+const ASIDE = { by: 16, ms: 400 };
+type Head = "chin-down" | "head-back";
+const headOf = (nap: Nap): Head => (nap.endsWith("chin-down") ? "chin-down" : "head-back");
+type Lean = readonly [right: number, down: number, tilt: number];
+/** Where the top of his hair goes, and a crown with it, while he nods off and once he is asleep. */
+const NODDED: Record<"wide" | "near", Partial<Record<Doze | Head, Lean>>> = {
+  wide: {
+    low: [-8, 2, -6],
+    yawn: [-8, -3, -6],
+    nod: [-10, 5, -8],
+    dip: [2, 10, 0],
+    catch: [0, -2, 0],
+    start: [0, -2, 0],
+    "chin-down": [-12, 15, -9],
+    "head-back": [-11, -1, -5],
+  },
+  near: {
+    droop: [16, 0, 0],
+    low: [11, 2, -6],
+    yawn: [11, -3, -6],
+    nod: [11, 5, -8],
+    dip: [18, 4, 0],
+    catch: [16, -2, 0],
+    start: [16, -2, 0],
+    "chin-down": [15, 6, -9],
+    "head-back": [11, -1, -5],
+  },
 };
-/** From his mark to the middle of his neck, which his head turns on. */
-const NECK = 116;
+/** How much lower his head is as he breathes out. */
+const SINKS = { wide: 2, near: 1 };
+/** From his mark to where his laced or crossed arms end, as they are drawn for a phone. */
+const FOLDED = 63;
+/** The frames in which he has them so. */
+const HELD: ReadonlySet<Doze> = new Set(["nod", "dip", "catch", "asleep", "breath"]);
 /** The Zs, rising from his hair. On a phone there is only room for them over his shoulder. */
 const SNORES = {
   wide: [
@@ -63,14 +100,23 @@ const SNORES = {
     { x: 110, y: 244, scale: 2, tilt: -6 },
   ],
   near: [
-    { x: 70, y: 242, scale: 1, tilt: 0 },
-    { x: 55, y: 252, scale: 1, tilt: 0 },
-    { x: 39, y: 255, scale: 1, tilt: 0 },
+    { x: 70, y: 244, scale: 1, tilt: 0 },
+    { x: 55, y: 255, scale: 1, tilt: 0 },
+    { x: 39, y: 259, scale: 1, tilt: 0 },
   ],
 } as const;
 const RISE_MS = 700;
-/** Under his folded hands, and what an arrow with its words needs there. Then a place beside him for the words alone. */
-const WAKE = { chest: 99, under: 61, needs: 47, beside: { x: 19, up: 129 } };
+/** Where an arrow to wake him goes, from his mark: clear of his chin, and of his hands under it. */
+const WAKE: Record<Nap, { right: number; up: number }> = {
+  "A-chin-down": { right: 0, up: 91 },
+  "A-head-back": { right: 0, up: 99 },
+  "B-chin-down": { right: -32, up: 97 },
+  "B-head-back": { right: 0, up: 110 },
+  "C-chin-down": { right: 6, up: 91 },
+  "C-head-back": { right: 6, up: 110 },
+};
+/** On a phone it goes under his arms, and needs this much there. Where there is less, the words stand beside him. */
+const WAKE_NEAR = { under: 61, needs: 47, beside: { x: 19, up: 129 } };
 
 type Pose = keyof typeof TRUMP_FRAMES;
 type Sheet = "trump" | "trump-near";
@@ -89,11 +135,18 @@ export class Trump {
   private readonly head: Phaser.GameObjects.Image;
   /** Stands in for all of them while he nods off, sleeps and starts. */
   private readonly dozer: Phaser.GameObjects.Image;
+  private readonly arms: Phaser.GameObjects.Image;
+  private readonly naps = new Naps();
+  private nap: Nap = NAPS[0];
+  private drowsy = false;
+  /** How much of the way over he has slumped, from 0 to 1. */
+  private aside = 0;
   private readonly snores: ReadonlyArray<Phaser.GameObjects.BitmapText>;
   private snoreMs = 0;
   private startMs = 0;
-  /** Where his part of the screen begins. */
+  /** Where his part of the screen begins, and where the news under him does. */
   private side = 0;
+  private floor = 0;
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly halo: Phaser.GameObjects.Graphics;
   private readonly squash = new Spring(0, 520, 13);
@@ -147,7 +200,11 @@ export class Trump {
     this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1);
     this.body = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
     this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
-    this.dozer = scene.add.image(0, 0, "trump-doze").setOrigin(0.5, 1).setVisible(false);
+    this.dozer = scene.add
+      .image(0, 0, napSheet(this.nap, false))
+      .setOrigin(0.5, 1)
+      .setVisible(false);
+    this.arms = scene.add.image(0, 0, napSheet(this.nap, true)).setOrigin(0.5, 1).setVisible(false);
     this.snores = SNORES.wide.map(() =>
       scene.add
         .bitmapText(0, 0, "title", "Z", FONT_SIZE.title)
@@ -155,7 +212,7 @@ export class Trump {
         .setDepth(DEPTH.words)
         .setVisible(false),
     );
-    for (const part of [this.sprite, this.body, this.head, this.dozer]) {
+    for (const part of [this.sprite, this.body, this.head, this.dozer, this.arms]) {
       part.setDepth(DEPTH.trumpInFront);
     }
     this.crown = scene.add.image(0, 0, "trump").setVisible(false);
@@ -212,12 +269,13 @@ export class Trump {
   wakeSpot(floor: number): Spot {
     const { x, y } = this.feet;
     if (!this.near) {
-      return { x, y: y - WAKE.chest, way: "up" };
+      const { right, up } = WAKE[this.nap];
+      return { x: x + right, y: y - up, way: "up" };
     }
-    const under = y - WAKE.under;
-    return under + WAKE.needs <= floor
-      ? { x, y: under, way: "up" }
-      : { x: this.side + WAKE.beside.x, y: y - WAKE.beside.up, way: "up", alone: true };
+    const { under, needs, beside } = WAKE_NEAR;
+    return y - under + needs <= floor && !this.folded
+      ? { x, y: y - under, way: "up" }
+      : { x: this.side + beside.x, y: y - beside.up, way: "up", alone: true };
   }
 
   /** The top of his hair, where a crown goes. */
@@ -248,6 +306,11 @@ export class Trump {
     return this.sheet === "trump-near";
   }
 
+  /** Whether he sleeps with his hands laced or his arms crossed, and not hanging down. */
+  private get folded(): boolean {
+    return !this.nap.startsWith("A");
+  }
+
   /** A shrug, a sway, a word to nobody. */
   private fidget(): void {
     const mood = Math.random();
@@ -276,6 +339,7 @@ export class Trump {
     };
     this.open = rect.x > 0 ? 1 : -1;
     this.side = rect.x;
+    this.floor = rect.y + rect.height;
     const sheet = rect.x > 0 && rect.width < HAND * 2 ? "trump-near" : "trump";
     if (sheet !== this.sheet) {
       this.sheet = sheet;
@@ -335,6 +399,10 @@ export class Trump {
       this.pose("idle");
     }
     this.startMs = Math.max(0, this.startMs - deltaMs);
+    if (left <= NODS.at(-1)![0] !== this.drowsy) {
+      this.drowsy = !this.drowsy;
+      this.nap = this.drowsy ? this.naps.next() : this.nap;
+    }
     const acting = this.cheerMs + this.shoutMs > 0 || voice !== null;
     const doze = this.dozing(left, calm, acting);
     const busy = this.excitement > 0 || acting || doze !== null;
@@ -350,13 +418,14 @@ export class Trump {
     const lift = Math.min(0, this.hop.update(deltaMs));
     const y = this.feet.y + lift + Math.max(0, this.below.update(deltaMs));
     const tilt = this.lean.update(deltaMs) * 0.5;
-    for (const part of [this.sprite, this.body, this.head, this.dozer, this.crown]) {
+    for (const part of [this.sprite, this.body, this.head, this.dozer, this.arms, this.crown]) {
       part
         .setPosition(this.feet.x, y)
         .setScale(1 - squash * 0.8, 1 + squash)
         .setRotation(tilt);
     }
     this.gesture(deltaMs, calm, doze === null ? voice : null);
+    this.slump(deltaMs, calm, doze);
     this.nod(doze);
     this.snore(deltaMs, calm, left <= 0);
     const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
@@ -379,21 +448,41 @@ export class Trump {
     return acting ? null : (NODS.find(([seconds]) => left <= seconds)?.[1] ?? null);
   }
 
+  /** On a phone he slumps to one side, and sits up again as he starts. */
+  private slump(deltaMs: number, calm: boolean, doze: Doze | null): void {
+    const to = Number(this.near && doze !== null && doze !== "start");
+    const most = calm || doze === null ? 1 : deltaMs / ASIDE.ms;
+    this.aside += Phaser.Math.Clamp(to - this.aside, -most, most);
+  }
+
   private nod(doze: Doze | null): void {
     this.dozer.setVisible(doze !== null);
+    const held = doze !== null && this.near && this.folded && HELD.has(doze);
+    this.arms.setVisible(held);
+    if (held) {
+      this.arms.setTexture(napSheet(this.nap, true), FOLDED_ARMS);
+    }
     if (doze === null) {
       return;
     }
     for (const part of [this.sprite, this.body, this.head]) {
       part.setVisible(false);
     }
-    this.dozer.setTexture(this.near ? "trump-doze-near" : "trump-doze", DOZE_FRAMES.indexOf(doze));
-    const [right, down, tilt] = NODDED[doze]?.[this.near ? "near" : "wide"] ?? [0, 0, 0];
+    const upright = this.near ? Math.round(ASIDE.by * (1 - this.aside)) : 0;
+    this.dozer.setTexture(napSheet(this.nap, this.near), DOZE_FRAMES.indexOf(doze));
+    this.dozer.x -= upright;
+    this.arms.x -= upright;
+    this.arms.y += this.floor - this.feet.y + FOLDED;
+    const size = this.near ? "near" : "wide";
+    const sleeping = doze === "asleep" || doze === "breath";
+    const [right, down, tilt] = NODDED[size][sleeping ? headOf(this.nap) : doze] ?? [0, 0, 0];
+    const sunk = doze === "breath" ? SINKS[size] : 0;
     const angle = Phaser.Math.DegToRad(tilt);
+    const tall = this.sprite.height - HAIR;
     this.crown
       .setPosition(
-        this.crown.x + right - NECK * Math.sin(angle),
-        this.crown.y + down - NECK * (1 - Math.cos(angle)),
+        this.crown.x + right - upright - tall * Math.sin(angle),
+        this.crown.y + down + sunk - tall * (1 - Math.cos(angle)),
       )
       .setRotation(this.crown.rotation + angle);
   }
