@@ -4,7 +4,7 @@ Context for coding agents working on the website. `README.md` covers running it,
 
 ## What this is
 
-sylverstudios.dev: the games first, then their archive and the blog. An Effect UI application (`effect` pinned at an exact version, because the UI modules are experimental) in TypeScript, rendered to static files at build time and hydrated in the browser. Three.js draws the liquid silver and the cards. Cloudflare serves `dist/` as files only.
+sylverstudios.dev: the games first, then the blog. An Effect UI application (`effect` pinned at an exact version, because the UI modules are experimental) in TypeScript, rendered to static files at build time and hydrated in the browser. Three.js draws the liquid silver and the cards. Cloudflare serves `dist/` as files only.
 
 No other UI framework, no CSS framework, no template language.
 
@@ -44,11 +44,13 @@ _data/games.json      Which games are published, and where each build is served
 - `App` holds the route, whether the pool is drawing, and which cards are turned over. Pages are views chosen by a `switch` on the route's tag.
 - The pool is one canvas that outlives page changes. `Pool.ts` is an Effect UI Mount: it starts `table.ts` and reports Started, Stopped and Flicked. Cards are ordinary links (`#card-<slug>`) that the liquid draws over, so they work without WebGL, with a keyboard and with a screen reader. Without WebGL 2 the Three.js chunk is never fetched and the plain cards stay.
 - A click on a card that does not show its front is held in `table.ts` while the card's own spring turns it there, about a fifth of a second, and then made again on the link. With motion reduced it is not held. A game's page puts its card back on its front in the Model, so every way back finds it there.
-- The cards are dealt afresh at every change of page and of the window's size, but their pictures are not fetched again: `album` in `card.ts` asks for each once and keeps it while the pool lives. A card must not load a picture of its own, or it loses it whenever the server cannot answer.
+- The cards are dealt afresh at every change of page and of the window's size, but their pictures are not fetched again: `album` in `card.ts` asks for each once and keeps it while the pool lives. A card must not load a picture of its own, or it loses it whenever the server cannot answer. The lettering drawn for each card is kept there too.
+- A card out of view is not drawn. Its pictures are sent to the graphics card ahead of time, one a frame (`send` in `table.ts`), so that scrolling to it does not stop the page.
 - A deploy takes away the script's address, the chunks it names and any picture a game has moved, while a tab opened before it goes on running the old script. So at each change of page `App` asks whether its own script is still served (`KeepCurrent`), and loads the page afresh if it is not.
-- The pool is live on the pages with cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
+- The home page is one list of every game, newest first, in two rows (`Shelf.ts`): the modern games large, and the classic ones smaller under them, with their quieter cards. No word on the site names them as classics.
+- The pool is live on the page of cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
 - The cards follow their links by reading the scroll position every frame. While its address bar moves, Safari on an iPhone gives that position only ten times a second, unless the page has a scroll-driven animation that it must work out itself. The `follow` animation on `.pool` in `styles.css` is there for that alone. Without it the cards stutter down the page.
-- A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
+- A game runs in an iframe from its own address. The four classic games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
 - An expanded game fills the browser's window under a thin bar that holds the title row, on a desktop as on a phone. The site never asks for the browser's own full screen. The frame stays the same element, which only its page's `.focus` class resizes: moving or reloading it would restart the game. Nothing of the site's lies over the game, because games keep their scores and buttons in every corner. The keys stay with the game, Escape included, because games use it to pause and to close menus, and the site cannot tell when one has.
 - On a phone held sideways Safari keeps the window clear of the notch and the home indicator (there is no `viewport-fit=cover`), so an expanded game stops there and the strips beside it are dark.
 - An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
@@ -76,7 +78,7 @@ npm run check:tab    # on the build: an open tab keeps its cards' pictures, acro
 npx wrangler dev     # the built site, as Cloudflare serves it
 ```
 
-There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, a post, and an address that does not exist.
+There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, a classic game, the blog, a post, and an address that does not exist.
 
 No emulation shows Safari's bars or what lies behind them: a change to how the page meets them is checked in iOS Safari itself.
 

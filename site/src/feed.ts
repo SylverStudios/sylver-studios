@@ -73,25 +73,18 @@ export const feed = Effect.map(Effect.forEach(posts.slice(0, 10), entry), (entri
 export const sitemap = () => {
   const url = (address: string, modified?: string) =>
     `<url>\n<loc>${SITE}${address}</loc>\n${modified === undefined ? "" : `<lastmod>${modified}</lastmod>\n`}</url>`;
-  const dated = [
-    ...posts.map((post) => ({
+  const dated = posts
+    .map((post) => ({
       address: `${path(post)}.html`,
       date: post.date.replace("Z", "+00:00"),
-    })),
-    ...games
-      .filter((game) => game.era === "archive")
-      .map((game) => ({
-        address: `${page(game)}.html`,
-        date: `${game.posted ?? game.published}T00:00:00+00:00`,
-      })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
     ...dated.map(({ address, date }) => url(address, date)),
     url("/"),
-    url("/games/archive"),
-    ...games.filter((game) => game.era === "modern").map((game) => url(page(game))),
+    ...games.map((game) => url(page(game))),
     url("/blog"),
     url("/archive.html"),
     url("/about"),

@@ -7,7 +7,7 @@ export const Face = Schema.Struct({
   /** The date as the card shows it, or "" for a game with none. */
   date: Schema.String,
   blurb: Schema.String,
-  /** A 2019 game: a screenshot in a plain frame, where a modern game has a figure over a sky. */
+  /** A classic game: a screenshot in a plain frame, where a modern game has a figure over a sky. */
   classic: Schema.Boolean,
   /** Carries the Alpha stamp. */
   stamped: Schema.Boolean,

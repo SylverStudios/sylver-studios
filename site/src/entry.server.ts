@@ -33,7 +33,6 @@ export default Layer.mergeAll(layerHttp(App, { routes: AppRoute, document }), Fi
 export const prerender = [
   AppRoute.Home.href(),
   AppRoute.Games.href(),
-  AppRoute.GameArchive.href(),
   ...games.map(page),
   AppRoute.Blog.href(),
   ...posts.map(path),

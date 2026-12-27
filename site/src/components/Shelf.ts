@@ -85,23 +85,29 @@ const Card = <M>(
     );
 };
 
-/** The cards of one era, newest first. */
+/** Every game's card, newest first: the newest in a row of their own, large, and the rest under them. */
 export const Shelf = <M>(
   h: Html.H<M>,
-  era: Game["era"],
   options: {
     readonly turns: Readonly<Record<string, number>>;
     readonly onTurn: (slug: string, by: number) => M;
   },
 ) =>
   h.main
-    .class("shelf", era === "archive" && "old")
-    .attr("aria-label", era === "archive" ? "Game archive" : "Games")
+    .class("shelf")
+    .attr("aria-label", "Games")
     .children(
-      shelf(era).map((game) =>
-        Card(h, game, {
-          turns: options.turns[game.slug] ?? 0,
-          onTurn: (by) => options.onTurn(game.slug, by),
-        }),
+      (["modern", "classic"] as const).map((era) =>
+        h.div
+          .key(era)
+          .class("row", era === "classic" && "old")
+          .children(
+            shelf(era).map((game) =>
+              Card(h, game, {
+                turns: options.turns[game.slug] ?? 0,
+                onTurn: (by) => options.onTurn(game.slug, by),
+              }),
+            ),
+          ),
       ),
     );

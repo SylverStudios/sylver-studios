@@ -78,13 +78,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 .head nav a[aria-current]{background-color:#171725;color:white}
 
 /* The shelf of cards. A slot is a link that holds a card's place; the pool draws the card over it. */
-.shelf{min-height:calc(100svh - 94px);width:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:clamp(48px,7vw,126px);padding:53px 0 70px}
+.shelf{min-height:calc(100svh - 94px);width:100%;display:flex;flex-direction:column;justify-content:center;gap:clamp(32px,6svh,64px);padding:53px 0 70px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(48px,7vw,126px)}
 .slot{display:block;position:relative;container-type:inline-size;aspect-ratio:400/570;flex:none;border-radius:6%;width:min(36vw,49svh,430px);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
 .slot:nth-child(n+2){width:min(32vw,43svh,371px)}
 .slot:active{cursor:grabbing}
 .slot:focus-visible{outline:4px solid white;outline-offset:0;box-shadow:0 0 0 10px #171725}
 .old{gap:2.4vw;padding-inline:3vw}
-.old .slot,.old .slot:nth-child(n+2){width:min(21.1vw,350px)}
+.old .slot,.old .slot:nth-child(n+2){width:min(20vw,36svh,280px)}
 
 /* The pool draws each card where its link is, so it has to know where the page is scrolled to. While
    an iPhone's address bar folds away or comes back, Safari tells a page that only ten times a
@@ -106,17 +107,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 .deep .plain-art{background:radial-gradient(circle at 50% 50%,#19b3c6,#0291c7 45%,#291475)}
 .plain-art img{position:absolute;inset:0;margin:auto;width:92%;max-height:100%;object-fit:contain}
 .deep .plain-art img{width:60%}
-.archive .plain-art{height:calc(242*var(--u));background:#fff}
-.archive .plain-art img{width:100%;height:100%;object-fit:cover}
+.classic .plain-art{height:calc(242*var(--u));background:#fff}
+.classic .plain-art img{width:100%;height:100%;object-fit:cover}
 /* A long title is set smaller so that it fits the card: --n is its length in letters. */
 .plain strong{--size:46;display:block;margin-top:calc(13*var(--u));font:800 calc(min(var(--size),750/var(--n))*var(--u))/1 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;white-space:nowrap}
 .plain-blurb{display:block;white-space:pre-line;margin-top:calc(5*var(--u));font-size:calc(17*var(--u));line-height:calc(22*var(--u));font-weight:500}
-.archive strong{--size:49;margin-top:calc(24*var(--u))}
-.archive .plain-blurb{font-size:calc(24*var(--u));line-height:calc(31*var(--u));margin-top:calc(8*var(--u))}
+.classic strong{--size:49;margin-top:calc(24*var(--u))}
+.classic .plain-blurb{font-size:calc(24*var(--u));line-height:calc(31*var(--u));margin-top:calc(8*var(--u))}
 .plain-rule{position:absolute;left:calc(24*var(--u));right:calc(24*var(--u));top:calc(485.25*var(--u));height:calc(1.5*var(--u));background:#27253877}
 .plain-stamp{position:absolute;left:calc(30*var(--u));bottom:calc(35*var(--u));width:calc(88*var(--u));height:calc(32*var(--u));display:grid;place-items:center;font:bold calc(17*var(--u)) monospace;letter-spacing:calc(1.25*var(--u));text-transform:uppercase;border:calc(1.6*var(--u)) solid #121122;border-radius:calc(5*var(--u));transform:rotate(-6.3deg);background:linear-gradient(115deg,#ffaede,#c8ceff,#9ff9ff,#fff2a8,#f4bfee)}
 .plain-date{position:absolute;right:calc(25*var(--u));bottom:calc(37*var(--u));font-size:calc(18*var(--u));line-height:1;font-weight:650}
-.archive .plain-date{bottom:calc(36*var(--u));font-size:calc(23*var(--u))}
+.classic .plain-date{bottom:calc(36*var(--u));font-size:calc(23*var(--u))}
 
 /* The input icons sit where the pool draws them on the card, so each can name itself. */
 .modes{--u:.25cqw;--s:calc(21*var(--u));position:absolute;left:calc(26*var(--u));top:calc(519*var(--u) - var(--s)/2);display:flex;gap:calc(var(--s)*.42);color:#121122}
@@ -262,7 +263,7 @@ html:has(.console.focus){overflow:hidden}
 .focus .icon,.stamp{color:#151522}
 .focus .date{color:#cacadb}
 .focus .monitor{visibility:visible;position:fixed;inset:var(--bar) 0 0;width:auto;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
-/* Where the first pointer is a finger, an archive game says what it was made for. */
+/* Where the first pointer is a finger, a classic game says what it was made for. */
 .made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
 .made span{display:inline-block}
 @media(pointer:coarse){.console:not(.focus) .made{display:block}}
@@ -274,14 +275,15 @@ html:not(.moved) .arrive{animation:appear .38s cubic-bezier(.2,.8,.22,1) both}
 html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) both}
 @keyframes openGame{from{clip-path:inset(5% 29% round 26px);transform:scale(.75);opacity:0}to{clip-path:inset(-60px round 26px);transform:scale(1);opacity:1}}
 
-@media(max-width:1100px){.old{gap:6vw}.old .slot,.old .slot:nth-child(n+2){width:min(38vw,355px)}}
+@media(max-width:1100px){.old{gap:6vw}.old .slot,.old .slot:nth-child(n+2){width:min(30vw,280px)}}
 @media(max-width:720px){
 .head{--top:10px;height:60px;width:94vw;padding:6px 7px 6px 11px}
 .brand{gap:5px;font-size:17px;line-height:.92;letter-spacing:-.8px;height:auto;padding:3px 15px 3px 13px;border-width:2px 2px 2px 5px}
 .name{max-width:64px;width:min-content}
 .mark{width:34px;height:34px}
 .head nav{gap:0}.head nav a{font-size:14px;line-height:18px;padding:11px 12px}
-.shelf{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:48px;padding:46px 0 65px}
+.shelf{justify-content:flex-start;gap:48px;padding:46px 0 65px}
+.row{flex-direction:column;flex-wrap:nowrap;gap:48px}
 .slot{width:min(81vw,381px)}
 .slot:nth-child(n+2){width:min(77vw,358px)}
 .quiet .pool{transform:scale(1.2)}
@@ -303,13 +305,13 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .gamebar .stamp{padding:2px 5px;font-size:9px;letter-spacing:.05em;border-radius:4px}
 .icon{width:33px;height:33px}
 .monitor{border-radius:11px}
-.shelf.old{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw 4vw;align-content:center;min-height:calc(100svh - 70px);padding:38px 4vw 48px}
-.shelf.old .slot,.shelf.old .slot:nth-child(n+2){width:100%}
+.old{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw 4vw;padding-inline:4vw}
+.old .slot,.old .slot:nth-child(n+2){width:100%}
 .old .modes{--s:calc(30*var(--u))}
-.archive .plain-date{bottom:calc(34*var(--u));font-size:calc(29*var(--u))}
-.archive .plain-rule{top:calc(485*var(--u));height:calc(2*var(--u))}
-.archive strong{--size:50}
-.archive .plain-blurb{font-size:calc(29*var(--u));line-height:calc(35*var(--u))}
+.classic .plain-date{bottom:calc(34*var(--u));font-size:calc(29*var(--u))}
+.classic .plain-rule{top:calc(485*var(--u));height:calc(2*var(--u))}
+.classic strong{--size:50}
+.classic .plain-blurb{font-size:calc(29*var(--u));line-height:calc(35*var(--u))}
 .pager{flex-direction:column;gap:0}
 .pager .read{max-width:calc(100% + 14px)}
 .portrait{height:140px}
@@ -335,9 +337,10 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 }
 @media(max-height:550px){
 .console:not(.focus) .monitor{max-height:none}
-.shelf:not(.old) .slot{width:min(35vw,340px)}
-.shelf:not(.old){flex-direction:row;gap:6vw}
+.row:not(.old) .slot{width:min(35vw,340px)}
+.row:not(.old){flex-direction:row;gap:6vw}
 }
+@media(max-width:720px) and (max-height:550px){.old{padding-inline:17vw}}
 @media(prefers-reduced-motion:reduce){html .arrive,html .launch{animation:none}*,::before,::after{transition:none!important}}
 
 /* An iPhone. Safari there draws the page behind its status bar and its bottom bar as well, but

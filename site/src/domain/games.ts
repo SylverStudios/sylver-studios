@@ -15,8 +15,8 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
 /**
- * The date a game shows, and the same for a machine: the day a modern game came out, the month an
- * archive game did. A game with no release date yet shows none.
+ * The date a game shows, and the same for a machine: the day a modern game came out, the month a
+ * classic game did. A game with no release date yet shows none.
  */
 export const dated = (
   game: Game,
@@ -25,7 +25,7 @@ export const dated = (
   if (published === null) {
     return undefined;
   }
-  return game.era === "archive"
+  return game.era === "classic"
     ? {
         label: format(published, { month: "short", year: "numeric" }),
         stamp: published.slice(0, 7),
@@ -36,15 +36,8 @@ export const dated = (
       };
 };
 
-/** The address of a game's page: /games/<slug> for a modern game, the dated address of its post for an archive one. */
-export const page = (game: Game): string => {
-  const { posted } = game;
-  if (game.era === "archive" && posted !== undefined) {
-    const [year = "", month = "", day = ""] = posted.split("-");
-    return AppRoute.ArchiveGame.href({ params: { year, month, day, slug: game.slug } });
-  }
-  return AppRoute.Game.href({ params: { slug: game.slug } });
-};
+/** The address of a game's page. */
+export const page = (game: Game): string => AppRoute.Game.href({ params: { slug: game.slug } });
 
 export const blurb = (game: Game): string => game.card.blurb ?? game.description;
 
@@ -65,7 +58,7 @@ export const face = (game: Game): Face => {
     token,
     scatter,
   } = game.card;
-  const classic = game.era === "archive";
+  const classic = game.era === "classic";
   return {
     slug: game.slug,
     title: game.title,

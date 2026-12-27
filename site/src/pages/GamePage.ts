@@ -15,7 +15,7 @@ const Navigation = Router.navigable(AppRoute);
 
 /**
  * What a game's page does in the browser itself: it keeps the keys, the presses and the sound with
- * the game, and fits a game made at one fixed size. The 2019 games do not reflow, so each runs at
+ * the game, and fits a game made at one fixed size. The classic games do not reflow, so each runs at
  * the size it was made for and is scaled to its frame.
  */
 const Screen = Mount.make(
@@ -84,7 +84,7 @@ const Screen = Mount.make(
 );
 
 /**
- * What a touch screen is told under an archive game: what it was made for, and where its remake
+ * What a touch screen is told under a classic game: what it was made for, and where its remake
  * is. The styles show it there alone.
  */
 const Note = <M>(h: Html.H<M>, game: Game) => {
@@ -127,8 +127,7 @@ export const GamePage = Html.component({
     // are with the page: a game that has them keeps its Escape, which may pause it or close a menu.
     PressedEscape: ($) => {
       if ($.model.full) return $.evolve({ full: false });
-      const back = find($.props.slug)?.era === "archive" ? Navigation.GameArchive : Navigation.Home;
-      return $.run(back.push(undefined, { scroll: false }).pipe(Command.asNoop));
+      return $.run(Navigation.Home.push(undefined, { scroll: false }).pipe(Command.asNoop));
     },
   },
   subscriptions: () => [
@@ -141,7 +140,6 @@ export const GamePage = Html.component({
     if (game === undefined) return h.main();
     const { size: fit } = game;
     const name = title(game);
-    const old = game.era === "archive";
     const date = dated(game);
     return h.main
       .class(
@@ -154,10 +152,10 @@ export const GamePage = Html.component({
         h.div.class("gamebar", game.alpha && "stamped", name.length > 12 && "long").children(
           h.a
             .class("icon")
-            .attr("href", old ? AppRoute.GameArchive.href() : AppRoute.Home.href())
+            .attr("href", AppRoute.Home.href())
             // The way back puts the cards where they were (travel.ts), not at the top.
             .attr("data-scroll", "false")
-            .attr("aria-label", old ? "Back to the archive" : "Back to games")
+            .attr("aria-label", "Back to games")
             .children(Icon(h, "arrow-left", 20)),
           h.h1.style({ "--n": String(name.length) }).children(name),
           game.alpha && h.span.class("stamp").children("Alpha"),
@@ -186,7 +184,7 @@ export const GamePage = Html.component({
                 : { width: String(fit[0]), height: String(fit[1]), scrolling: "no" }),
             }),
           ),
-        old && game.published !== null && Note(h, game),
+        game.era === "classic" && game.published !== null && Note(h, game),
       );
   },
 });

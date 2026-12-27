@@ -6,7 +6,7 @@ export interface Game {
   /** The day it could first be played in public, as YYYY-MM-DD, or null while it has none. */
   readonly published: string | null;
   readonly alpha: boolean;
-  readonly era: "modern" | "archive";
+  readonly era: "modern" | "classic";
   readonly controls: ReadonlyArray<Control>;
   /** Where the game's own build is served, such as /play/tmm-2/. */
   readonly address: string;
@@ -17,8 +17,6 @@ export interface Game {
   readonly share?: { readonly src: string; readonly width: number; readonly height: number };
   /** How the game's card looks. A game that says nothing still gets a plain card. */
   readonly card: Card;
-  /** An archive game: the day its page went up on this site. It is the page's address, and is not shown. */
-  readonly posted?: string;
   /** A game made at one fixed size, in pixels. Its frame is scaled to fit the screen. */
   readonly size?: readonly [number, number];
   /** The slug of the game that remakes this one. */
@@ -34,7 +32,7 @@ export interface Card {
   readonly hint?: string;
   /** The card's text when the game's description is too long for it. A line break is kept. */
   readonly blurb?: string;
-  /** A modern game's figure, cut out, or a 2019 game's screenshot. */
+  /** A modern game's figure, cut out, or a classic game's screenshot. */
   readonly picture?: string;
   readonly sky?: "sunburst" | "deep";
   /** The piece drawn twice in front of the figure, and the one scattered behind it. */

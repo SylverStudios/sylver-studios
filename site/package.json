@@ -2,7 +2,7 @@
   "name": "sylver-studios-site",
   "version": "2.0.0",
   "private": true,
-  "description": "sylverstudios.dev: the games, their archive and the blog",
+  "description": "sylverstudios.dev: the games and the blog",
   "license": "MIT",
   "type": "module",
   "scripts": {

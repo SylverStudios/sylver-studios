@@ -96,7 +96,7 @@ function check(folder) {
       game.published === null || isDate(game.published),
       "needs a YYYY-MM-DD published date or null",
     ],
-    [["modern", "archive"].includes(game.era), "needs modern or archive as its era"],
+    [["modern", "classic"].includes(game.era), "needs modern or classic as its era"],
     [
       Array.isArray(game.controls) &&
         game.controls.length > 0 &&
@@ -107,7 +107,6 @@ function check(folder) {
       game.stage === undefined || game.stage === "alpha",
       "needs alpha as its stage, or no stage at all",
     ],
-    [game.posted === undefined || isDate(game.posted), "needs a YYYY-MM-DD posted date, or none"],
     [
       game.size === undefined ||
         (Array.isArray(game.size) &&

@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 import { Header, type Section } from "./components/Header.ts";
 import { prose } from "./components/Prose.ts";
 import { Shelf } from "./components/Shelf.ts";
-import { face, shelf } from "./domain/games.ts";
+import { face, games } from "./domain/games.ts";
 import { find as findPost } from "./domain/posts.ts";
 import { head } from "./head.ts";
 import { Pool, PoolEvent } from "./liquid/Pool.ts";
@@ -57,13 +57,8 @@ const KeepCurrent = Command.make("KeepCurrent", {}, () =>
   ),
 );
 
-/** The pages with the pool in front show cards. Every other page is a white panel over it. */
-const era = (route: AppRoute) =>
-  route._tag === "Home" || route._tag === "Games"
-    ? "modern"
-    : route._tag === "GameArchive"
-      ? "archive"
-      : undefined;
+/** The page of cards has the pool in front. Every other page is a white panel over it. */
+const dealt = (route: AppRoute) => route._tag === "Home" || route._tag === "Games";
 
 const section = (route: AppRoute): Section | undefined => {
   switch (route._tag) {
@@ -71,9 +66,6 @@ const section = (route: AppRoute): Section | undefined => {
     case "Games":
     case "Game":
       return "games";
-    case "GameArchive":
-    case "ArchiveGame":
-      return "archive";
     case "Blog":
     case "Article":
     case "Tags":
@@ -108,10 +100,7 @@ export const App = Html.component({
     ChangedRoute: ($, { route }) =>
       $.evolve({
         route,
-        turns: (turns) =>
-          route._tag === "Game" || route._tag === "ArchiveGame"
-            ? { ...turns, [route.params.slug]: 0 }
-            : turns,
+        turns: (turns) => (route._tag === "Game" ? { ...turns, [route.params.slug]: 0 } : turns),
       })
         .viewTransition()
         .run(KeepCurrent.make().pipe(Command.asNoop)),
@@ -125,8 +114,8 @@ export const App = Html.component({
   ],
   head: ({ model }) => head(model.route),
   view: (h, { route, live, turns }) => {
-    const shown = era(route);
-    const cards = shown === undefined ? [] : shelf(shown).map(face);
+    const quiet = !dealt(route);
+    const cards = quiet ? [] : games.map(face);
     const key = AppRoute.printPath(route);
     const onTurn = (slug: string, by: number) => AppMessage.TurnedCard({ slug, by });
     const text = (source: (typeof articles)[string] | undefined) =>
@@ -135,11 +124,8 @@ export const App = Html.component({
       switch (route._tag) {
         case "Home":
         case "Games":
-          return Shelf(h, "modern", { turns, onTurn });
-        case "GameArchive":
-          return Shelf(h, "archive", { turns, onTurn });
+          return Shelf(h, { turns, onTurn });
         case "Game":
-        case "ArchiveGame":
           return GamePage(h, { key, props: { slug: route.params.slug } });
         case "Blog":
           return Blog(h);
@@ -159,14 +145,14 @@ export const App = Html.component({
       }
     };
     return h.div
-      .class("stage", shown === undefined && "quiet", live && "live")
+      .class("stage", quiet && "quiet", live && "live")
       .attr("data-at", key)
       .children(
         h.canvas
           .class("pool")
           .attr("aria-hidden", "true")
           .onMount(
-            Pool({ cards, turns, quiet: shown === undefined }).pipe(
+            Pool({ cards, turns, quiet }).pipe(
               Mount.map((event) =>
                 PoolEvent.match(event, {
                   Started: () => AppMessage.StartedPool(),

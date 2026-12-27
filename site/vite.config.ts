@@ -6,7 +6,7 @@ import { content } from "./build/content.ts";
 // The site is an Effect UI app (src/), rendered to one HTML file per address at build time.
 export default defineConfig({
   build: {
-    // Vite's own files go to /_app. /assets belongs to the pictures, fonts and 2019 games in public/.
+    // Vite's own files go to /_app. /assets belongs to the pictures, fonts and classic games in public/.
     assetsDir: "_app",
   },
   plugins: [

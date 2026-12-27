@@ -60,7 +60,6 @@ export function published(site: string): Array<Game> {
       era,
       controls,
       card = {},
-      posted,
       size,
       remake,
     } = json(about);
@@ -84,7 +83,6 @@ export function published(site: string): Array<Game> {
         token: served(card.token),
         scatter: served(card.scatter),
       },
-      posted,
       size,
       remake,
     };
