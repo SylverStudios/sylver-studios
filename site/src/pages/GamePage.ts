@@ -187,9 +187,6 @@ export const GamePage = Html.component({
             }),
           ),
         old && game.published !== null && Note(h, game),
-        // The dark behind a game that fills the window. It is a box of its own, and the last
-        // one, so that it can leave the page without disturbing the game (see styles.css).
-        model.full && h.div.class("dark"),
       );
   },
 });

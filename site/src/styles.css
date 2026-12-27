@@ -250,18 +250,20 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
    its thumb buttons in its corners and along its right side, so the button is a tab on the left
    edge, a quarter of the way down. */
 html:has(.console.focus){overflow:hidden}
-.console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;display:flex;flex-direction:column;padding:0;background:#101020}
-/* Safari on an iPhone colors its own bars after a fixed box that fills the window, and keeps the
-   color for as long as that box is in the page, whatever becomes of it. So the dark that its bars
-   take around an expanded game comes from a box of its own, which leaves the page with it. */
-.dark{position:fixed;inset:0;background:#101020}
-.focus>:not(.dark){position:relative;z-index:1}
+.console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;padding:0;background:#101020}
+/* Safari on an iPhone colors its own bars after the innermost fixed box under its window's edges,
+   and keeps the color for as long as that box is in the page and is not hidden, whatever else
+   becomes of it. So the box it finds around an expanded game is the monitor, dark as the bars
+   should be, and at any other time the monitor is hidden and only the game in it shows. */
+.monitor{visibility:hidden}
+.monitor :is(iframe,.still){visibility:visible}
+.monitor iframe{background:#101020}
+.focus .monitor{visibility:visible;position:fixed;inset:0;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
 .focus .gamebar{position:absolute;z-index:2;top:26%;left:0;margin:0;container-type:normal}
 .focus .gamebar>:not(.tools){display:none}
 .focus .icon{width:32px;height:46px;border-radius:0 14px 14px 0;background-color:#101020b8;color:#fff;box-shadow:0 0 0 1px #ffffff47;transform-origin:0 50%}
 @media(hover:hover){.focus .icon:hover{color:#151522}}
 .focus .icon:active{color:#151522}
-.focus .monitor{flex:1;aspect-ratio:auto;max-width:none;max-height:none;min-height:0;border-radius:0}
 /* Where the first pointer is a finger, an archive game says what it was made for. */
 .made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
 .made span{display:inline-block}
