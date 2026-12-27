@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.ts && mkdir -p dist && cp downbeat-training.html dist/index.html",
-    "check": "node build.ts --check",
+    "build": "node build.ts && node music-guide/build.ts && mkdir -p dist && cp downbeat-training.html dist/index.html",
+    "check": "node build.ts --check && node music-guide/build.ts --check",
     "test": "node --test test/core.test.mjs test/rewards.test.mjs",
-    "test:browser": "node ../../.github/warm-chrome.mjs && node --test test/browser.test.mjs"
+    "test:browser": "node ../../.github/warm-chrome.mjs && node --test --test-concurrency=1 test/browser.test.mjs test/music-guide.test.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",

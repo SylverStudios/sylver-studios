@@ -41,7 +41,10 @@ export const PAGES = ${JSON.stringify(Object.fromEntries(pages))};`;
  * Everything in one HTML file that runs from disk with no network. Downbeat Live builds it too, to
  * carry the training room inside its own page.
  */
-export async function bundle() {
+export const bundle = () => pack("src/main.ts", "index.html", "src/style.css");
+
+/** A page of this folder that draws with the game's art, packed into one file. */
+export async function pack(script: string, page: string, sheet: string) {
   const result = await build({
     configFile: false,
     root: at("."),
@@ -69,7 +72,7 @@ export async function bundle() {
       target: "es2022",
       modulePreload: false,
       rolldownOptions: {
-        input: at("src/main.ts"),
+        input: at(script),
         output: { format: "es", codeSplitting: false },
       },
     },
@@ -79,9 +82,7 @@ export async function bundle() {
     throw new Error("Expected one script and nothing else");
   }
   const { code } = built.output[0];
-  const [shell, style] = await Promise.all(
-    ["index.html", "src/style.css"].map((path) => readFile(at(path), "utf8")),
-  );
+  const [shell, style] = await Promise.all([page, sheet].map((path) => readFile(at(path), "utf8")));
   return shell
     .replace("/* STYLE */", () => style)
     .replace("/* SCRIPT */", () => code.replaceAll(/<\/script/gi, String.raw`<\/script`));
