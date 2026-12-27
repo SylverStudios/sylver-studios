@@ -6,6 +6,6 @@ declare module "virtual:catalog" {
 }
 
 declare module "virtual:posts" {
-  /** Every article, newest first. */
+  /** Every post, newest first. */
   export const posts: ReadonlyArray<import("./domain/article.ts").Post>;
 }

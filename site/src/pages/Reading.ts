@@ -18,7 +18,7 @@ const Entry = <M>(h: Html.H<M>, post: Post) =>
 const cut = (text: string, length: number) =>
   text.length <= length ? text : `${text.slice(0, length - 3).trimEnd()}...`;
 
-/** The blog: the newest article up front, then every other one, newest first. */
+/** The blog: the newest post up front, then every other one, newest first. */
 export const Blog = <M>(h: Html.H<M>) => {
   const [lead, ...rest] = posts;
   return h.main.class("paper", "arrive").children(
@@ -31,13 +31,13 @@ export const Blog = <M>(h: Html.H<M>) => {
           When(h, lead),
           h.h2(lead.title),
           h.p(cut(lead.excerpt, 220)),
-          h.span.class("read").children("Read article ", Icon(h, "arrow-right", 19)),
+          h.span.class("read").children("Read post ", Icon(h, "arrow-right", 19)),
         ),
     rest.map((post) => Entry(h, post)),
     h.a
       .class("read", "more")
       .attr("href", AppRoute.Tags.href())
-      .children("Articles by tag ", Icon(h, "arrow-right", 19)),
+      .children("Posts by tag ", Icon(h, "arrow-right", 19)),
   );
 };
 
@@ -47,7 +47,7 @@ const Back = <M>(h: Html.H<M>) =>
     .attr("href", AppRoute.Blog.href())
     .children(Icon(h, "arrow-left", 17), " Blog");
 
-/** One article. `text` is its body, which arrives in a chunk of its own. */
+/** One post. `text` is its body, which arrives in a chunk of its own. */
 export const Article = <M, C extends View.Children<M>>(h: Html.H<M>, post: Post, text: C) => {
   const { older, newer } = beside(post);
   return h.main.class("paper", "story", "arrive").children(
@@ -70,7 +70,7 @@ export const Article = <M, C extends View.Children<M>>(h: Html.H<M>, post: Post,
       ),
     h.nav
       .class("pager")
-      .attr("aria-label", "More articles")
+      .attr("aria-label", "More posts")
       .children(
         older !== undefined &&
           h.a
@@ -86,11 +86,11 @@ export const Article = <M, C extends View.Children<M>>(h: Html.H<M>, post: Post,
   );
 };
 
-/** Every article under each of its tags. The old site linked here as /archive.html#tag, and still can. */
+/** Every post under each of its tags. The old site linked here as /archive.html#tag, and still can. */
 export const Tagged = <M>(h: Html.H<M>) =>
   h.main.class("paper", "arrive", "tagged").children(
     Back(h),
-    h.h1("Articles by tag"),
+    h.h1("Posts by tag"),
     h.nav
       .class("tags")
       .attr("aria-label", "Tags")

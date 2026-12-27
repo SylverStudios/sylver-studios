@@ -1,5 +1,5 @@
-// The articles at build time. Wraps Effect UI's Markdown plugin so that each compiled article also
-// carries the colors of its code listings, and provides "virtual:posts": every article's title,
+// The posts at build time. Wraps Effect UI's Markdown plugin so that each compiled post also
+// carries the colors of its code listings, and provides "virtual:posts": every post's title,
 // date, tags and first paragraph, for the lists, the feed and the sitemap.
 import { Option, Result } from "effect";
 import { type Markdown, MarkdownParser } from "effect/ui/html";
@@ -80,7 +80,7 @@ function read(root: string, name: string): Post {
   };
 }
 
-/** Every code listing of a compiled article, in the order Markdown.view counts them. */
+/** Every code listing of a compiled post, in the order Markdown.view counts them. */
 function listings(
   blocks: ReadonlyArray<Markdown.BlockEncoded>,
 ): Array<{ language: string | null; value: string }> {

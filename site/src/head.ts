@@ -12,7 +12,7 @@ const ABOUT =
 interface Page {
   readonly title: string;
   readonly description?: string;
-  /** The address search engines should keep. An article's is its .html form, as it always was. */
+  /** The address search engines should keep. A post's is its .html form, as it always was. */
   readonly canonical?: string;
   readonly image?: string;
   /** A picture made for link previews, shown large. */
@@ -62,7 +62,7 @@ const describe = (route: AppRoute): Page =>
             ...(post.image === undefined ? {} : { image: post.image }),
           };
     },
-    Tags: () => ({ title: "Articles by tag", canonical: "/archive.html" }),
+    Tags: () => ({ title: "Posts by tag", canonical: "/archive.html" }),
     About: () => ({
       title: "About",
       description: "We are a band of rogue developers. Raised by wolves. Wild and unflappable.",
