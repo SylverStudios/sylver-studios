@@ -95,7 +95,7 @@ function satelliteBite(biteAt: number) {
   fightOn(sim);
   const p = sim.player;
   const r = p.r;
-  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+  for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
     stepN(sim, 1, idle, park(sim, r));
   }
   stepN(sim, 60 * 2, idle, park(sim, r));
@@ -153,7 +153,7 @@ function satelliteTouch(gap: number, bite: boolean, outgrownFirst = false): Arra
     cell.vx = 0;
     cell.vy = 0;
   };
-  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+  for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
     stepN(sim, 1, idle, wait);
   }
   stepN(sim, 60 * 2, idle, wait);
@@ -236,7 +236,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     ] as const) {
       const r = entry + (boss.r - entry) * f;
       const plants: Array<Extract<SimEvent, { type: "colonyPlant" }>> = [];
-      for (let i = 0; i < 60 * 15; i++) {
+      for (let i = 0; i < 60 * 15 || (i < 60 * 60 && sats(sim).length < cap); i++) {
         for (const e of stepN(sim, 1, idle, park(sim, r))) {
           if (e.type === "colonyPlant") {
             plants.push(e);
@@ -386,7 +386,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     fightOn(sim);
     const p = sim.player;
     const r = p.r;
-    for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
       stepN(sim, 1, idle, park(sim, r));
     }
     stepN(sim, 60 * 2, idle, park(sim, r));
@@ -451,7 +451,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     fightOn(sim);
     const p = sim.player;
     const r = p.r;
-    for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    for (let i = 0; i < 60 * 20 && sats(sim).length === 0; i++) {
       stepN(sim, 1, idle, park(sim, r));
     }
     stepN(sim, 60 * 2, idle, park(sim, r));

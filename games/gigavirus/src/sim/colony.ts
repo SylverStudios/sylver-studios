@@ -158,8 +158,22 @@ export const COLONY = {
   satSettle: 2.5,
   /** A bud crawls from her side to its spot at this speed, world units per second: slower than a loose cell swims home. */
   budSpeed: 170,
+  /** It leaves her within this angle of the point facing straight away from the swimmer, on the side nearer its spot. */
+  budSide: 60 * DEG,
+  /** A crawling bud stops and digs in when the swimmer, at his speed and heading, would reach it within this many seconds. */
+  budAlarm: 0.7,
+  /** The swimmer's mouth closes on a bud this share of its radius inside his skin. */
+  budMouth: 0.9,
+  /** Seconds he still has to bite it once it has stopped; then it roots there. */
+  budBite: 0.5,
+  /**
+   * A bud still crawling after the first of these many seconds roots at the first clear place in the
+   * swimmer's view that it comes to. After the second it takes the first place where a satellite has
+   * room, digging in if that place is too near him, or on the line to her, for a spot of its own choice.
+   */
+  budCrawl: [9, 16] as const,
   /** Swimmer growth for a bud eaten on its way, in loose cells' worth. */
-  budCells: 3,
+  budCells: 1,
   /** A bud is never bigger than this share of what the swimmer can eat, so he can always eat it. */
   budEdible: 0.9,
   /** Skin gap a crawling bud keeps from the swimmer, her and rooted satellites as it goes round them. */
@@ -174,10 +188,14 @@ export const COLONY = {
   satReplant: 5,
   /** Swimmer growth for a satellite eaten whole, as a share of its area (before biomass and frenzy). */
   satGain: 0.35,
-  /** Clear water kept around a new satellite, in swimmer radii, at least satChannelMin world units. */
-  satChannel: 3,
+  /**
+   * Clear water kept around a new satellite, in swimmer radii, at least satChannelMin world units: the
+   * widest of these at which a spot in view exists. The last is all a dug-in one needs.
+   */
+  satChannel: [3, 2.6, 2.2, 1.8, 1.5, 1.2] as const,
   satChannelMin: 160,
-  satTries: 40,
+  /** Spacing of the spots tried in the swimmer's view, and over the whole dish when his view has none, world units. */
+  satGrid: [50, 100] as const,
   /** The ending: she breaks into this many chunks sharing this share of her area. */
   chunks: 7,
   chunkArea: 1,
@@ -281,11 +299,13 @@ function swarmAt(sw: SwarmPath, s: number, lat: number, hx: number, hy: number):
   };
 }
 
-/** A satellite: crawling out as a bud, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
+/** A satellite: crawling out as a bud, stopped where the swimmer threatened it, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
 interface Satellite {
   id: number;
-  state: "crawl" | "grow" | "rest" | "swell" | "settle" | "food";
+  state: "crawl" | "dig" | "grow" | "rest" | "swell" | "settle" | "food";
   at: number;
+  /** When its bud left her. */
+  born: number;
   x: number;
   y: number;
   r: number;
@@ -296,6 +316,8 @@ interface Satellite {
   /** The bud's own radius while it crawls. */
   bud: number;
   tryAt: number;
+  /** Fully grown, when it stops being harmless; 0 until that is settled. */
+  hardAt: number;
 }
 
 /** A satellite for drawing: its crawling bud, or its body and how far into a swell it is. */
@@ -305,9 +327,9 @@ export interface ColonySatelliteView {
   x: number;
   y: number;
   r: number;
-  /** Swell: share of the warning done. */
+  /** Swell: share of the warning done. Dig: share of the bite window gone. */
   u: number;
-  /** Crawl: the bud's radius and bearing. */
+  /** Crawl and dig: the bud's radius and bearing. */
   bud: number;
   dir: number;
 }
@@ -407,6 +429,11 @@ function wallReach(x: number, y: number, a: number, lim: number): number {
   return Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c)));
 }
 
+/** Whether a satellite is still an edible, harmless bud: on its way, or stopped and about to root. */
+function isBud(s: Satellite): boolean {
+  return s.state === "crawl" || s.state === "dig";
+}
+
 export class ColonyBoss implements ApexBoss {
   readonly id: number;
   readonly kind = "colony";
@@ -464,6 +491,9 @@ export class ColonyBoss implements ApexBoss {
     planted: 0,
     satsEaten: 0,
     budsEaten: 0,
+    dug: 0,
+    /** Spots chosen outside the swimmer's view because it had none. */
+    blind: 0,
     vetoed: 0,
     cells: 0,
     eaten: 0,
@@ -527,7 +557,7 @@ export class ColonyBoss implements ApexBoss {
     return this.area0 * COLONY.cellGain;
   }
 
-  /** A satellite still growing in cannot be touched or eaten. */
+  /** A satellite still growing in, or not yet hard, cannot be touched or eaten. */
   intangible(c: Creature): boolean {
     if (c.id === this.id) {
       return this.broken() && !this.lastChunk;
@@ -544,8 +574,14 @@ export class ColonyBoss implements ApexBoss {
     return this.sats.map((s) => {
       const a = this.attacks.find((o) => o.kind === "satellite" && o.sat === s.id);
       const u =
-        a && a.phase === "warn" ? clamp01((time - a.at) / a.warn) : s.state === "swell" ? 1 : 0;
-      const bud = s.state === "crawl" ? s.bud : 0;
+        s.state === "dig"
+          ? clamp01((time - s.at) / COLONY.budBite)
+          : a && a.phase === "warn"
+            ? clamp01((time - a.at) / a.warn)
+            : s.state === "swell"
+              ? 1
+              : 0;
+      const bud = isBud(s) ? s.bud : 0;
       return { id: s.id, state: s.state, x: s.x, y: s.y, r: s.r, u, bud, dir: s.dir };
     });
   }
@@ -583,12 +619,12 @@ export class ColonyBoss implements ApexBoss {
     const si = this.sats.findIndex((s) => s.id === part.id);
     if (si >= 0) {
       const s = this.sats[si];
-      if (s.state === "crawl") {
+      if (isBud(s)) {
         this.metrics.budsEaten++;
       } else {
         this.metrics.satsEaten++;
       }
-      if (s.state !== "food" && s.state !== "crawl") {
+      if (s.state !== "food" && !isBud(s)) {
         this.outgrow(host, s);
       }
       this.sats.splice(si, 1);
@@ -648,7 +684,7 @@ export class ColonyBoss implements ApexBoss {
   private settleSatellites(host: BossHost): void {
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
-      const armed = s.state !== "food" && s.state !== "crawl" && s.state !== "grow";
+      const armed = s.state !== "food" && !isBud(s) && s.state !== "grow";
       if (armed && n && n.alive && n.r < host.edibleR) {
         this.outgrow(host, s);
       }
@@ -1307,14 +1343,19 @@ export class ColonyBoss implements ApexBoss {
     );
   }
 
-  /** Whether the swimmer can still steer clear of everything running plus `extra`, after a late reaction. */
+  /**
+   * Whether the swimmer can still steer clear of everything running plus `extra`, after a late reaction.
+   * A satellite growing in is a body to steer round if it will be hard before the last of them ends;
+   * `hard` is one that would be hard now.
+   */
   private escapable(
     host: BossHost,
     c: Creature,
-    extra: Attack,
+    extra: Attack | null,
     hints: ReadonlyArray<readonly [number, number]>,
+    hard?: Satellite,
   ): boolean {
-    const all = [...this.attacks, extra];
+    const all = extra ? [...this.attacks, extra] : this.attacks;
     const dangers = all.map((a) => this.dangerOf(host, a));
     let blind = 0;
     for (const a of all) {
@@ -1326,10 +1367,19 @@ export class ColonyBoss implements ApexBoss {
     }
     const scale = TUNING.capsid.damageHitboxScale;
     const walls: Array<EscapeShape> = [{ x0: c.x, y0: c.y, x1: c.x, y1: c.y, r: c.r * scale }];
+    const end = dangers.reduce((most, d) => Math.max(most, d.to), 0);
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
-      if (n && n.alive && s.state !== "food" && s.state !== "grow" && s.state !== "crawl") {
+      if (!n || !n.alive || s.state === "food" || s.state === "crawl") {
+        continue;
+      }
+      if (s.state !== "dig" && s.state !== "grow") {
         walls.push({ x0: n.x, y0: n.y, x1: n.x, y1: n.y, r: n.r * scale });
+        continue;
+      }
+      const grown = s.at + (s.state === "dig" ? COLONY.budBite : 0) + COLONY.satGrow;
+      if (s === hard || grown - host.time < end) {
+        walls.push({ x0: s.x, y0: s.y, x1: s.x, y1: s.y, r: s.r * scale });
       }
     }
     return canEscape(
@@ -1646,10 +1696,19 @@ export class ColonyBoss implements ApexBoss {
         this.crawl(host, c, s, n, dt);
         continue;
       }
+      if (s.state === "dig") {
+        this.budSize(host, s, n);
+        if (t - s.at >= COLONY.budBite) {
+          this.root(host, c, s, n, true);
+        }
+        continue;
+      }
       if (s.state === "grow") {
         const u = clamp01((t - s.at) / COLONY.satGrow);
         n.r = s.r * (COLONY.satSeed + (1 - COLONY.satSeed) * smoothstep(u));
-        if (u >= 1) {
+        if (u >= 1 && n.r < host.edibleR) {
+          this.outgrow(host, s);
+        } else if (u >= 1 && this.hardens(host, c, s, n)) {
           s.state = "rest";
           s.at = t;
         }
@@ -1751,17 +1810,84 @@ export class ColonyBoss implements ApexBoss {
     return r < pr * COLONY.satMinOver || r > c.r * COLONY.satMaxOfHer ? 0 : r;
   }
 
-  /** Clear water a new satellite keeps round its ring. */
-  private channel(host: BossHost): number {
-    return Math.max(COLONY.satChannelMin, host.playerR * COLONY.satChannel);
+  /**
+   * Whether a fully grown satellite may stop being harmless. An attack that began before it took root did
+   * not count on it, so while it would shut the swimmer's way out of one it waits. If he is on top of it,
+   * or about to drift into it, he then gets the time to react and swim off it, and again if an attack's
+   * warning begins meanwhile.
+   */
+  private hardens(host: BossHost, c: Creature, s: Satellite, n: Creature): boolean {
+    const t = host.time;
+    if (s.hardAt === 0) {
+      if (t < s.tryAt) {
+        return false;
+      }
+      if (this.attacks.some((a) => a.t0 < s.at) && !this.escapable(host, c, null, [], s)) {
+        s.tryAt = t + 0.1;
+        return false;
+      }
+    }
+    if (s.hardAt === 0 || this.attacks.some((a) => a.t0 >= s.tryAt)) {
+      s.hardAt = Math.max(s.hardAt, t + this.leaveTime(host, n));
+      s.tryAt = t;
+    }
+    return t >= s.hardAt;
   }
 
-  /** How far from the swimmer's center a satellite of radius r must root. */
-  private berth(host: BossHost, r: number): number {
-    return r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + this.channel(host);
+  /** How long a swimmer touching a body, or drifting into it if he lets go, needs to react and steer off it; 0 if he is clear of it. */
+  private leaveTime(host: BossHost, n: Creature): number {
+    const reach = (n.r + host.playerR) * TUNING.capsid.damageHitboxScale + COLONY.burstMargin;
+    const vx = host.playerVX;
+    const vy = host.playerVY;
+    const speed = len(vx, vy);
+    const k = speed > 0 ? 1 / speed : 0;
+    const drift = speed * COLONY.escapeCoast;
+    const d = segDist(n.x, n.y, host.playerX, host.playerY, vx * k, vy * k, drift);
+    if (d >= reach) {
+      return 0;
+    }
+    const ox = n.x - host.playerX;
+    const oy = n.y - host.playerY;
+    const inward = Math.max(0, vx * ox + vy * oy) / (len(ox, oy) || 1);
+    const top = Math.max(1, host.playerSwimSpeed);
+    return (
+      COLONY.burstReact + COLONY.burstSpinUp + (COLONY.burstTurn * inward) / top + (reach - d) / top
+    );
   }
 
-  /** Whether a satellite of radius r may root at a point: clear of the wall, her, the swimmer and every other satellite. */
+  /** Clear water a new satellite keeps round its ring, at least. */
+  private channel(host: BossHost, radii: number = COLONY.satChannel.at(-1)!): number {
+    return Math.max(COLONY.satChannelMin, host.playerR * radii);
+  }
+
+  /** Whether a satellite of radius r has room at a point: clear of the wall, her and every other satellite. */
+  private hasRoom(
+    host: BossHost,
+    c: Creature,
+    x: number,
+    y: number,
+    r: number,
+    self: Satellite | undefined,
+    ch: number,
+    buds: boolean,
+  ): boolean {
+    const ring = r * COLONY.satRing;
+    return (
+      len(x, y) <= host.arenaR - ring - ch &&
+      len(x - c.x, y - c.y) >= c.r + ring + ch &&
+      this.sats.every(
+        (o) =>
+          o === self ||
+          (!buds && o.state === "crawl") ||
+          len(x - o.tx, y - o.ty) >= ring + o.r * COLONY.satRing + ch,
+      )
+    );
+  }
+
+  /**
+   * Whether a satellite may choose to root at a point: with room, clear of the swimmer, and `aside` clear
+   * water from the line between him and her, where a Streamer and the way out of it run.
+   */
   private clearSpot(
     host: BossHost,
     c: Creature,
@@ -1769,45 +1895,97 @@ export class ColonyBoss implements ApexBoss {
     y: number,
     r: number,
     self?: Satellite,
-  ) {
-    const ring = r * COLONY.satRing;
-    const ch = this.channel(host);
+    ch = this.channel(host),
+    aside = host.playerR,
+  ): boolean {
+    const dx = host.playerX - c.x;
+    const dy = host.playerY - c.y;
+    const d = len(dx, dy) || 1;
     return (
-      len(x, y) <= host.arenaR - ring - ch &&
-      len(x - c.x, y - c.y) >= c.r + ring + ch &&
-      len(x - host.playerX, y - host.playerY) >= this.berth(host, r) &&
-      this.sats.every(
-        (o) => o === self || len(x - o.tx, y - o.ty) >= ring + o.r * COLONY.satRing + ch,
-      )
+      len(x - host.playerX, y - host.playerY) >=
+        r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + ch &&
+      segDist(x, y, c.x, c.y, dx / d, dy / d, d) >= r * COLONY.satRing + aside &&
+      this.hasRoom(host, c, x, y, r, self, ch, true)
     );
   }
 
-  /** A random clear spot; for a bud already crawling, the nearest to it of those tried. */
-  private findSpot(host: BossHost, c: Creature, r: number, self?: Satellite): Vec2 | null {
-    const maxR = host.arenaR - r * COLONY.satRing - this.channel(host);
-    let best: Vec2 | null = null;
-    let bd = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < COLONY.satTries && maxR > 0; i++) {
-      const a = host.rng.range(0, Math.PI * 2);
-      const d = Math.sqrt(host.rng.next()) * maxR;
-      const x = Math.cos(a) * d;
-      const y = Math.sin(a) * d;
-      if (!this.clearSpot(host, c, x, y, r, self)) {
-        continue;
-      }
-      if (!self) {
-        return { x, y };
-      }
-      const far = len(x - self.x, y - self.y);
-      if (far < bd) {
-        bd = far;
-        best = { x, y };
-      }
-    }
-    return best;
+  /** How far a satellite's ring at a point sticks out of the swimmer's view; 0 when all of it is in view. */
+  private outOfView(v: ViewRect, x: number, y: number, m: number): number {
+    return len(
+      Math.max(0, v.x + m - x, x + m - v.x - v.w),
+      Math.max(0, v.y + m - y, y + m - v.y - v.h),
+    );
   }
 
-  /** A bud comes away from her side and crawls to a clear spot, where it roots into a satellite. The swimmer can eat it on the way. */
+  /**
+   * Where a satellite should root: fully in the swimmer's view, on his side of her and to one side of the
+   * line between them. Of the spots tried it is the one nearest the swimmer, or for a bud already
+   * crawling the one nearest the bud. With no such spot, the clear one nearest his view. A bud that is
+   * `late` takes the nearest clear one, in view or not.
+   */
+  private findSpot(
+    host: BossHost,
+    c: Creature,
+    r: number,
+    self?: Satellite,
+    late = false,
+  ): Vec2 | null {
+    const v = host.view;
+    const ring = r * COLONY.satRing;
+    const hx = self ? self.x : host.playerX;
+    const hy = self ? self.y : host.playerY;
+    const scan = (
+      box: ViewRect,
+      step: number,
+      cost: (x: number, y: number) => number,
+      ok: (x: number, y: number) => boolean,
+    ): Vec2 | null => {
+      let best: Vec2 | null = null;
+      let least = Number.POSITIVE_INFINITY;
+      const x0 = box.x + host.rng.next() * step;
+      const y0 = box.y + host.rng.next() * step;
+      for (let x = x0; x <= box.x + box.w; x += step) {
+        for (let y = y0; y <= box.y + box.h; y += step) {
+          const k = cost(x, y);
+          if (k < least && ok(x, y)) {
+            least = k;
+            best = { x, y };
+          }
+        }
+      }
+      return best;
+    };
+    const near = (x: number, y: number): number => len(x - hx, y - hy);
+    const inner = { x: v.x + ring, y: v.y + ring, w: v.w - ring * 2, h: v.h - ring * 2 };
+    const ux = host.playerX - c.x;
+    const uy = host.playerY - c.y;
+    for (const radii of late ? [] : COLONY.satChannel) {
+      const ch = this.channel(host, radii);
+      const spot = scan(
+        inner,
+        COLONY.satGrid[0],
+        near,
+        (x, y) =>
+          (x - c.x) * ux + (y - c.y) * uy > 0 && this.clearSpot(host, c, x, y, r, self, ch, ch),
+      );
+      if (spot) {
+        return spot;
+      }
+    }
+    const R = host.arenaR;
+    const ch = this.channel(host);
+    return scan(
+      { x: -R, y: -R, w: R * 2, h: R * 2 },
+      COLONY.satGrid[1],
+      (x, y) => (late ? 0 : this.outOfView(v, x, y, ring)) + near(x, y) * 0.01,
+      (x, y) => this.clearSpot(host, c, x, y, r, self, ch, ch),
+    );
+  }
+
+  /**
+   * A bud comes away from her side, the one facing away from the swimmer, and crawls round her to a clear
+   * spot, where it roots into a satellite. He can eat it on the way.
+   */
   private plant(host: BossHost, c: Creature): void {
     const t = host.time;
     const r = this.satelliteSize(host, c);
@@ -1816,7 +1994,12 @@ export class ColonyBoss implements ApexBoss {
       this.plantAt = t + 0.5;
       return;
     }
-    const dir = Math.atan2(spot.y - c.y, spot.x - c.x);
+    if (this.outOfView(host.view, spot.x, spot.y, r) > 0) {
+      this.metrics.blind++;
+    }
+    const away = Math.atan2(c.y - host.playerY, c.x - host.playerX);
+    const turn = wrapAngle(Math.atan2(spot.y - c.y, spot.x - c.x) - away);
+    const dir = away + clamp(turn, -COLONY.budSide, COLONY.budSide);
     const x = c.x + Math.cos(dir) * c.r;
     const y = c.y + Math.sin(dir) * c.r;
     const bud = Math.min(r * COLONY.satSeed, host.edibleR * COLONY.budEdible);
@@ -1828,6 +2011,7 @@ export class ColonyBoss implements ApexBoss {
       id: n.id,
       state: "crawl",
       at: t,
+      born: t,
       x,
       y,
       r,
@@ -1836,29 +2020,81 @@ export class ColonyBoss implements ApexBoss {
       dir,
       bud,
       tryAt: 0,
+      hardAt: 0,
     });
     this.metrics.planted++;
     this.plantAt = t + COLONY.satStagger;
     host.emit({ type: "colonyPlant", id: c.id, x: spot.x, y: spot.y, r });
   }
 
+  /** Whether the swimmer, at his speed and heading now, would reach a bud within budAlarm seconds. */
+  private threatened(host: BossHost, s: Satellite): boolean {
+    const speed = len(host.playerVX, host.playerVY);
+    if (speed < 1) {
+      return false;
+    }
+    const ox = s.x - host.playerX;
+    const oy = s.y - host.playerY;
+    const along = (ox * host.playerVX + oy * host.playerVY) / speed;
+    const across = Math.abs(ox * host.playerVY - oy * host.playerVX) / speed;
+    const reach = host.playerR + s.bud * COLONY.budMouth;
+    return (
+      along > 0 &&
+      across < reach &&
+      along - Math.sqrt(reach * reach - across * across) < speed * COLONY.budAlarm
+    );
+  }
+
+  /** Keeps a bud small enough for the swimmer to eat. */
+  private budSize(host: BossHost, s: Satellite, n: Creature): void {
+    s.bud = Math.min(s.bud, host.edibleR * COLONY.budEdible);
+    n.r = s.bud;
+  }
+
   /**
-   * Moves a bud toward its spot, round the swimmer, her and rooted satellites. It is harmless.
-   * If its spot is no longer clear as it draws near, it turns to the nearest one that is.
+   * Moves a bud toward its spot, round the swimmer, rooted satellites and her. It is harmless. It first
+   * makes straight for water where a satellite has room, and goes round her out there, or close in where
+   * another satellite is in its way. It turns to
+   * another spot when the swimmer's view moves off its own, or when that is no longer clear as it draws
+   * near. Where a satellite has room, a threat makes it stop and dig in, and so does crawling too long.
    */
   private crawl(host: BossHost, c: Creature, s: Satellite, n: Creature, dt: number): void {
     const t = host.time;
-    const bud = Math.min(s.bud, host.edibleR * COLONY.budEdible);
-    s.bud = bud;
-    n.r = bud;
+    this.budSize(host, s, n);
+    const bud = s.bud;
     const r = Math.max(s.r, this.satelliteSize(host, c));
-    const left = len(s.tx - s.x, s.ty - s.y);
-    if (left < COLONY.budSpeed && t >= s.tryAt && !this.clearSpot(host, c, s.tx, s.ty, r, s)) {
-      s.tryAt = t + 0.25;
-      const spot = this.findSpot(host, c, r, s);
-      if (spot) {
-        s.tx = spot.x;
-        s.ty = spot.y;
+    const late = t - s.born >= COLONY.budCrawl[1];
+    if (
+      t - s.born >= COLONY.budCrawl[0] &&
+      (late || this.outOfView(host.view, s.x, s.y, r) === 0) &&
+      this.clearSpot(host, c, s.x, s.y, r, s)
+    ) {
+      s.tx = s.x;
+      s.ty = s.y;
+    } else if (
+      (late || this.threatened(host, s)) &&
+      this.hasRoom(host, c, s.x, s.y, r, s, this.channel(host), false)
+    ) {
+      s.state = "dig";
+      s.at = t;
+      s.r = r;
+      s.tx = s.x;
+      s.ty = s.y;
+      this.metrics.dug++;
+      host.emit({ type: "colonyDig", id: s.id, x: s.x, y: s.y, r });
+      return;
+    }
+    if (t >= s.tryAt) {
+      const lost = late ? 0 : this.outOfView(host.view, s.tx, s.ty, r);
+      const near = late || len(s.tx - s.x, s.ty - s.y) < COLONY.budSpeed;
+      const clear = !near || this.clearSpot(host, c, s.tx, s.ty, r, s);
+      if (lost > 0 || !clear) {
+        s.tryAt = t + 0.25;
+        const spot = this.findSpot(host, c, r, s, late);
+        if (spot && (!clear || this.outOfView(host.view, spot.x, spot.y, r) < lost)) {
+          s.tx = spot.x;
+          s.ty = spot.y;
+        }
       }
     }
     const step = COLONY.budSpeed * dt;
@@ -1870,14 +2106,29 @@ export class ColonyBoss implements ApexBoss {
         s.x = s.tx;
         s.y = s.ty;
         s.r = r;
-        this.root(host, c, s);
-        host.despawn(n);
-        host.emit({ type: "colonyRoot", id: s.id, x: s.x, y: s.y, r: s.r });
+        this.root(host, c, s, n, false);
       }
       return;
     }
     let ux = dx / d;
     let uy = dy / d;
+    const hx = s.x - c.x;
+    const hy = s.y - c.y;
+    const hd = len(hx, hy) || 1;
+    const tight = c.r + bud + COLONY.budGap;
+    const boxed = this.sats.some(
+      (o) =>
+        o !== s &&
+        o.state !== "crawl" &&
+        len(o.x - s.x, o.y - s.y) < o.r + bud + COLONY.budGap + COLONY.budLook,
+    );
+    const clear = Math.min(
+      boxed ? tight : c.r + r * COLONY.satRing + this.channel(host),
+      wallReach(c.x, c.y, Math.atan2(hy, hx), host.arenaR - bud) - COLONY.budGap,
+    );
+    const close = clamp01((clear - hd) / COLONY.budLook);
+    ux += (hx / hd - ux) * close;
+    uy += (hy / hd - uy) * close;
     const round = (x: number, y: number, or: number): void => {
       const ox = x - s.x;
       const oy = y - s.y;
@@ -1893,7 +2144,7 @@ export class ColonyBoss implements ApexBoss {
       ux += (-ox * push - oy * side * inward * w) / od;
       uy += (-oy * push + ox * side * inward * w) / od;
     };
-    round(c.x, c.y, c.r);
+    round(c.x, c.y, clear - bud - COLONY.budGap);
     for (const o of this.sats) {
       if (o !== s && o.state !== "crawl") {
         round(o.x, o.y, o.r);
@@ -1914,14 +2165,16 @@ export class ColonyBoss implements ApexBoss {
     n.heading = s.dir;
   }
 
-  /** The bud becomes a satellite body where it stands and starts to grow. */
-  private root(host: BossHost, c: Creature, s: Satellite): void {
+  /** The bud becomes a satellite body where it stands and starts to grow: at its spot, or where it `dug` in. */
+  private root(host: BossHost, c: Creature, s: Satellite, n: Creature, dug: boolean): void {
     const m = host.spawnCreature(SPECIES.satellite, s.x, s.y, s.r * COLONY.satSeed, 0);
     m.noCull = true;
     m.parentId = c.id;
     s.id = m.id;
     s.state = "grow";
     s.at = host.time;
+    host.despawn(n);
+    host.emit({ type: "colonyRoot", id: s.id, x: s.x, y: s.y, r: s.r, dug });
   }
 
   /** The attack's danger is over: a cold Streamer leaves a few stragglers on its line as it pulls back; a Burst throws its cells. */
@@ -2141,7 +2394,7 @@ export class ColonyBoss implements ApexBoss {
 
   /**
    * The moment the swimmer outgrows her she breaks into chunks: every attack stops, a pending hit is
-   * dropped, satellites still standing or growing are food, a crawling bud stops where it is and stays edible, and her loose cells head for the nearest chunk.
+   * dropped, satellites still standing or growing are food, a bud stops where it is and stays edible, and her loose cells head for the nearest chunk.
    */
   private breakApart(host: BossHost, c: Creature): void {
     const t = host.time;
@@ -2150,7 +2403,7 @@ export class ColonyBoss implements ApexBoss {
       if (n && n.alive && s.state === "grow") {
         n.r = s.r;
       }
-      if (s.state !== "crawl") {
+      if (!isBud(s)) {
         this.outgrow(host, s);
       }
     }

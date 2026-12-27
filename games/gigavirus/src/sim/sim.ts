@@ -5458,7 +5458,10 @@ export class Sim {
         continue;
       }
       const fed = this.fedBoss(c);
-      const edible = !c.species.hazard && c.r < (fed ? this.player.r : edibleR);
+      const edible =
+        !c.species.hazard &&
+        c.r < (fed ? this.player.r : edibleR) &&
+        (fed || this.boss?.intangible?.(c) !== true);
       const pounceable =
         !this.bossBody(c) && !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
       if (edible !== c.edible) {

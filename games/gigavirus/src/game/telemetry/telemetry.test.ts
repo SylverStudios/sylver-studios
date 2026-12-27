@@ -1053,7 +1053,7 @@ describe("telemetry boss fight", () => {
     frame([{ type: "bossSpawn", id: 900, x: 0, y: 0 }]);
     const { x, y, r } = sim.player;
     frame([{ type: "colonyPlant", id: 900, x: x + 300, y: y + 400, r: 130 }]);
-    frame([{ type: "colonyRoot", id: 901, x: x + 600, y, r: 130 }]);
+    frame([{ type: "colonyRoot", id: 901, x: x + 600, y, r: 130, dug: false }]);
     frame([
       {
         type: "eat",
@@ -1076,6 +1076,39 @@ describe("telemetry boss fight", () => {
       ["root", 600, 130, r],
       ["eat", 50, 130, r],
     ]);
+    for (const row of got) {
+      expect(eventProblem(row)).toBeNull();
+    }
+  });
+
+  it("tells apart a Colony bud eaten as it crawled, bitten after it stopped, and dug in", () => {
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const frame = (events: Array<SimEvent>) => tracker.frame(sim, events, dt, "touch");
+    sim.phase = "boss";
+    frame([{ type: "bossSpawn", id: 900, x: 0, y: 0 }]);
+    const { x, y } = sim.player;
+    const at = { x: x + 100, y, r: 130 };
+    const eat = (id: number): SimEvent => ({
+      type: "eat",
+      id,
+      species: "satbud",
+      ...at,
+      score: 1,
+      gain: 1,
+      pounce: false,
+      frenzy: 0,
+      byClone: false,
+      boss: false,
+    });
+    frame([eat(901)]);
+    frame([{ type: "colonyDig", id: 902, ...at }]);
+    frame([eat(902)]);
+    frame([{ type: "colonyDig", id: 903, ...at }]);
+    frame([{ type: "colonyRoot", id: 904, ...at, dug: true }]);
+    const got = of(rows, "bossSatellite");
+    expect(got.map((s) => s.what)).toEqual(["eatBud", "stop", "bite", "stop", "dug"]);
     for (const row of got) {
       expect(eventProblem(row)).toBeNull();
     }
