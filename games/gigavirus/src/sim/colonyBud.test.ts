@@ -102,10 +102,18 @@ function crawlingBud(seed: number, r: number, far: number) {
   throw new Error("no bud came out");
 }
 
+/** Seconds until a swimmer of this speed can meet a bud this far off that keeps its heading. */
+function meet(dx: number, dy: number, dir: number, speed: number): number {
+  const along = (dx * Math.cos(dir) + dy * Math.sin(dir)) * COLONY.budSpeed;
+  const k = speed ** 2 - COLONY.budSpeed ** 2;
+  return (along + Math.sqrt(along ** 2 + k * (dx * dx + dy * dy))) / k;
+}
+
 /**
  * The swimmer goes for a crawling bud at full speed from `turn` round from straight behind it; with
  * `wait` he keeps still until it is that near his skin; with `dash` he presses DASH that long after it stops; with `line` it lies
- * between her and him.
+ * between her and him, and he backs off once it stops; with `lead` he steers for where he will meet it, not for
+ * where it is; with `straight` the bud does not turn to another spot meanwhile.
  */
 function goFor(o: {
   r: number;
@@ -114,6 +122,8 @@ function goFor(o: {
   line?: boolean;
   wait?: number;
   dash?: number;
+  lead?: boolean;
+  straight?: boolean;
 }) {
   const { sim, at } = crawlingBud(o.seed, o.r, roomGap(o.r) + 20);
   const p = sim.player;
@@ -127,6 +137,12 @@ function goFor(o: {
   p.vy = -Math.sin(a) * swim;
   sim.godMode = false;
   p.invuln = 0;
+  if (o.straight) {
+    const s = col(sim)["sats"].find((q) => q.id === at.id)!;
+    s.tx = at.x + Math.cos(at.dir) * 1000;
+    s.ty = at.y + Math.sin(at.dir) * 1000;
+    s.tryAt = Number.POSITIVE_INFINITY;
+  }
   let go = o.wait === undefined;
   let stop: { t: number; x: number; y: number } | null = null;
   let dashAt = Number.POSITIVE_INFINITY;
@@ -136,11 +152,20 @@ function goFor(o: {
   let hurt = 0;
   for (let i = 0; i < 60 * 8 && bud(sim, at.id); i++) {
     const s = bud(sim, at.id)!;
-    const dx = s.x - p.x;
-    const dy = s.y - p.y;
+    let dx = s.x - p.x;
+    let dy = s.y - p.y;
+    if (o.lead && s.state === "crawl") {
+      const t = meet(dx, dy, s.dir, sim.topSpeed());
+      dx += Math.cos(s.dir) * COLONY.budSpeed * t;
+      dy += Math.sin(s.dir) * COLONY.budSpeed * t;
+    }
     const l = len(dx, dy);
     go ||= l - p.r - s.bud < (o.wait ?? 0);
     const input: Input = { moveX: go ? dx / l : 0, moveY: go ? dy / l : 0, lunge: false };
+    if (o.line && stop) {
+      input.moveX = -dx / l;
+      input.moveY = -dy / l;
+    }
     if (sim.time >= dashAt) {
       input.lunge = true;
       dashAt = Number.POSITIVE_INFINITY;
@@ -159,7 +184,7 @@ function goFor(o: {
       if (e.type === "hit" && e.bySpecies === "satellite") {
         hurt++;
       }
-      if (e.type === "eat" && e.species === "satbud") {
+      if (e.type === "eat" && e.id === at.id) {
         gain = p.r * p.r - area;
       }
     }
@@ -207,7 +232,7 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
     }
   });
 
-  it("is bitten by a swimmer who cuts it off or uses DASH, for one loose cell's worth", () => {
+  it("is bitten by a swimmer who waits in its path or uses DASH, for one loose cell's worth", () => {
     for (const r of [56.5, 110, 150]) {
       for (const how of [{ turn: Math.PI, wait: 70 }, { dash: 0.25 }]) {
         const run = goFor({ r, seed: 3, ...how });
@@ -217,6 +242,37 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
         expect(run.gain, at).toBeGreaterThan(cell * 0.9);
         expect(run.gain, at).toBeLessThan(cell * 1.5);
         expect(run.hurt).toBe(0);
+      }
+    }
+  });
+
+  it("is bitten by a swimmer who cuts it off at full stick, from ahead or either side, at any size", () => {
+    for (const r of [56.5, 110, 150, 180]) {
+      for (const turn of [90, 135, 180, 225, 270]) {
+        for (const lead of [true, false]) {
+          for (const seed of [3, 4, 5]) {
+            const run = goFor({ r, seed, turn: (turn * Math.PI) / 180, lead, straight: true });
+            const at = `radius ${r}, seed ${seed}, ${turn} degrees round, ${lead ? "leading it" : "straight at it"}`;
+            expect(run.gain, at).toBeGreaterThan(0);
+            expect(run.rootAt, at).toBe(-1);
+            expect(run.hurt, at).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
+  it("digs in before a swimmer who chases it from behind can bite it, at any size, aimed straight or a little to either side", () => {
+    for (const r of [56.5, 110, 150, 180]) {
+      for (const turn of [-30, -15, 0, 15, 30]) {
+        for (const seed of [3, 4, 5]) {
+          const run = goFor({ r, seed, turn: (turn * Math.PI) / 180 });
+          const at = `radius ${r}, seed ${seed}, ${turn} degrees round`;
+          expect(run.stop, at).not.toBeNull();
+          expect(run.gain, at).toBe(0);
+          expect(run.rootAt, at).toBeGreaterThan(0);
+          expect(run.hurt, at).toBe(0);
+        }
       }
     }
   });
@@ -311,7 +367,7 @@ describe("the Colony's bud digs in when threatened (SYL-191)", () => {
   it("may dig in on the line between her and the swimmer, and counts against the cap like any other", () => {
     const { sim, sat } = goFor({ r: 56.5, seed: 3, line: true });
     const b = sim.bossCreature()!;
-    expect(aside(sim, sat!.x, sat!.y)).toBeLessThan(sat!.r);
+    expect(aside(sim, sat!.x, sat!.y)).toBeLessThan(sat!.r + sim.player.r);
     const bearing = Math.atan2(sat!.y - b.y, sat!.x - b.x);
     sim.godMode = true;
     for (let i = 0; i < 60 * 20; i++) {

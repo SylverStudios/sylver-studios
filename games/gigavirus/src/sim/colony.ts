@@ -162,6 +162,12 @@ export const COLONY = {
   budSide: 60 * DEG,
   /** A crawling bud stops and digs in when the swimmer, at his speed and heading, would reach it within this many seconds. */
   budAlarm: 0.7,
+  /** The same for a swimmer who cuts it off, from ahead or the side, so that he can still bite it. */
+  budCut: 0.4,
+  /** It judges which when he is this many seconds away, and holds to it until he breaks off, so turning as he chases does not help him. */
+  budNotice: 1,
+  /** He chases it when he is within this angle of straight behind it. */
+  budBehind: 60 * DEG,
   /** The swimmer's mouth closes on a bud this share of its radius inside his skin. */
   budMouth: 0.9,
   /** Seconds he still has to bite it once it has stopped; then it roots there. */
@@ -318,6 +324,8 @@ interface Satellite {
   tryAt: number;
   /** Fully grown, when it stops being harmless; 0 until that is settled. */
   hardAt: number;
+  /** Whether the swimmer closing on a bud came from behind it; null while none is. */
+  chased: boolean | null;
 }
 
 /** A satellite for drawing: its crawling bud, or its body and how far into a swell it is. */
@@ -2021,16 +2029,18 @@ export class ColonyBoss implements ApexBoss {
       bud,
       tryAt: 0,
       hardAt: 0,
+      chased: null,
     });
     this.metrics.planted++;
     this.plantAt = t + COLONY.satStagger;
     host.emit({ type: "colonyPlant", id: c.id, x: spot.x, y: spot.y, r });
   }
 
-  /** Whether the swimmer, at his speed and heading now, would reach a bud within budAlarm seconds. */
+  /** Whether the swimmer, at his speed and heading now, would reach a bud too soon: a chase from behind alarms it earlier than a cut-off. */
   private threatened(host: BossHost, s: Satellite): boolean {
     const speed = len(host.playerVX, host.playerVY);
     if (speed < 1) {
+      s.chased = null;
       return false;
     }
     const ox = s.x - host.playerX;
@@ -2038,11 +2048,17 @@ export class ColonyBoss implements ApexBoss {
     const along = (ox * host.playerVX + oy * host.playerVY) / speed;
     const across = Math.abs(ox * host.playerVY - oy * host.playerVX) / speed;
     const reach = host.playerR + s.bud * COLONY.budMouth;
-    return (
-      along > 0 &&
-      across < reach &&
-      along - Math.sqrt(reach * reach - across * across) < speed * COLONY.budAlarm
-    );
+    const time =
+      along > 0 && across < reach
+        ? (along - Math.sqrt(reach * reach - across * across)) / speed
+        : Number.POSITIVE_INFINITY;
+    if (time >= COLONY.budNotice) {
+      s.chased = null;
+      return false;
+    }
+    s.chased ??=
+      ox * Math.cos(s.dir) + oy * Math.sin(s.dir) > len(ox, oy) * Math.cos(COLONY.budBehind);
+    return time < (s.chased ? COLONY.budAlarm : COLONY.budCut);
   }
 
   /** Keeps a bud small enough for the swimmer to eat. */
