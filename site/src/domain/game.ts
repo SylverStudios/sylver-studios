@@ -3,7 +3,7 @@ export interface Game {
   readonly slug: string;
   readonly title: string;
   readonly description: string;
-  /** The release date as YYYY-MM-DD, or null while it has none. */
+  /** The day it could first be played in public, as YYYY-MM-DD, or null while it has none. */
   readonly published: string | null;
   readonly alpha: boolean;
   readonly era: "modern" | "archive";
@@ -17,7 +17,7 @@ export interface Game {
   readonly share?: { readonly src: string; readonly width: number; readonly height: number };
   /** How the game's card looks. A game that says nothing still gets a plain card. */
   readonly card: Card;
-  /** A 2019 game: the day its page went up, which is also the page's address. */
+  /** An archive game: the day its page went up on this site. It is the page's address, and is not shown. */
   readonly posted?: string;
   /** A game made at one fixed size, in pixels. Its frame is scaled to fit the screen. */
   readonly size?: readonly [number, number];

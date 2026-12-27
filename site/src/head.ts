@@ -28,7 +28,7 @@ const describe = (route: AppRoute): Page =>
     Games: () => ({ title: "Games", canonical: "/" }),
     GameArchive: (route) => ({
       title: "Archive",
-      description: "The games Sylver Studios made in 2019, still playable.",
+      description: "The first games Sylver Studios made, still playable.",
       canonical: AppRoute.printPath(route),
     }),
     Game: (route) => {
