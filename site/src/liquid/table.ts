@@ -9,14 +9,11 @@ import { type Move, underway } from "../travel.ts";
 import { type Face, slot } from "./face.ts";
 
 /**
- * A card on its way between pages: dealt in from a side or out to it, risen out of the silver or
- * sunk into it, or the one card whose game is opening out of it or closing back into it.
+ * A card on its way between pages: risen out of the silver or sunk into it, or the one card whose game is opening out of it or closing back into it.
  */
 interface Pass {
-  readonly how: "deal" | "depth" | "game";
+  readonly how: "depth" | "game";
   readonly out: boolean;
-  /** For a deal, the side the cards arriving come from: 1 for the right, -1 for the left. */
-  readonly dir: number;
   readonly from: number;
   readonly span: number;
   /** The liquid has answered it. */
@@ -77,24 +74,13 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     reach = 0;
   let table: Table = { cards: [], turns: {}, quiet: true };
   const target = (face: Face) => (table.turns[face.slug] ?? 0) * Math.PI;
-  const pass = (
-    move: Move,
-    slug: string,
-    out: boolean,
-    place: number,
-    count: number,
-  ): Pass | undefined => {
+  const pass = (move: Move, slug: string, out: boolean, place: number): Pass | undefined => {
     if (reduced.matches) return undefined;
-    // In a deal the cards go in turn, from the side they are leaving by or the far side from
-    // where they come in.
-    const turn = move.cards === "deal" && move.dir < 0 ? count - 1 - place : place;
     const [how, span, wait, apart] =
       move.slug === slug
         ? (["game", out ? 260 : 620, 0, 0] as const)
-        : move.cards === "deal"
-          ? (["deal", out ? 300 : 600, out ? 0 : 130, out ? 40 : 65] as const)
-          : (["depth", out ? 300 : 540, out ? 0 : 90, out ? 30 : 55] as const);
-    return { how, out, dir: move.dir, from: move.at + wait + apart * turn, span, wet: false };
+        : (["depth", out ? 300 : 540, out ? 0 : 90, out ? 30 : 55] as const);
+    return { how, out, from: move.at + wait + apart * place, span, wet: false };
   };
   const pictures = album(() => (dirty = true));
   function build(face: Face, i: number) {
@@ -119,8 +105,6 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       /** Where its link was when last seen, which is where a card that has left its page stays. */
       rect: undefined as DOMRect | undefined,
       pass: undefined as Pass | undefined,
-      /** Where it was drawn across the page a frame ago, for the liquid it drags along. */
-      wake: undefined as number | undefined,
     };
   }
   type Item = ReturnType<typeof build>;
@@ -145,12 +129,12 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     gone = leaving.filter((c, i) => {
       c.pass = cards.some((card) => card.face.slug === c.face.slug)
         ? undefined
-        : pass(move!, c.face.slug, true, i, leaving.length);
+        : pass(move!, c.face.slug, true, i);
       if (c.pass === undefined) drop(c);
       return c.pass !== undefined;
     });
     if (move !== undefined) {
-      cards.forEach((c, i) => (c.pass = pass(move, c.face.slug, false, i, cards.length)));
+      cards.forEach((c, i) => (c.pass = pass(move, c.face.slug, false, i)));
       busy = move.at + 1500;
     }
     dirty = true;
@@ -408,7 +392,6 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       drop(c);
       return false;
     });
-    let wake = 0;
     for (const c of [...gone, ...cards]) {
       const { body, i } = c;
       // A card that has left its page stays where its link last was.
@@ -428,30 +411,16 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       body.center.set(rect.x + rect.width / 2 - dims.x / 2, dims.y / 2 - y - rect.height / 2);
       body.box.set(rect.width * 0.5, rect.height * 0.5);
       // Between pages: how far along its way the card is, and what that does to where it is drawn.
-      let aside = 0,
-        sunk = 0,
+      let sunk = 0,
         size = 1,
-        lean = 0,
         tip = 0,
         shown = 1;
       if (c.pass !== undefined && still) c.pass = undefined;
       if (c.pass !== undefined) {
-        const { how, out, dir, from, span } = c.pass;
+        const { how, out, from, span } = c.pass;
         const p = unit((now - from) / span);
         if (!out && now < from) shown = 0;
-        else if (how === "deal") {
-          const e = out ? p ** 1.6 : (1 - p) ** 3;
-          const side = out ? -dir : dir;
-          aside = side * e * (side > 0 ? dims.x - rect.x + 60 : rect.right + 60);
-          lean = side * e * 0.75;
-          wake = Math.max(wake, Math.abs(aside - (c.wake ?? aside)));
-          if (wake === Math.abs(aside - (c.wake ?? aside)) && wake > 0) {
-            water.u.at.value.set(body.center.x + aside, body.center.y);
-            water.u.impulse.value.set((aside - c.wake!) * 0.5, 0).clampLength(0, 26);
-            water.u.dry.value = 1;
-          }
-          c.wake = aside;
-        } else if (how === "depth") {
+        else if (how === "depth") {
           const e = out ? p * p : 1 - settle(p);
           size = 1 - 0.22 * e;
           sunk = 18 * e;
@@ -501,13 +470,13 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       }
       body.group.rotation.set(
         c.pitch + tip,
-        c.yaw + lean,
+        c.yaw,
         still ? 0 : i % 2 ? 0.023 : -0.023,
         "YXZ",
       );
       // Under the pointer the card rises toward it. Pressed, it is pushed down toward the silver.
       body.group.position.set(
-        body.center.x + aside,
+        body.center.x,
         body.center.y - sunk + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
         still ? 0 : grip ? 18 : 20 * c.lit - 44 * c.press,
       );

@@ -17,7 +17,6 @@ const date = { year: Schema.String, month: Schema.String, day: Schema.String };
 export const AppRoute = Route.union({
   Home: Route.make("/"),
   Games: Route.make("/games"),
-  GameArchive: Route.make("/games/archive"),
   Game: Route.make("/games/:slug", { params: { slug: oneOf(slugs("modern")) } }),
   ArchiveGame: Route.make("/games/:year/:month/:day/:slug", {
     params: { ...date, slug: oneOf(slugs("archive")) },

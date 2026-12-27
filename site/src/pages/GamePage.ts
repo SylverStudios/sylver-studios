@@ -157,8 +157,7 @@ export const GamePage = Html.component({
     // Escape leaves full screen first, and the game after that.
     PressedEscape: ($) => {
       if ($.model.full) return $.evolve({ full: false });
-      const back = find($.props.slug)?.era === "archive" ? Navigation.GameArchive : Navigation.Home;
-      return $.run(back.push(undefined, { scroll: false }).pipe(Command.asNoop));
+      return $.run(Navigation.Home.push(undefined, { scroll: false }).pipe(Command.asNoop));
     },
   },
   subscriptions: () => [
@@ -170,7 +169,6 @@ export const GamePage = Html.component({
     const game = find(h.props.slug);
     if (game === undefined) return h.main();
     const { size: fit, keys, touch } = game;
-    const old = game.era === "archive";
     const date = dated(game);
     return h.main
       .class(
@@ -187,10 +185,10 @@ export const GamePage = Html.component({
         h.div.class("gamebar").children(
           h.a
             .class("icon")
-            .attr("href", old ? AppRoute.GameArchive.href() : AppRoute.Home.href())
+            .attr("href", AppRoute.Home.href())
             // The way back puts the cards where they were (travel.ts), not at the top.
             .attr("data-scroll", "false")
-            .attr("aria-label", old ? "Back to the archive" : "Back to games")
+            .attr("aria-label", "Back to games")
             .children(Icon(h, "arrow-left", 20)),
           h.h1(title(game)),
           game.alpha && h.span.class("stamp").children("Alpha"),
@@ -234,7 +232,7 @@ export const GamePage = Html.component({
                 )
               : [...Keys(h, keys, "desktop"), ...Keys(h, touch ?? [], "mobile")],
           ),
-        old && game.published !== null && Note(h, game),
+        game.era === "archive" && game.published !== null && Note(h, game),
         // The dark behind a game that fills the window. It is a box of its own, and the last
         // one, so that it can leave the page without disturbing the game (see styles.css).
         model.full && h.div.class("dark"),

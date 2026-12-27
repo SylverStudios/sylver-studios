@@ -26,11 +26,6 @@ const describe = (route: AppRoute): Page =>
   AppRoute.match(route, {
     Home: () => ({ title: "Games", canonical: "/" }),
     Games: () => ({ title: "Games", canonical: "/" }),
-    GameArchive: (route) => ({
-      title: "Archive",
-      description: "The games Sylver Studios made in 2019, still playable.",
-      canonical: AppRoute.printPath(route),
-    }),
     Game: (route) => {
       const game = findGame(route.params.slug);
       return {

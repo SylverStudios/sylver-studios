@@ -2,3 +2,9 @@
 # Cloudflare alone would redirect the .html form, so serve it in place.
 /:section/:year/:month/:day/:title.html /:section/:year/:month/:day/:title 200
 /archive.html /archive 200
+# The older games had a page of their own. They are on the home page now.
+/games/archive / 301
+/games/archive/ / 301
+/games/archive.html / 301
+/games/archive/index / 301
+/games/archive/index.html / 301

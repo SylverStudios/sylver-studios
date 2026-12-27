@@ -1,6 +1,6 @@
 # sylverstudios.dev
 
-[sylverstudios.dev](https://sylverstudios.dev): the games first, with their archive and the blog.
+[sylverstudios.dev](https://sylverstudios.dev): the games first, and the blog.
 
 The site is an [Effect UI](https://effect.website) application written in TypeScript. Every page is rendered to an HTML file when the site is built, and the browser then takes the same components over, so moving between pages does not reload. The pool of liquid silver and the foil cards are drawn with Three.js. There is no server: Cloudflare serves the built files.
 
@@ -73,7 +73,7 @@ The games live in `../games/<slug>/`, and each describes itself in its `game.jso
 ```
 
 - A modern game's build is served from `/play/<slug>/` and its page is `/games/<slug>`. The home page shows the modern games newest first, with the newest on the biggest card. Games released on the same day keep the order they have in `_data/games.json`.
-- The four 2019 games keep the addresses they have always had: their files under `/assets/`, and their pages at the dated address of their original post, such as `/games/2019/03/16/tmm`. They are on `/games/archive`.
+- The four 2019 games keep the addresses they have always had: their files under `/assets/`, and their pages at the dated address of their original post, such as `/games/2019/03/16/tmm`. Their cards are the smaller ones under the modern games on the home page.
 - Everything the site shows of a game comes from its `game.json`: title, description, date, the Alpha stamp and the input icons, the art on its card and the symbol on its back, and the controls listed under its frame. The pictures on its card are files in the game's own folder that `game.json` names. The README at the root lists the keys. A game with no `published` date shows none, and a game that does not describe its card still gets a plain one.
 - The site keeps nothing of its own about any one game. Publishing a game is one line in `_data/games.json`, with no change under `src/`.
 - A game whose build has a `share.png` gets it as the picture in link previews of its page. The site also serves it at `/games/<slug>/share.png`, the address the games name in their own pages. The pictures on a game's card are served beside it, such as `/games/tmm-2/card/figure.webp`.
@@ -82,7 +82,7 @@ The games live in `../games/<slug>/`, and each describes itself in its `game.jso
 
 Every address the site answers is a route in `src/routes.ts`, and `src/entry.server.ts` lists the ones to render into files. Cloudflare serves files and nothing else, so an address without a file is a 404.
 
-Old addresses keep working. The dated addresses of posts and 2019 games answer with and without `.html` (`public/_redirects`). `/feed.xml` keeps its entry IDs. `/archive` is the posts by tag, with the same anchors. The headings inside a post keep the anchors they had.
+Old addresses keep working. `/games/archive`, where the older games had a page of their own, redirects to the home page (`public/_redirects`). The dated addresses of posts and 2019 games answer with and without `.html` (`public/_redirects`). `/feed.xml` keeps its entry IDs. `/archive` is the posts by tag, with the same anchors. The headings inside a post keep the anchors they had.
 
 ## Deployment
 

@@ -90,7 +90,6 @@ export const sitemap = () => {
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
     ...dated.map(({ address, date }) => url(address, date)),
     url("/"),
-    url("/games/archive"),
     ...games.filter((game) => game.era === "modern").map((game) => url(page(game))),
     url("/blog"),
     url("/archive.html"),

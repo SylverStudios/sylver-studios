@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { AppRoute } from "../routes.ts";
 
-export type Section = "games" | "archive" | "blog";
+export type Section = "games" | "blog";
 
 export const Header = <M>(h: Html.H<M>, section: Section | undefined) => {
   const link = (label: string, href: string, name: Section) =>
@@ -29,7 +29,6 @@ export const Header = <M>(h: Html.H<M>, section: Section | undefined) => {
       .attr("aria-label", "Main")
       .children(
         link("Games", AppRoute.Home.href(), "games"),
-        link("Archive", AppRoute.GameArchive.href(), "archive"),
         link("Blog", AppRoute.Blog.href(), "blog"),
       ),
   );

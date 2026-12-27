@@ -133,6 +133,9 @@ async function windows(page: Page) {
   const seen: Windows = {};
   for (const card of await page.locator("a.slot").all()) {
     const id = await card.getAttribute("id");
+    // The liquid draws a card where its link is, a frame after the page has scrolled there.
+    await card.evaluate((link) => link.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(150);
     const box = await card.boundingBox();
     if (id === null || box === null) continue;
     const classic = (await card.locator(".plain.archive").count()) > 0;
@@ -152,7 +155,7 @@ async function windows(page: Page) {
 const failures: Array<string> = [];
 const notes: Array<string> = [];
 const HOME = "/",
-  ARCHIVE = "/games/archive";
+  BLOG = "/blog";
 const go = (page: Page, address: string) => page.click(`header nav a[href="${address}"]`);
 
 // What each card's window looks like with its art, and with none because no picture arrived.
@@ -162,12 +165,9 @@ let liquid = true;
 for (const into of [full, bare]) {
   const context = await tab();
   if (into === bare) await context.route(/\/card\/[^/]+$/, (route) => route.abort());
-  for (const address of [HOME, ARCHIVE]) {
-    const { page, drawn } = await open(context, address);
-    liquid &&= drawn;
-    if (liquid) Object.assign(into, await windows(page));
-    await page.close();
-  }
+  const { page, drawn } = await open(context, HOME);
+  liquid &&= drawn;
+  if (liquid) Object.assign(into, await windows(page));
   await context.close();
 }
 
@@ -202,29 +202,23 @@ if (liquid) {
   const context = await tab();
   const { page } = await open(context, HOME);
   await look(page, "The home page, first opened");
-  await go(page, ARCHIVE);
-  await look(page, "The archive, first opened");
   server.quiet = true;
-  for (const [address, name] of [
-    [HOME, "Back on the home page"],
-    [ARCHIVE, "Back on the archive"],
-    ["/blog", ""],
-    [HOME, "The home page after the blog"],
-    [ARCHIVE, "The archive after the blog"],
-  ] as const) {
-    await go(page, address);
-    if (name) await look(page, `${name}, with no picture answered for`);
+  for (const when of ["after the blog", "after the blog again"]) {
+    await go(page, BLOG);
+    await go(page, HOME);
+    await look(page, `The home page ${when}, with no picture answered for`);
   }
   server.quiet = false;
   await context.close();
 }
 
-// Across a deploy: the tab was opened on the earlier one and has never shown the archive.
+// Across a deploy: the tab was opened on the earlier one and has never shown the cards.
 {
   const context = await tab();
-  const { page } = await open(context, HOME);
+  const page = await context.newPage();
+  await page.goto(site + BLOG, { waitUntil: "networkidle" });
   server.deployed = "now";
-  await go(page, ARCHIVE);
+  await go(page, HOME);
   const current = await page
     .waitForFunction(
       (name) =>
@@ -236,13 +230,11 @@ if (liquid) {
     .catch(() => false);
   if (!current)
     failures.push("After a deploy the tab went on running the script of the one before");
-  for (const [address, name] of [
-    [ARCHIVE, "The archive after a deploy"],
-    [HOME, "The home page after a deploy"],
-  ] as const) {
-    if (address === HOME) {
+  for (const name of ["The home page after a deploy", "The home page again after a deploy"]) {
+    if (name.includes("again")) {
       server.missing = [];
-      await go(page, address);
+      await go(page, BLOG);
+      await go(page, HOME);
     }
     if (liquid) {
       if (await drawn(page)) await look(page, name);

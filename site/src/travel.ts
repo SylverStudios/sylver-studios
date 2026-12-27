@@ -1,8 +1,6 @@
-// The moves between pages. Every change of page is one of four moves, chosen by the two pages
+// The moves between pages. Every change of page is one of three moves, chosen by the two pages
 // alone, so that going back is always the way in played backward:
 //
-// - deal: between the two pages of cards, the cards leave to one side and the others come from
-//   the other, in the order of the navigation.
 // - depth: between cards and a panel, the cards sink into the silver as the panel rises out of
 //   it, and the other way about.
 // - nest: a page that is reached from inside another grows out of whatever led to it (a card, a
@@ -23,10 +21,6 @@ import { AppRoute } from "./routes.ts";
 
 /** What the pool is told of a move, so that the cards take part in it. */
 export interface Move {
-  /** The cards pass sideways (deal), or sink into the silver and rise out of it (depth). */
-  readonly cards: "deal" | "depth";
-  /** For a deal, the side the new cards come from: 1 for the right, -1 for the left. */
-  readonly dir: number;
   /** The game whose page is opening out of its card or closing back into it. */
   readonly slug: string | undefined;
   readonly at: number;
@@ -63,14 +57,12 @@ const place = (path: string, hash: string): Place => {
   switch (route?._tag) {
     case "Home":
     case "Games":
-      return at("cards", 0, "0");
-    case "GameArchive":
-      return at("cards", 0, "1");
+      return at("cards", 0);
     case "Game":
     case "ArchiveGame":
       return at("console", 4, path, route.params.slug);
     case "Blog":
-      return at("paper", 0, "2");
+      return at("paper", 0);
     case "Tags":
     case "About":
       return at("paper", 1);
@@ -87,13 +79,12 @@ const place = (path: string, hash: string): Place => {
 
 type Plan =
   | { readonly kind: "none" }
-  | { readonly kind: "deal" | "turn"; readonly dir: number }
+  | { readonly kind: "turn"; readonly dir: number }
   | { readonly kind: "depth" | "nest"; readonly into: boolean };
 
 const between = (from: Place, to: Place): Plan => {
   const cards = [from, to].filter((page) => page.surface === "cards").length;
-  if (from.path === to.path || (cards === 2 && from.order === to.order)) return { kind: "none" };
-  if (cards === 2) return { kind: "deal", dir: to.order > from.order ? 1 : -1 };
+  if (from.path === to.path || cards === 2) return { kind: "none" };
   if (cards === 1) {
     const other = from.surface === "cards" ? to : from;
     return { kind: other.surface === "console" ? "nest" : "depth", into: other === to };
@@ -354,8 +345,6 @@ const travel = (update: () => void) => {
     }
     const panel = page.getBoundingClientRect();
     switch (plan.kind) {
-      case "deal":
-        return;
       case "depth":
         if (plan.into) play(page, [SUNK, {}], 460, ARRIVE);
         else left?.leave(SUNK, 300);
@@ -400,8 +389,6 @@ const travel = (update: () => void) => {
     const over = plan.kind === "nest" ? !plan.into : plan.kind === "depth" && !plan.into;
     const left = ghost(old, over, shot);
     move = {
-      cards: plan.kind === "deal" ? "deal" : "depth",
-      dir: plan.kind === "deal" ? plan.dir : 0,
       slug: carried ? game.slug : undefined,
       at: performance.now(),
     };

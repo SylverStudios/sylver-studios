@@ -4,7 +4,7 @@ Context for coding agents working on the website. `README.md` covers running it,
 
 ## What this is
 
-sylverstudios.dev: the games first, then their archive and the blog. An Effect UI application (`effect` pinned at an exact version, because the UI modules are experimental) in TypeScript, rendered to static files at build time and hydrated in the browser. Three.js draws the liquid silver and the cards. Cloudflare serves `dist/` as files only.
+sylverstudios.dev: the games first, then the blog. An Effect UI application (`effect` pinned at an exact version, because the UI modules are experimental) in TypeScript, rendered to static files at build time and hydrated in the browser. Three.js draws the liquid silver and the cards. Cloudflare serves `dist/` as files only.
 
 No other UI framework, no CSS framework, no template language.
 
@@ -46,7 +46,8 @@ _data/games.json      Which games are published, and where each build is served
 - A click on a card that does not show its front is held in `table.ts` while the card's own spring turns it there, about a fifth of a second, and then made again on the link. With motion reduced it is not held. A game's page puts its card back on its front in the Model, so every way back finds it there.
 - The cards are dealt afresh at every change of page and of the window's size, but their pictures are not fetched again: `album` in `card.ts` asks for each once and keeps it while the pool lives. A card must not load a picture of its own, or it loses it whenever the server cannot answer.
 - A deploy takes away the script's address, the chunks it names and any picture a game has moved, while a tab opened before it goes on running the old script. So at each change of page `App` asks whether its own script is still served (`KeepCurrent`), and loads the page afresh if it is not.
-- The pool is live on the pages with cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
+- The home page is one list of every game, newest first, in two rows (`Shelf.ts`): the modern games large, and the older ones smaller under them, with their quieter cards. No word on the page names the older ones.
+- The pool is live on the page of cards (`.stage.live`) and blurred and paused behind everything else (`.stage.quiet`).
 - The cards follow their links by reading the scroll position every frame. While its address bar moves, Safari on an iPhone gives that position only ten times a second, unless the page has a scroll-driven animation that it must work out itself. The `follow` animation on `.pool` in `styles.css` is there for that alone. Without it the cards stutter down the page.
 - A game runs in an iframe from its own address. The four 2019 games were made at a fixed size, so their frame is scaled to fit (`size` in their `game.json`).
 - An article's text is its own chunk, loaded only for the article opened. The build renders it into the page's HTML.
