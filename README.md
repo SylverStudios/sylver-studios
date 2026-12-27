@@ -27,12 +27,12 @@ How a game is made is up to the game.
 
 A game also owns how the website shows it. All of this is optional, and it is in `game.json` too.
 
-| Key      | Value                                                                                                                                     |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `card`   | The game's card, as below                                                                                                                 |
-| `size`   | `[width, height]` in pixels, for a game made at one fixed size. The website scales its frame to fit the screen                            |
-| `posted` | An archive game only: the day its page went up, `YYYY-MM-DD`. It is the date on the card and the address of the page, so it never changes |
-| `remake` | An archive game only: the slug of the game that remakes it. On a touch screen the page links to it under the frame                        |
+| Key      | Value                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `card`   | The game's card, as below                                                                                                             |
+| `size`   | `[width, height]` in pixels, for a game made at one fixed size. The website scales its frame to fit the screen                        |
+| `posted` | An archive game only: the day its page went up, `YYYY-MM-DD`. It is the address of the page, so it never changes, and it is not shown |
+| `remake` | An archive game only: the slug of the game that remakes it. On a touch screen the page links to it under the frame                    |
 
 The website does not explain how a game is played: the game does. `controls` gives the input icons on its card. On a touch screen an archive game's page also says when it was published and that it was made for a desktop with those controls.
 
