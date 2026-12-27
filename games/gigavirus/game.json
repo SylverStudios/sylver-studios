@@ -14,7 +14,5 @@
     "token": "card/powerup.webp",
     "scatter": "card/enemy.webp",
     "placement": { "width": 219, "height": 219, "down": 0, "slide": 0.18 }
-  },
-  "keys": [{ "text": "[WASD] or [← ↑ ↓ →] Steer" }, { "text": "[Space] or click to dash" }],
-  "touch": [{ "icon": "hand", "text": "Drag to steer · Tap DASH to pounce" }]
+  }
 }

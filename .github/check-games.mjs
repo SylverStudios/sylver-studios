@@ -11,19 +11,11 @@ const CARD = ["glyph", "hint", "blurb", "picture", "sky", "token", "scatter", "p
 const PICTURES = ["glyph", "picture", "token", "scatter"];
 const PLACEMENT = ["width", "height", "down", "slide"];
 const SKIES = ["sunburst", "deep"];
-const ICONS = ["mouse-pointer-click", "hand"];
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const isDate = (value) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 const isMap = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const isLines = (value) =>
-  Array.isArray(value) &&
-  value.length > 0 &&
-  value.every(
-    (line) =>
-      isMap(line) && isText(line.text) && (line.icon === undefined || ICONS.includes(line.icon)),
-  );
 
 /** What is wrong with the card a game describes, and with the pictures it names for it. */
 function checkCard(folder, card) {
@@ -121,15 +113,6 @@ function check(folder) {
           game.size.length === 2 &&
           game.size.every((side) => Number.isFinite(side) && side > 0)),
       "needs its size as a width and a height in pixels, such as [960, 600]",
-    ],
-    [
-      (game.keys === undefined || isLines(game.keys)) &&
-        (game.touch === undefined || isLines(game.touch)),
-      `needs keys and touch as lines such as { "text": "[Space] to jump" }, with ${ICONS.join(" or ")} as an icon`,
-    ],
-    [
-      game.touch === undefined || game.keys !== undefined,
-      "needs keys beside its touch lines, which the website shows only together",
     ],
     [
       game.remake === undefined ||
