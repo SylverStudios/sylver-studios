@@ -6,10 +6,6 @@ dist
 dist-server
 
 # Games, copied from ../games by npm run games to the addresses in _data/games.json
-public/assets/circuitgame/
-public/assets/supervirus/
-public/assets/tmm/
-public/assets/unity/
 public/play/
 public/games/
 

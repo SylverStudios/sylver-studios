@@ -2,6 +2,15 @@
 # serve a .html form in place must not match these addresses: Cloudflare then takes them over these.
 /games/2019/:month/:day/:slug /games/:slug 301
 /games/2019/:month/:day/:slug/* /games/:slug 301
+# Their builds used to be under /assets/. Each file is at the same place in its new folder.
+/assets/circuitgame /play/circuit-simulator/ 301
+/assets/circuitgame/* /play/circuit-simulator/:splat 301
+/assets/supervirus /play/supervirus/ 301
+/assets/supervirus/* /play/supervirus/:splat 301
+/assets/tmm /play/tmm/ 301
+/assets/tmm/* /play/tmm/:splat 301
+/assets/unity/ferryman /play/ferryman/ 301
+/assets/unity/ferryman/* /play/ferryman/:splat 301
 # A dated address answers with and without .html: links, the feed and the sitemap use both.
 # Cloudflare alone would redirect the .html form, so serve it in place.
 /blog/:year/:month/:day/:title.html /blog/:year/:month/:day/:title 200
