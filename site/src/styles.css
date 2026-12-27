@@ -245,28 +245,23 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
 .monitor iframe,.monitor .still{width:100%;height:100%}
 .fixed .monitor{aspect-ratio:var(--w)/var(--h);max-width:calc(var(--w)*1px)}
 .fixed .monitor :is(iframe,.still){position:absolute;left:50%;top:50%;width:calc(var(--w)*1px);height:calc(var(--h)*1px);transform:translate(-50%,-50%);transform-origin:center}
-/* An expanded game fills the window from edge to edge, and the page behind it holds still. All that
-   stays of the page is the button that collapses the game. A game keeps its score, its menus and
-   its thumb buttons in its corners and along its right side, so the button is a tab on the left
-   edge, a quarter of the way down. Over a game of one fixed size on an upright screen, it is in the
-   dark above the game. */
+/* An expanded game fills the window under one bar, --bar high, which holds the title row. The page
+   behind it holds still. */
 html:has(.console.focus){overflow:hidden}
-.console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;padding:0;background:#101020}
-/* Safari on an iPhone colors its own bars after the innermost fixed box under its window's edges,
-   and keeps the color for as long as that box is in the page and is not hidden, whatever else
-   becomes of it. So the box it finds around an expanded game is the monitor, dark as the bars
-   should be. At any other time the monitor is hidden, and what shows is what is in it: the game,
-   and the same dark behind it. */
-.monitor{visibility:hidden;isolation:isolate}
+.console.focus{--bar:56px;position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;padding:0;background:#101020;color:white}
+/* Safari on an iPhone colors its own bars after the innermost fixed box under each edge of its
+   window, and keeps the color for as long as that box is in the page and is not hidden, whatever
+   else becomes of it. Around an expanded game it finds the title row above and the monitor below,
+   dark as its bars should be. At any other time those two boxes are hidden, and what shows is what
+   is in them: the title and its buttons, the game, and the same dark behind the game. */
+.gamebar,.monitor{visibility:hidden}
+.gamebar>*,.monitor::before,.monitor :is(iframe,.still){visibility:visible}
+.monitor{isolation:isolate}
 .monitor::before{content:'';position:absolute;inset:0;z-index:-1;background:#101020}
-.monitor::before,.monitor :is(iframe,.still){visibility:visible}
-.focus .monitor{visibility:visible;position:fixed;inset:0;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
-.focus .gamebar{position:absolute;z-index:2;top:26%;left:0;margin:0;container-type:normal}
-.focus .gamebar>:not(.tools){display:none}
-@media(orientation:portrait){.fixed.focus .gamebar{top:12px}}
-.focus .icon{width:32px;height:46px;border-radius:0 14px 14px 0;background-color:#101020b8;color:#fff;box-shadow:0 0 0 1px #ffffff47;transform-origin:0 50%}
-@media(hover:hover){.focus .icon:hover{color:#151522}}
-.focus .icon:active{color:#151522}
+.focus .gamebar{visibility:visible;position:fixed;inset:0 0 auto;height:var(--bar);margin:0;padding:0 8px;background:#101020}
+.focus .icon,.stamp{color:#151522}
+.focus .date{color:#cacadb}
+.focus .monitor{visibility:visible;position:fixed;inset:var(--bar) 0 0;width:auto;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
 /* Where the first pointer is a finger, an archive game says what it was made for. */
 .made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
 .made span{display:inline-block}
@@ -328,6 +323,16 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 @media(max-width:374px){.gamebar.stamped.long{--rest:130px}.gamebar.stamped.long .date{display:none}}
 @media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px;padding:4px 15px 4px 13px;border-width:0 4px 0 5px}}
 @media(max-width:330px){.brand{border-right-width:0}}
+/* On a phone, either way up, the bar over an expanded game is as low as its buttons allow. */
+@media(max-width:720px),(max-height:550px){
+.console.focus{--bar:36px}
+.focus .gamebar{gap:7px;padding:0 5px;container-type:inline-size;white-space:nowrap}
+.focus .gamebar h1{text-wrap:nowrap;font-size:min(20px,(100cqw - var(--rest,202px))/(var(--n)*.43))}
+.focus .icon{width:30px;height:30px}
+.focus .icon svg{width:17px;height:17px}
+.focus .date{font-size:10.5px;letter-spacing:-.1px}
+.focus .stamp{padding:2px 5px;font-size:9px;letter-spacing:.05em;border-radius:4px}
+}
 @media(max-height:550px){
 .console:not(.focus) .monitor{max-height:none}
 .shelf:not(.old) .slot{width:min(35vw,340px)}
