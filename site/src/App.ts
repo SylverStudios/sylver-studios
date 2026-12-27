@@ -19,7 +19,7 @@ const AppMessage = UiSchema.TaggedEnum({
   TurnedCard: { slug: Schema.String, by: Schema.Number },
 });
 
-// Each article and About page is a Markdown file under content/, compiled at build time and loaded
+// Each post and About page is a Markdown file under content/, compiled at build time and loaded
 // as its own chunk.
 const sources = (files: Record<string, () => Promise<unknown>>) =>
   Object.fromEntries(

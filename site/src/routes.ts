@@ -9,11 +9,11 @@ const slugs = (era: "modern" | "archive") =>
   games.filter((game) => game.era === era).map((game) => game.slug);
 const date = { year: Schema.String, month: Schema.String, day: Schema.String };
 
-// Every address the site answers. A game's or an article's route only matches the ones that exist,
+// Every address the site answers. A game's or a post's route only matches the ones that exist,
 // so anything else falls through to NotFound. Each route is also rendered to a file at build time
 // (see entry.server.ts), because Cloudflare serves files and nothing else.
 //
-// The 2019 games and the articles keep the dated addresses they have always had.
+// The 2019 games and the posts keep the dated addresses they have always had.
 export const AppRoute = Route.union({
   Home: Route.make("/"),
   Games: Route.make("/games"),

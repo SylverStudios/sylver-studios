@@ -17,7 +17,7 @@ npm run build        # games, types, then every page into dist/
 
 To see the built site exactly as Cloudflare serves it, with its redirects and its 404 page, run `npm run build` and then `npx wrangler dev`.
 
-## Write an article
+## Write a post
 
 Add `content/posts/YEAR-MONTH-DAY-title.md`:
 
@@ -35,7 +35,7 @@ image: /assets/images/elixir-conf-small.jpg
 The first paragraph is also the summary in the blog's list and in the feed.
 ```
 
-- `date` is an instant in UTC, ending in `Z`. The article's address comes from it and from the file's name: `/blog/2026/05/12/title`. Changing either moves the article, so leave published ones alone.
+- `date` is an instant in UTC, ending in `Z`. The post's address comes from it and from the file's name: `/blog/2026/05/12/title`. Changing either moves the post, so leave published ones alone.
 - `section` is `blog` or `news`. `tags`, `author`, `twitter` and `image` are optional. `image` is the thumbnail in the list.
 - The text is CommonMark with tables. Raw HTML and footnotes are not allowed, and the build stops on anything it does not know. What used to be an HTML snippet is one of these:
 
@@ -82,7 +82,7 @@ The games live in `../games/<slug>/`, and each describes itself in its `game.jso
 
 Every address the site answers is a route in `src/routes.ts`, and `src/entry.server.ts` lists the ones to render into files. Cloudflare serves files and nothing else, so an address without a file is a 404.
 
-Old addresses keep working. The dated addresses of articles and 2019 games answer with and without `.html` (`public/_redirects`). `/feed.xml` keeps its entry IDs. `/archive` is the articles by tag, with the same anchors. The headings inside an article keep the anchors they had.
+Old addresses keep working. The dated addresses of posts and 2019 games answer with and without `.html` (`public/_redirects`). `/feed.xml` keeps its entry IDs. `/archive` is the posts by tag, with the same anchors. The headings inside a post keep the anchors they had.
 
 ## Deployment
 

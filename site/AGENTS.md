@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Context for coding agents working on the website. `README.md` covers running it, writing an article and publishing a game. Read it first.
+Context for coding agents working on the website. `README.md` covers running it, writing a post and publishing a game. Read it first.
 
 ## What this is
 
@@ -12,7 +12,7 @@ No other UI framework, no CSS framework, no template language.
 
 ```
 index.html            The document every page is rendered into
-vite.config.ts        The build: the catalog, the articles, and Effect UI's prerendering
+vite.config.ts        The build: the catalog, the posts, and Effect UI's prerendering
 src/
   routes.ts           Every address the site answers
   App.ts              The one component: the pool, the header, and the page for the route
@@ -21,9 +21,9 @@ src/
   head.ts             Titles and social tags
   feed.ts             The Atom feed and the sitemap
   styles.css          All the styles
-  domain/             Games, articles: plain data and functions
-  components/         Header, the shelf of cards, icons, article text
-  pages/              A game's page, and the reading pages (blog, article, tags, about, 404)
+  domain/             Games, posts: plain data and functions
+  components/         Header, the shelf of cards, icons, post text
+  pages/              A game's page, and the reading pages (blog, post, tags, about, 404)
   liquid/             Three.js: bath.ts (the fluid), card.ts (a foil card), table.ts (the scene), Pool.ts (its mount)
 check/
   tab.ts              Checks that an open tab keeps its cards' pictures (npm run check:tab)
@@ -31,9 +31,9 @@ build/
   games.ts            Builds the published games into public/, with their card pictures (npm run games)
   catalog.ts          virtual:catalog, the published games as their game.json describes them
   content.ts          virtual:posts, and the Markdown compiler with code colors
-  typography.ts       Curly quotes and dashes for article text
+  typography.ts       Curly quotes and dashes for post text
   static.ts           Writes feed.xml and sitemap.xml after the pages
-content/posts/        The articles
+content/posts/        The posts
 content/pages/        The About pages
 public/               Served as it is: fonts, pictures, _redirects, _headers
 _data/games.json      Which games are published, and where each build is served
@@ -76,7 +76,7 @@ npm run check:tab    # on the build: an open tab keeps its cards' pictures, acro
 npx wrangler dev     # the built site, as Cloudflare serves it
 ```
 
-There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, an article, and an address that does not exist.
+There are no unit tests. `check:tab` drives Google Chrome through the built site and is run by the Website workflow before anything is uploaded. Check a change in a browser at desktop and phone width: the home page, a card through to its game, an archive game, the blog, a post, and an address that does not exist.
 
 No emulation shows Safari's bars or what lies behind them: a change to how the page meets them is checked in iOS Safari itself.
 
