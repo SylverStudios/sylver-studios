@@ -21,9 +21,6 @@ export interface Game {
   readonly posted?: string;
   /** A game made at one fixed size, in pixels. Its frame is scaled to fit the screen. */
   readonly size?: readonly [number, number];
-  /** The controls listed under the game's frame: on a wide screen, and on a phone. */
-  readonly keys?: ReadonlyArray<Line>;
-  readonly touch?: ReadonlyArray<Line>;
   /** The slug of the game that remakes this one. */
   readonly remake?: string;
 }
@@ -50,10 +47,4 @@ export interface Card {
     readonly down: number;
     readonly slide: number;
   };
-}
-
-/** One line of a game's controls, as shown under its frame. A key to press is written [in brackets]. */
-export interface Line {
-  readonly icon?: "mouse-pointer-click" | "hand";
-  readonly text: string;
 }

@@ -232,8 +232,8 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
 .image-with-quote blockquote{flex:1;min-width:200px}
 
 /* A game's page */
-.console{padding:20px 22px 15px;width:min(94vw,1170px,calc((100svh - 283px)*1.6 + 44px));min-width:min(620px,94vw);margin:32px auto}
-.gamebar,.keys,.tools{display:flex;align-items:center;gap:14px}
+.console{padding:20px 22px 22px;width:min(94vw,1170px,calc((100svh - 283px)*1.6 + 44px));min-width:min(620px,94vw);margin:32px auto}
+.gamebar,.tools{display:flex;align-items:center;gap:14px}
 .gamebar{margin:0 2px 17px}
 .gamebar h1{font-size:clamp(28px,3vw,43px)}
 .tools{margin-left:auto}
@@ -245,30 +245,27 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
 .monitor iframe,.monitor .still{width:100%;height:100%}
 .fixed .monitor{aspect-ratio:var(--w)/var(--h);max-width:calc(var(--w)*1px)}
 .fixed .monitor :is(iframe,.still){position:absolute;left:50%;top:50%;width:calc(var(--w)*1px);height:calc(var(--h)*1px);transform:translate(-50%,-50%);transform-origin:center}
-.keys{justify-content:center;flex-wrap:wrap;gap:8px 25px;font-size:14px;font-weight:650;padding-top:15px}
-.keys span{display:inline-flex;gap:7px;align-items:center}
-kbd{font:600 13px monospace;border:1px solid #c6c7d7;box-shadow:0 2px #c6c7d7;padding:1px 7px;border-radius:5px}
-.keys .mobile{display:none}
-/* Where the browser has no full screen of its own (an iPhone), the game fills the window, and the page behind it holds still. */
+/* An expanded game fills the window under one bar, --bar high, which holds the title row. The page
+   behind it holds still. */
 html:has(.console.focus){overflow:hidden}
-.console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;background:#101020;color:white}
-/* Safari on an iPhone colors its own bars after a fixed box that fills the window, and keeps the
-   color for as long as that box is in the page, whatever becomes of it. So the dark that its bars
-   take in full screen comes from a box of its own, which leaves the page when full screen ends. */
-.dark{position:fixed;inset:0;background:#101020}
-.focus>:not(.dark){position:relative;z-index:1}
-.focus .gamebar{width:100%}
+.console.focus{--bar:56px;position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;padding:0;background:#101020;color:white}
+/* Safari on an iPhone colors its own bars after the innermost fixed box under each edge of its
+   window, and keeps the color for as long as that box is in the page and is not hidden, whatever
+   else becomes of it. Around an expanded game it finds the title row above and the monitor below,
+   dark as its bars should be. At any other time those two boxes are hidden, and what shows is what
+   is in them: the title and its buttons, the game, and the same dark behind the game. */
+.gamebar,.monitor{visibility:hidden}
+.gamebar>*,.monitor::before,.monitor :is(iframe,.still){visibility:visible}
+.monitor{isolation:isolate}
+.monitor::before{content:'';position:absolute;inset:0;z-index:-1;background:#101020}
+.focus .gamebar{visibility:visible;position:fixed;inset:0 0 auto;height:var(--bar);margin:0;padding:0 8px;background:#101020}
 .focus .icon,.stamp{color:#151522}
 .focus .date{color:#cacadb}
-.focus .monitor{flex:1;aspect-ratio:auto;max-width:none;max-height:none;min-height:0}
-.focus .keys{display:none}
-/* Where the first pointer is a finger, an archive game says what it was made for in place of its controls. */
+.focus .monitor{visibility:visible;position:fixed;inset:var(--bar) 0 0;width:auto;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
+/* Where the first pointer is a finger, an archive game says what it was made for. */
 .made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
 .made span{display:inline-block}
-@media(pointer:coarse){
-.console:not(.focus) .made{display:block}
-.keys:has(+.made){display:none}
-}
+@media(pointer:coarse){.console:not(.focus) .made{display:block}}
 
 /* A page opened by its address arrives on its own. Every later change of page is a move from
    one page to another, which travel.ts makes. */
@@ -296,16 +293,15 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .lead{margin-top:34px;margin-bottom:10px;padding:6px var(--g) 12px}
 .prose,.lead p{font-size:17px}
 .prose h1,.prose h2{font-size:32px}.prose h3{font-size:27px}
-.console{min-width:0;padding:13px 9px;margin:18px auto}
-.gamebar{gap:9px;flex-wrap:wrap;margin:0 2px 12px}
-.gamebar h1{font-size:clamp(22px,6.1vw,32px)}
-.gamebar .date{order:5;font-size:12px}
-.gamebar .stamp{order:4;margin-left:41px;padding:3px 9px;font-size:11px}
-.gamebar:after{content:'';order:3;width:100%;height:0;margin-top:-9px}
+.console{min-width:0;padding:13px 9px 9px;margin:18px auto}
+/* The title row keeps to one line. The title takes what the rest of the row leaves (--rest), at most
+   its full size: --n is its length in letters, and a letter is about .43 of its height wide. */
+.gamebar{--rest:133px;gap:7px;margin:0 2px 12px;container-type:inline-size;white-space:nowrap}
+.gamebar.stamped{--rest:202px}
+.gamebar h1{text-wrap:nowrap;font-size:min(6.1vw,32px,(100cqw - var(--rest))/(var(--n)*.43))}
+.gamebar .date{font-size:10.5px;letter-spacing:-.1px}
+.gamebar .stamp{padding:2px 5px;font-size:9px;letter-spacing:.05em;border-radius:4px}
 .icon{width:33px;height:33px}
-.keys .desktop{display:none}
-.keys .mobile{display:flex}
-.keys{padding:11px 0 0}
 .monitor{border-radius:11px}
 .shelf.old{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw 4vw;align-content:center;min-height:calc(100svh - 70px);padding:38px 4vw 48px}
 .shelf.old .slot,.shelf.old .slot:nth-child(n+2){width:100%}
@@ -319,11 +315,24 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .portrait{height:140px}
 }
 @media(max-width:720px) and (orientation:portrait){
-.console:not(.focus){margin:14px auto;padding:11px 8px}
-.console:not(.focus):not(.fixed) .monitor{aspect-ratio:auto;height:calc(100svh - 230px);min-height:400px;max-height:none}
+.console:not(.focus){margin:14px auto;padding:11px 8px 8px}
+.console:not(.focus):not(.fixed) .monitor{aspect-ratio:auto;height:calc(100svh - 162px);min-height:400px;max-height:none}
 }
-@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px;padding:4px 15px 4px 13px;border-width:0 4px 0 5px}.gamebar h1{font-size:20px}}
+/* On the narrowest phones a long title beside a stamp would be too small to read. There the date,
+   which is on the game's card too, gives up its place. */
+@media(max-width:374px){.gamebar.stamped.long{--rest:130px}.gamebar.stamped.long .date{display:none}}
+@media(max-width:370px){.head nav a{font-size:13px;padding:10px 8px}.mark{width:30px;height:30px}.brand{font-size:16px;padding:4px 15px 4px 13px;border-width:0 4px 0 5px}}
 @media(max-width:330px){.brand{border-right-width:0}}
+/* On a phone, either way up, the bar over an expanded game is as low as its buttons allow. */
+@media(max-width:720px),(max-height:550px){
+.console.focus{--bar:36px}
+.focus .gamebar{gap:7px;padding:0 5px;container-type:inline-size;white-space:nowrap}
+.focus .gamebar h1{text-wrap:nowrap;font-size:min(20px,(100cqw - var(--rest,202px))/(var(--n)*.43))}
+.focus .icon{width:30px;height:30px}
+.focus .icon svg{width:17px;height:17px}
+.focus .date{font-size:10.5px;letter-spacing:-.1px}
+.focus .stamp{padding:2px 5px;font-size:9px;letter-spacing:.05em;border-radius:4px}
+}
 @media(max-height:550px){
 .console:not(.focus) .monitor{max-height:none}
 .shelf:not(.old) .slot{width:min(35vw,340px)}
