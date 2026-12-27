@@ -13,7 +13,7 @@ const date = { year: Schema.String, month: Schema.String, day: Schema.String };
 // so anything else falls through to NotFound. Each route is also rendered to a file at build time
 // (see entry.server.ts), because Cloudflare serves files and nothing else.
 //
-// The 2019 games and the posts keep the dated addresses they have always had.
+// The archive games and the posts keep the dated addresses they have always had.
 export const AppRoute = Route.union({
   Home: Route.make("/"),
   Games: Route.make("/games"),

@@ -15,27 +15,28 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
 /**
- * The date a game shows, and the same for a machine: the day a modern game came out, the month a
- * 2019 game went up. A game with no release date yet shows none.
+ * The date a game shows, and the same for a machine: the day a modern game came out, the month an
+ * archive game did. A game with no release date yet shows none.
  */
 export const dated = (
   game: Game,
 ): { readonly label: string; readonly stamp: string } | undefined => {
-  const { posted } = game;
-  if (game.era === "archive") {
-    return posted === undefined
-      ? undefined
-      : { label: format(posted, { month: "short", year: "numeric" }), stamp: posted.slice(0, 7) };
+  const { published } = game;
+  if (published === null) {
+    return undefined;
   }
-  return game.published === null
-    ? undefined
+  return game.era === "archive"
+    ? {
+        label: format(published, { month: "short", year: "numeric" }),
+        stamp: published.slice(0, 7),
+      }
     : {
-        label: format(game.published, { month: "short", day: "numeric", year: "numeric" }),
-        stamp: game.published,
+        label: format(published, { month: "short", day: "numeric", year: "numeric" }),
+        stamp: published,
       };
 };
 
-/** The address of a game's page: /games/<slug> for a modern game, the dated address of its post for a 2019 one. */
+/** The address of a game's page: /games/<slug> for a modern game, the dated address of its post for an archive one. */
 export const page = (game: Game): string => {
   const { posted } = game;
   if (game.era === "archive" && posted !== undefined) {
