@@ -30,17 +30,8 @@ const describe = (route: AppRoute): Page =>
       const game = findGame(route.params.slug);
       return {
         title: game?.title ?? "Game",
-        description: game?.description ?? ABOUT,
-        canonical: AppRoute.printPath(route),
-        ...(game?.share === undefined ? {} : { share: game.share }),
-      };
-    },
-    ArchiveGame: (route) => {
-      const game = findGame(route.params.slug);
-      return {
-        title: game?.title ?? "Game",
         description: game === undefined ? ABOUT : blurb(game).replace(/\n/g, " "),
-        canonical: `${AppRoute.printPath(route)}.html`,
+        canonical: AppRoute.printPath(route),
         ...(game?.share === undefined ? {} : { share: game.share }),
       };
     },

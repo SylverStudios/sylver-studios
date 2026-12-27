@@ -5,22 +5,18 @@ import { posts } from "virtual:posts";
 
 const oneOf = (names: ReadonlyArray<string>) =>
   Schema.Literals(names as [string, ...Array<string>]);
-const slugs = (era: "modern" | "archive") =>
-  games.filter((game) => game.era === era).map((game) => game.slug);
 const date = { year: Schema.String, month: Schema.String, day: Schema.String };
 
 // Every address the site answers. A game's or a post's route only matches the ones that exist,
 // so anything else falls through to NotFound. Each route is also rendered to a file at build time
 // (see entry.server.ts), because Cloudflare serves files and nothing else.
 //
-// The 2019 games and the posts keep the dated addresses they have always had.
+// The posts keep the dated addresses they have always had. The ones the classic games had redirect to
+// the addresses here (public/_redirects).
 export const AppRoute = Route.union({
   Home: Route.make("/"),
   Games: Route.make("/games"),
-  Game: Route.make("/games/:slug", { params: { slug: oneOf(slugs("modern")) } }),
-  ArchiveGame: Route.make("/games/:year/:month/:day/:slug", {
-    params: { ...date, slug: oneOf(slugs("archive")) },
-  }),
+  Game: Route.make("/games/:slug", { params: { slug: oneOf(games.map((game) => game.slug)) } }),
   Blog: Route.make("/blog"),
   Article: Route.make("/:section/:year/:month/:day/:slug", {
     params: {

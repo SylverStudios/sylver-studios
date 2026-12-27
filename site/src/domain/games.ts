@@ -16,34 +16,28 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
 
 /**
  * The date a game shows, and the same for a machine: the day a modern game came out, the month a
- * 2019 game went up. A game with no release date yet shows none.
+ * classic game did. A game with no release date yet shows none.
  */
 export const dated = (
   game: Game,
 ): { readonly label: string; readonly stamp: string } | undefined => {
-  const { posted } = game;
-  if (game.era === "archive") {
-    return posted === undefined
-      ? undefined
-      : { label: format(posted, { month: "short", year: "numeric" }), stamp: posted.slice(0, 7) };
+  const { published } = game;
+  if (published === null) {
+    return undefined;
   }
-  return game.published === null
-    ? undefined
+  return game.era === "classic"
+    ? {
+        label: format(published, { month: "short", year: "numeric" }),
+        stamp: published.slice(0, 7),
+      }
     : {
-        label: format(game.published, { month: "short", day: "numeric", year: "numeric" }),
-        stamp: game.published,
+        label: format(published, { month: "short", day: "numeric", year: "numeric" }),
+        stamp: published,
       };
 };
 
-/** The address of a game's page: /games/<slug> for a modern game, the dated address of its post for a 2019 one. */
-export const page = (game: Game): string => {
-  const { posted } = game;
-  if (game.era === "archive" && posted !== undefined) {
-    const [year = "", month = "", day = ""] = posted.split("-");
-    return AppRoute.ArchiveGame.href({ params: { year, month, day, slug: game.slug } });
-  }
-  return AppRoute.Game.href({ params: { slug: game.slug } });
-};
+/** The address of a game's page. */
+export const page = (game: Game): string => AppRoute.Game.href({ params: { slug: game.slug } });
 
 export const blurb = (game: Game): string => game.card.blurb ?? game.description;
 
@@ -64,7 +58,7 @@ export const face = (game: Game): Face => {
     token,
     scatter,
   } = game.card;
-  const classic = game.era === "archive";
+  const classic = game.era === "classic";
   return {
     slug: game.slug,
     title: game.title,

@@ -8,7 +8,7 @@ image: /assets/ferryman-glass.png
 ---
 
 _48 hour sprint to Unity greatness_
-:Thumb[]{src="/assets/ferryman-glass.png" alt="Ferryman image" href="/games/2019/04/10/ferryman"}
+:Thumb[]{src="/assets/ferryman-glass.png" alt="Ferryman image" href="/games/ferryman"}
 
 * Start Friday.
 * Build a game that is loosely based on the theme of "Spirits".
@@ -38,7 +38,7 @@ I expect this to be far easier the next time around.
 
 Art takes so much longer than you expect it to! We worked on the project for about 15 hours, and it's crazy how few assets came out of that.
 The effort was worth it though; we came away with a new appreciation for how much of the value and experience of a game come from just a few sprites of game pieces.
-The designer's role should encompass the entire feel of the game. With [The Ferryman](/games/2019/04/10/ferryman) we had a lot of text, menus, and backgrounds which I didn't think needed "design," but very clearly did.
+The designer's role should encompass the entire feel of the game. With [The Ferryman](/games/ferryman) we had a lot of text, menus, and backgrounds which I didn't think needed "design," but very clearly did.
 Spending time thinking about layout and backgrounds is a low-cost/high-reward practice for beginner game design.
 
 Choosing a color pallet and letting Sam and RJ get at it just wasn't enough to give the in-game Bar the feeling that we wanted.

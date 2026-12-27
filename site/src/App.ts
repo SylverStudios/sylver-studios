@@ -65,7 +65,6 @@ const section = (route: AppRoute): Section | undefined => {
     case "Home":
     case "Games":
     case "Game":
-    case "ArchiveGame":
       return "games";
     case "Blog":
     case "Article":
@@ -102,7 +101,7 @@ export const App = Html.component({
       $.evolve({
         route,
         turns: (turns) =>
-          route._tag === "Game" || route._tag === "ArchiveGame"
+          route._tag === "Game"
             ? { ...turns, [route.params.slug]: 0 }
             : turns,
       })
@@ -130,8 +129,7 @@ export const App = Html.component({
         case "Games":
           return Shelf(h, { turns, onTurn });
         case "Game":
-        case "ArchiveGame":
-          return GamePage(h, { key, props: { slug: route.params.slug } });
+              return GamePage(h, { key, props: { slug: route.params.slug } });
         case "Blog":
           return Blog(h);
         case "Article": {

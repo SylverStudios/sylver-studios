@@ -280,7 +280,7 @@ function label(back: boolean, card: Face, glyph?: HTMLImageElement) {
     if (card.hint) text(card.hint, 200, 488, `650 18px ${TEXT}`, 335);
   } else {
     // Every card is arranged the same way: the art, the title, the description, a thin rule, then
-    // one row with the Alpha stamp, the input icons and the date. Only the sizes differ: a 2019
+    // one row with the Alpha stamp, the input icons and the date. Only the sizes differ: a classic
     // card's art is shorter and its type larger, and larger again where the cards are small.
     const size = !card.classic ? MODERN : matchMedia("(max-width:720px)").matches ? SMALL : CLASSIC;
     text(name, 24, size.title[0], `800 ${size.title[1]}px ${TITLE}`, 352);
@@ -403,9 +403,10 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: 
     if (complete(picture)) draw();
     else picture.addEventListener("load", draw, { once: true, signal: away.signal });
   };
-  const g = surface(400, 352),
-    coins = new T.CanvasTexture(g.canvas);
+  let coins: T.Texture = blank;
   if (card.scatter) {
+    const g = surface(400, 352);
+    coins = new T.CanvasTexture(g.canvas);
     const piece = pictures.drawing(card.scatter);
     once(piece, () => {
       for (const [x, y, r, a] of SCATTER) {
@@ -480,6 +481,7 @@ function object3d(u: Record<string, T.IUniform>, refresh: () => void, pictures: 
   return {
     group,
     faces,
+    textures: [...labels, coins, portrait, token],
     center,
     box,
     lit,

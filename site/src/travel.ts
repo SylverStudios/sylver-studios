@@ -59,7 +59,6 @@ const place = (path: string, hash: string): Place => {
     case "Games":
       return at("cards", 0);
     case "Game":
-    case "ArchiveGame":
       return at("console", 4, path, route.params.slug);
     case "Blog":
       return at("paper", 0);

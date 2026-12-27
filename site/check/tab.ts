@@ -138,7 +138,7 @@ async function windows(page: Page) {
     await page.waitForTimeout(150);
     const box = await card.boundingBox();
     if (id === null || box === null) continue;
-    const classic = (await card.locator(".plain.archive").count()) > 0;
+    const classic = (await card.locator(".plain.classic").count()) > 0;
     const width = (box.width * 362) / 400,
       height = (box.height * (classic ? 242 : 320)) / 570;
     const clip = {

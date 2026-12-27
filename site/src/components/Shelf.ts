@@ -97,10 +97,10 @@ export const Shelf = <M>(
     .class("shelf")
     .attr("aria-label", "Games")
     .children(
-      (["modern", "archive"] as const).map((era) =>
+      (["modern", "classic"] as const).map((era) =>
         h.div
           .key(era)
-          .class("row", era === "archive" && "old")
+          .class("row", era === "classic" && "old")
           .children(
             shelf(era).map((game) =>
               Card(h, game, {

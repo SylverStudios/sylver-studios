@@ -2,8 +2,8 @@
   "title": "Trump Money Maker",
   "slug": "tmm",
   "description": "A clicker about building a property empire, one coin at a time.",
-  "published": "2019-03-16",
-  "era": "archive",
+  "published": "2016-10-02",
+  "era": "classic",
   "controls": ["mouse"],
   "card": {
     "glyph": "card/glyph.svg",
@@ -11,7 +11,6 @@
     "blurb": "Build a property empire,\none coin at a time.",
     "picture": "card/screenshot.webp"
   },
-  "posted": "2019-03-16",
   "size": [1100, 842],
   "remake": "tmm-2"
 }

@@ -107,17 +107,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
 .deep .plain-art{background:radial-gradient(circle at 50% 50%,#19b3c6,#0291c7 45%,#291475)}
 .plain-art img{position:absolute;inset:0;margin:auto;width:92%;max-height:100%;object-fit:contain}
 .deep .plain-art img{width:60%}
-.archive .plain-art{height:calc(242*var(--u));background:#fff}
-.archive .plain-art img{width:100%;height:100%;object-fit:cover}
+.classic .plain-art{height:calc(242*var(--u));background:#fff}
+.classic .plain-art img{width:100%;height:100%;object-fit:cover}
 /* A long title is set smaller so that it fits the card: --n is its length in letters. */
 .plain strong{--size:46;display:block;margin-top:calc(13*var(--u));font:800 calc(min(var(--size),750/var(--n))*var(--u))/1 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;white-space:nowrap}
 .plain-blurb{display:block;white-space:pre-line;margin-top:calc(5*var(--u));font-size:calc(17*var(--u));line-height:calc(22*var(--u));font-weight:500}
-.archive strong{--size:49;margin-top:calc(24*var(--u))}
-.archive .plain-blurb{font-size:calc(24*var(--u));line-height:calc(31*var(--u));margin-top:calc(8*var(--u))}
+.classic strong{--size:49;margin-top:calc(24*var(--u))}
+.classic .plain-blurb{font-size:calc(24*var(--u));line-height:calc(31*var(--u));margin-top:calc(8*var(--u))}
 .plain-rule{position:absolute;left:calc(24*var(--u));right:calc(24*var(--u));top:calc(485.25*var(--u));height:calc(1.5*var(--u));background:#27253877}
 .plain-stamp{position:absolute;left:calc(30*var(--u));bottom:calc(35*var(--u));width:calc(88*var(--u));height:calc(32*var(--u));display:grid;place-items:center;font:bold calc(17*var(--u)) monospace;letter-spacing:calc(1.25*var(--u));text-transform:uppercase;border:calc(1.6*var(--u)) solid #121122;border-radius:calc(5*var(--u));transform:rotate(-6.3deg);background:linear-gradient(115deg,#ffaede,#c8ceff,#9ff9ff,#fff2a8,#f4bfee)}
 .plain-date{position:absolute;right:calc(25*var(--u));bottom:calc(37*var(--u));font-size:calc(18*var(--u));line-height:1;font-weight:650}
-.archive .plain-date{bottom:calc(36*var(--u));font-size:calc(23*var(--u))}
+.classic .plain-date{bottom:calc(36*var(--u));font-size:calc(23*var(--u))}
 
 /* The input icons sit where the pool draws them on the card, so each can name itself. */
 .modes{--u:.25cqw;--s:calc(21*var(--u));position:absolute;left:calc(26*var(--u));top:calc(519*var(--u) - var(--s)/2);display:flex;gap:calc(var(--s)*.42);color:#121122}
@@ -263,7 +263,7 @@ html:has(.console.focus){overflow:hidden}
 .focus .date{color:#cacadb}
 .focus .monitor{flex:1;aspect-ratio:auto;max-width:none;max-height:none;min-height:0}
 .focus .keys{display:none}
-/* Where the first pointer is a finger, an archive game says what it was made for in place of its controls. */
+/* Where the first pointer is a finger, a classic game says what it was made for in place of its controls. */
 .made{display:none;margin:0;padding:12px 8px 3px;text-align:center;text-wrap:balance;font-size:14px;line-height:1.7;font-weight:650}
 .made span{display:inline-block}
 @media(pointer:coarse){
@@ -312,10 +312,10 @@ html:not(.moved) .launch{animation:openGame .46s cubic-bezier(.18,.86,.19,1) bot
 .old{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw 4vw;padding-inline:4vw}
 .old .slot,.old .slot:nth-child(n+2){width:100%}
 .old .modes{--s:calc(30*var(--u))}
-.archive .plain-date{bottom:calc(34*var(--u));font-size:calc(29*var(--u))}
-.archive .plain-rule{top:calc(485*var(--u));height:calc(2*var(--u))}
-.archive strong{--size:50}
-.archive .plain-blurb{font-size:calc(29*var(--u));line-height:calc(35*var(--u))}
+.classic .plain-date{bottom:calc(34*var(--u));font-size:calc(29*var(--u))}
+.classic .plain-rule{top:calc(485*var(--u));height:calc(2*var(--u))}
+.classic strong{--size:50}
+.classic .plain-blurb{font-size:calc(29*var(--u));line-height:calc(35*var(--u))}
 .pager{flex-direction:column;gap:0}
 .pager .read{max-width:calc(100% + 14px)}
 .portrait{height:140px}

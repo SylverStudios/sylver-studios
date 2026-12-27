@@ -374,6 +374,24 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     water.u.at.value.copy(c.body.center);
     water.u.hit.value = 0.55;
   }
+  const sent = new WeakMap<T.Texture, number>();
+  /**
+   * Sends the graphics card one picture it has not had, and says whether there was one. Left to
+   * itself it is sent all of a card's pictures in the frame that first shows the card, which
+   * stops the page for a moment as the card is scrolled to.
+   */
+  function send() {
+    for (const { body } of cards) {
+      for (const picture of body.textures) {
+        // A picture still on its way has no version yet.
+        if (picture.version === 0 || sent.get(picture) === picture.version) continue;
+        sent.set(picture, picture.version);
+        renderer.initTexture(picture);
+        return true;
+      }
+    }
+    return false;
+  }
   function frame(now: number) {
     id = requestAnimationFrame(frame);
     const still = reduced.matches || (table.quiet && now > busy);
@@ -506,6 +524,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     renderer.setScissorTest(reach > 0);
     renderer.render(scene, camera);
     renderer.setScissorTest(false);
+    if (now > busy && send()) dirty = true;
     if (!drawn) {
       drawn = true;
       report.live();

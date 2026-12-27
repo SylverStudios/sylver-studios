@@ -16,7 +16,7 @@ const Navigation = Router.navigable(AppRoute);
 
 /**
  * What a game's page needs from the browser itself: real full screen, and the fit of a game made
- * at one fixed size. The 2019 games do not reflow, so each runs at the size it was made for and is
+ * at one fixed size. The classic games do not reflow, so each runs at the size it was made for and is
  * scaled to its frame. Reports when the visitor leaves full screen by the browser's own means.
  */
 const Screen = Mount.makeStream(
@@ -115,7 +115,7 @@ const Keys = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>, on: "desktop" | "mobi
   );
 
 /**
- * What a touch screen is told under an archive game, in place of its controls: what it was made
+ * What a touch screen is told under a classic game, in place of its controls: what it was made
  * for, and where its remake is. The styles show it there alone.
  */
 const Note = <M>(h: Html.H<M>, game: Game) => {
@@ -232,7 +232,7 @@ export const GamePage = Html.component({
                 )
               : [...Keys(h, keys, "desktop"), ...Keys(h, touch ?? [], "mobile")],
           ),
-        game.era === "archive" && game.published !== null && Note(h, game),
+        game.era === "classic" && game.published !== null && Note(h, game),
         // The dark behind a game that fills the window. It is a box of its own, and the last
         // one, so that it can leave the page without disturbing the game (see styles.css).
         model.full && h.div.class("dark"),

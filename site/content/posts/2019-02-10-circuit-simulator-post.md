@@ -8,7 +8,7 @@ image: /assets/circuitFeatureImage.png
 ---
 
 _The story of how we absolutely nailed our first game._
-:Thumb[]{src="/assets/circuitFeatureImage.png" alt="CircuitGame sample view of 2 logic gates" href="/games/2019/01/21/circuit-simulator"}
+:Thumb[]{src="/assets/circuitFeatureImage.png" alt="CircuitGame sample view of 2 logic gates" href="/games/circuit-simulator"}
 
 Circuit Simulator really is a _simulator_ for electrical circuits, calling it a sandbox is even a stretch. You can toggle the input and logic gates in the circuit and they you get to see what happens. That's it. Has some cute interactivity, but there really isn't a goal, just, "explore logic! Learning is fun!". A noble cause, but not particularly engaging.
 
@@ -38,7 +38,7 @@ Recently, the team went to an game developer conference in boston ([Boston Fig](
 
 As Sam pointed out, "if the metric is unnecessariness [sic], then this is the best Game ever created.". That being said, I'm back on the side of calling Circuit Simulator a game, and it's going in the game category gosh-darnit!
 
-In the end, you may not love simulating circuits, but you will be able to feel our misplaced love and determination. [Don't be shy, go play!](/games/2019/01/21/circuit-simulator)
+In the end, you may not love simulating circuits, but you will be able to feel our misplaced love and determination. [Don't be shy, go play!](/games/circuit-simulator)
 
 In loving memory of the Circuit Game idea,
 
