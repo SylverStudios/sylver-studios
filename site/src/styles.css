@@ -248,19 +248,22 @@ a.read{width:fit-content;margin-left:-14px;padding:8px 14px;border-radius:20px}
 /* An expanded game fills the window from edge to edge, and the page behind it holds still. All that
    stays of the page is the button that collapses the game. A game keeps its score, its menus and
    its thumb buttons in its corners and along its right side, so the button is a tab on the left
-   edge, a quarter of the way down. */
+   edge, a quarter of the way down. Over a game of one fixed size on an upright screen, it is in the
+   dark above the game. */
 html:has(.console.focus){overflow:hidden}
 .console.focus{position:fixed;inset:0;border-radius:0;z-index:8;margin:0;width:100%;min-width:0;padding:0;background:#101020}
 /* Safari on an iPhone colors its own bars after the innermost fixed box under its window's edges,
    and keeps the color for as long as that box is in the page and is not hidden, whatever else
    becomes of it. So the box it finds around an expanded game is the monitor, dark as the bars
-   should be, and at any other time the monitor is hidden and only the game in it shows. */
-.monitor{visibility:hidden}
-.monitor :is(iframe,.still){visibility:visible}
-.monitor iframe{background:#101020}
+   should be. At any other time the monitor is hidden, and what shows is what is in it: the game,
+   and the same dark behind it. */
+.monitor{visibility:hidden;isolation:isolate}
+.monitor::before{content:'';position:absolute;inset:0;z-index:-1;background:#101020}
+.monitor::before,.monitor :is(iframe,.still){visibility:visible}
 .focus .monitor{visibility:visible;position:fixed;inset:0;aspect-ratio:auto;max-width:none;max-height:none;border-radius:0}
 .focus .gamebar{position:absolute;z-index:2;top:26%;left:0;margin:0;container-type:normal}
 .focus .gamebar>:not(.tools){display:none}
+@media(orientation:portrait){.fixed.focus .gamebar{top:12px}}
 .focus .icon{width:32px;height:46px;border-radius:0 14px 14px 0;background-color:#101020b8;color:#fff;box-shadow:0 0 0 1px #ffffff47;transform-origin:0 50%}
 @media(hover:hover){.focus .icon:hover{color:#151522}}
 .focus .icon:active{color:#151522}
