@@ -1,15 +1,22 @@
-import { advance, click, createGame, fire, hire, restart, upgradeMint } from "./economy/economy.ts";
+import {
+  advance,
+  click,
+  createGame,
+  fire,
+  hire,
+  isAsleep,
+  restart,
+  rouse,
+  upgradeMint,
+} from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
-import type { OfflineReport } from "./economy/save.ts";
 import { asPlaytest, isPlaytest } from "./playtest.ts";
 import { forget, keep, recall } from "./store.ts";
 
 const AUTOSAVE_MS = 5000;
 /** A gap this long between ticks means the tab slept, so nobody leaves in it. */
 const ASLEEP_MS = 2000;
-/** One this long is worth reporting as time away. */
-const AWAY_MS = 60_000;
 
 /** Holds the running game: turns wall-clock time into income and keeps the save fresh. */
 export class Session {
@@ -25,7 +32,6 @@ export class Session {
   private readonly keys: Readonly<Record<"save" | "own" | "unreadable" | "tab", string>>;
   private readonly tab = crypto.getRandomValues(new Uint32Array(4)).join("-");
   private opened = false;
-  private away: OfflineReport | null = null;
   private lastTick = Date.now();
   private lastSave = Date.now();
 
@@ -46,7 +52,7 @@ export class Session {
    * Reads the save the first time. After that the game in memory is the newer one, even when the
    * browser refuses to save it.
    */
-  load(): OfflineReport | null {
+  load(): void {
     if (!this.opened) {
       this.opened = true;
       keep(this.keys.tab, this.tab);
@@ -58,10 +64,7 @@ export class Session {
         this.goBack();
       }
     }
-    const report = this.away;
-    this.away = null;
     this.returning = this.state.lifetimeEarned > 0;
-    return report;
   }
 
   /** Whether a save belongs to this game. */
@@ -77,8 +80,7 @@ export class Session {
         return false;
       }
       const now = Date.now();
-      this.away = catchUp(saved.state, saved.savedAt, now);
-      this.state = this.away.state;
+      this.state = catchUp(saved.state, saved.savedAt, now);
       this.lastTick = now;
       return true;
     } catch (error) {
@@ -93,26 +95,18 @@ export class Session {
     this.displaced = owner !== null && owner !== this.tab;
   }
 
-  /** While nobody is watching, nobody leaves. */
-  tick(watching: boolean): OfflineReport | null {
+  /** While nobody is `watching`, nobody leaves. He does not doze off behind the curtain, but he does when the tab sleeps. */
+  tick({ watching, dozes }: { watching: boolean; dozes: boolean }): void {
     const now = Date.now();
     const since = this.lastTick;
     this.lastTick = now;
     this.slept = now - since >= ASLEEP_MS;
-    if (now - since > AWAY_MS) {
-      const report = catchUp(this.state, since, now);
-      this.state = report.state;
-      this.save();
-      return report;
-    }
-    this.state =
-      watching && !this.slept
-        ? advance(this.state, (now - since) / 1000)
-        : catchUp(this.state, since, now).state;
+    this.state = this.slept
+      ? catchUp(this.state, since, now)
+      : advance(this.state, (now - since) / 1000, { watching, dozes });
     if (now - this.lastSave > AUTOSAVE_MS) {
       this.save();
     }
-    return null;
   }
 
   save(): void {
@@ -183,18 +177,29 @@ export class Session {
     if (!this.resume(raw)) {
       return false;
     }
-    this.away = null;
     this.save();
     return true;
   }
 
-  /** Makes a purchase or any other change. False when it bounced. */
+  /** The player does something, which keeps him awake. False when it bounced, as everything does once he is asleep. */
   act(change: (state: GameState) => GameState | null): boolean {
-    return this.commit(change(this.state));
+    const next = isAsleep(this.state) ? null : change(this.state);
+    return this.note(() => next && rouse(next));
+  }
+
+  /** Writes down something that the player did not do, or only read. It keeps nobody awake. */
+  note(change: (state: GameState) => GameState | null): boolean {
+    const next = change(this.state);
+    if (!next) {
+      return false;
+    }
+    this.state = next;
+    this.save();
+    return true;
   }
 
   restart(): void {
-    this.act(restart);
+    this.note(restart);
   }
 
   click(): void {
@@ -202,23 +207,14 @@ export class Session {
   }
 
   hire(id: string, instead?: string): boolean {
-    return this.commit(hire(this.state, id, instead));
+    return this.act((state) => hire(state, id, instead));
   }
 
   fire(id: string): boolean {
-    return this.commit(fire(this.state, id));
+    return this.act((state) => fire(state, id));
   }
 
   upgradeMint(): boolean {
-    return this.commit(upgradeMint(this.state));
-  }
-
-  private commit(next: GameState | null): boolean {
-    if (!next) {
-      return false;
-    }
-    this.state = next;
-    this.save();
-    return true;
+    return this.act(upgradeMint);
   }
 }

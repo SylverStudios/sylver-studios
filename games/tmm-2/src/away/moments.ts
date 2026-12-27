@@ -113,6 +113,15 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         which,
         seconds: SHORT,
       };
+    case "woken":
+      return {
+        name: "You are awake",
+        words: "NOTHING CAME IN MEANWHILE.",
+        at: "till",
+        which,
+        seconds: SHORT,
+        speaks: "woken",
+      };
     case "unsaved":
       return {
         name: "Not saved",

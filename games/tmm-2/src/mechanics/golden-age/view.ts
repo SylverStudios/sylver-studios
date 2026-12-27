@@ -186,7 +186,7 @@ const view: MakeView = (stage) => {
     if (!ending && (seen || sinceWon >= SAVOR_MS)) {
       ending = new Ending(
         stage,
-        () => stage.act(watched),
+        () => stage.note(watched),
         () => stage.act(declare),
       );
       if (seen) {

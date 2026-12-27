@@ -43,7 +43,7 @@ export function gallery(stage: Stage): Page {
       fresh = unread;
       chosen = ACHIEVEMENTS.findIndex(({ id }) => id === unread.at(-1));
       turned = false;
-      stage.act(read);
+      stage.note(read);
     }
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
       card.add(thing);
@@ -128,7 +128,7 @@ export function gallery(stage: Stage): Page {
     return isEarned(stage.state, "smallest-of-its-kind")
       ? undefined
       : moth(stage, card, area, () => {
-          stage.act((state) =>
+          stage.note((state) =>
             emit(state, { type: "mechanic", from: "achievements", what: "moth" }),
           );
           stage.audio.play("achievements/unlock", 0.6, 1.2);

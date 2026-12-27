@@ -39,6 +39,10 @@ export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {
 export const isHeld = (state: GameState): boolean =>
   openMechanics(state).some((mechanic) => mechanic.holds?.(state) ?? false);
 
+/** Whether one of them has something to show that is only to be watched. */
+export const isShowing = (state: GameState): boolean =>
+  openMechanics(state).some((mechanic) => mechanic.shows?.(state) ?? false);
+
 /** Tells every open mechanic what just happened. */
 export function emit(state: GameState, event: GameEvent): GameState {
   return openMechanics(state).reduce(

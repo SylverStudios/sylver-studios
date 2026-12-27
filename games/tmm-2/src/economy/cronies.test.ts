@@ -14,7 +14,6 @@ import {
   advance,
   applicants,
   boost,
-  click,
   closeEra,
   createGame,
   cronyOf,
@@ -27,13 +26,14 @@ import {
   rates,
   severance,
   standing,
+  DOZE,
+  staysAwake,
 } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { era, ERAS } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import { deserialize, SAVE_VERSION } from "./save.ts";
 import { heat } from "../mechanics/heat/model.ts";
-import { DROPS_OFF } from "../mechanics/cronies/model.ts";
 
 /** A game in this era with these people at work, for so many seconds. */
 const office = (now: EraId, people: Readonly<Record<string, number>> = {}): GameState => ({
@@ -46,6 +46,10 @@ const office = (now: EraId, people: Readonly<Record<string, number>> = {}): Game
 });
 const ready = (now: EraId, id: string): number => stayOf(person(id), now);
 const rich = (state: GameState): GameState => ({ ...state, cash: 1e30 });
+
+/** How long he stays awake with these at work. */
+const awakeWith = (...ids: ReadonlyArray<string>) =>
+  staysAwake(office("exile", Object.fromEntries(ids.map((id) => [id, 0]))));
 
 describe("the roster", () => {
   it("dates and sources every quote, every ending and how everybody left", () => {
@@ -104,11 +108,10 @@ describe("what people do", () => {
     );
   });
 
-  it("pays while you sleep, and stops when you click", () => {
-    const awake = office("exile", { "mike-lindell": 0 });
-    const asleep = advance(awake, DROPS_OFF);
-    expect(rates(asleep).perSecond).toBeCloseTo(rates(awake).perSecond * 3);
-    expect(rates(click(asleep)).perSecond).toBeCloseTo(rates(awake).perSecond);
+  it("has Mike Lindell put him to sleep sooner, and Walt Nauta keep him awake", () => {
+    expect(awakeWith("mike-lindell")).toBe(DOZE.after / 2);
+    expect(awakeWith("walt-nauta")).toBe(DOZE.after * 2);
+    expect(awakeWith("mike-lindell", "walt-nauta")).toBe(DOZE.after);
   });
 
   it("goes the same way in one step as in many", () => {

@@ -27,7 +27,7 @@ import type { PersonDef } from "./cronies.ts";
 import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import type { Modifier, Slice } from "./mechanic.ts";
-import { emit, isHeld, mechanics, openMechanics } from "./mechanics.ts";
+import { emit, isHeld, isShowing, mechanics, openMechanics } from "./mechanics.ts";
 import { gild, gildedCount } from "./territory.ts";
 
 /** Kinds of income. "all" is every kind, including what mechanics earn. */
@@ -85,6 +85,8 @@ export interface GameState {
   era: EraId;
   /** Seconds played this run, not counting time away. */
   seconds: number;
+  /** Seconds since the player last did anything. Reading is not doing anything. */
+  idle: number;
   /** When each era so far began, in seconds played. */
   eraStarts: ReadonlyArray<number>;
   /** Each mechanic's own state by id, read and written through its slot. */
@@ -116,6 +118,7 @@ export function createGame(): GameState {
     effects: [],
     era: FIRST_ERA,
     seconds: 0,
+    idle: 0,
     eraStarts: [0],
     mechanics: {},
   };
@@ -414,9 +417,34 @@ export function propertyPrice(state: GameState, id: PropertyId): number {
 export const has = (state: GameState, price: number): boolean =>
   price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
 
-/** Whether he can buy something now. Nothing is for sale while there is something to decide. */
+/** How long he can be left alone before he is asleep, and how long before that it begins to show. */
+export const DOZE = { after: 30, shows: 10 };
+
+/** How long before he is asleep. Behind a card he does not fall asleep, but nothing waits for an answer longer than that. */
+export const staysAwake = (state: GameState): number =>
+  isHeld(state)
+    ? DOZE.after
+    : workingCronies(state).reduce((seconds, { wakes = 1 }) => seconds * wakes, DOZE.after);
+
+/** How long until everything stands still, if nobody does anything. Never before the first press of a new game. */
+export function untilStill(state: GameState): number {
+  const left = state.clicks === 0 ? Infinity : staysAwake(state) - state.idle;
+  return left > DRIFT ? left : 0;
+}
+
+/** Whether everything has stopped, because he is asleep or because a card has been left unanswered. */
+export const isStill = (state: GameState): boolean => untilStill(state) === 0;
+
+/** Whether he has been left alone for so long that he is asleep. Only pressing him wakes him. */
+export const isAsleep = (state: GameState): boolean => isStill(state) && !isHeld(state);
+
+/** The player has done something. */
+export const rouse = (state: GameState): GameState =>
+  state.idle === 0 ? state : { ...state, idle: 0 };
+
+/** Whether he can buy something now. Nothing is for sale while there is something to decide, or while he is asleep. */
 export function canAfford(state: GameState, price: number): boolean {
-  return has(state, price) && !isHeld(state);
+  return has(state, price) && !isHeld(state) && !isStill(state);
 }
 
 export function earn(state: GameState, amount: number): GameState {
@@ -443,7 +471,8 @@ export function addEffect(state: GameState, effect: Effect): GameState {
 export function click(state: GameState): GameState {
   const { perClick } = rates(state);
   const paid = earn(state, perClick);
-  return emit({ ...paid, clicks: state.clicks + 1 }, { type: "click" });
+  const clicked = emit({ ...paid, clicks: state.clicks + 1, idle: 0 }, { type: "click" });
+  return isAsleep(state) ? emit(clicked, { type: "awake" }) : clicked;
 }
 
 /**
@@ -639,21 +668,36 @@ function nextPhase(state: GameState, def: PersonDef): number {
   return Math.max(SHORTEST_STEP, next - cronyOf(state, def.id).served);
 }
 
+/** Counts how long he has been left alone. A new card to answer wakes him up for a while. */
+function tire(before: GameState, after: GameState, seconds: number): GameState {
+  if (isHeld(after) && !isHeld(before)) {
+    return rouse(after);
+  }
+  // Whoever kept him awake may have just left. It still shows before he is gone.
+  const sooner = staysAwake(after) < staysAwake(before);
+  const most = sooner ? Math.max(0, staysAwake(after) - DOZE.shows) : Infinity;
+  const later = { ...after, idle: Math.min(most, after.idle + seconds) };
+  return isAsleep(later) ? emit(later, { type: "asleep" }) : later;
+}
+
 /**
  * Runs passive income, splitting the span wherever a timed effect runs out or someone leaves or
  * can be fired. While nobody is watching, or he has something to decide, they all stay where they are.
+ * All of it stops where he falls asleep, unless he `dozes` not at all, as behind the curtain.
  */
 export function advance(
   state: GameState,
   seconds: number,
-  { watching = true }: { watching?: boolean } = {},
+  { watching = true, dozes = true }: { watching?: boolean; dozes?: boolean } = {},
 ): GameState {
   let current = state;
   let left = Math.max(0, seconds);
-  while (left > 0) {
+  while (left > 0 && !isStill(current)) {
+    const tires = dozes && current.clicks > 0 && !(watching && isShowing(current));
     const serving = watching && !isHeld(current);
     const span = Math.min(
       left,
+      tires ? untilStill(current) : Infinity,
       ...current.effects.map((effect) => effect.secondsLeft ?? Infinity),
       ...workingCronies(current).flatMap((def) =>
         serving ? [secondsLeft(current, def.id), nextPhase(current, def)] : [],
@@ -678,10 +722,11 @@ export function advance(
         .filter((effect) => effect.secondsLeft === null || effect.secondsLeft > 0),
       seconds: current.seconds + (watching ? span : 0),
     };
-    current = openMechanics(paid).reduce(
+    const moved = openMechanics(paid).reduce(
       (aged, mechanic) => mechanic.advance?.(aged, span, watching) ?? aged,
       serving ? queue(serve(paid, span), span) : paid,
     );
+    current = tires ? tire(current, moved, span) : moved;
     left -= span;
   }
   return current;

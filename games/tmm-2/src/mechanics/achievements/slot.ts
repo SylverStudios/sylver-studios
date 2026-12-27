@@ -27,8 +27,6 @@ type Shelf = {
   /** In seconds of this run: the last casino bought, and the mug shot. */
   casinoAt: number | null;
   bookedAt: number | null;
-  /** Seconds he has sat in court without a click. */
-  dozing: number;
 };
 
 const real = (id: string): boolean => ACHIEVEMENTS.some((each) => each.id === id);
@@ -50,7 +48,6 @@ export const achievements = defineSlot<Shelf>(
     backdated: 0,
     casinoAt: null,
     bookedAt: null,
-    dozing: 0,
   },
   object({
     earned: optional(
@@ -67,6 +64,5 @@ export const achievements = defineSlot<Shelf>(
     backdated: optional(pipe(number(), integer(), minValue(0)), 0),
     casinoAt: optional(nullable(amount), null),
     bookedAt: optional(nullable(amount), null),
-    dozing: optional(amount, 0),
   }),
 );

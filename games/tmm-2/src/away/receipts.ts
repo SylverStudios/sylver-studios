@@ -164,6 +164,8 @@ function hear(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
     case "click":
       return state.clicks === 1 ? tell(state, "first-cent") : state;
+    case "awake":
+      return show(state, { id: "woken", paid: 0 });
     case "buy":
       return isThing(event.property) ? bought(state, event.property) : state;
     case "hire":

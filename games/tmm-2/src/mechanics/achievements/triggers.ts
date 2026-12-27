@@ -30,8 +30,8 @@ const WITHDRAWALS = 295;
 const VOTES = 11_780;
 const CLAIMS = 30_573;
 const CASES = 20;
-/** Of the last casino, of the mug shot, of a chance to fire somebody, and of nothing at all. */
-const SECONDS = { broke: 60, onSale: 90, noTime: 5, asleep: 8 };
+/** Of the last casino, of the mug shot and of a chance to fire somebody. */
+const SECONDS = { broke: 60, onSale: 90, noTime: 5 };
 const SPARE_CHANGE = 3;
 
 const owns =
@@ -142,7 +142,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
       on: (state, event) => heard(event, "heat", "landed") && lastCase(state) === "hush-money",
     },
     "ten-days-before": { when: (state) => heat.of(state).dropped > 0 },
-    "beautiful-blue-eyes": { when: (state) => achievements.of(state).dozing >= SECONDS.asleep },
+    "beautiful-blue-eyes": { on: (_, { type }) => type === "asleep" },
     "shark-or-battery": {
       when: ({ effects }) => effects.some(({ id }) => id === "visitors-shark"),
     },

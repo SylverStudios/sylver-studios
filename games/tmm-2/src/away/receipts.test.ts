@@ -126,7 +126,7 @@ describe("receipts", () => {
       expect(parts.length, `${id} has more to say than its moment`).toBeGreaterThan(0);
       parts.forEach(({ text }) => expect(text, id).not.toBe(""));
     }
-    const brief = ["honors/2", "first-cent", "unsaved"];
+    const brief = ["honors/2", "first-cent", "woken", "unsaved"];
     for (const id of [...kept, ...brief]) {
       const { name = "", words = "" } = momentOf(fresh, { id, paid: 0 }) ?? {};
       expect(name, id).not.toBe("");

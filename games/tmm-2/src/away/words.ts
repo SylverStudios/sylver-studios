@@ -1,5 +1,5 @@
 import type { Tip } from "../content/tips.ts";
-import { rates } from "../economy/economy.ts";
+import { isAsleep, isStill, rates } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { lastPost } from "../mechanics/posting/model.ts";
 import { appOf, day } from "../mechanics/posting/words.ts";
@@ -524,6 +524,10 @@ export function rateTip(state: GameState): Tip {
   const { perSecond: total, withdrawal, mechanics } = rates(state);
   const rent = mechanics[works.id] ?? 0;
   const title = "Income without clicking";
+  if (isStill(state)) {
+    const why = isAsleep(state) ? "You are asleep." : "Everything waits for your answer.";
+    return { title, body: `None for now. ${why}` };
+  }
   if (total === 0 && rent === 0) {
     return { title, body: "None yet. Build something, and money comes in on its own." };
   }

@@ -24,6 +24,8 @@ export interface Spot {
   frame?: Rect;
   /** There is no room for an arrow and words, so it only lights up. */
   silent?: boolean;
+  /** There is no room for an arrow, so the words stand here alone, one under another. */
+  alone?: boolean;
 }
 
 const ARROW = "guide-arrow";
@@ -94,9 +96,14 @@ export class Guide {
     if (!shown) {
       return;
     }
-    const { way } = spot;
-    this.words.setText(way === "left" ? inTwo(nudge.says) : nudge.says);
-    const width = Math.ceil(this.words.width) + 12;
+    const { way, alone = false } = spot;
+    this.arrow.setVisible(!alone);
+    this.words
+      .setText(
+        alone ? nudge.says.replaceAll(" ", "\n") : way === "left" ? inTwo(nudge.says) : nudge.says,
+      )
+      .setCenterAlign();
+    const width = Math.ceil(this.words.width) + (alone ? 8 : 12);
     const height = Math.ceil(this.words.height) + 9;
     this.plate.setSize(width, height).setOrigin(0.5);
     const bob = this.calm() ? 0 : Math.round(Math.abs(Math.sin(this.time * 0.006)) * 5);
@@ -105,8 +112,9 @@ export class Guide {
     const back = SIZE / 2 + bob;
     this.arrow.setAngle(TURN[way]).setPosition(dx * back, dy * back);
     const far = SIZE + bob + 11;
-    const middle =
-      way === "right"
+    const middle = alone
+      ? { x: 0, y: 0 }
+      : way === "right"
         ? { x: -SIZE - bob - width / 2, y: 0 }
         : way === "left"
           ? { x: (spot.words?.x ?? 0) - spot.x, y: (spot.words?.y ?? 0) - spot.y + height / 2 }

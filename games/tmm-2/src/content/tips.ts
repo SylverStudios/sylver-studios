@@ -42,6 +42,14 @@ const PAYS = { click: "Clicks pay", property: "Income", all: "Everything pays" }
 /** What a price drops by when it is divided by this. */
 export const saving = (strength: number): string => `${Math.round((1 - 1 / strength) * 100)}%`;
 
+/** What somebody does to how soon he falls asleep. */
+const sleep = ({ wakes = 1 }: PersonDef): string =>
+  wakes === 1
+    ? ""
+    : wakes < 1
+      ? `, but you fall asleep ${factor(1 / wakes)} as fast`
+      : `, and you stay awake ${factor(wakes)} as long`;
+
 /** What someone does, in a few words. */
 export function pitch(def: PersonDef): string {
   const { job } = def;
@@ -51,10 +59,7 @@ export function pitch(def: PersonDef): string {
       return "Clicks for you";
     }
     case "boost": {
-      return `${PAYS[job.target]} ${factor(strength)}`;
-    }
-    case "sleep": {
-      return `Everything pays ${factor(strength)} when you stop clicking`;
+      return `${PAYS[job.target]} ${factor(strength)}${sleep(def)}`;
     }
     case "cuts": {
       return `${job.target === "all" ? "Property and upgrades cost" : "Property costs"} ${saving(strength)} less`;
