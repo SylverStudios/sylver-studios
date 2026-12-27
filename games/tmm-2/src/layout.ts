@@ -36,7 +36,7 @@ const TICKER = 24;
 const CRONIES = 84;
 const CASH = 60;
 const DOCK = { width: 113, height: 18 };
-const DOCK_BUTTONS = 6;
+export const DOCK_BUTTONS = 6;
 const DOCK_BUTTON = 18;
 
 /** Where one button of the dock is, counting from the left. */

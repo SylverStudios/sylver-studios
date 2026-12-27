@@ -1,19 +1,17 @@
 import type Phaser from "phaser";
 import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
 const KEY = "dusk";
-const NIGHT = "rgba(6, 8, 30, 0.66)";
+const NIGHT = "rgba(6, 8, 30, 0.72)";
 const FADE_MS = 900;
-/** Rings of light round him, from the widest in: how wide each is, and how much of the dark it takes off. */
-const RINGS = [
-  { reach: 1.12, takes: 0.25 },
-  { reach: 1.04, takes: 0.35 },
-  { reach: 0.96, takes: 0.5 },
-  { reach: 0.88, takes: 1 },
-];
+/** How far the light round him reaches, and the share of that in which it is as bright as ever. */
+const POOL = { across: 150, up: 195, bright: 0.38 };
+/** It fades in this many steps, too small to see. */
+const STEPS = 16;
 
-/** The room goes dark while he is asleep, but for one lamp over him. What he must still read stays lit. */
+/** The room goes dark while he is asleep, but for the light round him. What he must still read stays lit. */
 export class Dusk {
   private readonly scene: Phaser.Scene;
   private readonly texture: Phaser.Textures.CanvasTexture;
@@ -31,8 +29,8 @@ export class Dusk {
       .setAlpha(0);
   }
 
-  /** `him` is his part of the screen, and `lit` is whatever stays as bright as ever. */
-  place(him: Rect, lit: ReadonlyArray<Rect>): void {
+  /** `him` is the middle of the light, and `lit` is whatever stays as bright as ever. */
+  place(him: Point, lit: ReadonlyArray<Rect>): void {
     const { width, height } = this.scene.scale;
     const { texture } = this;
     texture.setSize(width, height);
@@ -41,26 +39,19 @@ export class Dusk {
     context.fillStyle = NIGHT;
     context.fillRect(0, 0, width, height);
     context.globalCompositeOperation = "destination-out";
-    context.save();
-    context.beginPath();
-    // On a phone the shop is right beside him, and the light stops there. Elsewhere it fades by itself.
-    const edge = him.x > 0 ? him : { x: 0, y: 0, width, height };
-    context.rect(edge.x, edge.y, edge.width, edge.height);
-    context.clip();
-    for (const { reach, takes } of RINGS) {
-      context.fillStyle = `rgba(0, 0, 0, ${takes})`;
-      context.beginPath();
-      context.ellipse(
-        him.x + him.width / 2,
-        him.y + him.height / 2,
-        him.width * 0.72 * reach,
-        him.height * 0.66 * reach,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      context.fill();
+    const pool = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    pool.addColorStop(0, "rgba(0, 0, 0, 1)");
+    for (let i = 0; i <= STEPS; i++) {
+      const out = i / STEPS;
+      // Off gently and in gently, so that there is no edge where it starts to fade or where it ends.
+      const left = 1 - out * out * (3 - 2 * out);
+      pool.addColorStop(POOL.bright + (1 - POOL.bright) * out, `rgba(0, 0, 0, ${left})`);
     }
+    context.save();
+    context.translate(him.x, him.y);
+    context.scale(POOL.across, POOL.up);
+    context.fillStyle = pool;
+    context.fillRect(-1, -1, 2, 2);
     context.restore();
     context.fillStyle = "#000";
     for (const { x, y, width: wide, height: tall } of lit) {

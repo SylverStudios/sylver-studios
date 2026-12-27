@@ -1,6 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
 import { ALL_LINES } from "../../audio/voice.ts";
+import { isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -326,6 +327,7 @@ const view: MakeView = (stage) => {
       }
       if (here && where) {
         visitor?.update(deltaMs, here.progress, hits, taken, where);
+        visitor?.rest(isAsleep(state), [stage.trump.face, stage.trump.grasp]);
         last = visitor?.point ?? last;
       }
       wait();

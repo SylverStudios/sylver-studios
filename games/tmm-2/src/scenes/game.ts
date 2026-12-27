@@ -31,7 +31,7 @@ import type { GameState, Rates } from "../economy/economy.ts";
 import { money, shortMoney, tightMoney } from "../economy/format.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { centerOf, layout, receiptsButton } from "../layout.ts";
+import { centerOf, DOCK_BUTTONS, dockButton, layout, receiptsButton } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
@@ -404,7 +404,7 @@ export abstract class GameScene extends Phaser.Scene {
       return;
     }
     this.pointOut(delta, asleep);
-    this.lineup.update(still ? 0 : delta);
+    this.lineup.update(delta, still);
     if (!still) {
       this.collectRent(delta, this.rent(income));
     }
@@ -574,8 +574,10 @@ export abstract class GameScene extends Phaser.Scene {
     const spots = layout(width, height);
     this.room.place(spots);
     this.trump.place(spots.trump);
-    this.dusk.place(this.trump.lamp, [spots.cash, spots.dock, spots.ticker]);
+
     this.cash.place(spots.cash);
+    const buttons = Array.from({ length: DOCK_BUTTONS }, (_, i) => dockButton(spots.dock, i));
+    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...buttons]);
     this.map.place(spots.map);
     this.lineup.place(spots.cronies, spots.croniesFrom, centerOf(receiptsButton(spots.map)));
     this.ticker.place(spots.ticker);

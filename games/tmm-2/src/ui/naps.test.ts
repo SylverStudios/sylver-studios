@@ -1,6 +1,19 @@
 import { expect, test } from "vite-plus/test";
 import { NAPS } from "../art/art.ts";
-import { Naps } from "./naps.ts";
+import { DOZE } from "../economy/economy.ts";
+import { Naps, noddingAt } from "./naps.ts";
+
+test("he sinks into sleep a frame at a time, and never comes up again", () => {
+  const seen = Array.from({ length: 121 }, (_, i) => noddingAt(DOZE.shows + 1 - (i / 120) * 11));
+  expect(seen.filter((frame, i) => frame !== seen[i - 1])).toEqual([
+    null,
+    "droop",
+    "low",
+    "yawn",
+    "nod",
+    "dip",
+  ]);
+});
 
 test.each([0, 0.37, 0.999, null])(
   "he sleeps every way before one comes back, and never the same twice running (%s)",

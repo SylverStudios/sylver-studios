@@ -60,7 +60,7 @@ export type Nap = (typeof NAPS)[number];
 export const napSheet = (nap: Nap, near: boolean): string =>
   `doze/${nap}/trump-doze${near ? "-near" : ""}`;
 
-/** In the order they are in on their sheets. */
+/** In the order they are in on their sheets. He no longer catches himself, so nothing shows `catch`. */
 export const DOZE_FRAMES = [
   "droop",
   "low",

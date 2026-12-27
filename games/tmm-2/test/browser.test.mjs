@@ -1172,6 +1172,31 @@ test(
   },
 );
 
+test("he is asleep when a game is opened again, with nobody over his head", async () => {
+  const { page, errors, context } = await openStill(
+    { width: 390, height: 664 },
+    {
+      version: 6,
+      savedAt: Date.now() - 3_600_000,
+      state: { cash: 0, clicks: 5, mechanics: begun },
+    },
+    { hasTouch: true, isMobile: true, scale: 3 },
+  );
+  await page.keyboard.press("Enter");
+  await play(page, 2);
+  assert.match(await page.evaluate(() => document.body.dataset.room), /fred-trump\/offered/);
+  const { data, width } = PNG.sync.read(await page.screenshot({ scale: "css" }));
+  // His forehead and his hair, right under whoever is at the door.
+  const dots = Array.from({ length: 60 * 32 }, (_, i) => {
+    const at = ((398 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
+    return data[at] > 150 && data[at] - data[at + 2] > 60;
+  });
+  const his = dots.filter(Boolean).length / dots.length;
+  assert.ok(his > 0.7, `only ${his} of it is his`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a finger has 44 pixels to open RECEIPTS with", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await openStill({ width: 320, height: 568 }, unopened(), {
     hasTouch: true,

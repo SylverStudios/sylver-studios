@@ -39,6 +39,8 @@ import type { Tips } from "./tips.ts";
 
 /** How much of the counter shows under them. */
 const DESK = 8;
+/** From here on down the counter hides them, whichever way they lean. On a phone he is right under it. */
+const HIDES = 3;
 /** People are cut off at the waist, so they stand this deep behind the counter. */
 const SUNK = 9;
 /** Those at the back stand on a step this high, so that a chin clears the hair in front of it. */
@@ -844,6 +846,12 @@ export class Lineup {
       .setDepth(DEPTH.cronies + 0.4);
   }
 
+  /** Cuts off whatever is below the top of the counter, so that nobody comes out under it and over his head. */
+  private tuck(who: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite): void {
+    const shows = Math.min(who.height, who.height - (who.y - this.top - HIDES) / who.scaleY);
+    who.setCrop(0, 0, who.width, Math.max(0, shows));
+  }
+
   /** There was no chair, so they duck behind the counter and let the next one try. */
   private stepBack({ id, at, x, base }: Crony): void {
     const { scene } = this;
@@ -861,6 +869,7 @@ export class Lineup {
       y: from.y + 74,
       duration: DUCK.ms,
       ease: "Quad.easeIn",
+      onUpdate: () => this.tuck(body),
       onComplete: () => body.destroy(),
     });
   }
@@ -884,6 +893,7 @@ export class Lineup {
       delay: ms - 450,
       duration: 450,
       ease: "Quad.easeIn",
+      onUpdate: () => this.tuck(body),
       onComplete: () => {
         scene.tweens.killTweensOf(body);
         body.destroy();
@@ -900,18 +910,17 @@ export class Lineup {
     const calm = this.actions.calm();
     const bars = scene.add.container(0, calm ? 0 : -160);
     const step = CELL.width / (CELL.bars - 1);
-    for (let i = 0; i < CELL.bars; i++) {
+    const poles = Array.from({ length: CELL.bars }, (_, i) => {
       const at = Math.round(i * step - CELL.width / 2);
-      bars.add([
-        scene.add.rectangle(at, 0, 4, CELL.height, PALETTE.ink).setOrigin(0.5, 1),
-        scene.add.rectangle(at, 0, 2, CELL.height, 0x9a_a4_b0).setOrigin(0.5, 1),
-      ]);
-    }
-    bars.add(
-      scene.add
-        .rectangle(0, -CELL.height, CELL.width + 6, 5, 0x6a_74_80)
-        .setStrokeStyle(1, PALETTE.ink),
-    );
+      return [
+        scene.add.rectangle(at, -CELL.height, 4, CELL.height, PALETTE.ink).setOrigin(0.5, 0),
+        scene.add.rectangle(at, -CELL.height, 2, CELL.height, 0x9a_a4_b0).setOrigin(0.5, 0),
+      ];
+    }).flat();
+    const rail = scene.add
+      .rectangle(0, -CELL.height, CELL.width + 6, 5, 0x6a_74_80)
+      .setStrokeStyle(1, PALETTE.ink);
+    bars.add([...poles, rail]);
     cell.add([body.setPosition(0, 0), bars]);
     if (calm) {
       this.fade(cell, 2000);
@@ -924,6 +933,13 @@ export class Lineup {
       delay: GONE_MS.jail - 700,
       duration: 700,
       ease: "Quad.easeIn",
+      onUpdate: () => {
+        const shows = this.top + HIDES - cell.y;
+        body.setCrop(0, 0, body.width, Math.max(0, Math.min(body.height, body.height + shows)));
+        const tall = Math.max(0, Math.min(CELL.height, CELL.height + shows));
+        poles.forEach((pole) => pole.setSize(pole.width, tall));
+        rail.setVisible(tall > 0);
+      },
       onComplete: () => cell.destroy(),
     });
   }
@@ -945,6 +961,7 @@ export class Lineup {
       delay: GONE_MS.sink - 500,
       duration: 500,
       ease: "Quad.easeIn",
+      onUpdate: () => this.tuck(body),
       onComplete: () => body.destroy(),
     });
   }
@@ -963,8 +980,10 @@ export class Lineup {
     });
   }
 
-  update(deltaMs: number): void {
-    this.time += deltaMs;
+  /** While everything is `still`, whoever is on the way only finishes getting there. */
+  update(deltaMs: number, still: boolean): void {
+    const flow = still ? 0 : deltaMs;
+    this.time += flow;
     const { flying } = this;
     document.body.dataset.room = this.cronies
       .filter(({ width }) => width > 0)
@@ -991,13 +1010,13 @@ export class Lineup {
       }
       this.move(crony, deltaMs, i);
       if (crony.look === "gone") {
-        this.hang(crony, deltaMs);
+        this.hang(crony, flow);
       } else if (crony.look === "chance") {
-        this.panic(crony);
+        this.panic(crony, still);
       } else if (crony.look === "working" && crony.lateMs === 0) {
-        this.work(crony, deltaMs);
+        this.work(crony, flow);
       }
-      crony.sweat.emitting = crony.look === "chance";
+      crony.sweat.emitting = crony.look === "chance" && !still;
     });
   }
 
@@ -1062,10 +1081,17 @@ export class Lineup {
     sprite
       .setPosition(at.x, at.y + Math.max(-14, crony.hop.update(deltaMs)))
       .setScale(1, 1 + breath);
+    this.tuck(sprite);
     const dark = { x: calm && look === "offered" ? start : crony.at.x, y: at.y };
     crony.shape.setPosition(dark.x, dark.y);
+    this.tuck(crony.shape);
     crony.question.setPosition(dark.x, dark.y - 44);
-    const tag = { x: Math.round(at.x), y: Math.round(crony.at.y - SUNK - 24) };
+    // A button that has grown reaches up from the counter, and never down over his hair.
+    const lowest = this.top + DESK - crony.plate.height * crony.tag.scaleY;
+    const tag = {
+      x: Math.round(at.x),
+      y: Math.round(Math.min(crony.at.y - SUNK - 24, lowest)),
+    };
     crony.tag.setPosition(tag.x, tag.y);
     crony.strings.setPosition(tag.x, tag.y);
     crony.photo.setPosition(crony.x, this.top - (crony.front ? PHOTO.height / 2 + 2 : TALL + 17));
@@ -1136,12 +1162,12 @@ export class Lineup {
   }
 
   /** Red light, sweat, and a button that grows and shakes harder the longer you leave it. */
-  private panic(crony: Crony): void {
+  private panic(crony: Crony, still: boolean): void {
     const { id, sprite, tag, plate, ring, title, badge } = crony;
     const left = secondsLeft(this.state, id);
     const waited = 1 - left / chanceFor(person(id));
     const wild = left < BUTTON.wild;
-    const calm = this.actions.calm();
+    const calm = this.actions.calm() || still;
     const beat = Math.sin(this.time * (wild ? 0.024 : 0.012));
     const lit = beat > 0;
     const jolt = calm ? 0 : (wild ? 4 : 1.5) * waited;
