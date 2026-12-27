@@ -16,7 +16,8 @@ import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
 import type { Spot } from "./guide.ts";
-import { Naps } from "./naps.ts";
+import { Naps, noddingAt } from "./naps.ts";
+import type { Doze } from "./naps.ts";
 
 /** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
 const SUNK = 12;
@@ -42,18 +43,9 @@ const MOUTH_MS = 75;
  */
 const FACE = { left: 57, right: 55, from: 254, to: 106 };
 const HANDS = { up: 126, wide: 117, near: 86 };
+/** And how far up his mouth is while he sleeps. */
+const LAMP = 140;
 
-type Doze = (typeof DOZE_FRAMES)[number];
-/** How he nods off: what he looks like with so many seconds left before he is asleep. */
-const NODS: ReadonlyArray<readonly [seconds: number, frame: Doze]> = [
-  [1.2, "dip"],
-  [2.3, "catch"],
-  [3.6, "dip"],
-  [4.9, "nod"],
-  [6.6, "yawn"],
-  [8.3, "low"],
-  [10, "droop"],
-];
 /** One breath of his sleep. */
 const BREATH_MS = 2800;
 const START_MS = 750;
@@ -69,7 +61,6 @@ const NODDED: Record<"wide" | "near", Partial<Record<Doze | Head, Lean>>> = {
     yawn: [-8, -3, -6],
     nod: [-10, 5, -8],
     dip: [2, 10, 0],
-    catch: [0, -2, 0],
     start: [0, -2, 0],
     "chin-down": [-12, 15, -9],
     "head-back": [-11, -1, -5],
@@ -80,7 +71,6 @@ const NODDED: Record<"wide" | "near", Partial<Record<Doze | Head, Lean>>> = {
     yawn: [11, -3, -6],
     nod: [11, 5, -8],
     dip: [18, 4, 0],
-    catch: [16, -2, 0],
     start: [16, -2, 0],
     "chin-down": [15, 6, -9],
     "head-back": [11, -1, -5],
@@ -91,7 +81,7 @@ const SINKS = { wide: 2, near: 1 };
 /** From his mark to where his laced or crossed arms end, as they are drawn for a phone. */
 const FOLDED = 63;
 /** The frames in which he has them so. */
-const HELD: ReadonlySet<Doze> = new Set(["nod", "dip", "catch", "asleep", "breath"]);
+const HELD: ReadonlySet<Doze> = new Set(["nod", "dip", "asleep", "breath"]);
 /** The Zs, rising from his hair. On a phone there is only room for them over his shoulder. */
 const SNORES = {
   wide: [
@@ -258,11 +248,9 @@ export class Trump {
     return { x: x - reach, y: y - HANDS.up, width: reach * 2, height: HANDS.up };
   }
 
-  /** All of him that shows, and his part of the screen, for a light to fall on. */
-  get lamp(): Rect {
-    const { x, y, width, height } = this.zone;
-    const right = Math.max(x + width, this.feet.x + this.sprite.width / 2);
-    return { x, y, width: right - x, height };
+  /** The middle of the light on him while he sleeps: his mouth, whichever way his head has gone. */
+  get lamp(): Point {
+    return { x: this.feet.x, y: this.feet.y - LAMP };
   }
 
   /** Where to point to have him woken, clear of his face, his hands and the news at `floor`. */
@@ -399,7 +387,7 @@ export class Trump {
       this.pose("idle");
     }
     this.startMs = Math.max(0, this.startMs - deltaMs);
-    if (left <= NODS.at(-1)![0] !== this.drowsy) {
+    if ((noddingAt(left) !== null) !== this.drowsy) {
       this.drowsy = !this.drowsy;
       this.nap = this.drowsy ? this.naps.next() : this.nap;
     }
@@ -430,11 +418,10 @@ export class Trump {
     this.snore(deltaMs, calm, left <= 0);
     const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
     this.rays.rotation += calm ? 0 : (deltaMs / 1000) * (0.1 + glow * 1.4);
-    this.rays.setAlpha(0.22 + glow * 0.4);
-    this.halo.setAlpha(0.5 + glow * 0.5).setScale(1.5 + glow * 0.5);
-    for (const light of [this.rays, this.halo]) {
-      light.setVisible(left > 0);
-    }
+    this.rays.setAlpha(0.22 + glow * 0.4).setVisible(left > 0);
+    // Asleep, it is all the light there is, and it keeps still.
+    const [bright, wide] = left > 0 ? [0.5 + glow * 0.5, 1.5 + glow * 0.5] : [1, 1.9];
+    this.halo.setAlpha(bright).setScale(wide);
   }
 
   /** What he looks like on his way to sleep, asleep, and torn out of it. Null while he is wide awake. */
@@ -445,7 +432,7 @@ export class Trump {
     if (left <= 0) {
       return !calm && this.time % BREATH_MS > BREATH_MS / 2 ? "breath" : "asleep";
     }
-    return acting ? null : (NODS.find(([seconds]) => left <= seconds)?.[1] ?? null);
+    return acting ? null : noddingAt(left);
   }
 
   /** On a phone he slumps to one side, and sits up again as he starts. */
