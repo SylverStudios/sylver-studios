@@ -62,8 +62,6 @@ export function published(site: string): Array<Game> {
       card = {},
       posted,
       size,
-      keys,
-      touch,
       remake,
     } = json(about);
     const picture = share(site, slug, address);
@@ -88,8 +86,6 @@ export function published(site: string): Array<Game> {
       },
       posted,
       size,
-      keys,
-      touch,
       remake,
     };
   });

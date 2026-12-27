@@ -14,11 +14,5 @@
     "token": "card/coin.webp",
     "scatter": "card/coin.webp",
     "placement": { "width": 336, "height": 327, "down": 7, "slide": 0.19 }
-  },
-  "keys": [
-    { "icon": "mouse-pointer-click", "text": "Click or [Space] to earn" },
-    { "text": "[M] Mint" },
-    { "text": "[← →] Choose" }
-  ],
-  "touch": [{ "text": "Tap to earn · Tap a building to buy" }]
+  }
 }
