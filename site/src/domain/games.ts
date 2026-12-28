@@ -15,8 +15,8 @@ const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
 /**
- * The date a game shows, and the same for a machine: the day a modern game came out, the month a
- * classic game did. A game with no release date yet shows none.
+ * The date a game shows, and the same for a machine: the day a modern game was first shared with
+ * anyone, the month a classic game was. A game with no release date yet shows none.
  */
 export const dated = (
   game: Game,

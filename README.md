@@ -14,7 +14,7 @@ Each game lives in its own directory under `games/`. The website, [sylverstudios
 | `title`       | The name players see                                                 |
 | `slug`        | The folder name                                                      |
 | `description` | One line                                                             |
-| `published`   | The original publication date, `YYYY-MM-DD`, or `null` until decided |
+| `published`   | First day shared with anyone, `YYYY-MM-DD`, or `null` until decided  |
 | `era`         | `modern` or `classic`                                                |
 | `controls`    | Any of `keyboard`, `mouse` and `touch`                               |
 | `stage`       | `alpha` for a game still being made. Leave it out otherwise          |
