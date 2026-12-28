@@ -7,6 +7,7 @@ import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
 import type { Floor } from "../ui/floor.ts";
+import type { Hush } from "../ui/hush.ts";
 import type { Overlays } from "../ui/overlays.ts";
 import type { Shop } from "../ui/shop.ts";
 import type { Tips } from "../ui/tips.ts";
@@ -40,6 +41,8 @@ export interface Stage {
   /** Whose turn it is to be read. Every card asks it. */
   floor: Floor;
   tips: Tips;
+  /** Whether he is asleep to a press, and the mouse, for whatever holds its time while it is pointed at. */
+  hush: Pick<Hush, "asleep" | "mouse">;
   shop: Shop;
   overlays: Overlays;
   map: TableMap;

@@ -78,6 +78,8 @@ export class Tips {
   enabled = false;
   /** Whatever card is up. A label underneath it is out of reach. */
   card: () => Rect | null = () => null;
+  /** While he is asleep, the only places where a label still answers. */
+  private only: ReadonlyArray<Rect> | null = null;
   private readonly scene: Phaser.Scene;
   private readonly spots: Array<TipSpot> = [];
   private readonly dots: Phaser.GameObjects.Graphics;
@@ -165,6 +167,25 @@ export class Tips {
 
   add(...spots: ReadonlyArray<TipSpot>): void {
     this.spots.push(...spots);
+  }
+
+  /** Only labels in these places answer from now on, and the others go quiet at once. Null lets all of them answer. */
+  limit(only: ReadonlyArray<Rect> | null): void {
+    this.only = only;
+    if (only) {
+      this.touches.clear();
+      if (this.shown && !this.answers(this.shown)) {
+        this.open(null);
+      }
+    }
+  }
+
+  private answers({ find, bounds }: TipSpot): boolean {
+    if (!this.only) {
+      return true;
+    }
+    const area = find ? null : bounds();
+    return area !== null && this.only.some((place) => covers(place, area));
   }
 
   /** Where the explanation is, while one is up. */
@@ -279,7 +300,7 @@ export class Tips {
     if (behind || this.scene.input.hitTestPointer(pointer).length > 0) {
       return null;
     }
-    return this.spots.find((spot) => spot.find?.({ x, y }, reach)) ?? null;
+    return this.spots.find((spot) => this.answers(spot) && spot.find?.({ x, y }, reach)) ?? null;
   }
 
   private at(pointer: Phaser.Input.Pointer, by: "mouse" | "touch"): TipSpot | null {
@@ -293,7 +314,7 @@ export class Tips {
     let least = Infinity;
     for (const spot of this.spots) {
       const area = spot.find || (by === "touch" && spot.mouseOnly) ? null : spot.bounds();
-      if (!area || (card && !spot.onCard && covers(card, area))) {
+      if (!area || !this.answers(spot) || (card && !spot.onCard && covers(card, area))) {
         continue;
       }
       const dx = Math.abs(worldX - area.x - area.width / 2);
@@ -417,7 +438,7 @@ ${running.left}`
     for (const spot of this.spots) {
       const plain = !spot.bare && !spot.mouseOnly && !spot.press && !spot.heldToUse && !spot.find;
       const area = plain ? spot.bounds() : null;
-      if (!area || (!spot.onCard && this.buried(area))) {
+      if (!area || !this.answers(spot) || (!spot.onCard && this.buried(area))) {
         continue;
       }
       this.dots.fillStyle(spot === this.shown ? PALETTE.gold : PALETTE.goldDark, 1);

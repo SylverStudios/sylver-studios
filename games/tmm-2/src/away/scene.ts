@@ -3,7 +3,7 @@ import { SHOP_KEYS } from "../content/keys.ts";
 import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { canAfford, isAsleep, nextDenomination } from "../economy/economy.ts";
+import { canAfford, nextDenomination } from "../economy/economy.ts";
 import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
 import { layout } from "../layout.ts";
@@ -168,7 +168,8 @@ export class AwayScene extends GameScene {
 
   protected override makeViews(): Views {
     const stage = this.stage();
-    this.moments = moments(stage, receipts(stage), (place, which) => {
+    receipts(stage);
+    this.moments = moments(stage, (place, which) => {
       switch (place) {
         case "thing":
           return this.yard.boundsOf(which);
@@ -341,10 +342,6 @@ export class AwayScene extends GameScene {
     }
     const name = this.yard.stateAt(at, pointer.wasTouch ? FINGER.state : 1);
     if (name === null) {
-      return;
-    }
-    if (isAsleep(this.session.state)) {
-      this.audio.play("denied", 0.45);
       return;
     }
     if (works.of(this.session.state).count) {

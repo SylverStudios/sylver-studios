@@ -5,6 +5,7 @@ import { ERAS } from "../economy/eras.ts";
 import type { Rect } from "../layout.ts";
 import type { Stage } from "../stage/stage.ts";
 import type { Page } from "../ui/overlays.ts";
+import { markAt } from "../ui/mark.ts";
 import { pager } from "../ui/pager.ts";
 import { dilemmaOf } from "./dilemmas.ts";
 import { CHAPTERS, chapterOf, entryOf, readingOf } from "./readings.ts";
@@ -34,11 +35,6 @@ const EMPTY: Readonly<Record<Chapter, string>> = {
   posted: "YOU HAVE NOT POSTED ANYTHING YET.",
   news: "NOTHING HAS CROSSED YOUR DESK YET.",
 };
-
-export interface Book {
-  /** Opens RECEIPTS at the list he looked at last, unless only another has something new. */
-  show: () => void;
-}
 
 interface Entry {
   /** The latest of what it is made of, which is what it tells. */
@@ -96,7 +92,7 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
 }
 
 /** RECEIPTS: everything he bought, everything he decided and what came of it, and how everybody left. */
-export function receipts(stage: Stage): Book {
+export function receipts(stage: Stage): void {
   const { scene, audio, overlays } = stage;
   let chapter: Chapter = "bought";
   let open: number | null = null;
@@ -133,8 +129,7 @@ export function receipts(stage: Stage): Book {
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", act),
       );
-    const mark = (x: number, y: number) =>
-      add(scene.add.rectangle(x, y, 5, 5, PALETTE.red).setStrokeStyle(1, PALETTE.ink));
+    const mark = (x: number, y: number) => add(markAt(scene, x, y));
 
     const wide = Math.floor(area.width / CHAPTERS.length);
     CHAPTERS.forEach((each, i) => {
@@ -193,16 +188,16 @@ export function receipts(stage: Stage): Book {
         scene,
         card,
         { right: edge, y: top + 5 },
-        { page: now, pages: Math.ceil(all.length / size) },
+        {
+          page: now,
+          pages: Math.ceil(all.length / size),
+          isNew: {
+            before: all.slice(0, now * size).some(isNew),
+            after: all.slice((now + 1) * size).some(isNew),
+          },
+        },
         to,
       );
-      // Which way there is something new.
-      if (all.slice(0, now * size).some(isNew)) {
-        mark(edge - 66, top + 5);
-      }
-      if (all.slice((now + 1) * size).some(isNew)) {
-        mark(edge, top + 5);
-      }
     };
 
     const one = open === null ? undefined : all[open];
@@ -267,16 +262,16 @@ export function receipts(stage: Stage): Book {
       }
     });
   };
-  overlays.fill("receipts", page);
-  return {
-    show: () => {
+  overlays.fill("receipts", page, {
+    unread: () => reading.of(stage.state).unread.length,
+    // At the list he looked at last, unless only another has something new.
+    opens: () => {
       const chapters = reading.of(stage.state).unread.map(chapterOf);
       if (!chapters.includes(chapter)) {
         chapter = chapters.at(-1) ?? chapter;
       }
       open = null;
       sheet = 0;
-      overlays.show("receipts");
     },
-  };
+  });
 }

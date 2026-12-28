@@ -4,6 +4,7 @@ import type { FontKey } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Stage } from "../../stage/stage.ts";
 import { drawIcons, icon } from "./icons.ts";
 import type { Post } from "./model.ts";
 import { brief, stamp } from "./words.ts";
@@ -43,6 +44,12 @@ export interface Landing {
   pays: string;
   /** How long it stays. */
   ms: number;
+}
+
+interface Around {
+  /** A decision is up. */
+  out: boolean;
+  hush: Stage["hush"];
 }
 
 /** One of his posts, as it looked, landing on the map like a rubber stamp. It goes by itself. */
@@ -182,32 +189,29 @@ export class Card {
     });
   }
 
-  /** It steps out while a decision is up. The timer stops for that, and while it is pointed at. */
-  update(deltaMs: number, steps: { out: boolean }): void {
+  /** It steps out while a decision is up. The timer stops for that, while it is pointed at, and while he is asleep. */
+  update(deltaMs: number, { out, hush: { asleep, mouse } }: Around): void {
     if (!this.up) {
       return;
     }
-    this.root.setVisible(!steps.out);
-    this.zone.input!.enabled = !steps.out;
-    if (steps.out) {
+    this.root.setVisible(!out);
+    this.zone.input!.enabled = !out;
+    if (out) {
       return;
     }
-    const { isOver, mousePointer: mouse } = this.scene.input;
     const { width, height } = this.size;
     const over =
-      isOver &&
       mouse &&
-      !mouse.wasTouch &&
       Math.abs(mouse.worldX - this.root.x) <= width / 2 &&
       Math.abs(mouse.worldY - this.root.y) <= height / 2;
-    const held = this.finger?.isDown || over;
-    this.leftMs -= held ? 0 : deltaMs;
+    const held = !asleep && (this.finger?.isDown || over);
+    this.leftMs -= held || asleep ? 0 : deltaMs;
     const track = { x: PAD, y: this.foot - 5, width: width - PAD * 2 };
     this.bar
       .clear()
       .fillStyle(held ? PALETTE.ink : 0xd8_de_e4)
       .fillRect(track.x, track.y, track.width, 3)
-      .fillStyle(held ? PALETTE.gold : PALETTE.crimson)
+      .fillStyle(held ? PALETTE.gold : asleep ? PALETTE.idle : PALETTE.crimson)
       .fillRect(
         track.x,
         track.y,

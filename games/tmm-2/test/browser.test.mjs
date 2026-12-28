@@ -237,6 +237,16 @@ test(
   },
 );
 
+/** A button of the dock: where it is on the page, and how much behind it is new. */
+const dock = (page, id) =>
+  page.evaluate((wanted) => {
+    const all = document.body.dataset.dock.split(" ").map((each) => each.split(","));
+    const [, x, y, unread] = all.find(([name]) => name === wanted);
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return { at: [x * zoom, y * zoom], unread: Number(unread) };
+  }, id);
+
 /** What tells a save of this game from one of the game before it. */
 const begun = { works: { seed: 7 } };
 
@@ -604,7 +614,7 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
   const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem("tmm2.settings")));
   await page.keyboard.press("Enter");
   await play(page, 0.3);
-  await page.mouse.click(184, 650);
+  await page.mouse.click(...(await dock(page, "settings")).at);
   await play(page, 0.5);
   await page.mouse.click(408, 160);
   await page.mouse.click(976, 328);
@@ -664,7 +674,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   assert.ok("countersue" in earned, "an old save is given what it shows it has done");
   assert.deepEqual(fresh, [], "in one notice, not one each");
 
-  await page.touchscreen.tap(339, 69);
+  await page.touchscreen.tap(...(await dock(page, "statistics")).at);
   await play(page, 6);
   const read = (await savedState(page)).mechanics.achievements;
   assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
@@ -673,9 +683,8 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
     mechanics.reading.news.some(({ id }) => id === "achievement/first-in-his-class"),
   );
 
-  await page.touchscreen.tap(320, 69);
+  await page.touchscreen.tap(...(await dock(page, "achievements")).at);
   await play(page, 0.6);
-  assert.deepEqual((await savedState(page)).mechanics.achievements.unread, []);
   await page.touchscreen.tap(360, 254);
   await play(page, 0.3);
   await page.touchscreen.tap(290, 600);
@@ -1054,15 +1063,6 @@ const unopened = () => {
   };
 };
 
-/** RECEIPTS: where it is on the page, and how many lines of it are new. */
-const receipts = (page) =>
-  page.evaluate(() => {
-    const [x, y, unread] = document.body.dataset.receipts.split(",").map(Number);
-    const canvas = document.querySelector("canvas");
-    const zoom = canvas.getBoundingClientRect().width / canvas.width;
-    return { at: [x * zoom, y * zoom], unread };
-  });
-
 test("pointing at things leaves the names on the map alone", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await openStill({ width: 1280, height: 720 }, unopened());
   const names = () => page.evaluate(() => document.body.dataset.names.split("|"));
@@ -1072,7 +1072,7 @@ test("pointing at things leaves the names on the map alone", { timeout: 90_000 }
   assert.deepEqual(all.slice(1), ["MANHATTAN", "QUEENS", "BROOKLYN", "STATEN IS."]);
   assert.match(all[0], /^FRED'S NEW YORK/);
   const spots = {
-    receipts: (await receipts(page)).at,
+    receipts: (await dock(page, "receipts")).at,
     "the dock": [214, 650],
     "a row of the shop": [1110, 180],
     "a tab": [1200, 26],
@@ -1115,7 +1115,7 @@ test("a line of RECEIPTS is new until it is pressed", { timeout: 90_000 }, async
   };
   await page.keyboard.press("Enter");
   await play(page, 1);
-  const { at, unread } = await receipts(page);
+  const { at, unread } = await dock(page, "receipts");
   assert.equal(unread, 3);
   await press(...at);
   await press(330, 148);
@@ -1130,12 +1130,12 @@ test("a line of RECEIPTS is new until it is pressed", { timeout: 90_000 }, async
   assert.deepEqual(await dots(), []);
   await page.keyboard.press("Escape");
   await play(page, 0.3);
-  assert.equal((await receipts(page)).unread, 0, "nor anywhere");
+  assert.equal((await dock(page, "receipts")).unread, 0, "nor anywhere");
   await page.clock.resume();
   await savedState(page);
   await page.reload();
   await reopened(page);
-  assert.equal((await receipts(page)).unread, 0, "and it stays read");
+  assert.equal((await dock(page, "receipts")).unread, 0, "and it stays read");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -1153,7 +1153,7 @@ test(
     await page.keyboard.press("Enter");
     await play(page, 4);
     const asleep = await savedState(page);
-    const { at } = await receipts(page);
+    const { at } = await dock(page, "receipts");
     await page.touchscreen.tap(...at);
     await play(page, 30);
     await page.keyboard.press("Escape");
@@ -1167,6 +1167,115 @@ test(
     assert.ok(await momentAt(page, "woken"), "a press on him wakes him");
     await play(page, 6);
     assert.ok((await savedState(page)).cash > later.cash, "and the money comes in again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
+  "nothing but him and the bar of buttons answers while he is asleep",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { ...save, state: { ...save.state, idle: 25 } },
+    );
+    const row = [1100, 130];
+    const cursor = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
+    // Everything to the right of him: the map, his cronies and the shop.
+    const rest = () => page.screenshot({ clip: { x: 500, y: 0, width: 780, height: 660 } });
+    await page.keyboard.press("Enter");
+    await page.mouse.move(...row);
+    await play(page, 2);
+    assert.equal(await cursor(), "pointer");
+    const card = await rest();
+    // Long enough for the moment that says he has dropped off to go.
+    await play(page, 20);
+    assert.equal(await cursor(), "", "a mouse that lies still lets go of the row");
+    const dark = await rest();
+    assert.ok(!dark.equals(card));
+    for (const at of [[1210, 27], row, [820, 300]]) {
+      await page.mouse.move(...at);
+      await play(page, 0.5);
+      assert.equal(await cursor(), "", `nothing to press at ${at}`);
+      await page.mouse.click(...at);
+      await page.mouse.wheel(0, 100);
+      await play(page, 0.5);
+      assert.ok(dark.equals(await rest()), `nothing shows at ${at}`);
+    }
+    for (const key of ["1", "4", "m", "f", "Escape"]) {
+      await page.keyboard.press(key);
+    }
+    await play(page, 0.5);
+    assert.ok(dark.equals(await rest()), "nor for any key");
+    await page.mouse.click(...(await dock(page, "receipts")).at);
+    await play(page, 0.5);
+    assert.ok(!dark.equals(await rest()), "RECEIPTS opens");
+    await page.keyboard.press("Escape");
+    await play(page, 0.5);
+    assert.ok(dark.equals(await rest()), "and shuts");
+    await page.mouse.click(...(await dock(page, "sound")).at);
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("tmm2.settings")).soundOn),
+      false,
+      "the bar works",
+    );
+    const { idle, clicks } = await savedState(page);
+    // Waking would start it from zero. Asleep, rounding may leave it a hair under 30.
+    assert.ok(idle > 29.99, `and wakes nobody: ${idle}`);
+    assert.equal(clicks, save.state.clicks);
+    await page.mouse.move(...row);
+    await page.keyboard.press("Space");
+    await play(page, 0.1);
+    assert.equal(await cursor(), "pointer", "awake, the row under the mouse answers at once");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
+  "what is there to be read waits while he is asleep, and goes on when he wakes",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { ...save, state: { ...save.state, idle: 25 } },
+    );
+    const shown = () =>
+      page.evaluate(() => ({
+        moments: document.body.dataset.moments,
+        open: document.body.dataset.open,
+      }));
+    const awake = async () => (await savedState(page)).idle < 2;
+    const eyes = /achievement\/beautiful-blue-eyes@(\d+),(\d+)/;
+    await page.keyboard.press("Enter");
+    await play(page, 8);
+    await page.keyboard.press("Space");
+    await play(page, 1);
+    const [, x, y] = (await shown()).moments.match(eyes).map(Number);
+    await page.mouse.move(x * 2 + 40, y * 2 + 20);
+    await play(page, 60);
+    assert.match((await shown()).moments, eyes, "a moment waits");
+    await page.keyboard.press("Space");
+    await play(page, 1);
+    assert.ok(await awake());
+    assert.match((await shown()).moments, eyes, "with the time it had left");
+    await play(page, 15);
+    assert.doesNotMatch((await shown()).moments, eyes, "which a mouse left lying does not stop");
+    await page.mouse.click(620, 408);
+    await play(page, 40);
+    await page.mouse.click(1100, 650);
+    await play(page, 0.1);
+    assert.equal((await shown()).open, "thing/shore-haven", "a story is not cut off");
+    await page.mouse.click(230, 400);
+    await play(page, 1);
+    assert.ok(await awake());
+    assert.equal((await shown()).open, "thing/shore-haven", "nor by the press that wakes him");
+    await page.mouse.click(230, 400);
+    await play(page, 0.1);
+    assert.equal((await shown()).open, "", "but by the next one");
     assert.deepEqual(errors, []);
     await context.close();
   },
@@ -1197,29 +1306,50 @@ test("he is asleep when a game is opened again, with nobody over his head", asyn
   await context.close();
 });
 
-test("a finger has 44 pixels to open RECEIPTS with", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 320, height: 568 }, unopened(), {
-    hasTouch: true,
-    scale: 2,
-  });
-  const tap = async (...at) => {
-    await page.touchscreen.tap(...at);
-    await play(page, 0.5);
-  };
-  await tap(160, 280);
-  for (const [corner, left] of [
-    [[277, 121], 2],
-    [[319, 79], 1],
-  ]) {
-    await tap(...corner);
-    await tap(51, 178);
-    await tap(100, left === 2 ? 218 : 241);
-    assert.equal((await receipts(page)).unread, left, `opened at ${corner}`);
+test(
+  "a finger opens RECEIPTS and the achievements on the narrowest phone, and reads one at a time",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const ids = ["countersue", "john-barron"];
+    save.state.mechanics.achievements = { earned: { [ids[0]]: 5, [ids[1]]: 5 }, unopened: ids };
+    const { page, errors, context } = await openStill({ width: 320, height: 568 }, save, {
+      hasTouch: true,
+      scale: 2,
+    });
+    const tap = async (...at) => {
+      await page.touchscreen.tap(...at);
+      await play(page, 0.5);
+    };
+    await tap(160, 280);
+    // The corners of 18 pixels around the middle of a button, which is the least there may be.
+    const opens = async (id, off) => {
+      const [x, y] = (await dock(page, id)).at;
+      await tap(x + off, y + off);
+    };
+    for (const [off, line] of [
+      [-8.5, 218],
+      [8.5, 241],
+    ]) {
+      await opens("receipts", off);
+      await tap(51, 178);
+      await tap(100, line);
+      await tap(290, 158);
+    }
+    assert.equal((await dock(page, "receipts")).unread, 1);
+    await opens("achievements", -8.5);
     await tap(290, 158);
-  }
-  assert.deepEqual(errors, []);
-  await context.close();
-});
+    assert.equal((await dock(page, "achievements")).unread, 2, "opening reads nothing");
+    await opens("achievements", 8.5);
+    await tap(101, 200);
+    await tap(290, 158);
+    assert.equal((await dock(page, "achievements")).unread, 1);
+    const { achievements } = (await savedState(page)).mechanics;
+    assert.deepEqual(achievements.unopened, ["john-barron"], "the one he pressed is not new");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
 
 test(
   "coming back to the window plays nothing from while it was away",
@@ -1392,18 +1522,17 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   await context.close();
 });
 
-/** The gear, and what is in the corner of its page, by the size of the screen. */
+/** What is in the corner of its page, by the size of the screen. */
 const SCREENS = [
   {
     viewport: { width: 1280, height: 720 },
-    gear: [184, 650],
     corner: [960, 600],
     save: [640, 456],
   },
-  { viewport: { width: 390, height: 664 }, gear: [358, 69], corner: [310, 452], save: [195, 380] },
+  { viewport: { width: 390, height: 664 }, corner: [310, 452], save: [195, 380] },
 ];
 
-for (const { viewport, gear, corner, save } of SCREENS) {
+for (const { viewport, corner, save } of SCREENS) {
   const size = `${viewport.width}x${viewport.height}`;
   test(
     `a playtester starts any era, plays on from it and gets his own game back at ${size}`,
@@ -1417,7 +1546,7 @@ for (const { viewport, gear, corner, save } of SCREENS) {
       await play(page, 1);
       const eras = page.locator(".save-box [data-era]");
       const settings = async () => {
-        await page.mouse.click(...gear);
+        await page.mouse.click(...(await dock(page, "settings")).at);
         await play(page, 0.5);
         await page.mouse.click(...corner);
         await play(page, 0.1);
@@ -1456,7 +1585,7 @@ for (const { viewport, gear, corner, save } of SCREENS) {
       rich.cash = 1e6;
       rich.mechanics.works.done = bought.map(({ id }) => id);
       const code = JSON.stringify({ version: 6, savedAt: Date.now(), state: rich });
-      await page.mouse.click(...gear);
+      await page.mouse.click(...(await dock(page, "settings")).at);
       await play(page, 0.5);
       await page.mouse.click(...save);
       await page.fill(".save-box textarea", Buffer.from(code).toString("base64"));

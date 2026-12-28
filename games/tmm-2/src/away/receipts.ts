@@ -14,7 +14,7 @@ import {
 import type { GameState } from "../economy/economy.ts";
 import { defineMechanic, defineSlot } from "../economy/mechanic.ts";
 import type { GameEvent } from "../economy/mechanic.ts";
-import { announced } from "../mechanics/achievements/model.ts";
+import { announced, read as readAchievement } from "../mechanics/achievements/model.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
 import { idOf, lastPost } from "../mechanics/posting/model.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
@@ -103,8 +103,12 @@ function file(state: GameState, item: Item): GameState {
 }
 
 /** He has had the story of this open. */
-export const read = (state: GameState, id: string): GameState =>
-  reading.put(state, { unread: reading.of(state).unread.filter((each) => each !== id) });
+export function read(state: GameState, id: string): GameState {
+  const [kind, which = ""] = id.split("/");
+  return kind === "achievement"
+    ? readAchievement(state, which)
+    : reading.put(state, { unread: reading.of(state).unread.filter((each) => each !== id) });
+}
 
 /** For what he has just read whole on a card: it goes into the book as read. */
 const fileRead = (state: GameState, item: Item): GameState => read(file(state, item), item.id);

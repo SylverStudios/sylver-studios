@@ -30,7 +30,7 @@ import { heat, payLawyers, raise, shout, startShouting } from "../heat/model.ts"
 import { post, posting } from "../posting/model.ts";
 import { statistics } from "../statistics/model.ts";
 import { ACHIEVEMENTS } from "./list.ts";
-import { announced, date, earnedCount, isEarned, read } from "./model.ts";
+import { announced, date, earnedCount, isEarned } from "./model.ts";
 import { achievements } from "./slot.ts";
 import { TRIGGERS } from "./triggers.ts";
 
@@ -293,13 +293,13 @@ const old = (): string => {
 describe("saves and bankruptcy", () => {
   it("gives an old save what it has plainly done, without a storm", () => {
     const state = tick(deserialize(old())!.state);
-    const { earned, fresh, unread, backdated } = achievements.of(state);
+    const { earned, fresh, unopened, backdated } = achievements.of(state);
     const ids = "self-made eighth-wonder virtually-impenetrable hamberders perfect-call";
     for (const id of [...ids.split(" "), "artistic-merit", "musty-carpet", "landscaped"]) {
       expect(earned[id], id).toBe(0);
     }
     expect(fresh).toEqual([]);
-    expect(unread).toEqual([]);
+    expect(unopened).toEqual([]);
     expect(backdated).toBe(Object.keys(earned).length);
     expect(date(state, 5)).toBeNull();
     expect(achievements.of(tick(state, 1)).fresh).toEqual([]);
@@ -327,15 +327,13 @@ describe("saves and bankruptcy", () => {
     expect(achievements.of(after).earned).toEqual(achievements.of(before).earned);
     const back = deserialize(serialize(after, 5))!.state;
     expect(achievements.of(back)).toEqual(achievements.of(after));
-    expect(read(after)).not.toBeNull();
-    expect(read(read(after)!)).toBeNull();
   });
 
-  it("drops anything this version does not have", () => {
-    const save = `{"version":3,"savedAt":5,"state":{"mechanics":{"achievements":{"earned":{"modesty":5,"countersue":7},"fresh":["modesty"]}}}}`;
-    const { earned, fresh } = achievements.of(deserialize(save)!.state);
+  it("drops anything this version does not have, and what an older one had not looked at", () => {
+    const save = `{"version":3,"savedAt":5,"state":{"mechanics":{"achievements":{"earned":{"modesty":5,"countersue":7},"fresh":["modesty"],"unread":["countersue"]}}}}`;
+    const { earned, fresh, unopened } = achievements.of(deserialize(save)!.state);
     expect(earned).toEqual({ countersue: 7 });
-    expect(fresh).toEqual([]);
+    expect([fresh, unopened]).toEqual([[], []]);
   });
 });
 
