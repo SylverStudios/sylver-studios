@@ -3,7 +3,7 @@ export interface Game {
   readonly slug: string;
   readonly title: string;
   readonly description: string;
-  /** The day it could first be played in public, as YYYY-MM-DD, or null while it has none. */
+  /** The day it was first shared with anyone, as YYYY-MM-DD, or null while it has none. */
   readonly published: string | null;
   readonly alpha: boolean;
   readonly era: "modern" | "classic";
