@@ -1231,6 +1231,53 @@ test(
   },
 );
 
+test(
+  "what is there to be read waits while he is asleep, and goes on when he wakes",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { ...save, state: { ...save.state, idle: 25 } },
+    );
+    const shown = () =>
+      page.evaluate(() => ({
+        moments: document.body.dataset.moments,
+        open: document.body.dataset.open,
+      }));
+    const awake = async () => (await savedState(page)).idle < 2;
+    const eyes = /achievement\/beautiful-blue-eyes@(\d+),(\d+)/;
+    await page.keyboard.press("Enter");
+    await play(page, 8);
+    await page.keyboard.press("Space");
+    await play(page, 1);
+    const [, x, y] = (await shown()).moments.match(eyes).map(Number);
+    await page.mouse.move(x * 2 + 40, y * 2 + 20);
+    await play(page, 60);
+    assert.match((await shown()).moments, eyes, "a moment waits");
+    await page.keyboard.press("Space");
+    await play(page, 1);
+    assert.ok(await awake());
+    assert.match((await shown()).moments, eyes, "with the time it had left");
+    await play(page, 15);
+    assert.doesNotMatch((await shown()).moments, eyes, "which a mouse left lying does not stop");
+    await page.mouse.click(620, 408);
+    await play(page, 40);
+    await page.mouse.click(1100, 650);
+    await play(page, 0.1);
+    assert.equal((await shown()).open, "thing/shore-haven", "a story is not cut off");
+    await page.mouse.click(230, 400);
+    await play(page, 1);
+    assert.ok(await awake());
+    assert.equal((await shown()).open, "thing/shore-haven", "nor by the press that wakes him");
+    await page.mouse.click(230, 400);
+    await play(page, 0.1);
+    assert.equal((await shown()).open, "", "but by the next one");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("he is asleep when a game is opened again, with nobody over his head", async () => {
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },

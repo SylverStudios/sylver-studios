@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import type { FontKey } from "../art/art.ts";
-import { isAsleep } from "../economy/economy.ts";
 import { fetchTranscripts, transcriptOf } from "../audio/transcripts.ts";
 import { DEPTH } from "../juice/juice.ts";
 import { centerOf, dockButton, overlap } from "../layout.ts";
@@ -72,6 +71,8 @@ interface Open {
   at: number;
   root: Phaser.GameObjects.Container;
   bounds: Rect;
+  /** The X, and what is behind it. */
+  cross: ReadonlyArray<Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText>;
 }
 
 /** `whole` is for one that has to be filled, or something under it would be cut in half. */
@@ -211,16 +212,17 @@ export function moments(stage: Stage, find: Find): Moments {
       .fillRect(0, 0, width, height);
   };
 
-  /** The timer runs from right to left. While somebody is holding it, it stands still and is lit. */
+  /** The timer runs from right to left. While somebody is holding it, it stands still and is lit. While he is asleep it stands still and is gray, and so is MORE. */
   const drawBar = ({ bar, track, held, leftMs, totalMs, more }: Live): void => {
     const share = Math.max(0, leftMs / totalMs);
+    const idle = stage.hush.asleep ? PALETTE.idle : PALETTE.crimson;
     bar
       .clear()
       .fillStyle(held ? PALETTE.ink : 0xd8_cf_bb)
       .fillRect(track.x - 1, track.y - 1, track.width + 2, track.height + 2)
-      .fillStyle(held ? PALETTE.gold : PALETTE.crimson)
+      .fillStyle(held ? PALETTE.gold : idle)
       .fillRect(track.x, track.y, Math.ceil(track.width * share), track.height);
-    more?.setTint(held ? PALETTE.ink : PALETTE.crimson);
+    more?.setTint(held ? PALETTE.ink : idle);
   };
 
   const destroy = ({ root }: Live | Open): void => {
@@ -340,7 +342,7 @@ export function moments(stage: Stage, find: Find): Moments {
     const root = scene.add
       .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
       .setDepth(LAYER.sheet);
-    open = { item, at: scene.time.now, root, bounds };
+    open = { item, at: scene.time.now, root, bounds, cross: [cross, x] };
     stage.note((state) => read(state, item.id));
     return true;
   };
@@ -560,8 +562,10 @@ export function moments(stage: Stage, find: Find): Moments {
   };
 
   scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+    // The press that wakes him is for him alone, and so is any on the bar while he sleeps.
     if (
       open &&
+      !stage.hush.asleep &&
       open.at !== scene.time.now &&
       floor.kind === null &&
       !inside(open.bounds, pointer)
@@ -609,10 +613,8 @@ export function moments(stage: Stage, find: Find): Moments {
 
     update(_, __, realMs) {
       const { state } = stage;
-      const asleep = isAsleep(state);
-      if (asleep) {
-        close();
-      }
+      const { asleep, mouse } = stage.hush;
+      open?.cross.forEach((part) => part.setAlpha(asleep ? 0.3 : 1));
       const here = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
       const over = [tips.bounds, floor.bounds, stage.landed].filter((each) => each !== null);
       if (floor.kind !== null && open?.item.id.split("/")[1] === works.of(state).open?.thing) {
@@ -623,6 +625,7 @@ export function moments(stage: Stage, find: Find): Moments {
       const front = inFront();
       // A tooltip is drawn over whatever is there, and takes away no name on the map.
       const reads = opened();
+      trump.reading = [...reads, ...here].map(framed);
       const { titleBounds } = stage.map;
       stage.map.hideNames(
         titleBounds !== null && isUnder(titleBounds, [...reads, ...here]),
@@ -639,11 +642,7 @@ export function moments(stage: Stage, find: Find): Moments {
       }
       popAll();
       caption();
-      const { mousePointer, isOver } = scene.input;
-      const mouse =
-        !asleep && isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
       for (const one of live) {
-        one.more?.setVisible(!asleep);
         if (one.asked === "open") {
           openUp(one);
           continue;
@@ -664,7 +663,7 @@ export function moments(stage: Stage, find: Find): Moments {
           one.held = held;
           outline(one);
         }
-        if (!held && !under) {
+        if (!held && !under && !asleep) {
           one.leftMs -= realMs;
         }
         drawBar(one);

@@ -299,6 +299,7 @@ export abstract class GameScene extends Phaser.Scene {
       banner: this.banner,
       floor: this.floor,
       tips: this.tips,
+      hush: this.hush,
       shop: this.shop,
       overlays: this.overlays,
       map: this.map,
@@ -421,7 +422,7 @@ export abstract class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Asleep, nothing answers but him and the bar, and whatever was open closes. */
+  /** Asleep, nothing answers but him and the bar. What is there only while it is pointed at goes. What is there to be read stays. */
   private quiet(asleep: boolean): void {
     this.hush.show(asleep);
     if (asleep === this.asleep) {
@@ -667,10 +668,11 @@ export abstract class GameScene extends Phaser.Scene {
         return;
       }
       const wakes = key === " " || key === "enter";
-      if (isAsleep(this.session.state) && !wakes && !(BAR_STAYS_AWAKE && key === "?")) {
+      const asleep = isAsleep(this.session.state);
+      if (asleep && !wakes && !(BAR_STAYS_AWAKE && key === "?")) {
         return;
       }
-      if (this.views.firstKey(key, event.repeat)) {
+      if (!asleep && this.views.firstKey(key, event.repeat)) {
         return;
       }
       if (key === "escape" && this.lineup.callOff()) {
