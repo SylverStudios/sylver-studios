@@ -1222,7 +1222,9 @@ test(
       "the bar works",
     );
     const { idle, clicks } = await savedState(page);
-    assert.ok(idle >= 30, `and wakes nobody: idle ${idle}, clicks ${clicks}`);
+    // Waking would start it from zero. Asleep, rounding may leave it a hair under 30.
+    assert.ok(idle > 29.99, `and wakes nobody: ${idle}`);
+    assert.equal(clicks, save.state.clicks);
     await page.mouse.move(...row);
     await page.keyboard.press("Space");
     await play(page, 0.1);
