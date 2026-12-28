@@ -97,6 +97,8 @@ export class AudioDirector {
   private lineMs = 0;
   /** He is asleep, and says nothing until he is woken. */
   private asleep = false;
+  /** How often he has been clicked, when last asked. */
+  private clicks: number | null = null;
   /** How loud what he is saying is, by how far into it he is. */
   private heard: (seconds: number) => number = () => 0;
 
@@ -288,8 +290,8 @@ export class AudioDirector {
     this.band.setLayer(name, level);
   }
 
-  /** One track plays while you work; the other takes over when you idle, and neither while he is asleep. */
-  update(deltaMs: number, { idle, asleep }: { idle: boolean; asleep: boolean }): void {
+  /** The music builds as `clicks`, all of them so far, goes up. There is none while he is asleep. */
+  update(deltaMs: number, { clicks, asleep }: { clicks: number; asleep: boolean }): void {
     this.asleep = asleep;
     // A busy browser can report the end of a clip seconds late.
     this.lineMs -= deltaMs;
@@ -299,11 +301,12 @@ export class AudioDirector {
     const talking = this.line?.sound ? UNDER_VOICE.music : 1;
     const ducked = performance.now() < this.duckUntil ? 0.25 : talking;
     this.band.update(deltaMs, {
-      idle,
+      clicks: Math.max(0, clicks - (this.clicks ?? clicks)),
       loops: asleep ? 0 : MUSIC_VOLUME * this.musicVolume * ducked,
       sting: STING_VOLUME * this.musicVolume * talking,
       speed: ducked < 1 ? 12 : 1.5,
     });
+    this.clicks = clicks;
   }
 
   private get musicVolume(): number {

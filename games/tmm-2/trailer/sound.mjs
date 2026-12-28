@@ -1,8 +1,8 @@
 // Mixing: what the takes recorded, the score under it, and room for his voice.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FFMPEG, PUBLIC, TAKES } from "./paths.mjs";
+import { FFMPEG, MUSIC, PUBLIC, TAKES } from "./paths.mjs";
 
 export const RATE = 48_000;
 const LOOP_LEAD = 0.25;
@@ -14,13 +14,14 @@ const EFFECTS = 0.55;
 const decoded = new Map();
 function decode(file) {
   if (!decoded.has(file)) {
+    const own = join(MUSIC, `${file}.mp3`);
     const raw = execFileSync(
       FFMPEG,
       [
         "-v",
         "error",
         "-i",
-        join(PUBLIC, "audio", `${file}.mp3`),
+        existsSync(own) ? own : join(PUBLIC, "audio", `${file}.mp3`),
         "-f",
         "f32le",
         "-ac",
