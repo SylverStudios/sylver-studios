@@ -1221,7 +1221,8 @@ test(
       false,
       "the bar works",
     );
-    assert.ok((await savedState(page)).idle >= 30, "and wakes nobody");
+    const { idle, clicks } = await savedState(page);
+    assert.ok(idle >= 30, `and wakes nobody: idle ${idle}, clicks ${clicks}`);
     await page.mouse.move(...row);
     await page.keyboard.press("Space");
     await play(page, 0.1);
