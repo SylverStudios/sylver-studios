@@ -49,6 +49,7 @@ import { Dusk } from "../ui/dusk.ts";
 import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
 import { Guide } from "../ui/guide.ts";
+import { Hush } from "../ui/hush.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { changelogPage } from "../ui/changelog-page.ts";
 import { keysPage } from "../ui/keys-page.ts";
@@ -68,6 +69,8 @@ const HOVERS = !matchMedia("(hover: none)").matches;
 const VERB = HOVERS ? "CLICK" : "TAP";
 /** Alone for this many seconds, he hums another tune, and thinks aloud before he nods off. */
 const ALONE = 10;
+/** While he sleeps, the bar of small buttons and what it opens still work and stay lit. False puts them to sleep with him. */
+const BAR_STAYS_AWAKE = true;
 const RENT_MS = 1600;
 /** The numbers off each click take turns, so that none lands on the last. */
 const COLUMNS = [-34, 38, 2, -58, 62];
@@ -102,6 +105,10 @@ export abstract class GameScene extends Phaser.Scene {
   private curtain!: Curtain;
   private guide!: Guide;
   private dusk!: Dusk;
+  private hush!: Hush;
+  private asleep = false;
+  /** Where the buttons are that still work while he is asleep. */
+  private bar: ReadonlyArray<Rect> = [];
   protected tips!: Tips;
   protected mintButton!: ShopButton;
   protected shop!: Shop;
@@ -136,6 +143,7 @@ export abstract class GameScene extends Phaser.Scene {
 
   create(): void {
     this.started = false;
+    this.asleep = false;
     this.floor = new Floor();
     drawInterface(this);
     composeArt(this, this.eras);
@@ -218,6 +226,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.overlays.fill("changelog", changelogPage(this, this.audio));
     this.createButtons();
     this.createDock();
+    this.hush = new Hush(this, [this.trump.zone, ...(BAR_STAYS_AWAKE ? this.dock.zones : [])]);
     this.views = this.makeViews();
     this.decorate();
     this.views.open();
@@ -381,6 +390,7 @@ export abstract class GameScene extends Phaser.Scene {
     } else if (idle && !this.covered) {
       this.audio.speak("idle");
     }
+    this.quiet(asleep);
     this.lineup.show(state);
     this.eraBar.show(state);
     this.map.show(state);
@@ -407,6 +417,19 @@ export abstract class GameScene extends Phaser.Scene {
     this.lineup.update(delta, still);
     if (!still) {
       this.collectRent(delta, this.rent(income));
+    }
+  }
+
+  /** Asleep, nothing answers but him and the bar, and whatever was open closes. */
+  private quiet(asleep: boolean): void {
+    this.hush.show(asleep);
+    if (asleep === this.asleep) {
+      return;
+    }
+    this.asleep = asleep;
+    this.tips.limit(asleep ? this.bar : null);
+    if (asleep) {
+      this.lineup.callOff();
     }
   }
 
@@ -576,8 +599,14 @@ export abstract class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
 
     this.cash.place(spots.cash);
-    const buttons = Array.from({ length: DOCK_BUTTONS }, (_, i) => dockButton(spots.dock, i));
-    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...buttons]);
+    this.bar = BAR_STAYS_AWAKE
+      ? Array.from({ length: DOCK_BUTTONS }, (_, i) => dockButton(spots.dock, i))
+      : [];
+    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...this.bar]);
+    this.hush.place(width, height);
+    if (this.asleep) {
+      this.tips.limit(this.bar);
+    }
     this.map.place(spots.map);
     this.lineup.place(spots.cronies, spots.croniesFrom, centerOf(receiptsButton(spots.map)));
     this.ticker.place(spots.ticker);
@@ -626,13 +655,17 @@ export abstract class GameScene extends Phaser.Scene {
         this.views.key(key, event.repeat);
         return;
       }
+      const wakes = key === " " || key === "enter";
+      if (isAsleep(this.session.state) && !wakes && !(BAR_STAYS_AWAKE && key === "?")) {
+        return;
+      }
       if (this.views.firstKey(key, event.repeat)) {
         return;
       }
       if (key === "escape" && this.lineup.callOff()) {
         return;
       }
-      if ((key === " " || key === "enter") && !event.repeat) {
+      if (wakes && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
       } else if (key === "?") {

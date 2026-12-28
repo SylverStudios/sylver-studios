@@ -223,7 +223,9 @@ export class Shop {
   private listen(): void {
     const over = (x: number, y: number): boolean => {
       const { more } = this;
+      // A page that covers the game has the wheel to itself.
       return (
+        this.tips.enabled &&
         more !== null &&
         x >= more.x &&
         x <= more.x + more.width &&

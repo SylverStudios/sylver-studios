@@ -53,6 +53,8 @@ export interface Face {
   banned: boolean;
   /** Something else has to be answered first. */
   waits: boolean;
+  /** He is, so nothing can be sent, and it does not look as if it could. */
+  asleep: boolean;
   night: boolean;
 }
 
@@ -162,7 +164,7 @@ export class Phone {
     return this.narrow ? (send ? SMALL_BUTTON + SMALL_PRINT.lead : SMALL_BUTTON) : BUTTON;
   }
 
-  private drawBody({ brand, send, frenzy, banned }: Face): void {
+  private drawBody({ brand, send, frenzy, banned, asleep }: Face): void {
     const { width, height } = this.area;
     const left = -width / 2;
     const top = -height / 2;
@@ -189,7 +191,7 @@ export class Phone {
       this.cross();
       return;
     }
-    const hot = send !== null || frenzy;
+    const hot = (send !== null && !asleep) || frenzy;
     box(hot && lit ? brand.color : DARK, side, 5, w, h);
     box(brand.color, side, 5, w, 1);
     if (frenzy) {
@@ -197,7 +199,7 @@ export class Phone {
     }
     const button = this.buttonFor(send);
     const y = height - 5 - button;
-    if (send === null) {
+    if (send === null || asleep) {
       box(0x2b_34_44, side + 1, y + 1, w - 2, button - 2);
     } else {
       box(lit ? 0xff_e2_7a : PALETTE.gold, side, y, w, button);
@@ -214,7 +216,7 @@ export class Phone {
       .lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
   }
 
-  private write({ text, progress, send, frenzy, banned, brand, night }: Face): void {
+  private write({ text, progress, send, frenzy, banned, brand, asleep, night }: Face): void {
     const { width, height } = this.area;
     const strip = night ? STRIP : 0;
     const writes = !frenzy && !banned;
@@ -269,7 +271,7 @@ export class Phone {
     this.label
       .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.size : FONT_SIZE.label)
       .setText(post)
-      .setTint(send === null ? 0x6b_76_88 : 0xff_ff_ff);
+      .setTint(send === null || asleep ? 0x6b_76_88 : 0xff_ff_ff);
     // Whole pixels from the corner, or these small letters lose their middles.
     const { width: wide, height: tall } = this.label;
     const button = this.buttonFor(send);

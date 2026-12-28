@@ -18,14 +18,19 @@ export interface DockButton {
 
 /** The row of small buttons that never goes away. */
 export class Dock {
-  private readonly buttons: ReadonlyArray<{ image: Phaser.GameObjects.Image; def: DockButton }>;
+  private readonly buttons: ReadonlyArray<{
+    image: Phaser.GameObjects.Image;
+    zone: Phaser.GameObjects.Zone;
+    def: DockButton;
+  }>;
 
   private spot: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
   constructor(scene: Phaser.Scene, tips: Tips, buttons: ReadonlyArray<DockButton>) {
     this.buttons = buttons.map((def) => {
-      const image = scene.add
-        .image(0, 0, dockKey(FIRST_LOOK))
+      const image = scene.add.image(0, 0, dockKey(FIRST_LOOK)).setDepth(DEPTH.hud);
+      const zone = scene.add
+        .zone(0, 0, image.width, image.height)
         .setDepth(DEPTH.hud)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -37,7 +42,7 @@ export class Dock {
           image.setScale(1.4);
           scene.tweens.add({ targets: image, scale: 1, duration: 300, ease: "Back.easeOut" });
         });
-      return { image, def };
+      return { image, zone, def };
     });
     buttons.forEach(({ tip }, i) => {
       if (tip) {
@@ -47,11 +52,17 @@ export class Dock {
     this.refresh();
   }
 
+  /** What answers to a press on each of them. */
+  get zones(): ReadonlyArray<Phaser.GameObjects.Zone> {
+    return this.buttons.map(({ zone }) => zone);
+  }
+
   place(spot: Rect): void {
     this.spot = spot;
-    this.buttons.forEach(({ image }, i) => {
+    this.buttons.forEach(({ image, zone }, i) => {
       const { x, y, width, height } = dockButton(spot, i);
       image.setPosition(x + width / 2, Math.round(y + height / 2));
+      zone.copyPosition(image);
     });
   }
 

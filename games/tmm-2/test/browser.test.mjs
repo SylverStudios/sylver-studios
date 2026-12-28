@@ -1172,6 +1172,59 @@ test(
   },
 );
 
+test(
+  "nothing but him and the bar of buttons answers while he is asleep",
+  { timeout: 90_000 },
+  async () => {
+    const save = unopened();
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { ...save, state: { ...save.state, idle: 25 } },
+    );
+    const row = [1100, 130];
+    const cursor = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
+    // Everything to the right of him: the map, his cronies and the shop.
+    const rest = () => page.screenshot({ clip: { x: 500, y: 0, width: 780, height: 660 } });
+    await page.keyboard.press("Enter");
+    await page.mouse.move(...row);
+    await play(page, 2);
+    assert.equal(await cursor(), "pointer");
+    const card = await rest();
+    // Long enough for the moment that says he has dropped off to go.
+    await play(page, 20);
+    assert.equal(await cursor(), "", "a mouse that lies still lets go of the row");
+    const dark = await rest();
+    assert.ok(!dark.equals(card));
+    for (const at of [[1210, 27], row, [820, 300], (await receipts(page)).at]) {
+      await page.mouse.move(...at);
+      await play(page, 0.5);
+      assert.equal(await cursor(), "", `nothing to press at ${at}`);
+      await page.mouse.click(...at);
+      await page.mouse.wheel(0, 100);
+      await play(page, 0.5);
+      assert.ok(dark.equals(await rest()), `nothing shows at ${at}`);
+    }
+    for (const key of ["1", "4", "m", "f", "Escape"]) {
+      await page.keyboard.press(key);
+    }
+    await play(page, 0.5);
+    assert.ok(dark.equals(await rest()), "nor for any key");
+    await page.mouse.click(24, 650);
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("tmm2.settings")).soundOn),
+      false,
+      "the bar works",
+    );
+    assert.ok((await savedState(page)).idle >= 30, "and wakes nobody");
+    await page.mouse.move(...row);
+    await page.keyboard.press("Space");
+    await play(page, 0.1);
+    assert.equal(await cursor(), "pointer", "awake, the row under the mouse answers at once");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("he is asleep when a game is opened again, with nobody over his head", async () => {
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },
