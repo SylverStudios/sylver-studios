@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { dockKey, FIRST_LOOK } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
-import { centerOf, DOCK, dockButton } from "../layout.ts";
+import { centerOf, DOCK, dockButton, dockPress } from "../layout.ts";
 import type { DockId, Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Tip } from "../content/tips.ts";
@@ -67,12 +67,11 @@ export class Dock {
 
   place(spot: Rect): void {
     this.spot = spot;
-    const apart = dockButton(spot, DOCK[1]).x - spot.x;
     for (const { id, root, zone } of this.buttons) {
       const { x, y } = centerOf(dockButton(spot, id));
       root.setPosition(x, Math.round(y));
-      // As far as the next one, so that no press falls in between.
-      zone.setPosition(root.x, root.y).setSize(apart, apart);
+      const { width, height } = dockPress(spot, id);
+      zone.setPosition(root.x, root.y).setSize(width, height);
     }
   }
 
