@@ -218,10 +218,7 @@ const view: MakeView = (stage) => {
     update(deltaMs, before) {
       const { state } = stage;
       const now = frenzy(state);
-      if (isAsleep(state)) {
-        card.leave();
-      }
-      card.update(deltaMs, { out: floor.kind !== null });
+      card.update(deltaMs, { out: floor.kind !== null, hush: stage.hush });
       stage.landed = card.bounds;
       typing(before);
       if (isBanned(before) && !isBanned(state)) {

@@ -25,6 +25,8 @@ export class Hush {
   private readonly awake: ReadonlyArray<{ zone: Phaser.GameObjects.Zone; depth: number }>;
   private down = false;
   private settling = 0;
+  /** When the mouse had last moved as he woke. */
+  private rested = -1;
 
   /** Of two that overlap, the later one is on top. */
   constructor(scene: Phaser.Scene, awake: ReadonlyArray<Phaser.GameObjects.Zone>) {
@@ -42,6 +44,18 @@ export class Hush {
     this.sheet.input!.enabled = false;
   }
 
+  /** Still true for the press that wakes him, which is only for him. */
+  get asleep(): boolean {
+    return this.down;
+  }
+
+  /** The mouse, if whatever is under it may count as pointed at. One that was left lying while he slept has to move first. */
+  get mouse(): Phaser.Input.Pointer | null {
+    const { isOver, mousePointer: mouse } = this.scene.input;
+    const points = !this.down && isOver && mouse && !mouse.wasTouch;
+    return points && mouse.moveTime !== this.rested ? mouse : null;
+  }
+
   place(width: number, height: number): void {
     this.sheet.setSize(width, height);
   }
@@ -56,6 +70,9 @@ export class Hush {
       return;
     }
     this.down = down;
+    if (!down) {
+      this.rested = this.scene.input.mousePointer?.moveTime ?? -1;
+    }
     this.sheet.input!.enabled = down;
     this.awake.forEach(({ zone, depth }, i) =>
       zone.setDepth(down ? OVER + (i + 1) / (this.awake.length + 1) : depth),

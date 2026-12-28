@@ -14,6 +14,7 @@ import type { Nap } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
+import { overlap } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import type { Spot } from "./guide.ts";
 import { Naps, noddingAt } from "./naps.ts";
@@ -133,6 +134,8 @@ export class Trump {
   private aside = 0;
   private readonly snores: ReadonlyArray<Phaser.GameObjects.BitmapText>;
   private snoreMs = 0;
+  /** What is open to be read. A Z that would be half behind one is not there. */
+  reading: ReadonlyArray<Rect> = [];
   private startMs = 0;
   /** Where his part of the screen begins, and where the news under him does. */
   private side = 0;
@@ -482,10 +485,11 @@ export class Trump {
     this.snores.forEach((letter, i) => {
       const { x, y, scale, tilt } = spots[i]!;
       letter
-        .setVisible(asleep && (calm || beat > i))
         .setScale(scale)
         .setAngle(tilt)
         .setPosition(this.feet.x + x, this.feet.y - y);
+      const shows = asleep && (calm || beat > i);
+      letter.setVisible(shows && !this.reading.some((each) => overlap(each, letter.getBounds())));
     });
   }
 
