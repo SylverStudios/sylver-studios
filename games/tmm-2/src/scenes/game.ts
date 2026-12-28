@@ -385,7 +385,7 @@ export abstract class GameScene extends Phaser.Scene {
     });
     const idle = state.idle > ALONE;
     const left = isHeld(state) ? Infinity : untilStill(state);
-    this.audio.update(delta, { idle, asleep });
+    this.audio.update(delta, { clicks: state.clicks, asleep });
     if (left <= DOZE.shows) {
       this.audio.prepare("woken");
     } else if (idle && !this.covered) {

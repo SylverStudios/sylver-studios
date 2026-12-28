@@ -17,7 +17,7 @@ Every one is real and carries its source where it is stored: `public/content/new
 ## Made for this game
 
 - **Art**: generated with Retro Diffusion, then cut out, shrunk and packed into sheets. `public/art/us-land.png` is painted over real state shapes.
-- **Sound effects and music**: generated with ElevenLabs, then trimmed, leveled and looped. His voice is never generated.
+- **Sound effects and music**: generated with ElevenLabs, then trimmed, leveled and looped. The parts that clicking adds to the music are synthesized by our own script. His voice is never generated.
 
 ## Other people's work
 

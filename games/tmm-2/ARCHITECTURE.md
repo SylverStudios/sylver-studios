@@ -198,7 +198,11 @@ People are rows in `src/economy/roster`, one file per era, plus a sheet at `publ
 
 `src/audio/music.ts` is the score as data and `src/audio/band.ts` plays it.
 
-Each era has two loops, one for working and one for idling. They share a key and tempo and start together, so the game can fade between them at any moment. They load when their era comes and leave memory when it goes. A new era plays `sting-era` first, in the new era's key.
+Each era has a calm loop, which never stops, and three parts that clicking adds to it: drums, bass and a tune. All four start together and are the same length or a whole fraction of it, so a part is in step whenever it is let in. They load when their era comes and leave memory when it goes. A new era plays `sting-era` first, in the new era's key.
+
+`src/audio/build.ts` decides what is heard, and `BUILD` has its numbers. Every click raises a level, and it falls when they stop. The drums come in on the next beat, the bass and then the tune on a bar line, and they go in the opposite order. The calm loop steps back a little for each, so the whole gets hardly louder. The tempo never changes. While he is asleep there is no music.
+
+`tools/build-music-parts.py` makes the parts, from the chords of each calm loop. The tune answers the calm loop's own: it plays in the bars where that one rests. `late` in `TEMPO` is how far a calm loop's beat falls behind the count, and the parts and layers are placed by it.
 
 Everything here follows the music volume and drops while he talks. A mechanic plays music through `stage.audio`:
 
@@ -208,7 +212,7 @@ Everything here follows the music volume and drops while he talks. A mechanic pl
 
 Stings load on first use.
 
-To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
+To replace a calm loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key, length and `late` in `TEMPO`, and give its parts the new chords.
 
 ## When nobody can hear it
 

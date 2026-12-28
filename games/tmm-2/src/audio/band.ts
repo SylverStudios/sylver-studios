@@ -1,4 +1,6 @@
 import type { EraId } from "../economy/eras.ts";
+import { Build, PARTS } from "./build.ts";
+import type { PartName } from "./build.ts";
 import {
   barSeconds,
   LAYERS,
@@ -30,6 +32,8 @@ interface PlayConfig {
   volume: number;
   rate?: number;
   delay?: number;
+  /** How far into it to start. */
+  seek?: number;
 }
 
 /** The parts of a Phaser scene that music needs. */
@@ -42,11 +46,13 @@ export interface Studio {
 interface Playing {
   sound: Sound;
   era: EraId;
+  /** How far it has faded in, from 0 to 1. */
   level: number;
 }
 
 export interface Conducting {
-  idle: boolean;
+  /** How many times he has been clicked since the last update. */
+  clicks: number;
   /** How loud the loops are, from 0 to 1, after settings and ducking. */
   loops: number;
   /** The same for a sting, which big moments do not duck. */
@@ -58,13 +64,18 @@ export interface Conducting {
 const LAYER_NAMES = ["frenzy", "heat"] as const;
 const SILENT = 0.001;
 const CUT_SPEED = 12;
+const FADE_SPEED = 1.5;
+/** A part opens this many seconds before its first stroke, so that a slow frame does not clip it. */
+const AHEAD = 0.045;
 
-/** Plays the score: a pair of loops for each era, percussion on top of them, and stings that stop them. */
+/** Plays the score: a calm loop for each era, the parts that clicking adds, percussion on top, and stings that stop them. */
 export class Band {
   private readonly scene: Studio;
   private readonly playing = new Map<string, Playing>();
   private readonly asked = new Set<string>();
   private readonly layers: Record<LayerName, number> = { frenzy: 0, heat: 0 };
+  private readonly build = new Build();
+  private loudness = 0;
   private era: EraId | null = null;
   private started = false;
   private next: StingName | null = null;
@@ -125,17 +136,23 @@ export class Band {
     if (!era || !this.started) {
       return;
     }
+    this.build.press(conducting.clicks);
     this.updateSting(deltaMs, conducting.sting, era);
     if (!this.sting) {
-      this.startLoops(era, conducting);
+      this.startCalm(era, conducting.loops);
+      this.startParts(era);
       this.startLayers(era);
     }
-    const speed = this.sting ? CUT_SPEED : conducting.speed;
-    const ease = 1 - Math.exp((-speed * deltaMs) / 1000);
+    const { bpm, late } = TEMPO[era];
+    const at = this.playing.get(MUSIC[era].calm)?.sound.seek ?? 0;
+    this.build.update(deltaMs / 1000, ((at - late + AHEAD) * bpm) / 60, bpm / 60);
+    const eased = (speed: number): number => 1 - Math.exp((-speed * deltaMs) / 1000);
+    this.loudness += (conducting.loops - this.loudness) * eased(conducting.speed);
+    const fade = eased(this.sting ? CUT_SPEED : FADE_SPEED);
     for (const [file, track] of this.playing) {
-      const target = this.sting ? 0 : conducting.loops * this.share(file, track, conducting.idle);
-      track.level += (target - track.level) * ease;
-      track.sound.setVolume(track.level);
+      const wanted = track.era === this.era && !this.sting;
+      track.level += ((wanted ? this.share(file) : 0) - track.level) * fade;
+      track.sound.setVolume(this.loudness * track.level * this.gain(file, track));
       if (track.level < SILENT && !this.wanted(file, track)) {
         this.drop(file, track);
       }
@@ -161,40 +178,80 @@ export class Band {
     }
   }
 
-  /** Starts both of an era's loops at once, so that they stay in step while only one is heard. */
-  private startLoops(era: EraId, { idle, loops }: Conducting): void {
-    const { work, idle: resting } = MUSIC[era];
-    if (this.playing.has(work) || !this.has(work) || !this.has(resting)) {
+  private startCalm(era: EraId, loops: number): void {
+    const { calm } = MUSIC[era];
+    if (this.playing.has(calm) || !this.has(calm)) {
       return;
     }
     const silent = [...this.playing.values()].every(({ level }) => level < SILENT);
+    if (silent) {
+      this.loudness = loops;
+    }
     const { bpm, bars } = TEMPO[era];
-    for (const [file, length, heard] of [
-      [work, bars.work, !idle],
-      [resting, bars.idle, idle],
-    ] as const) {
-      const level = silent && heard ? loops : 0;
-      const sound = this.loop(file, length * barSeconds(bpm), { volume: level });
-      this.playing.set(file, { sound, era, level });
+    const level = silent ? 1 : 0;
+    const sound = this.loop(calm, bars * barSeconds(bpm), { volume: level * this.loudness });
+    this.playing.set(calm, { sound, era, level });
+  }
+
+  /** The parts play from the start, unheard, so that each is in step whenever it is wanted. */
+  private startParts(era: EraId): void {
+    const { calm, parts } = MUSIC[era];
+    const lead = this.playing.get(calm);
+    if (!lead || !parts) {
+      return;
+    }
+    for (const name of PARTS) {
+      const { file, bars } = parts[name];
+      if (!this.playing.has(file) && this.has(file)) {
+        const length = bars * barSeconds(TEMPO[era].bpm);
+        const sound = this.inStep(file, length, lead.sound, (seek) => ({ seek: seek % length }));
+        if (sound) {
+          this.playing.set(file, { sound, era, level: 1 });
+        }
+      }
     }
   }
 
   private startLayers(era: EraId): void {
-    const lead = this.playing.get(MUSIC[era].work);
+    const lead = this.playing.get(MUSIC[era].calm);
     if (!lead) {
       return;
     }
+    const tempo = TEMPO[era];
     for (const name of LAYER_NAMES) {
-      const { file, bpm, bars } = LAYERS[name];
+      const { file, bpm, bars, late } = LAYERS[name];
+      const rate = tempo.bpm / bpm;
       if (this.layers[name] > 0 && !this.playing.has(file) && this.has(file)) {
-        const sound = this.loop(file, bars * barSeconds(bpm), {
-          volume: 0,
-          rate: TEMPO[era].bpm / bpm,
-          delay: untilNextBar(lead.sound.seek, TEMPO[era].bpm),
-        });
-        this.playing.set(file, { sound, era, level: 0 });
+        const sound = this.inStep(file, bars * barSeconds(bpm), lead.sound, (seek) => ({
+          rate,
+          // So that both strike together, however late each of them is.
+          delay: untilNextBar(seek + late / rate - tempo.late, tempo.bpm),
+        }));
+        if (sound) {
+          this.playing.set(file, { sound, era, level: 0 });
+        }
       }
     }
+  }
+
+  /**
+   * Starts a silent loop at the right place beside another. The clock can tick between asking where
+   * the other one is and starting this one, which would leave it a few milliseconds off for good.
+   * Then it is stopped again, and the next frame tries.
+   */
+  private inStep(
+    file: string,
+    duration: number,
+    lead: Sound,
+    place: (seek: number) => Partial<PlayConfig>,
+  ): Sound | null {
+    const { seek } = lead;
+    const sound = this.loop(file, duration, { volume: 0, ...place(seek) });
+    if (lead.seek === seek) {
+      return sound;
+    }
+    sound.destroy();
+    return null;
   }
 
   private loop(file: string, duration: number, config: PlayConfig): Sound {
@@ -204,20 +261,24 @@ export class Band {
     return sound;
   }
 
-  /** How much of the loops' volume a track should have now. */
-  private share(file: string, { era }: Playing, idle: boolean): number {
-    if (era !== this.era) {
-      return 0;
-    }
+  /** How far a track of this era should be faded in: all the way, unless it is a layer. */
+  private share(file: string): number {
     const layer = LAYER_NAMES.find((name) => LAYERS[name].file === file);
-    return layer ? this.layers[layer] : Number(file === MUSIC[era][idle ? "idle" : "work"]);
+    return layer ? this.layers[layer] : 1;
+  }
+
+  /** What clicking makes of a track. */
+  private gain(file: string, { era }: Playing): number {
+    const { calm, parts } = MUSIC[era];
+    if (file === calm) {
+      return this.build.calm;
+    }
+    const part: PartName | undefined = PARTS.find((name) => parts?.[name].file === file);
+    return part ? this.build.part(part) : 1;
   }
 
   private wanted(file: string, track: Playing): boolean {
-    return (
-      track.era === this.era &&
-      (tracksOf(track.era).includes(file) || this.share(file, track, false) > 0)
-    );
+    return track.era === this.era && this.share(file) > 0;
   }
 
   private has(file: string): boolean {
