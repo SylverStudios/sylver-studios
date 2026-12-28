@@ -24,9 +24,9 @@ const SEED = 1;
  */
 export function landingIn(era: EraId, own: GameState): GameState {
   const { state } = run(SHREWD, HAND, SEED, (now) => now.era === era);
-  const { earned, unread } = achievements.of(own);
+  const { earned, unopened } = achievements.of(own);
   return [
-    (each: GameState) => achievements.put(each, { ...achievements.initial, earned, unread }),
+    (each: GameState) => achievements.put(each, { ...achievements.initial, earned, unopened }),
     (each: GameState) => works.put(each, { seed: UNDRAWN, best: works.of(own).best }),
     (each: GameState) => visitors.put(each, { seed: UNDRAWN }),
     (each: GameState) => posting.put(each, { typed: 0, posts: 0, nightPosts: 0, left: 0 }),

@@ -20,8 +20,8 @@ type Shelf = {
   earned: Record<string, number>;
   /** Earned, and not announced yet. */
   fresh: ReadonlyArray<string>;
-  /** Earned, and not looked at in the gallery yet. */
-  unread: ReadonlyArray<string>;
+  /** Earned, and its story not opened yet. */
+  unopened: ReadonlyArray<string>;
   /** How many were given for what an older save had already done. Zero once that has been said. */
   backdated: number;
   /** In seconds of this run: the last casino bought, and the mug shot. */
@@ -44,7 +44,7 @@ export const achievements = defineSlot<Shelf>(
   {
     earned: {},
     fresh: [],
-    unread: [],
+    unopened: [],
     backdated: 0,
     casinoAt: null,
     bookedAt: null,
@@ -60,7 +60,8 @@ export const achievements = defineSlot<Shelf>(
       {},
     ),
     fresh: ids,
-    unread: ids,
+    /** Until version 0.18.4 this was `unread`, which held everything since he last opened the gallery. All of that counts as opened. */
+    unopened: ids,
     backdated: optional(pipe(number(), integer(), minValue(0)), 0),
     casinoAt: optional(nullable(amount), null),
     bookedAt: optional(nullable(amount), null),

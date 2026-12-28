@@ -24,7 +24,7 @@ export interface Layout {
   map: Rect;
   /** The two lists of what there is to buy. */
   shop: Rect;
-  /** Small round-the-clock buttons: sound, music, achievements, statistics, settings, what's new. */
+  /** Small round-the-clock buttons, in the order of `DOCK`. */
   dock: Rect;
   cronies: Rect;
   ticker: Rect;
@@ -35,28 +35,34 @@ export interface Layout {
 const TICKER = 24;
 const CRONIES = 84;
 const CASH = 60;
-const DOCK = { width: 113, height: 18 };
-export const DOCK_BUTTONS = 6;
+/** The buttons of the dock from the left: what there is to read about his game, then what he hears, then the rest. */
+export const DOCK = [
+  "receipts",
+  "achievements",
+  "statistics",
+  "sound",
+  "music",
+  "settings",
+  "changelog",
+] as const;
+export type DockId = (typeof DOCK)[number];
 const DOCK_BUTTON = 18;
+/** From one button of the dock to the next. A finger wants them farther apart than a mouse does. */
+const DOCK_STEP = { least: 19, most: 26 };
+const dockWidth = (step: number): number => (DOCK.length - 1) * step + DOCK_BUTTON;
 
-/** Where one button of the dock is, counting from the left. */
-export function dockButton({ x, y, width, height }: Rect, i: number): Rect {
-  const step = (width - DOCK_BUTTON) / (DOCK_BUTTONS - 1);
-  return { x: x + i * step, y, width: DOCK_BUTTON, height };
+/** Where one button of the dock is. */
+export function dockButton({ x, y, width, height }: Rect, id: DockId): Rect {
+  const step = (width - DOCK_BUTTON) / (DOCK.length - 1);
+  return { x: x + DOCK.indexOf(id) * step, y, width: DOCK_BUTTON, height };
 }
-
-/** Where RECEIPTS is opened: a button like those of the dock, in the corner over the map. */
-export const receiptsButton = ({ x, y, width }: Rect): Rect => ({
-  x: Math.round(x + width - 21),
-  y: Math.round(y + 5),
-  width: 16,
-  height: 16,
-});
 
 /** The eagle perches this far above the map frame, and this far to each side of its middle. */
 const EAGLE = { height: 21, reach: 33 };
 /** The nameplates are thinner on a phone, where there is no eagle to stand beside. */
 const PLATE = 18;
+/** What the longest name of an era needs beside the dock on a phone. */
+const NAME = 100;
 /** How much of the table shows on a phone: cut short where the screen is, all of it, and with room around it. */
 const LAND = { least: 124, all: 156, most: 210 };
 /** What he and the shop want before any more of the table shows. */
@@ -75,7 +81,7 @@ export function layout(width: number, height: number): Layout {
     const left = width - right - middle;
     const plate = Math.floor((middle - 4) / 2) - EAGLE.reach;
     const croniesFrom = Math.max(left, 236);
-    const dock = { x: 3, y: body - 20, ...DOCK };
+    const dock = { x: 3, y: body - 20, width: dockWidth(DOCK_STEP.least), height: DOCK_BUTTON };
     const column = { x: width - right, width: right - 4 };
     return {
       cash: { x: 0, y: 4, width: left, height: CASH },
@@ -104,12 +110,14 @@ export function layout(width: number, height: number): Layout {
   );
   const stage = top + land + CRONIES + 3;
   const left = Math.min(Math.round(width * 0.49), width - HANDS);
-  const plate = width - DOCK.width - 12;
+  const apart = Math.floor((width - 12 - NAME - DOCK_BUTTON) / (DOCK.length - 1));
+  const buttons = dockWidth(Math.min(DOCK_STEP.most, Math.max(DOCK_STEP.least, apart)));
+  const plate = width - buttons - 12;
   const trump = { x: left, y: stage, width: width - left, height: body - stage };
   return {
     cash: { x: 0, y: 2, width, height: CASH - 2 },
     era: { x: 4, y: CASH, width: plate, height: PLATE },
-    dock: { x: width - DOCK.width - 4, y: CASH, ...DOCK },
+    dock: { x: width - buttons - 4, y: CASH, width: buttons, height: DOCK_BUTTON },
     map: { x: 4, y: top, width: width - 8, height: land },
     cronies: { x: 4, y: top + land, width: width - 8, height: CRONIES },
     croniesFrom: 4,

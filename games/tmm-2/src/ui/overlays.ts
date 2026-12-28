@@ -32,6 +32,13 @@ export type Page = (
   area: Rect,
 ) => ((deltaMs: number) => void) | void;
 
+interface Opening {
+  /** Runs each time it is opened, before its page is made, and not when that is made again. */
+  opens?: () => void;
+  /** How much of what it holds he has not had open. */
+  unread?: () => number;
+}
+
 const MOST = { width: 420, height: 300 };
 const MARGIN = 6;
 const HEADING = 26;
@@ -40,7 +47,7 @@ const HEADING = 26;
 export class Overlays {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
-  private readonly pages = new Map<OverlayId, Page>();
+  private readonly pages = new Map<OverlayId, Opening & { page: Page }>();
   private card: Phaser.GameObjects.Container | null = null;
   private showing: OverlayId | null = null;
   private tick: ((deltaMs: number) => void) | void = undefined;
@@ -55,12 +62,17 @@ export class Overlays {
   }
 
   /** Says what an overlay holds. The last mechanic to ask wins. */
-  fill(id: OverlayId, page: Page): void {
-    this.pages.set(id, page);
+  fill(id: OverlayId, page: Page, opening: Opening = {}): void {
+    this.pages.set(id, { ...opening, page });
+  }
+
+  unread(id: OverlayId): number {
+    return this.pages.get(id)?.unread?.() ?? 0;
   }
 
   show(id: OverlayId): void {
     this.showing = id;
+    this.pages.get(id)?.opens?.();
     this.audio.play("ui-press", 0.5);
     this.build();
     this.card!.setScale(0.92).setAlpha(0.3);
@@ -124,9 +136,9 @@ export class Overlays {
       width: width - (border + 8) * 2,
       height: height - border * 2 - HEADING - 4,
     };
-    const page = this.pages.get(this.showing);
-    if (page) {
-      this.tick = page(this.card, area);
+    const filled = this.pages.get(this.showing);
+    if (filled) {
+      this.tick = filled.page(this.card, area);
       return;
     }
     this.card.add(

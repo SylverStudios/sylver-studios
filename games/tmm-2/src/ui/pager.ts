@@ -1,12 +1,17 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { markAt } from "./mark.ts";
 
-/** "< 1/3 >", ending at `right`. Turning past the last page comes back to the first. */
+/** "< 1/3 >", ending at `right`. Turning past the last page comes back to the first. A dot says which way there is something new. */
 export function pager(
   scene: Phaser.Scene,
   card: Phaser.GameObjects.Container,
   { right, y }: { right: number; y: number },
-  { page, pages }: { page: number; pages: number },
+  {
+    page,
+    pages,
+    isNew,
+  }: { page: number; pages: number; isNew?: { before: boolean; after: boolean } },
   turn: (page: number) => void,
 ): void {
   let now = page;
@@ -32,4 +37,10 @@ export function pager(
   };
   arrow(right - 58, "<", -1);
   arrow(right - 10, ">", 1);
+  if (isNew?.before) {
+    card.add(markAt(scene, right - 66, y));
+  }
+  if (isNew?.after) {
+    card.add(markAt(scene, right, y));
+  }
 }

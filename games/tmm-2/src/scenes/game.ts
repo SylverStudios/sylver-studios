@@ -31,7 +31,7 @@ import type { GameState, Rates } from "../economy/economy.ts";
 import { money, shortMoney, tightMoney } from "../economy/format.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { centerOf, DOCK_BUTTONS, dockButton, layout, receiptsButton } from "../layout.ts";
+import { centerOf, DOCK, dockButton, layout } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
@@ -397,6 +397,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.curtain.update(delta);
     this.shop.refresh(state);
     this.overlays.update(delta);
+    this.dock.update();
     this.tips.enabled = !this.covered;
     this.tips.update(delta);
     this.noticeLeavers(before);
@@ -553,9 +554,19 @@ export abstract class GameScene extends Phaser.Scene {
       frame,
       isOn: () => true,
       press: () => overlays.show(id),
+      unread: () => overlays.unread(id),
     });
-    this.dock = new Dock(this, this.tips, [
-      {
+    this.dock = new Dock(this, this.tips, {
+      receipts: {
+        ...opens(12, "receipts"),
+        tip: {
+          title: "Receipts",
+          body: "Everything you bought, everything you decided, and how everybody left. It keeps, so you can miss things.",
+        },
+      },
+      achievements: opens(4, "achievements"),
+      statistics: opens(6, "statistics"),
+      sound: {
         frame: 0,
         isOn: () => settings.now.soundOn,
         press: () => {
@@ -564,7 +575,7 @@ export abstract class GameScene extends Phaser.Scene {
           audio.play("ui-press", 0.5);
         },
       },
-      {
+      music: {
         frame: 2,
         isOn: () => settings.now.musicOn,
         press: () => {
@@ -572,14 +583,12 @@ export abstract class GameScene extends Phaser.Scene {
           audio.play("ui-press", 0.5);
         },
       },
-      opens(4, "achievements"),
-      opens(6, "statistics"),
-      opens(8, "settings"),
-      {
+      settings: opens(8, "settings"),
+      changelog: {
         ...opens(10, "changelog"),
         tip: { title: "What's New", body: "What has changed in how you play, newest first." },
       },
-    ]);
+    });
   }
 
   private moveSave(): void {
@@ -599,16 +608,18 @@ export abstract class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
 
     this.cash.place(spots.cash);
-    this.bar = BAR_STAYS_AWAKE
-      ? Array.from({ length: DOCK_BUTTONS }, (_, i) => dockButton(spots.dock, i))
-      : [];
+    this.bar = BAR_STAYS_AWAKE ? DOCK.map((id) => dockButton(spots.dock, id)) : [];
     this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...this.bar]);
     this.hush.place(width, height);
     if (this.asleep) {
       this.tips.limit(this.bar);
     }
     this.map.place(spots.map);
-    this.lineup.place(spots.cronies, spots.croniesFrom, centerOf(receiptsButton(spots.map)));
+    this.lineup.place(
+      spots.cronies,
+      spots.croniesFrom,
+      centerOf(dockButton(spots.dock, "receipts")),
+    );
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     if (this.curtain.open) {

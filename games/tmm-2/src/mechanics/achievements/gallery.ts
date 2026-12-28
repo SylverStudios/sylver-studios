@@ -4,6 +4,7 @@ import { dated } from "../../economy/format.ts";
 import { emit } from "../../economy/mechanics.ts";
 import type { Stage } from "../../stage/stage.ts";
 import { fit } from "../../ui/fit.ts";
+import { markAt } from "../../ui/mark.ts";
 import type { Page } from "../../ui/overlays.ts";
 import { pager } from "../../ui/pager.ts";
 import { cite } from "../statistics/rows.ts";
@@ -29,22 +30,18 @@ const day = (time: number): string => {
   return dated(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`);
 };
 
-/** A wall of small pictures. The one you press tells its story underneath. */
-export function gallery(stage: Stage): Page {
+/** A wall of small pictures. The one you press tells its story underneath, and is not new after that. */
+export function gallery(stage: Stage): void {
   const { scene } = stage;
-  let chosen = 0;
+  /** The one whose story is open. */
+  let chosen: number | null = null;
+  /** One that has to be on the sheet he sees, until he turns it. */
+  let wanted: number | null = null;
   let sheet = 0;
-  let fresh: ReadonlyArray<string> = [];
-  let turned = false;
 
-  return (card, area) => {
-    const { unread } = achievements.of(stage.state);
-    if (unread.length > 0) {
-      fresh = unread;
-      chosen = ACHIEVEMENTS.findIndex(({ id }) => id === unread.at(-1));
-      turned = false;
-      stage.note(read);
-    }
+  const page: Page = (card, area) => {
+    const { unopened } = achievements.of(stage.state);
+    const isNew = ({ id }: Achievement): boolean => unopened.includes(id);
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
       card.add(thing);
       return thing;
@@ -54,8 +51,8 @@ export function gallery(stage: Stage): Page {
     const lines = columns * 5 >= ACHIEVEMENTS.length ? 5 : 4;
     const each = columns * lines;
     const sheets = Math.ceil(ACHIEVEMENTS.length / each);
-    if (!turned) {
-      sheet = Math.floor(chosen / each);
+    if (wanted !== null) {
+      sheet = Math.floor(wanted / each);
     }
     sheet = Math.min(sheet, sheets - 1);
 
@@ -70,9 +67,14 @@ export function gallery(stage: Stage): Page {
         .setTint(PALETTE.gold),
     );
     if (sheets > 1) {
-      pager(scene, card, { right, y: area.y }, { page: sheet, pages: sheets }, (page) => {
-        sheet = page;
-        turned = true;
+      const isNewOn = {
+        before: ACHIEVEMENTS.slice(0, sheet * each).some(isNew),
+        after: ACHIEVEMENTS.slice((sheet + 1) * each).some(isNew),
+      };
+      const now = { page: sheet, pages: sheets, isNew: isNewOn };
+      pager(scene, card, { right, y: area.y }, now, (turned) => {
+        sheet = turned;
+        wanted = null;
         stage.audio.play("ui-press", 0.4);
         stage.overlays.build();
       });
@@ -92,11 +94,26 @@ export function gallery(stage: Stage): Page {
     const pane = { y: top + lines * CELL + 5, height: 0 };
     pane.height = area.y + area.height - pane.y;
 
+    const marks = new Map<string, Phaser.GameObjects.Rectangle>();
+
     const tell = (): void => {
-      const on = Math.floor(chosen / each) === sheet;
-      const { x, y } = spot(chosen);
-      ring.setVisible(on).setPosition(x, y);
       story.removeAll(true);
+      if (chosen === null) {
+        story.add(
+          scene.add
+            .bitmapText(
+              area.x + area.width / 2,
+              pane.y + pane.height / 2,
+              "label",
+              "PRESS ONE FOR ITS STORY.",
+            )
+            .setOrigin(0.5)
+            .setTint(PALETTE.dim),
+        );
+        return;
+      }
+      const { x, y } = spot(chosen);
+      ring.setVisible(Math.floor(chosen / each) === sheet).setPosition(x, y);
       story.add(describe(stage, ACHIEVEMENTS[chosen]!, chosen, { ...area, ...pane }, sheets > 1));
     };
     ACHIEVEMENTS.slice(sheet * each, (sheet + 1) * each).forEach((it, k) => {
@@ -109,6 +126,9 @@ export function gallery(stage: Stage): Page {
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", () => {
             chosen = i;
+            wanted = i;
+            stage.note((state) => read(state, it.id));
+            marks.get(it.id)?.setVisible(false);
             stage.audio.play("ui-press", 0.35, earned ? 1.1 : 0.9);
             tell();
           }),
@@ -118,8 +138,8 @@ export function gallery(stage: Stage): Page {
           ? scene.add.bitmapText(x, y, "title", "?").setOrigin(0.5).setTint(PALETTE.goldDark)
           : scene.add.image(x, y, "achievements/icons", i).setTint(earned ? 0xff_ff_ff : SHADOW),
       );
-      if (fresh.includes(it.id)) {
-        add(scene.add.rectangle(x + 10, y - 10, 5, 5, PALETTE.red).setStrokeStyle(1, PALETTE.ink));
+      if (isNew(it)) {
+        marks.set(it.id, add(markAt(scene, x + 10, y - 10)));
       }
     });
     add(ring);
@@ -135,6 +155,15 @@ export function gallery(stage: Stage): Page {
           stage.overlays.build();
         });
   };
+  stage.overlays.fill("achievements", page, {
+    unread: () => achievements.of(stage.state).unopened.length,
+    // At the sheet he looked at last, unless there is something new.
+    opens: () => {
+      const newest = achievements.of(stage.state).unopened.at(-1);
+      chosen = null;
+      wanted = newest === undefined ? null : ACHIEVEMENTS.findIndex(({ id }) => id === newest);
+    },
+  });
 }
 
 /** Its picture, its name, and what he really did. Or how to get it, if you have not. */
