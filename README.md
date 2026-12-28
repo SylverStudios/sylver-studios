@@ -9,15 +9,15 @@ Each game lives in its own directory under `games/`. The website, [sylverstudios
 - Load its own files with relative addresses, so it works from any folder on a static web server.
 - Describe itself to the website in `game.json`:
 
-| Key           | Value                                                                |
-| ------------- | -------------------------------------------------------------------- |
-| `title`       | The name players see                                                 |
-| `slug`        | The folder name                                                      |
-| `description` | One line                                                             |
-| `published`   | First day shared with anyone, `YYYY-MM-DD`, or `null` until decided  |
-| `era`         | `modern` or `classic`                                                |
-| `controls`    | Any of `keyboard`, `mouse` and `touch`                               |
-| `stage`       | `alpha` for a game still being made. Leave it out otherwise          |
+| Key           | Value                                                                          |
+| ------------- | ------------------------------------------------------------------------------ |
+| `title`       | The name players see                                                           |
+| `slug`        | The folder name                                                                |
+| `description` | One line                                                                       |
+| `published`   | The day it was first shared with anyone, `YYYY-MM-DD`, or `null` until decided |
+| `era`         | `modern` or `classic`                                                          |
+| `controls`    | Any of `keyboard`, `mouse` and `touch`                                         |
+| `stage`       | `alpha` for a game still being made. Leave it out otherwise                    |
 
 The website publishes only the games listed in `site/_data/games.json`, each at the address given there. Merging a game does not publish it.
 
