@@ -11,7 +11,6 @@ const HEAD = 13;
 const ROW = 16;
 /** Room for the last column. */
 const EVER = 66;
-const DOCK_BUTTON = 3;
 
 /** Two columns of numbers, and something he did that puts the chosen one in proportion. */
 const view: MakeView = (stage) => {
@@ -131,7 +130,7 @@ const view: MakeView = (stage) => {
   });
   return {
     place({ dock }) {
-      button = dockButton(dock, DOCK_BUTTON);
+      button = dockButton(dock, "statistics");
     },
   };
 };

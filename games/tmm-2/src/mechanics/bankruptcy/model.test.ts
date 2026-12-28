@@ -34,7 +34,7 @@ const ALL_STATES = (await import("../../content/us-map.json")).default.states;
 const SURVIVES = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     statistics: Object.keys(statistics.initial),
-    achievements: ["earned", "fresh", "unread", "backdated"],
+    achievements: ["earned", "fresh", "unopened", "backdated"],
     visitors: ["seed", "seen", "caught"],
     posting: ["posts", "nightPosts", "seen"],
     grift: ["collapses"],

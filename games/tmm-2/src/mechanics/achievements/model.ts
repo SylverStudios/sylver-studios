@@ -40,11 +40,11 @@ function grant(state: GameState, event?: GameEvent): GameState {
   if (ids.length === 0) {
     return state;
   }
-  const { earned, fresh, unread } = achievements.of(state);
+  const { earned, fresh, unopened } = achievements.of(state);
   return achievements.put(state, {
     earned: add(earned, ids),
     fresh: [...fresh, ...ids],
-    unread: [...unread, ...ids],
+    unopened: [...unopened, ...ids],
   });
 }
 
@@ -65,9 +65,11 @@ export const announced = (state: GameState, ids: ReadonlyArray<string>): GameSta
     fresh: achievements.of(state).fresh.filter((id) => !ids.includes(id)),
   });
 
-/** The gallery has been opened, so nothing in it is news. */
-export const read = (state: GameState): GameState | null =>
-  achievements.of(state).unread.length > 0 ? achievements.put(state, { unread: [] }) : null;
+/** He has had the story of this one open. */
+export const read = (state: GameState, id: string): GameState =>
+  achievements.put(state, {
+    unopened: achievements.of(state).unopened.filter((each) => each !== id),
+  });
 
 /** Notes what a later achievement will ask about. */
 function note(state: GameState, event: GameEvent): GameState {
@@ -92,11 +94,11 @@ export default defineMechanic(achievements, {
   unlock: "trust-fund-kid",
   react: (state, event) => (event.type === "click" ? state : grant(note(state, event), event)),
   advance: (state) => (achievements.id in state.mechanics ? grant(state) : backdate(state)),
-  keep: ({ earned, fresh, unread, backdated }) => ({
+  keep: ({ earned, fresh, unopened, backdated }) => ({
     ...achievements.initial,
     earned,
     fresh,
-    unread,
+    unopened,
     backdated,
   }),
 });

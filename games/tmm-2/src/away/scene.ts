@@ -168,7 +168,8 @@ export class AwayScene extends GameScene {
 
   protected override makeViews(): Views {
     const stage = this.stage();
-    this.moments = moments(stage, receipts(stage), (place, which) => {
+    receipts(stage);
+    this.moments = moments(stage, (place, which) => {
       switch (place) {
         case "thing":
           return this.yard.boundsOf(which);

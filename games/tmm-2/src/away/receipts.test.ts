@@ -5,6 +5,7 @@ import type { GameState } from "../economy/economy.ts";
 import { deserialize, serialize } from "../economy/save.ts";
 import { PEOPLE } from "../economy/cronies.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
+import { achievements } from "../mechanics/achievements/slot.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { THINGS, thingOf } from "./facts.ts";
@@ -39,6 +40,12 @@ describe("receipts", () => {
     expect(news(both)).toEqual(["first-cent", ...kept]);
     const back = deserialize(serialize(both, 0))!.state;
     expect([news(back), book(back), reading.of(back).unread]).toEqual([[], kept, kept]);
+  });
+
+  it("keeps an achievement new until its own story is read", () => {
+    const state = achievements.put(fresh, { unopened: ["countersue", "self-made"] });
+    const { unopened } = achievements.of(read(state, "achievement/self-made"));
+    expect(unopened).toEqual(["countersue"]);
   });
 
   it("says nothing twice in a run, and keeps the book for the next", () => {

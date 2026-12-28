@@ -4,7 +4,7 @@ import { works } from "../../away/model.ts";
 import { isAsleep, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { shortMoney, tightMoney } from "../../economy/format.ts";
-import { centerOf, receiptsButton } from "../../layout.ts";
+import { centerOf, dockButton } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { Card, STAY_MS } from "./card.ts";
@@ -190,7 +190,7 @@ const view: MakeView = (stage) => {
       const bottom = under ? reach.y - 5 : map.y + map.height - 3;
       card.place(
         { x: map.x + 5, y: top, width: map.width - 10, height: bottom - top },
-        centerOf(receiptsButton(map)),
+        centerOf(dockButton(layout.dock, "receipts")),
       );
       const { x, y, width } = phone.bounds;
       const beside = y < map.y;
