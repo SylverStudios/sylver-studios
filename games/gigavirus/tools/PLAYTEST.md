@@ -352,9 +352,11 @@ the contract:
 - `bossMeal`: the meals in the fight, with prey id and mass gained: the
   player's, and the boss's own at the feast (`who: "boss"`).
 - `bossSatellite`: the Colony's satellites: `what` is `plant` as a bud sets off
-  (`x`, `y` is the spot it heads for), `root` where it took hold, `eat` when the
-  player ate it and `eatBud` when the player ate the bud on its way, with `dist` from the player's center, its radius `r` and
-  the player's radius `pr`
+  (`x`, `y` is the spot it heads for) and `root` where it took hold at its spot.
+  `stop` is where the player threatened a bud and it stopped to dig in; then comes
+  `dug` as it takes hold there, or `bite` if the player ate it first. `eatBud` is a
+  bud eaten while it crawled and `eat` a whole satellite eaten. Each has `dist` from
+  the player's center, its radius `r` and the player's radius `pr`.
 - `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
   from the boss's skin when each part settled.
 - `bossEnd`.

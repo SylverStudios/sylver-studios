@@ -223,21 +223,21 @@ describe("hazard lifetimes in real seconds at Resistance 5 (Warden)", () => {
   });
 });
 
-/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst), SYL-85 (fewer, faster-homing loose cells), SYL-81 (Swarm, satellites, three phases) SYL-82 (the ending in chunks), SYL-86 (crawling buds), SYL-87 (the wide Swarm) and SYL-90 (Swarms at any range). */
+/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst), SYL-85 (fewer, faster-homing loose cells), SYL-81 (Swarm, satellites, three phases) SYL-82 (the ending in chunks), SYL-86 (crawling buds), SYL-87 (the wide Swarm), SYL-90 (Swarms at any range), and SYL-191 and SYL-89 together (buds leave her far side, dig in, pay one cell and root in view). */
 const GOLDEN = {
-  "dish 0": "311:9a2f7d35",
+  "dish 0": "494:a40a6b55",
   "cortex 0": "114:114984b9",
   "cortex feed 0": "359:482d2d65",
-  "dish 1": "335:e8c3454a",
+  "dish 1": "568:df242eaa",
   "cortex 1": "106:ed076850",
   "cortex feed 1": "349:eed1ab77",
-  "dish 2": "335:e8c3454a",
+  "dish 2": "568:df242eaa",
   "cortex 2": "106:ed076850",
   "cortex feed 2": "362:1e0e274e",
-  "dish 3": "335:e8c3454a",
+  "dish 3": "568:df242eaa",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "407:3ba12467",
+  "dish 4": "535:ecbfdc5d",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;

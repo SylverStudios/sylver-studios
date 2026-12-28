@@ -267,7 +267,11 @@ export interface EventFields {
   };
   bossPhase: { boss: string; name: string; ft: number };
   bossMeal: { boss: string; who: string; prey: number; species: string; gain: number };
-  /** A Colony satellite: "plant" as its bud sets off for x, y, "root" where it took hold, "eat" when the player ate it, "eatBud" when he ate the bud on its way. */
+  /**
+   * A Colony satellite: "plant" as its bud sets off for x, y, "root" where it took hold at its spot, "stop"
+   * where the player threatened the bud and it stopped, then "dug" as it took hold there or "bite" when he
+   * ate it first, "eatBud" when he ate the bud on its way, "eat" when he ate the satellite.
+   */
   bossSatellite: {
     boss: string;
     what: string;

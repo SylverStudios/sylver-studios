@@ -275,9 +275,13 @@ export type SimEvent =
     }
   /** The Colony moved on to a later phase, by the swimmer's size. */
   | { type: "colonyPhase"; id: number; phase: number; name: string }
-  /** A bud left the Colony's side to crawl to (x, y) and root into a satellite of radius r; it rooted, at that spot or a nearer clear one. */
+  /**
+   * A bud left the Colony's side to crawl to (x, y) and root into a satellite of radius r; the swimmer
+   * threatened bud `id` and it stopped at (x, y) to dig in; it rooted, at its spot or where it `dug` in.
+   */
   | { type: "colonyPlant"; id: number; x: number; y: number; r: number }
-  | { type: "colonyRoot"; id: number; x: number; y: number; r: number }
+  | { type: "colonyDig"; id: number; x: number; y: number; r: number }
+  | { type: "colonyRoot"; id: number; x: number; y: number; r: number; dug: boolean }
   /** The swimmer outgrew the Colony: she broke into \`count\` chunks of radius r that flee until all are eaten. */
   | { type: "colonyBreak"; id: number; x: number; y: number; count: number; r: number }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
