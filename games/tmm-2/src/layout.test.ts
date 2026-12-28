@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { fitView } from "./display.ts";
-import { DOCK, dockButton, layout, overlap } from "./layout.ts";
+import { DOCK, dockPress, layout, overlap } from "./layout.ts";
 import type { Layout, Rect } from "./layout.ts";
 
 const SCREENS = {
@@ -47,10 +47,22 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, [width, height, dpr]) => {
     expect(overlap(spots.map, spots.cronies)).toBe(false);
   });
 
-  it("has room for a finger on every small button, and for the longest name of an era", () => {
-    const [first, second] = [dockButton(spots.dock, DOCK[0]), dockButton(spots.dock, DOCK[1])];
-    expect((second.x - first.x) * view.zoom).toBeGreaterThanOrEqual(18);
-    expect(spots.era.width).toBeGreaterThan(96);
+  it("gives a finger at least 18 pixels of the page on every small button, and no gap between them", () => {
+    const areas = DOCK.map((id) => dockPress(spots.dock, id));
+    for (const [i, { x, width: wide, height: tall }] of areas.entries()) {
+      expect(Math.min(wide, tall) * view.zoom).toBeGreaterThanOrEqual(18);
+      expect(areas[i + 1]?.x ?? x + wide).toBe(x + wide);
+    }
+  });
+
+  it("packs the small buttons at the right of a phone, and leaves the era the rest of the line", () => {
+    const { dock, era } = spots;
+    expect(dock.width).toBe(132);
+    if (view.height > view.width) {
+      expect([era.x, dock.x - era.x - era.width, view.width - dock.x - dock.width]).toEqual([
+        4, 4, 4,
+      ]);
+    }
   });
 
   it("has room for two things to buy", () => {
