@@ -1042,6 +1042,9 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
   assert.deepEqual(bare, ["first-cent", "woken", "unsaved"], "these have nothing more to say");
 });
 
+/** On the paper of the story of Shore Haven, at 1280 by 720. */
+const STORY = [930, 370];
+
 /** Two things he has bought and somebody he has hired, and the story of none of them read. */
 const unopened = () => {
   const done = ["shore-haven", "beach-haven"];
@@ -1235,7 +1238,7 @@ test(
 );
 
 test(
-  "what is there to be read waits while he is asleep, and goes on when he wakes",
+  "what is there to be read waits in the dark while he is asleep, and goes on when he wakes",
   { timeout: 90_000 },
   async () => {
     const save = unopened();
@@ -1249,6 +1252,11 @@ test(
         open: document.body.dataset.open,
       }));
     const awake = async () => (await savedState(page)).idle < 2;
+    /** Whether the paper of what is open is as bright as ever at this place. */
+    const isLit = async (left, top) => {
+      const { data, width } = PNG.sync.read(await page.screenshot());
+      return data[(top * width + left) * 4] > 200;
+    };
     const eyes = /achievement\/beautiful-blue-eyes@(\d+),(\d+)/;
     await page.keyboard.press("Enter");
     await play(page, 8);
@@ -1258,14 +1266,19 @@ test(
     await page.mouse.move(x * 2 + 40, y * 2 + 20);
     await play(page, 60);
     assert.match((await shown()).moments, eyes, "a moment waits");
+    assert.equal(await isLit(x * 2 + 6, y * 2 + 6), false, "in the dark");
     await page.keyboard.press("Space");
     await play(page, 1);
     assert.ok(await awake());
+    assert.equal(await isLit(x * 2 + 6, y * 2 + 6), true, "until he wakes");
     assert.match((await shown()).moments, eyes, "with the time it had left");
     await play(page, 15);
     assert.doesNotMatch((await shown()).moments, eyes, "which a mouse left lying does not stop");
     await page.mouse.click(620, 408);
+    await play(page, 1);
+    assert.equal(await isLit(...STORY), true);
     await play(page, 40);
+    assert.equal(await isLit(...STORY), false, "a story is as dark as the rest");
     await page.mouse.click(1100, 650);
     await play(page, 0.1);
     assert.equal((await shown()).open, "thing/shore-haven", "a story is not cut off");
@@ -1273,6 +1286,7 @@ test(
     await play(page, 1);
     assert.ok(await awake());
     assert.equal((await shown()).open, "thing/shore-haven", "nor by the press that wakes him");
+    assert.equal(await isLit(...STORY), true, "which lights it again");
     await page.mouse.click(230, 400);
     await play(page, 0.1);
     assert.equal((await shown()).open, "", "but by the next one");

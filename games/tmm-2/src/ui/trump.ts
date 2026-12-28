@@ -202,7 +202,7 @@ export class Trump {
       scene.add
         .bitmapText(0, 0, "title", "Z", FONT_SIZE.title)
         .setOrigin(0.5)
-        .setDepth(DEPTH.words)
+        .setDepth(DEPTH.sleep)
         .setVisible(false),
     );
     for (const part of [this.sprite, this.body, this.head, this.dozer, this.arms]) {

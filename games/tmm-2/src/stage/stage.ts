@@ -6,6 +6,7 @@ import type { Juice, Point } from "../juice/juice.ts";
 import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
+import type { Dusk } from "../ui/dusk.ts";
 import type { Floor } from "../ui/floor.ts";
 import type { Hush } from "../ui/hush.ts";
 import type { Overlays } from "../ui/overlays.ts";
@@ -32,6 +33,12 @@ export interface TableMap {
   middle: (name: string) => Point;
 }
 
+/** One of his posts on the map. */
+export interface Landed extends Rect {
+  /** Its paper and the plate under it, each to the edge of its frame. */
+  parts: ReadonlyArray<Rect>;
+}
+
 /** Everything a mechanic may use on screen. */
 export interface Stage {
   scene: Phaser.Scene;
@@ -43,6 +50,8 @@ export interface Stage {
   tips: Tips;
   /** Whether he is asleep to a press, and the mouse, for whatever holds its time while it is pointed at. */
   hush: Pick<Hush, "asleep" | "mouse">;
+  /** What it has to be told is open over the game. */
+  dusk: Pick<Dusk, "covers">;
   shop: Shop;
   overlays: Overlays;
   map: TableMap;
@@ -56,7 +65,7 @@ export interface Stage {
   /** Where the last thing to cross the screen was when it went. */
   crossed: Point;
   /** Where a post of his has landed on the map, until it leaves. Nothing is read from behind it. */
-  landed: Rect | null;
+  landed: Landed | null;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */

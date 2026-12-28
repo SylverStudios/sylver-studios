@@ -27,6 +27,10 @@ export const DEPTH = {
   /** Whatever has the floor. Only what has to be caught crosses in front of something to read. */
   card: 50,
   crossing: 51,
+  /** The dark while he is asleep. Whatever is under it is asleep too, without a line of its own. */
+  night: 55,
+  /** What wakes him, over the dark. */
+  sleep: 56,
   flash: 60,
   banner: 70,
   ejected: 75,

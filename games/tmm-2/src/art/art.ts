@@ -107,8 +107,6 @@ export const PALETTE = {
   crimson: 0xa8_12_1e,
   forest: 0x1c_6b_2a,
   faded: 0x4e_3a_36,
-  /** On paper, for what does nothing just now. */
-  idle: 0xa8_9c_8c,
   velvet: 0x3a_0d_16,
   sea: 0x0f_2c_53,
   /** The gold a bought state turns, dark to light, and its border. */

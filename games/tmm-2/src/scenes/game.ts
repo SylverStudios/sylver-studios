@@ -300,6 +300,7 @@ export abstract class GameScene extends Phaser.Scene {
       floor: this.floor,
       tips: this.tips,
       hush: this.hush,
+      dusk: this.dusk,
       shop: this.shop,
       overlays: this.overlays,
       map: this.map,
@@ -444,7 +445,7 @@ export abstract class GameScene extends Phaser.Scene {
   private pointOut(delta: number, asleep: boolean): void {
     const { width, height } = this.scale;
     const wake = {
-      nudge: { at: "asleep", says: "WAKE HIM UP", afterMs: 900 },
+      nudge: { at: "asleep", says: "WAKE HIM UP", afterMs: 900, inTheDark: true },
       spot: this.trump.wakeSpot(layout(width, height).ticker.y),
     };
     const next = this.covered ? null : asleep ? wake : this.hint();
