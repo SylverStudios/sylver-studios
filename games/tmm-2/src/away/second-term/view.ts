@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { spokenOn } from "../spoken.ts";
+import { isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -37,6 +38,8 @@ interface Where {
 const PLATE = 10;
 /** Whoever is over the shop walks behind it. */
 const BEHIND = DEPTH.shop - 0.5;
+/** Nobody can take anything while he is asleep, so it waits in the dark with the rest. */
+const IN_THE_DARK = DEPTH.shop + 1;
 
 /** The middle of the map, or as near to it as something this wide may stand. */
 const middleOf = ({ map, beside }: Where, half: number): number =>
@@ -657,9 +660,8 @@ const view: MakeView = (stage) => {
       bearer.root.setPosition(last.x, last.y);
       const { root, size, label, overhangs = false } = bearer;
       const { shop, width, beside: walled } = where;
-      root.setDepth(
-        walled && !overhangs && last.x + size.width / 2 > shop.x ? BEHIND : DEPTH.crossing,
-      );
+      const front = isAsleep(stage.state) ? IN_THE_DARK : DEPTH.crossing;
+      root.setDepth(walled && !overhangs && last.x + size.width / 2 > shop.x ? BEHIND : front);
       if (label) {
         const half = label.width / 2 + 3;
         const right = walled ? shop.x : width;

@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import type { FontKey } from "../art/art.ts";
+import { isAsleep } from "../economy/economy.ts";
 import { fetchTranscripts, transcriptOf } from "../audio/transcripts.ts";
 import { DEPTH } from "../juice/juice.ts";
 import { dockKey } from "../art/looks.ts";
@@ -654,6 +655,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     update(_, __, realMs) {
       const { state } = stage;
       const { book: all, unread } = reading.of(state);
+      const asleep = isAsleep(state);
+      if (asleep) {
+        close();
+      }
       dot.setVisible(unread.length > 0);
       const here = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
       const over = [tips.bounds, floor.bounds, stage.landed].filter((each) => each !== null);
@@ -687,8 +692,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       popAll();
       caption();
       const { mousePointer, isOver } = scene.input;
-      const mouse = isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
+      const mouse =
+        !asleep && isOver && mousePointer && !mousePointer.wasTouch ? mousePointer : null;
       for (const one of live) {
+        one.more?.setVisible(!asleep);
         if (one.asked === "open") {
           openUp(one);
           continue;

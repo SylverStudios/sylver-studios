@@ -226,7 +226,7 @@ export class Card {
   }
 
   /** Into RECEIPTS, where it can be read again. */
-  private leave(): void {
+  leave(): void {
     if (!this.up) {
       return;
     }
