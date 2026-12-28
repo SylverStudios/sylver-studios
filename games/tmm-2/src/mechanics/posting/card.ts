@@ -3,8 +3,9 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import type { FontKey } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
+import { grown } from "../../layout.ts";
 import type { Rect } from "../../layout.ts";
-import type { Stage } from "../../stage/stage.ts";
+import type { Landed, Stage } from "../../stage/stage.ts";
 import { drawIcons, icon } from "./icons.ts";
 import type { Post } from "./model.ts";
 import { brief, stamp } from "./words.ts";
@@ -143,11 +144,31 @@ export class Card {
   }
 
   /** What it covers, while it can be seen. */
-  get bounds(): Rect | null {
+  get bounds(): Landed | null {
+    if (!this.up || !this.root.visible) {
+      return null;
+    }
     const { width, height } = this.size;
-    return this.up && this.root.visible
-      ? { x: this.root.x - width / 2, y: this.root.y - height / 2, width, height }
-      : null;
+    const [x, y] = [this.root.x + this.page.x, this.root.y + this.page.y];
+    const wide = this.paysPlate.width;
+    return {
+      x: this.root.x - width / 2,
+      y: this.root.y - height / 2,
+      width,
+      height,
+      parts: [
+        grown({ x, y, width, height: this.foot }, 3),
+        grown(
+          {
+            x: x + this.pays.x - wide / 2,
+            y: y + this.pays.y - PLATE / 2,
+            width: wide,
+            height: PLATE,
+          },
+          1,
+        ),
+      ],
+    };
   }
 
   /** Brings it down hard. `onLand` runs when it hits. */
@@ -211,7 +232,7 @@ export class Card {
       .clear()
       .fillStyle(held ? PALETTE.ink : 0xd8_de_e4)
       .fillRect(track.x, track.y, track.width, 3)
-      .fillStyle(held ? PALETTE.gold : asleep ? PALETTE.idle : PALETTE.crimson)
+      .fillStyle(held ? PALETTE.gold : PALETTE.crimson)
       .fillRect(
         track.x,
         track.y,

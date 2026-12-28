@@ -8,6 +8,14 @@ export interface Rect {
 export const overlap = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+/** With so much more on every side. */
+export const grown = ({ x, y, width, height }: Rect, by: number): Rect => ({
+  x: x - by,
+  y: y - by,
+  width: width + by * 2,
+  height: height + by * 2,
+});
+
 export const centerOf = ({ x, y, width, height }: Rect) => ({
   x: x + width / 2,
   y: y + height / 2,

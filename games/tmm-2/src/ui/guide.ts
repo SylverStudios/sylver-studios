@@ -11,6 +11,8 @@ export interface Nudge {
   says: string;
   /** How long he may dither before he is told. */
   afterMs: number;
+  /** He is asleep, and this is over the dark. */
+  inTheDark?: boolean;
 }
 
 /** Which way it points, and where its tip goes. */
@@ -96,6 +98,7 @@ export class Guide {
     if (!shown) {
       return;
     }
+    this.root.setDepth(nudge.inTheDark ? DEPTH.sleep : DEPTH.words + 1);
     const { way, alone = false } = spot;
     this.arrow.setVisible(!alone);
     this.words

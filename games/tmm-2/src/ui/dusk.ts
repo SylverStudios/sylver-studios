@@ -11,26 +11,44 @@ const POOL = { across: 150, up: 195, bright: 0.38 };
 /** It fades in this many steps, too small to see. */
 const STEPS = 16;
 
-/** The room goes dark while he is asleep, but for the light round him. What he must still read stays lit. */
+const isSame = (some: ReadonlyArray<Rect>, others: ReadonlyArray<Rect>): boolean =>
+  some.length === others.length &&
+  some.every(({ x, y, width, height }, i) => {
+    const other = others[i]!;
+    return x === other.x && y === other.y && width === other.width && height === other.height;
+  });
+
+/**
+ * Everything goes dark while he is asleep, but for the light round him and what he must still read.
+ * What lies open over either of those is as dark as the rest.
+ */
 export class Dusk {
   private readonly scene: Phaser.Scene;
   private readonly texture: Phaser.Textures.CanvasTexture;
   private readonly veil: Phaser.GameObjects.Image;
+  /** Whatever is open over the game, to the edge of its frame. */
+  covers: ReadonlyArray<Rect> = [];
   private down = false;
+  private him: Point = { x: 0, y: 0 };
+  private lit: ReadonlyArray<Rect> = [];
+  private covered: ReadonlyArray<Rect> = [];
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     scene.textures.remove(KEY);
     this.texture = scene.textures.createCanvas(KEY, 8, 8)!;
-    this.veil = scene.add
-      .image(0, 0, KEY)
-      .setOrigin(0)
-      .setDepth(DEPTH.shop + 2)
-      .setAlpha(0);
+    this.veil = scene.add.image(0, 0, KEY).setOrigin(0).setDepth(DEPTH.night).setAlpha(0);
   }
 
   /** `him` is the middle of the light, and `lit` is whatever stays as bright as ever. */
   place(him: Point, lit: ReadonlyArray<Rect>): void {
+    this.him = him;
+    this.lit = lit;
+    this.paint();
+  }
+
+  private paint(): void {
+    const { him, lit, covered } = this;
     const { width, height } = this.scene.scale;
     const { texture } = this;
     texture.setSize(width, height);
@@ -58,12 +76,21 @@ export class Dusk {
       context.fillRect(x, y, wide, tall);
     }
     context.globalCompositeOperation = "source-over";
+    context.fillStyle = NIGHT;
+    for (const { x, y, width: wide, height: tall } of covered) {
+      context.clearRect(x, y, wide, tall);
+      context.fillRect(x, y, wide, tall);
+    }
     texture.refresh();
     this.veil.setTexture(KEY).setSize(width, height);
   }
 
   /** Falls slowly, and is gone at once. */
   show(down: boolean, calm: boolean): void {
+    if (down && !isSame(this.covers, this.covered)) {
+      this.covered = this.covers;
+      this.paint();
+    }
     if (down === this.down) {
       return;
     }
