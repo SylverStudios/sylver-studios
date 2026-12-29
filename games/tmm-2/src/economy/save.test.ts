@@ -62,7 +62,7 @@ describe("saving", () => {
     expect(load({})).toEqual(createGame());
     const cronies = { "fred-trump": { served: "ages", raises: 99 }, nobody: {} };
     const working = ["fred-trump", "fred-trump", "roy-cohn", "nobody"];
-    expect(load({ cash: -4, mintTier: 400, cronies, working })).toEqual({
+    expect(load({ cash: "lots", mintTier: 400, cronies, working })).toEqual({
       ...createGame(),
       mintTier: 9,
       cronies: { "fred-trump": { served: 0, earned: 0, raises: RAISE.most, away: 0 } },

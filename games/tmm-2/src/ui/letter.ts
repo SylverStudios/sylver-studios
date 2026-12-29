@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
-import { FRAME, PALETTE } from "../art/art.ts";
+import { FONT_SIZE, FRAME, PALETTE } from "../art/art.ts";
+import { RED_CASH } from "../art/looks.ts";
 import { DEPTH } from "../juice/juice.ts";
 import { RELEASE } from "../release.ts";
 
@@ -89,8 +90,11 @@ export class Letter {
     this.body.setY(branded ? 3 : -14);
     this.action.setY(branded ? 73 : 70);
     this.title.setText(copy.title);
-    this.amount.setText(copy.amount).setScale(1);
-    this.amount.setScale(Math.min(1, 230 / this.amount.width));
+    this.amount
+      .setFont(copy.amount.startsWith("-") ? RED_CASH : "cash", FONT_SIZE.cash)
+      .setText(copy.amount)
+      .setScale(1);
+    this.amount.setScale(Math.min(1, 212 / this.amount.width));
     this.body.setText(copy.body).setMaxWidth(232);
     this.action.setText(copy.action);
     this.close = onClose;

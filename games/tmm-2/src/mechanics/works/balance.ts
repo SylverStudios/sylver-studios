@@ -101,8 +101,6 @@ export const QUIET = 12;
 export const AFTER_VISITOR = 3;
 /** The clicks in a second that count as money he is making, when a card says what something costs. */
 export const CLICKS = 3;
-/** What an outcome costs and he has not got comes out of this share of what he makes, for no longer than this. */
-export const GARNISH = { share: 0.5, longest: 60 };
 
 /** Losing a case makes the merchandise pay this many percent more for each step of infamy, and sell all over again. */
 export const INFAMY = 25;

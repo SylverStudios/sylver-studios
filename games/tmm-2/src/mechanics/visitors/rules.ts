@@ -92,7 +92,7 @@ export const CARDS = ["PERSON", "WOMAN", "MAN", "CAMERA", "TV"];
 
 /** Taken out of what you have, so it never wipes anyone out. */
 const bite = ({ state, takings }: Pick<Press, "state" | "takings">, seconds: number): number =>
-  -Math.min(state.cash * 0.05, takings(seconds));
+  -Math.min(Math.max(0, state.cash) * 0.05, takings(seconds));
 
 const golf = (takings: Press["takings"]): Outcome => ({
   words: "IT WENT IN. IT ALWAYS GOES IN.",

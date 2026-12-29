@@ -23,7 +23,6 @@ import {
   ADMIRED,
   AFTER_VISITOR,
   COUNT,
-  GARNISH,
   INFAMY,
   LEARNED,
   OPENS_AFTER,
@@ -40,7 +39,6 @@ import {
   answer,
   buy,
   canBuy,
-  costOf,
   dollarsFor,
   fameOf,
   forSale,
@@ -50,7 +48,6 @@ import {
   luckOf,
   moreOf,
   onTheTable,
-  payingOff,
   peeledOff,
   peeling,
   putAway,
@@ -351,23 +348,21 @@ function comesOut(open: GameState, which: number, outcome: number): GameState {
 }
 
 describe("what comes of it", () => {
-  it("costs what it says, and cannot be chosen without the money if it is certain", () => {
+  it("costs what it says, and leaves him in the red if he has not got it", () => {
     const open = asked("bonwit-teller");
-    const cost = costOf(open, dilemmaOf("bonwit-teller")!.answers[0]!);
-    expect(cost).toBeGreaterThan(0);
-    expect(answer({ ...open, cash: cost / 2 }, 0)).toBeNull();
+    const cost = -dollarsFor(open, dilemmaOf("bonwit-teller")!.answers[0]!.outcomes[0]!.effects);
+    const costs = (cash: number) => entails({ ...open, cash }, "bonwit-teller", 0)[0]!.parts;
     expect(must(answer({ ...open, cash: cost * 2 }, 0)).cash).toBeCloseTo(cost);
-  });
-
-  it("takes what he has not got out of half of what he makes, for a while", () => {
-    const open = { ...asked("demolition"), cash: 0 };
-    const cost = -dollarsFor(open, dilemmaOf("demolition")!.answers[1]!.outcomes[0]!.effects);
-    const told = comesOut(open, 1, 0);
-    expect(told.cash).toBe(0);
-    expect(rates(told).perSecond).toBeCloseTo(rates(open).perSecond * GARNISH.share);
-    const { rate } = works.of(open).open!;
-    expect(payingOff(told)).toBeCloseTo(Math.min(GARNISH.longest, cost / rate / GARNISH.share));
-    expect(payingOff(wait(told, GARNISH.longest + 1))).toBe(0);
+    expect(costs(cost)).toMatchObject([{ text: `-${tightMoney(cost)}` }]);
+    expect(costs(cost / 2)).toMatchObject([{ text: `-${tightMoney(cost)}, IN THE RED` }]);
+    const told = must(answer({ ...open, cash: cost / 2 }, 0));
+    expect(told.cash).toBeCloseTo(-cost / 2);
+    expect(rates(told)).toEqual(rates(open));
+    expect(changes(told)).toMatchObject([{ amount: -cost, red: true }]);
+    const back = must(deserialize(serialize(must(putAway(told)), 0))).state;
+    expect(back.cash).toBe(told.cash);
+    expect(canBuy(back, forSale(back, "build")[0]!)).toBe(false);
+    expect(restart(back).cash).toBe(0);
   });
 
   it("does to his income what the answer and the outcome said it would, until its time is up", () => {
@@ -393,7 +388,7 @@ describe("what comes of it", () => {
   });
 
   it("asks nothing while there might be no room for what comes of it", () => {
-    const cards = ["baja", "trump-soho", "jupiter", "doral", "chicago"];
+    const cards = ["baja", "trump-soho", "jupiter", "doral", "chicago", "erie"];
     const full = cards.reduce(
       (now, thing) => give(now, thing, { id: "refunds", seconds: 60 }),
       before("palos-verdes"),
@@ -557,13 +552,6 @@ describe("Exile", () => {
     expect(infamyOf(lost)).toBe(INFAMY);
     expect(yieldOf(lost, book)).toBeCloseTo(book.income * (1 + INFAMY / 100));
     expect(yieldOf(comesOut(open, 0, 0), book)).toBeCloseTo(0);
-  });
-
-  it("lets him give the sensible answer in a case without a cent", () => {
-    const open = wait(asExile(["fund"], ["case-company"]), OPENS_AFTER + 1);
-    const settled = must(answer({ ...open, cash: 0 }, 0));
-    expect(infamyOf(settled)).toBe(0);
-    expect(payingOff(settled)).toBeGreaterThan(0);
   });
 
   it("keeps the gold to the 25 states he held, until six come back by themselves", () => {

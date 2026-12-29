@@ -14,12 +14,11 @@ import {
   transform,
 } from "valibot";
 import {
-  addEffect,
   canAfford,
+  charge,
   discount,
   dismiss,
   earn,
-  has,
   moveOn,
   rates,
   spend,
@@ -37,7 +36,6 @@ import {
   CLICKS,
   COUNT,
   FADES,
-  GARNISH,
   INFAMY,
   LAST_ERA,
   OPENS_AFTER,
@@ -48,10 +46,10 @@ import {
   WON_2024,
   UPGRADE,
 } from "./balance.ts";
-import { cards, factor, give, MOST, SHORT, without } from "./buffs.ts";
+import { cards, factor, give, MOST } from "./buffs.ts";
 import type { Given } from "./buffs.ts";
-import { BEFORE_NOON, CASES, dilemmaOf, isCase, outcomeFor } from "./dilemmas.ts";
-import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
+import { BEFORE_NOON, CASES, dilemmaOf, outcomeFor } from "./dilemmas.ts";
+import type { Dilemma, Effects, Outcome } from "./dilemmas.ts";
 import { finaleOf, isThing, thingOf, thingsOf } from "./things.ts";
 import STATE_LIST from "../../map/states.json";
 import { FIGHTS } from "../second-term/facts.ts";
@@ -60,7 +58,13 @@ import type { Thing } from "./things.ts";
 import { upgradeFor } from "./upgrades.ts";
 
 /** What he said to a dilemma, and which of its outcomes came of it. */
-export type Said = { thing: string; answer: number; outcome: number };
+export type Said = {
+  thing: string;
+  answer: number;
+  outcome: number;
+  /** What it cost him, if that left him in the red. */
+  red?: number | undefined;
+};
 
 /** The dilemma on the table. Everything it may cost is settled when it opens, so waiting changes nothing. */
 type Open = {
@@ -80,8 +84,6 @@ export type Came = {
   cash: number;
   /** What it changed for good, in dollars a second. */
   gain: number;
-  /** What he had not got: for how many seconds more it comes out of what he makes, and how much a second. */
-  owes?: { seconds: number; amount: number } | undefined;
 };
 
 /** The count, from the moment he has said what he had to say about it. */
@@ -166,7 +168,12 @@ const isSaid = ({ thing, answer, outcome }: Said): boolean =>
   dilemmaOf(thing)?.answers[answer]?.outcomes[outcome] !== undefined;
 
 const known = array(string());
-const said = object({ thing: string(), answer: whole, outcome: whole });
+const said = object({
+  thing: string(),
+  answer: whole,
+  outcome: whole,
+  red: optional(amount),
+});
 const open = object({
   thing: string(),
   rate: amount,
@@ -176,7 +183,6 @@ const open = object({
       outcome: whole,
       cash: pipe(number(), finite()),
       gain: pipe(number(), finite()),
-      owes: optional(object({ seconds: amount, amount })),
     }),
   ),
 });
@@ -537,19 +543,6 @@ export function dollarsFor(state: GameState, { money = 0, dollars = 0 }: Effects
   return (money === 0 ? 0 : round(money * rate)) + dollars;
 }
 
-/**
- * What an answer costs whatever happens. It has to be there first, like the price of anything else, except
- * in a case: a court always lets him pay later, so the sensible answer is never out of reach.
- */
-export function costOf(state: GameState, { outcomes }: Answer): number {
-  const { open } = works.of(state);
-  if (open && isCase(open.thing)) {
-    return 0;
-  }
-  const [only] = outcomes;
-  return outcomes.length === 1 && only ? Math.max(0, -dollarsFor(state, only.effects)) : 0;
-}
-
 /** The same every time for one thing in one game, so going back to a save changes nothing. */
 export function luckOf(state: GameState, thing: string): number {
   let name = 7;
@@ -559,30 +552,13 @@ export function luckOf(state: GameState, thing: string): number {
   return chance((works.of(state).seed ^ name) >>> 0);
 }
 
-/** Seconds for which half of what he makes goes on what he could not pay at once. */
-export const payingOff = (state: GameState): number =>
-  state.effects.find(({ id }) => id === SHORT)?.secondsLeft ?? 0;
-
-/** Takes what he has got. Whatever is missing comes out of what he makes. */
-function charge(state: GameState, sum: number, rate: number): GameState {
-  const missing = Math.max(0, sum - state.cash);
-  const paid = { ...state, cash: Math.max(0, state.cash - sum) };
-  return missing === 0 || rate === 0
-    ? paid
-    : addEffect(paid, {
-        id: SHORT,
-        target: "all",
-        multiplier: 1 - GARNISH.share,
-        secondsLeft: Math.min(GARNISH.longest, payingOff(state) + missing / (rate * GARNISH.share)),
-      });
-}
-
 /** Whatever has his face on it sells again when he loses a case. */
 export const sellsAgain = ({ kind, era }: Thing): boolean =>
   kind === "product" && era === RETURN.era;
 
 /** What an outcome changes for good: what the thing pays, how often he was bankrupt, and his infamy. */
-export function settle(state: GameState, { thing, answer: which, outcome }: Said): GameState {
+export function settle(state: GameState, said: Said): GameState {
+  const { thing, answer: which, outcome } = said;
   const slice = works.of(state);
   const {
     pays = 1,
@@ -593,7 +569,7 @@ export function settle(state: GameState, { thing, answer: which, outcome }: Said
   const again = slice.done.map(thingOf).filter((each) => sellsAgain(each) && infamy > 0);
   return works.put(state, {
     runs: { ...slice.runs, ...Object.fromEntries(again.map(({ id, seconds }) => [id, seconds])) },
-    answers: [...slice.answers, { thing, answer: which, outcome }],
+    answers: [...slice.answers, said],
     shares: {
       ...slice.shares,
       ...(pays !== 1 && { [thing]: pays }),
@@ -612,9 +588,9 @@ export function comeOut(state: GameState, said: Said): GameState {
   const { thing, answer: which, outcome } = said;
   const rate = works.of(state).open?.rate ?? 0;
   const money = dollarsFor(state, dilemmaOf(thing)!.answers[which]!.outcomes[outcome]!.effects);
-  const settled = settle(money >= 0 ? earn(state, money) : charge(state, -money, rate), said);
-  const seconds = payingOff(settled) - payingOff(state);
-  const amount = rates(without(settled, SHORT)).perSecond - rates(settled).perSecond;
+  const paid = money >= 0 ? earn(state, money) : charge(state, -money);
+  const red = money < 0 && paid.cash < 0;
+  const settled = settle(paid, red ? { ...said, red: -money } : said);
   const job = dilemmaOf(thing)!.costs_job;
   return works.put(job ? dismiss(settled, job) : settled, {
     open: {
@@ -623,19 +599,18 @@ export function comeOut(state: GameState, said: Said): GameState {
       said: {
         answer: which,
         outcome,
-        cash: settled.cash - state.cash,
+        cash: paid.cash - state.cash,
         gain: gainFrom(state, said),
-        owes: seconds > 0 ? { seconds, amount } : undefined,
       },
     },
   });
 }
 
-/** Answers the dilemma on the table. Null when it is answered already, or he has not got what it costs. */
+/** Answers the dilemma on the table. Null when it is answered already. What he cannot pay leaves him in the red. */
 export function answer(state: GameState, which: number): GameState | null {
   const card = onTheTable(state);
   const chosen = card?.dilemma.answers[which];
-  if (!card || !chosen || card.said || !has(state, costOf(state, chosen))) {
+  if (!card || !chosen || card.said) {
     return null;
   }
   const { thing } = card;
@@ -788,9 +763,6 @@ function comeBack(state: GameState, seconds: number): GameState {
   return returned >= COMES_BACK - DRIFT ? finish(next) : next;
 }
 
-/** An answer may put him in the red, and leave a buff behind. */
-const ANSWER_LEAVES = 2;
-
 /**
  * Puts whatever has waited longest on the table, once whoever is crossing the screen has gone and there is
  * room beside him for whatever it may leave behind.
@@ -803,7 +775,7 @@ function deal(state: GameState, seconds: number): GameState {
   const busy = visitors.of(state).now !== null || isOffered(state);
   const left = Math.max(busy ? AFTER_VISITOR : 0, quiet - seconds);
   const [next, ...others] = waiting;
-  const full = cards(state).length > MOST - ANSWER_LEAVES;
+  const full = cards(state).length >= MOST;
   if (left > DRIFT || next === undefined || full) {
     return works.put(state, { quiet: left > DRIFT ? left : 0 });
   }

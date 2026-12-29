@@ -66,9 +66,10 @@ describe("receipts", () => {
   it("announces no card, and files its thing at once and the decision once it is away", () => {
     const said = { thing: "trump-village", answer: 0, outcome: 0 };
     const card = { ...said, rate: 1, row: null, said: { ...said, cash: 0, gain: 0 } };
-    const open = advance(works.put(fresh, { open: card, answers: [said] }), 1);
+    const open = advance(works.put(fresh, { open: card, answers: [{ ...said, red: 90 }] }), 1);
     expect(book(open)).toEqual([]);
     const away = advance(putAway(open)!, 0.1);
+    expect(readingOf(reading.of(away).book[0]!)?.note).toBe("YOU PAID $90, AND WERE IN THE RED");
     expect([news(away), book(away)]).toEqual([[], ["decision/trump-village/0/0"]]);
     const asks = own(fresh, "trump-village");
     expect([news(asks), book(asks)]).toEqual([[], ["thing/trump-village"]]);
