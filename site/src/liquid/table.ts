@@ -499,6 +499,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         body.center.y - sunk + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
         still ? 0 : grip ? 18 : 20 * c.lit - 44 * c.press,
       );
+      body.group.renderOrder = body.group.position.z;
       body.group.scale.setScalar((rect.width / 400) * size);
       body.pixel.value = 1 / (renderer.getPixelRatio() * body.group.scale.x || 1);
     }

@@ -511,7 +511,6 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
     shininess: 90,
     specular: 16777215,
     transparent: true,
-    depthWrite: false,
   });
   const pixel = { value: 1 };
   edge.onBeforeCompile = (shader) => {
@@ -533,7 +532,12 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
           `point=position+(cameraPosition.z<0.?0.:pixel)*objectNormal;
        transformed=point;
        #include <project_vertex>
-       ray=mvPosition.xyz*mat3(modelViewMatrix);`,
+       ray=mvPosition.xyz*mat3(modelViewMatrix);
+       if(cameraPosition.z>0.){
+         float pad=pixel/max(abs(normalize(ray).z),.01);
+         vec4 depth=projectionMatrix*(mvPosition+vec4(normalize(mvPosition.xyz)*pad*length(modelViewMatrix[0].xyz),0.));
+         gl_Position.z=depth.z/depth.w*gl_Position.w;
+       }`,
         );
     shader.fragmentShader =
       shared +
@@ -553,6 +557,7 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
          d=length(offset(point+dir*hi));
        }
        diffuseColor.a*=over(1.5-d,grade(d));
+       if(diffuseColor.a==0.) discard;
        #include <opaque_fragment>`,
       );
   };
