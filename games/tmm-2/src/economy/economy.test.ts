@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "vite-plus/test";
 import { TRANSITIONS } from "../content/story.ts";
 import { works } from "../mechanics/works/model.ts";
 import { CLICK_SHARE, DENOMINATIONS } from "./balance.ts";
-import { advance, click, createGame, hire, rates, upgradeMint } from "./economy.ts";
+import { advance, click, createGame, earn, hire, rates, spend, upgradeMint } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 
 const rich = (patch: Partial<GameState> = {}): GameState => ({
@@ -40,6 +40,13 @@ describe("buying", () => {
   it("bounces every purchase you cannot afford", () => {
     expect(hire(createGame(), "fred-trump")).toBeNull();
     expect(upgradeMint(createGame())).toBeNull();
+  });
+
+  it("takes nothing that puts him in the red or any deeper, and lets him earn his way out", () => {
+    const [poor, owing] = [rich({ cash: 5 }), rich({ cash: -5 })];
+    expect([earn(poor, -9).cash, earn(owing, -9).cash]).toEqual([0, -5]);
+    expect(spend(owing, 0)).toBeNull();
+    expect(click(owing)).toMatchObject({ cash: -4.99, lifetimeEarned: 0.01 });
   });
 
   it("stops upgrading the mint at the hundred", () => {

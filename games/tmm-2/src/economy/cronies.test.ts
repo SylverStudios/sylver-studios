@@ -274,6 +274,7 @@ describe("loyalty", () => {
     expect(flipped.cash).toBeCloseTo(turned.cash + perSecond * SWEAT_SECONDS - 100);
     expect(flipped.gone).toEqual([{ id: "roy-cohn", how: "left" }]);
     expect(flipCost({ ...turned, cash: 50 }, "roy-cohn")).toBe(25);
+    expect(flipCost({ ...turned, cash: -50 }, "roy-cohn")).toBe(0);
   });
 
   it("brings them back after a while, whoever they are, however often", () => {

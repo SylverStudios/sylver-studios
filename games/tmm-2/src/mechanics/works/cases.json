@@ -685,7 +685,7 @@
             "result": "You win at your own club. The market does not.",
             "effects": {
               "buff": {
-                "id": "debt",
+                "id": "slump",
                 "seconds": 20
               }
             }

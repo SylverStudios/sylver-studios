@@ -34,11 +34,12 @@ export function buffOf(id: string): Buff {
 /** Where its picture is on the sheets. */
 export const frameOf = ({ id }: Buff): number => BUFFS.findIndex((each) => each.id === id);
 
+/** On the same sheets, after the last of them: the bill for what leaves him in the red. */
+export const RED = BUFFS.length;
+
 export const isGood = ({ target, multiplier }: Buff): boolean =>
   target === "prices" ? multiplier < 1 : multiplier > 1;
 
-/** What he could not pay at once, coming out of what he makes. */
-export const SHORT = "works-short";
 const KIND = "card";
 
 /** No card comes up that could leave him with more than this many. */
@@ -53,7 +54,7 @@ export interface Running {
   /** Its name in the save. */
   key: string;
   buff: Buff;
-  /** The card that it came from. Empty for what he owes, which may come from several. */
+  /** The card that it came from. Empty for a post. */
   thing: string;
   /** How long it lasts in all, and how much of that is left. */
   seconds: number;
@@ -94,9 +95,6 @@ const fromEffects = (effects: GameState["effects"]): ReadonlyArray<Running> =>
   effects.flatMap(({ id: key, secondsLeft: left }) => {
     if (left === null) {
       return [];
-    }
-    if (key === SHORT) {
-      return [{ key, buff: buffOf("debt"), thing: "", seconds: 60, left }];
     }
     const [kind, thing = "", id, seconds] = key.split("/");
     const buff = BUFFS.find((each) => each.id === id);

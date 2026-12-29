@@ -15,7 +15,7 @@ import {
   tightRate,
 } from "../../economy/format.ts";
 import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, UPGRADE, WON_2024 } from "./balance.ts";
-import { buffOf, frameOf, give, isGood, POSTED, without } from "./buffs.ts";
+import { buffOf, frameOf, give, isGood, POSTED, RED, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
 import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
 import { finaleOf, isThing, THINGS, thingOf } from "./things.ts";
@@ -25,12 +25,10 @@ import { upgradeFor } from "./upgrades.ts";
 import type { Kind, Thing } from "./things.ts";
 import {
   comeOut,
-  costOf,
   dollarsFor,
   forSale,
   leaves,
   onTheTable,
-  payingOff,
   priceOf,
   restOf,
   fameFrom,
@@ -205,8 +203,8 @@ export interface Change {
   seconds?: number;
   /** What it is, for the outcome to print over the figure. */
   what: string;
-  /** It takes whatever he has. */
-  all?: boolean;
+  /** It costs more than he has. */
+  red?: boolean;
 }
 
 /** What has come of the answer on the table, in the order in which it happened. Nothing until he has answered. */
@@ -216,7 +214,8 @@ export function changes(state: GameState): ReadonlyArray<Change> {
     return [];
   }
   const { thing, outcome } = table;
-  const { cash, gain, owes } = table.said;
+  const { cash, gain } = table.said;
+  const red = works.of(state).answers.at(-1)?.red !== undefined;
   const { infamy = 0, pays, bankrupt, also } = outcome.effects;
   const subject = isThing(thing) ? thingOf(thing) : null;
   const name = also
@@ -231,12 +230,12 @@ export function changes(state: GameState): ReadonlyArray<Change> {
   const impact = buff && impactOf(buffOf(buff.id), state, give(state, thing, buff));
   const list: ReadonlyArray<Change | false | null> = [
     cash !== 0 && {
-      icon: "bill",
+      icon: red ? RED : "bill",
       good: cash > 0,
       amount: cash,
       per: "ONCE",
-      what: cash > 0 ? "YOU GET" : owes ? "YOU PAY ALL YOU HAD" : "YOU PAY",
-      all: owes !== undefined,
+      what: cash > 0 ? "YOU GET" : red ? "YOU PAY, AND ARE IN THE RED" : "YOU PAY",
+      red,
     },
     gain !== 0 && {
       icon: infamy > 0 || sells(thing) ? "tag" : "income",
@@ -259,14 +258,6 @@ export function changes(state: GameState): ReadonlyArray<Change> {
         per: "MERCHANDISE",
         what: "INFAMY, FOR GOOD",
       },
-    owes !== undefined && {
-      icon: frameOf(buffOf("debt")),
-      good: false,
-      amount: -owes.amount,
-      per: "SECOND",
-      seconds: owes.seconds,
-      what: `IN THE RED, ${payingOff(state) > owes.seconds + 1 ? `${Math.ceil(owes.seconds)} SECONDS MORE` : `FOR ${Math.ceil(owes.seconds)} SECONDS`}`,
-    },
     given &&
       impact && {
         icon: frameOf(given),
@@ -319,13 +310,13 @@ export interface Glance {
 
 const SUFFIX = { ONCE: "", SECOND: "/SEC", CLICK: "/CLICK", PRICE: " PRICES", MERCHANDISE: "" };
 
-const partOf = ({ icon, good, amount, percent: share, per, seconds, all }: Change): Part => {
+const partOf = ({ icon, good, amount, percent: share, per, seconds, red }: Change): Part => {
   const size = Math.abs(amount);
   const figure = share ? `${size}%` : tightMoney(size);
   return {
     icon,
     good,
-    text: all ? "ALL YOUR CASH" : `${amount < 0 ? "-" : "+"}${figure}${SUFFIX[per]}`,
+    text: `${amount < 0 ? "-" : "+"}${figure}${SUFFIX[per]}${red ? ", IN THE RED" : ""}`,
     ...(seconds !== undefined && { seconds: Math.ceil(seconds) }),
   };
 };
@@ -342,15 +333,13 @@ export function entails(state: GameState, thing: string, which: number): Readonl
   if (chosen.claims !== undefined) {
     return [{ mark: null, parts: [{ text: chosen.claims, good: null }] }];
   }
-  // What he cannot pay for yet says what it costs, and not what is in his pocket.
-  const able = { ...state, cash: Math.max(state.cash, costOf(state, chosen)) };
   const all = chosen.outcomes
     .map(({ good, effects }, outcome) => ({
       good,
       dollars: dollarsFor(state, effects),
       parts: [
         ...(effects.bankrupt ? [{ text: "BANKRUPT", good: false }] : []),
-        ...(changes(comeOut(able, { thing, answer: which, outcome })) ?? []).map(partOf),
+        ...(changes(comeOut(state, { thing, answer: which, outcome })) ?? []).map(partOf),
       ],
     }))
     .toSorted((a, b) => Number(b.good) - Number(a.good) || b.dollars - a.dollars);

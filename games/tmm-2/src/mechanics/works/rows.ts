@@ -60,7 +60,7 @@ function printed(state: GameState, offer: Offer): ButtonFace {
       owned: stake,
       ...(needs > 0 && { steps: { done: Math.min(stake, needs), of: needs } }),
     }),
-    progress: state.cash / price,
+    progress: Math.max(0, state.cash / price),
     ready: canAfford(state, price),
     frame: 0,
     picture: inShop(thing.art),

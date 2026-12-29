@@ -11,7 +11,6 @@ export interface Offer {
   lines: ReadonlyArray<Glance>;
   /** The key that presses it. */
   key: string;
-  ready: boolean;
 }
 
 const HOVERS = !matchMedia("(hover: none)").matches;
@@ -41,7 +40,6 @@ export class Choice {
   private readonly hop = new Spring(1, 520, 15);
   private readonly color: number;
   private size = { width: 10, height: 10 };
-  private ready = true;
   private hovered = false;
 
   constructor(scene: Phaser.Scene, color: number, tips: Tips, press: () => void) {
@@ -77,7 +75,6 @@ export class Choice {
     const under = this.print(offer, room);
     const height = Math.max(LEAST, tall + (centered ? 4 : under + 4));
     this.size = { width, height };
-    this.ready = offer.ready;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     this.says.setPosition(
       centered ? -Math.round(this.says.width / 2) : left + PAD,
@@ -92,7 +89,7 @@ export class Choice {
   }
 
   /** Each line on a plate of its own, behind a mark: a tick for what is certain, and a question for what is not. */
-  private print({ lines, ready }: Offer, room: number): number {
+  private print({ lines }: Offer, room: number): number {
     const { scene } = this;
     const width = room + 4;
     this.lines.removeAll(true);
@@ -117,9 +114,6 @@ export class Choice {
         x += piece.width + LINE.gap;
       };
       parts.forEach(add);
-      if (!ready) {
-        add({ text: "NOT ENOUGH MONEY", good: null });
-      }
       if (mark === "sure") {
         this.lines.add(scene.add.image(3, top + 2, "sure").setOrigin(0));
       } else if (mark) {
@@ -183,22 +177,20 @@ export class Choice {
   }
 
   private draw(): void {
-    const { ready, hovered, plate } = this;
+    const { hovered, plate } = this;
     const { width, height } = this.size;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
-    this.says.setTint(ready ? 0xff_ff_ff : PALETTE.dim);
-    this.lines.setAlpha(ready ? 1 : 0.55);
     plate
       .clear()
       .fillStyle(PALETTE.ink)
       .fillRect(left, top, width, height)
-      .fillStyle(ready ? PALETTE.gold : 0x6a_5a_50)
+      .fillStyle(PALETTE.gold)
       .fillRect(left + 1, top + 1, width - 2, height - 2)
-      .fillStyle(ready ? this.color : 0x3a_30_30)
+      .fillStyle(this.color)
       .fillRect(left + 2, top + 2, width - 4, height - 5)
-      .fillStyle(0xff_ff_ff, ready ? (hovered ? 0.18 : 0) : 0)
+      .fillStyle(0xff_ff_ff, hovered ? 0.18 : 0)
       .fillRect(left + 2, top + 2, width - 4, height - 5)
-      .fillStyle(0xff_ff_ff, ready ? 0.22 : 0.06)
+      .fillStyle(0xff_ff_ff, 0.22)
       .fillRect(left + 2, top + 2, width - 4, 1);
   }
 }
