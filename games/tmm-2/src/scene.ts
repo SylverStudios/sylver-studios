@@ -40,6 +40,7 @@ import { SettingsStore } from "./settings.ts";
 import type { Greeting, Stage } from "./stage/stage.ts";
 import { Views } from "./stage/views.ts";
 import { Session } from "./session.ts";
+import { againPage } from "./ui/again-page.ts";
 import { Banner } from "./ui/banner.ts";
 import type { ShopButton } from "./ui/button.ts";
 import { CashReadout } from "./ui/cash.ts";
@@ -214,6 +215,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.started = false;
     this.asleep = false;
+    this.greeted.clear();
     this.floor = new Floor();
     drawInterface(this);
     drawLooks(this);
@@ -289,10 +291,17 @@ export class GameScene extends Phaser.Scene {
         this.audio,
         this.settings,
         () => this.moveSave(),
+        () => this.overlays.show("again"),
         HOVERS ? () => this.overlays.show("keys") : null,
         this.switchEras,
       ),
     );
+    const { page, ...asks } = againPage(
+      this,
+      () => this.overlays.show("settings"),
+      () => this.startOver(),
+    );
+    this.overlays.fill("again", page, asks);
     this.overlays.fill(
       "keys",
       keysPage(this, () => this.session.state.era),
@@ -539,11 +548,7 @@ export class GameScene extends Phaser.Scene {
       act: (change) => session.act(change),
       note: (change) => session.note(change),
       poke: ({ x, y }) => this.withdraw(x, y),
-      restart: () => {
-        // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
-        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => session.restart());
-        this.scene.restart();
-      },
+      restart: () => this.startOver(),
     };
   }
 
@@ -835,6 +840,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /** Back to the first era, with what each mechanic keeps. */
+  private startOver(): void {
+    // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.session.restart());
+    this.scene.restart();
+  }
+
   private place(): void {
     const { width, height } = this.scale;
     const spots = layout(width, height);
@@ -896,6 +908,8 @@ export class GameScene extends Phaser.Scene {
       if (this.overlays.open) {
         if (event.key === "Escape") {
           this.overlays.close();
+        } else if (!event.repeat) {
+          this.overlays.key(event.key);
         }
         return;
       }

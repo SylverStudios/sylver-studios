@@ -574,6 +574,57 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
   await context.close();
 });
 
+test(
+  "START OVER asks once, and keeps the game unless told otherwise",
+  { timeout: 90_000 },
+  async () => {
+    const { state } = deciding;
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      {
+        ...deciding,
+        savedAt: Date.now(),
+        state: {
+          ...state,
+          ...atWork("fred-trump", 5),
+          era: "casinos",
+          mechanics: { ...state.mechanics, achievements: { earned: { "self-made": 5 } } },
+        },
+      },
+    );
+    const ask = async () => {
+      await page.mouse.click(...(await dock(page, "settings")).at);
+      await play(page, 0.5);
+      await page.mouse.click(360, 456);
+      await play(page, 0.5);
+    };
+    await page.keyboard.press("Enter");
+    await play(page, 0.3);
+    await ask();
+    await page.keyboard.press("Enter");
+    await play(page, 0.5);
+    await page.keyboard.press("Escape");
+    await play(page, 0.5);
+    const kept = await savedState(page);
+    assert.deepEqual([kept.era, kept.working], ["casinos", ["fred-trump"]]);
+
+    await ask();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await play(page, 1.5);
+    await page.keyboard.press("Enter");
+    await play(page, 0.5);
+    await page.keyboard.press("Space");
+    const { era, clicks, working, mechanics } = await savedState(page);
+    assert.deepEqual([era, clicks, working], ["trust-fund-kid", 1, []]);
+    assert.deepEqual(mechanics.works.done, []);
+    assert.equal(mechanics.achievements.earned["self-made"], 5);
+    assert.ok(mechanics.statistics.before.earned >= state.lifetimeEarned, "ALL TIME takes it in");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async () => {
   const save = {
     version: 1,

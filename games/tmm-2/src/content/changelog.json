@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.21.0",
+    "date": "2026-12-29",
+    "lines": [
+      "You can start over from the first era whenever you like, with START OVER in the settings."
+    ]
+  },
+  {
     "version": "0.20.0",
     "date": "2026-12-29",
     "lines": [

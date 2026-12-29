@@ -8,6 +8,7 @@ export type OverlayId =
   | "achievements"
   | "statistics"
   | "settings"
+  | "again"
   | "petition"
   | "keys"
   | "receipts"
@@ -17,6 +18,7 @@ const TITLES: Readonly<Record<OverlayId, string>> = {
   achievements: "ACHIEVEMENTS",
   statistics: "STATISTICS",
   settings: "SETTINGS",
+  again: "START OVER?",
   petition: "CHAPTER 11",
   keys: "KEYBOARD",
   receipts: "RECEIPTS",
@@ -32,11 +34,13 @@ export type Page = (
   area: Rect,
 ) => ((deltaMs: number) => void) | void;
 
-interface Opening {
+export interface Opening {
   /** Runs each time it is opened, before its page is made, and not when that is made again. */
   opens?: () => void;
   /** How much of what it holds he has not had open. */
   unread?: () => number;
+  /** Hears every key but Escape while it is open. */
+  key?: (key: string) => void;
 }
 
 const MOST = { width: 420, height: 300 };
@@ -68,6 +72,12 @@ export class Overlays {
 
   unread(id: OverlayId): number {
     return this.pages.get(id)?.unread?.() ?? 0;
+  }
+
+  key(key: string): void {
+    if (this.showing) {
+      this.pages.get(this.showing)?.key?.(key);
+    }
   }
 
   show(id: OverlayId): void {
