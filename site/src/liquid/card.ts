@@ -173,12 +173,12 @@ const ICONS: Record<string, ReadonlyArray<string>> = {
   ],
 };
 
-function surface(w: number, h: number) {
+function surface(w: number, h: number, scale = 3) {
   const c = document.createElement("canvas");
-  c.width = w * 3;
-  c.height = h * 3;
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
   const g = c.getContext("2d")!;
-  g.scale(3, 3);
+  g.scale(scale, scale);
   return g;
 }
 
@@ -296,8 +296,8 @@ const CLASSIC = {
 };
 const SMALL = { title: [323, 50], text: [366, 29, 35], measure: 330, icon: 30, date: 29, rule: 2 };
 
-function label(back: boolean, card: Face, small: boolean, glyph?: HTMLImageElement) {
-  const g = surface(400, 570);
+function label(back: boolean, card: Face, small: boolean, width: number, glyph?: HTMLImageElement) {
+  const g = surface(400, 570, width / 400);
   function text(str: string, x: number, y: number, font: string, max = 370) {
     g.font = font;
     g.fillText(str, x, y, max);
@@ -396,11 +396,11 @@ function album(arrived: () => void) {
     /** What is drawn for a card, with anything that did not arrive the last time asked for again. */
     print(card: Face) {
       const small = matchMedia("(max-width:720px)").matches;
-      const key = JSON.stringify([small, card]);
+      const key = JSON.stringify(card);
       let made = prints.get(key);
       if (made === undefined)
         prints.set(key, (made = print(card, small, pictures.drawing, arrived)));
-      made.ask();
+      made.ask(small);
       return made;
     },
     dispose() {
@@ -426,8 +426,19 @@ function print(
   const away = new AbortController();
   let glyph: HTMLImageElement | undefined;
   const labels = [drawn(), drawn()];
-  const write = () => labels.forEach((side, i) => side.put(label(!!i, card, small, glyph)));
-  write();
+  let width = 0,
+    requested = 0;
+  let timer: number | undefined;
+  const write = () => {
+    if (width) labels.forEach((side, i) => side.put(label(!!i, card, small, width, glyph)));
+  };
+  const resize = () => {
+    if (width === requested || timer !== undefined) return false;
+    if (width) for (const side of labels) side.texture.dispose();
+    width = requested;
+    write();
+    return true;
+  };
   const letter = () => {
     if (away.signal.aborted) return;
     write();
@@ -461,7 +472,25 @@ function print(
   return {
     labels: labels.map((side) => side.texture),
     coins: coins?.texture,
-    ask() {
+    fit(pixels: number) {
+      const next = Math.min(1200, Math.ceil(pixels / 40) * 40);
+      if (!next || next === requested) return;
+      requested = next;
+      if (!width) resize();
+      else {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          arrived();
+        }, 180);
+      }
+    },
+    resize,
+    ask(compact: boolean) {
+      if (compact !== small) {
+        small = compact;
+        if (card.classic) write();
+      }
       for (const [address, draw] of wanted) {
         const picture = drawing(address);
         const use = () => {
@@ -472,6 +501,7 @@ function print(
       }
     },
     dispose() {
+      clearTimeout(timer);
       away.abort();
       for (const side of coins ? [...labels, coins] : labels) {
         side.clear();
@@ -616,13 +646,15 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
     return plane;
   });
   const picture = (address: string | undefined) => (address ? pictures.texture(address) : blank);
+  let print: ReturnType<Album["print"]>;
   return {
     group,
     pixel,
     faces,
     /** Makes it the card of a game, whose facts the page writes from the game's game.json. */
     dress(card: Face) {
-      const { labels, coins: pieces = blank } = pictures.print(card);
+      print = pictures.print(card);
+      const { labels, coins: pieces = blank } = print;
       era.value = card.classic ? 1 : 0;
       sky.value = card.sky === "deep" ? 1 : 0;
       stamped.value = card.stamped ? 1 : 0;
@@ -632,6 +664,8 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
       coins.value = pieces;
       token.value = picture(card.token);
     },
+    fit: (pixels: number) => print.fit(pixels),
+    resize: () => print.resize(),
     /** The pictures it is dressed in. */
     textures: () => [...lettering, coins, portrait, token].map(({ value }) => value),
     center,
