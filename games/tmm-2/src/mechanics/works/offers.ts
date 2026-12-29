@@ -1,6 +1,6 @@
 import { canAfford, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
-import { FADES, LEARNED, UPGRADE } from "./balance.ts";
+import { FADES, LEARNED, MORE, UPGRADE } from "./balance.ts";
 import { thingOf, thingsOf } from "./things.ts";
 import type { Thing } from "./things.ts";
 import {
@@ -11,7 +11,7 @@ import {
   moreOf,
   priceOf,
   putIn,
-  stakeIn,
+  unitsIn,
   takesMore,
   takesUpgrade,
   upgrade,
@@ -112,7 +112,7 @@ function stakes(state: GameState): ReadonlyArray<Offer> {
     .filter((thing) => takesMore(state, thing))
     .map((thing): Offer => {
       const price = moreOf(state, thing);
-      const gain = (yieldOf(state, thing) * times) / stakeIn(state, thing);
+      const gain = (yieldOf(state, thing) * times) * MORE.adds / unitsIn(state, thing);
       return { id: thing.id, thing, how: "more", price, gain, back: price / gain };
     })
     .toSorted((a, b) => b.gain - a.gain);

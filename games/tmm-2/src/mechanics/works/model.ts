@@ -300,7 +300,36 @@ const isState = (name: string): boolean => STATE_NAMES.has(name);
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
 const REMEMBERED = 24;
-export const isDone = (state: GameState, id: string): boolean => works.of(state).done.includes(id);
+const SETS = new WeakMap<ReadonlyArray<string>, Set<string>>();
+const setOf = (list: ReadonlyArray<string>): Set<string> => {
+  let found = SETS.get(list);
+  if (!found) {
+    SETS.set(list, (found = new Set(list)));
+  }
+  return found;
+};
+export const isDone = (state: GameState, id: string): boolean =>
+  setOf(works.of(state).done).has(id);
+/** Remembers a figure for as long as both of the things it is worked out from are the same. */
+const twice = (
+  a: (state: GameState) => object,
+  b: (state: GameState) => object,
+  work: (state: GameState) => number,
+): ((state: GameState) => number) => {
+  const known = new WeakMap<object, WeakMap<object, number>>();
+  return (state) => {
+    const [x, y] = [a(state), b(state)];
+    const inner = known.get(x) ?? new WeakMap<object, number>();
+    known.set(x, inner);
+    const had = inner.get(y);
+    if (had !== undefined) {
+      return had;
+    }
+    const found = work(state);
+    inner.set(y, found);
+    return found;
+  };
+};
 
 interface Progress {
   done: number;
@@ -375,6 +404,10 @@ export const priceOf = (state: GameState, { price }: Thing): number => now(state
 /** How often he has put money into a thing, the first time included. */
 export const stakeIn = (state: GameState, { id }: Thing): number =>
   isDone(state, id) ? 1 + (works.of(state).more[id] ?? 0) : 0;
+
+/** What a thing pays, in times what it paid at first, before its upgrade. */
+export const unitsIn = (state: GameState, thing: Thing): number =>
+  1 + (Math.max(1, stakeIn(state, thing)) - 1) * MORE.adds;
 
 /** What it costs to put more into something he has. */
 export const moreOf = (state: GameState, thing: Thing): number =>
@@ -476,7 +509,7 @@ const shareOf = (state: GameState, id: string): number => works.of(state).shares
 
 /** What its upgrade multiplies what a thing pays by. */
 const timesOf = (state: GameState, id: string): number =>
-  works.of(state).upgraded.includes(id) ? UPGRADE.times : 1;
+  setOf(works.of(state).upgraded).has(id) ? UPGRADE.times : 1;
 
 /** What one thing brings in a second, before the multipliers that all of them share. */
 export function yieldOf(state: GameState, thing: Thing): number {
@@ -488,7 +521,7 @@ export function yieldOf(state: GameState, thing: Thing): number {
   const infamous = kind === "product" && era === RETURN.era ? 1 + infamyOf(state) / 100 : 1;
   const sold = kind === "product" ? factor(state, "merchandise") : 1;
   const each = income * sells * shareOf(state, id) * infamous * sold * factor(state, "one", id);
-  return each * Math.max(1, stakeIn(state, thing)) * timesOf(state, id);
+  return each * unitsIn(state, thing) * timesOf(state, id);
 }
 
 /** How many percent of fame a thing gives him, once it is his. */
@@ -496,8 +529,12 @@ export const fameFrom = (state: GameState, { id, kind, fame }: Thing): number =>
   fame * (kind === "moment" ? shareOf(state, id) : 1);
 
 /** How many percent more everything he owns pays, all told. */
-export const fameOf = (state: GameState): number =>
-  works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), fameBeside(state));
+export const fameOf = twice(
+  (state) => works.of(state),
+  (state) => secondTerm.of(state),
+  (state) =>
+    works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), fameBeside(state)),
+);
 
 /** How many percent more his merchandise pays for all the cases he has lost. */
 export const infamyOf = (state: GameState): number =>
@@ -873,7 +910,11 @@ export default defineMechanic(works, {
   owns: isDone,
   unlock: "trust-fund-kid",
   rent: true,
-  income: (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),
+  income: twice(
+    (state) => works.of(state),
+    (state) => state.effects,
+    (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),
+  ),
   modifiers: (state) => [
     { target: works.id, multiplier: 1 + (fameOf(state) * factor(state, "fame")) / 100 },
   ],

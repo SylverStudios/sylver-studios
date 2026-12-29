@@ -162,7 +162,7 @@ export const placesIn = (era: EraId): number => PLACES[era];
 export const SECONDS_PER_WITHDRAWAL = 4;
 
 /** Someone who has turned sweats this long before they flip. */
-export const SWEAT_SECONDS = 30;
+export const SWEAT_SECONDS = (globalThis as unknown as { LAB?: Record<string, number> }).LAB?.sweat ?? 30;
 
 /** Firing pays this share of what someone made you since they were hired. */
 export const SEVERANCE = { loyal: 0.25, turned: 1 };

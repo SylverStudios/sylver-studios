@@ -20,7 +20,7 @@ export const DENOMINATIONS: ReadonlyArray<Denomination> = [
 ];
 
 /** With each new era a click also pays this much more of a second's income. */
-export const CLICK_SHARE = 0.02;
+export const CLICK_SHARE = (globalThis as unknown as { LAB?: Record<string, number> }).LAB?.clickShare ?? 0.02;
 
 /** There is no more money than this. It is where the names for it end, in `format.ts`. */
 export const ALL_THE_MONEY = 9.99e65;

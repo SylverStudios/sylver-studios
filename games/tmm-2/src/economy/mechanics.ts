@@ -41,8 +41,15 @@ export function install(...extra: ReadonlyArray<Mechanic>): () => void {
   };
 }
 
+const OPEN = new Map<string, ReadonlyArray<Mechanic>>();
 export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {
-  return mechanics().filter(({ unlock }) => reached(state.era, unlock));
+  const had = OPEN.get(state.era);
+  if (had) {
+    return had;
+  }
+  const found = mechanics().filter(({ unlock }) => reached(state.era, unlock));
+  OPEN.set(state.era, found);
+  return found;
 }
 
 /** Whether one of them is holding the game until he has decided something. */

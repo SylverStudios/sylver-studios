@@ -1,5 +1,5 @@
 import { array, boolean, number, object, optional, parse, picklist, string } from "valibot";
-import { DEALS, ONCE, PLAYED } from "./balance.ts";
+import { DEALS, ONCE, PLAYED, SPREAD } from "./balance.ts";
 import type { EraId } from "../../economy/eras.ts";
 import list from "./things.json";
 
@@ -80,6 +80,15 @@ const round = (amount: number): number => {
 
 const NOTHING = { income: 0, lump: 0, seconds: 0, fame: 0 };
 
+/** One of five grades by the thing's name, evenly spaced around 1. */
+function graded(id: string): number {
+  let name = 7;
+  for (const letter of id) {
+    name = (Math.imul(name, 31) + letter.charCodeAt(0)) >>> 0;
+  }
+  return Math.exp(SPREAD.by * (((name >>> 4) % 5) / 2 - 1));
+}
+
 /** Everything there is to have, era by era, from the cheapest to what ends it. The list has it in that order. */
 export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap(({ id: era, prices, payback, fame }) => {
   const [first, last, finale] = prices;
@@ -92,7 +101,7 @@ export const THINGS: ReadonlyArray<Thing> = PLAYED.flatMap(({ id: era, prices, p
     const price = round(first * (last / first) ** (i / steps));
     const pays = price / (payback[0] * (payback[1] / payback[0]) ** (i / steps));
     if (fact.kind === "building") {
-      return { ...fact, ...NOTHING, era, price, income: pays * (fact.deal ? DEALS[fact.deal] : 1) };
+      return { ...fact, ...NOTHING, era, price, income: pays * (fact.deal ? DEALS[fact.deal] : 1) * graded(fact.id) };
     }
     const { product, stunt } = ONCE;
     const famous = { ...fact, ...NOTHING, era, price, fame: fame * ONCE[fact.kind].fame };

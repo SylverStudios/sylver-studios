@@ -61,10 +61,16 @@ export interface Running {
 }
 
 /** What decisions and his last post have left him with. The save knows each by its name: "card/taj-mahal/credit/60". */
-export const running = (state: GameState): ReadonlyArray<Running> => [
-  ...cards(state),
-  ...posts(state),
-];
+const RUNNING = new WeakMap<GameState, ReadonlyArray<Running>>();
+export const running = (state: GameState): ReadonlyArray<Running> => {
+  const had = RUNNING.get(state);
+  if (had) {
+    return had;
+  }
+  const found = [...cards(state), ...posts(state)];
+  RUNNING.set(state, found);
+  return found;
+};
 
 function posts(state: GameState): ReadonlyArray<Running> {
   const now = frenzy(state);

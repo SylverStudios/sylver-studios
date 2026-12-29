@@ -131,7 +131,7 @@ export function chance(seed: number): number {
 }
 
 /** Low, so that catching everything takes about three minutes off a run of 25. */
-const SHARE = 0.25;
+const SHARE = (globalThis as unknown as { LAB?: Record<string, number> }).LAB?.catch ?? 0.25;
 
 /** What catching something is worth: a share of so many seconds of the game as it is now. */
 export function takings(state: GameState, seconds: number): number {

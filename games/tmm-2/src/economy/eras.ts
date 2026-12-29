@@ -52,7 +52,8 @@ export const FIRST_ERA: EraId = "trust-fund-kid";
 export const eraNamed = (id: string | undefined): EraId | undefined =>
   ERAS.find((each) => each.id === id)?.id;
 
-export const eraIndex = (id: EraId): number => ERAS.findIndex((era) => era.id === id);
+const INDEX = new Map(ERAS.map(({ id }, i) => [id, i]));
+export const eraIndex = (id: EraId): number => INDEX.get(id) ?? -1;
 
 export const era = (id: EraId): Era => ERAS[eraIndex(id)]!;
 

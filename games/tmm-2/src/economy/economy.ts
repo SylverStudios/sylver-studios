@@ -340,7 +340,18 @@ export function clickShare(state: GameState): number {
   return CLICK_SHARE * eraIndex(state.era);
 }
 
+const RATES = new WeakMap<GameState, Rates>();
 export function rates(state: GameState): Rates {
+  const had = RATES.get(state);
+  if (had) {
+    return had;
+  }
+  const found = workOut(state);
+  RATES.set(state, found);
+  return found;
+}
+
+function workOut(state: GameState): Rates {
   const face = denomination(state).value;
   const active = multipliers(state);
   const hands = workingCronies(state)

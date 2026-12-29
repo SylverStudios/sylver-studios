@@ -68,7 +68,7 @@ function leave(state: GameState, outcome: Outcome | null, wasCaught: boolean): G
     left: 0,
     hits: 0,
     taken: 0,
-    wait: least + chance(seed) * (most - least),
+    wait: (least + chance(seed) * (most - least)) * ((globalThis as unknown as { LAB?: Record<string, number> }).LAB?.visitors ?? 1),
     seed: nextSeed(seed),
   });
   if (!outcome) {

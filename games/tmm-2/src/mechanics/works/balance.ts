@@ -80,7 +80,9 @@ export const ONCE = {
 export const DEALS = { good: 1.7, poor: 0.6 };
 
 /** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
-export const MORE = { first: 2, grows: 1.5 };
+export const MORE = { first: 2, grows: 1.5, adds: 1 };
+/** For the pacing lab: how far apart things are in what they pay for their price. */
+export const SPREAD = { by: 0 };
 /** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
 export const UPGRADE = { needs: 3, price: 12, times: 4 };
 
@@ -96,7 +98,7 @@ export const ADMIRED = 2.5;
 /** Seconds between buying a thing and its card. Long enough to see it land. */
 export const OPENS_AFTER = 1.5;
 /** Seconds without a card after one is put away, while there is still something to buy. */
-export const QUIET = 12;
+export const QUIET = (globalThis as unknown as { LAB?: Record<string, number> }).LAB?.quiet ?? 12;
 /** Seconds after a visitor has gone. Long enough to see what came of it. */
 export const AFTER_VISITOR = 3;
 /** The clicks in a second that count as money he is making, when a card says what something costs. */
