@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-29",
+    "lines": [
+      "A game in progress starts over with this version, and so do your achievements and statistics.",
+      "ACHIEVEMENTS now holds the 27 that can be earned.",
+      "STATISTICS no longer has the rows that never moved."
+    ]
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-29",
     "lines": [

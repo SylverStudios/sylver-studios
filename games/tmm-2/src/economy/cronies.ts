@@ -191,7 +191,7 @@ export const ASKS = { share: 0.2, most: 60, forever: 200 };
  */
 export const UNSEEN = { cuts: 1.5, bursts: 0.15 };
 
-/** How much of the bonus in their job, which is the original's, somebody brings on the first day. A burst brings all of it. */
+/** How much of the full bonus, which is `times` in their job, somebody brings on the first day. A burst brings all of it. */
 export const START = { share: 0.5 };
 
 /**

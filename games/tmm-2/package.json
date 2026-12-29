@@ -1,6 +1,6 @@
 {
   "name": "tmm-2",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,12 +17,9 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "d3-geo": "catalog:",
     "playwright-core": "catalog:",
     "pngjs": "catalog:",
-    "topojson-client": "catalog:",
     "typescript": "catalog:",
-    "us-atlas": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
