@@ -104,6 +104,24 @@ test("what another moment has just used goes last", () => {
   expect(clicks.at(-1)).toBe(said);
 });
 
+test("whoever turns up gets a line, and never the one he has just said", () => {
+  const voice = new Voice();
+  let last: string | undefined;
+  let now = 0;
+  const say = (moment: string, not?: string): string => {
+    now += 100_000;
+    const { clip } = voice.pick(moment, { now, era: "trust-fund-kid", talking: null, not })!;
+    expect(clip).not.toBe(last);
+    last = clip;
+    return clip;
+  };
+  for (let i = 0; i < 60; i++) {
+    const met = say("cronies/turned-up");
+    say("cronies/turned-up");
+    expect(say(i % 2 ? "hire" : "cronies/hers", met)).not.toBe(met);
+  }
+});
+
 test("he has more to say as the eras go by", () => {
   const sizes = ERAS.map(({ id }) => poolOf(ALL_LINES.get("click")!, id).length);
   expect(sizes).toEqual([...sizes].sort((a, b) => a - b));

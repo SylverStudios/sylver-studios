@@ -196,6 +196,21 @@ const sure: Draw = (ctx) => {
   box(ctx, INK, [3, 6, 2, 3], [5, 8, 2, 3], [7, 6, 2, 3], [9, 4, 2, 3], [11, 2, 1, 3]);
 };
 
+/** Press microphones, for somebody who has decided to talk. */
+const mics: Draw = (ctx) => {
+  for (const [x, y, color] of [
+    [3, 5, "#c4141f"],
+    [15, 1, "#2a5a9a"],
+    [27, 4, "#e8a724"],
+  ] as const) {
+    box(ctx, INK, [x, y, 9, 11], [x + 2, y + 11, 5, 24 - y]);
+    box(ctx, "#8d8d99", [x + 1, y + 1, 7, 5]);
+    box(ctx, "#d9d9e2", [x + 2, y + 1, 2, 4], [x + 5, y + 2, 1, 2]);
+    box(ctx, color, [x + 1, y + 6, 7, 4]);
+    box(ctx, "#5a5a66", [x + 3, y + 11, 3, 24 - y]);
+  }
+};
+
 /** A bead of sweat. */
 const sweat: Draw = (ctx) => {
   box(ctx, "#2a5a9a", [1, 0, 2, 1], [0, 2, 4, 3], [1, 5, 2, 1], [1, 1, 2, 1]);
@@ -413,6 +428,7 @@ const DRAWN = {
   tag: { width: 17, height: 14, frames: 1, draw: tag },
   timer: { width: 11, height: 11, frames: 1, draw: timer },
   sure: { width: 15, height: 14, frames: 1, draw: sure },
+  mics: { width: 39, height: 28, frames: 1, draw: mics },
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
   seal: { width: 42, height: 44, frames: 1, draw: seal },
 };

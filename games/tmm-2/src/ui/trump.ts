@@ -96,6 +96,8 @@ const SNORES = {
     { x: 39, y: 259, scale: 1, tilt: 0 },
   ],
 } as const;
+/** How tall one is at its smallest. On a phone they stay under the row over his head. */
+const Z = 16;
 const RISE_MS = 700;
 /** Where an arrow to wake him goes, from his mark: clear of his chin, and of his hands under it. */
 const WAKE: Record<Nap, { right: number; up: number }> = {
@@ -487,7 +489,10 @@ export class Trump {
       letter
         .setScale(scale)
         .setAngle(tilt)
-        .setPosition(this.feet.x + x, this.feet.y - y);
+        .setPosition(
+          this.feet.x + x,
+          Math.max(this.feet.y - y, this.near ? this.zone.y + Z / 2 : 0),
+        );
       const shows = asleep && (calm || beat > i);
       letter.setVisible(shows && !this.reading.some((each) => overlap(each, letter.getBounds())));
     });

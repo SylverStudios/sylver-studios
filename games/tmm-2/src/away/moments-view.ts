@@ -138,7 +138,7 @@ export function moments(stage: Stage, find: Find): Moments {
 
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
-  tips.card = () => card() ?? stage.landed ?? open?.bounds ?? null;
+  tips.card = () => card() ?? stage.landed ?? stage.arrived ?? open?.bounds ?? null;
 
   const targetOf = ({ at, which }: Moment): Rect => {
     const { map, dock } = layout!;
@@ -161,6 +161,7 @@ export function moments(stage: Stage, find: Find): Moments {
       open?.root.visible ? open.bounds : null,
       floor.bounds,
       stage.landed,
+      stage.arrived,
       stage.banner.bounds,
     ].filter((each) => each !== null);
 
@@ -609,7 +610,9 @@ export function moments(stage: Stage, find: Find): Moments {
       const { state } = stage;
       const { asleep, mouse } = stage.hush;
       const here = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
-      const over = [tips.bounds, floor.bounds, stage.landed].filter((each) => each !== null);
+      const over = [tips.bounds, floor.bounds, stage.landed, stage.arrived].filter(
+        (each) => each !== null,
+      );
       if (floor.kind !== null && open?.item.id.split("/")[1] === works.of(state).open?.thing) {
         // The card tells the same story, and more of it.
         close();
@@ -625,6 +628,7 @@ export function moments(stage: Stage, find: Find): Moments {
         ),
         ...(floor.bounds ? [grown(floor.bounds, RIM.card)] : []),
         ...(stage.landed?.parts ?? []),
+        ...(stage.arrived ? [grown(stage.arrived, RIM.mine)] : []),
         ...(stage.banner.bounds ? [stage.banner.bounds] : []),
       ];
       const { titleBounds } = stage.map;

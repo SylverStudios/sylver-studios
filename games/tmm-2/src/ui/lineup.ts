@@ -1,193 +1,165 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
-import { chair, PHOTO, photograph, silhouette } from "../art/cronies.ts";
-import { counterKey, FIRST_LOOK, lipKey } from "../art/looks.ts";
+import { silhouette } from "../art/cronies.ts";
+import { counterKey, FIRST_LOOK, lipKey, look as lookOf } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
-import { PRONOUNS, saving, TIPS } from "../content/tips.ts";
+import { ENDS, percent, PRONOUNS, TIPS } from "../content/tips.ts";
 import {
-  around,
   canGo,
-  chanceFor,
-  CHAIRS,
-  leavingOf,
+  exitOf,
   PEOPLE,
   person,
-  stayOf,
+  placesIn,
+  SECONDS_PER_WITHDRAWAL,
+  sweatFor,
 } from "../economy/cronies.ts";
 import {
-  applicants,
+  boost,
   canAfford,
+  candidates,
   cronyOf,
-  hire,
-  needsChair,
   personPrice,
+  raisePrice,
+  rates,
   secondsLeft,
   severance,
   standing,
-  strengthOf,
-  worth,
 } from "../economy/economy.ts";
-import { isHeld } from "../economy/mechanics.ts";
-import type { GameState } from "../economy/economy.ts";
+import type { GameState, Standing } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
-import { factor, roughMoney, tightMoney } from "../economy/format.ts";
+import { clock, steadyMoney, roughMoney, tightMoney, tightRate } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { boundsOf } from "./tips.ts";
 import type { Tips } from "./tips.ts";
 
-/** How much of the counter shows under them. */
-const DESK = 8;
+const COUNTER = 30;
 /** From here on down the counter hides them, whichever way they lean. On a phone he is right under it. */
 const HIDES = 3;
 /** People are cut off at the waist, so they stand this deep behind the counter. */
 const SUNK = 9;
-/** Those at the back stand on a step this high, so that a chin clears the hair in front of it. */
-const RAISED = 32;
-/** How tall their pictures are. */
-const PERSON = 72;
-/** The least a finger can press, in pixels of the real screen. */
-const THUMB = 44;
-/** Nobody gets more room than this. */
-const PLACE = 70;
-/** The chairs, whoever is at the door, and whoever comes next. */
-const FRONT = CHAIRS + 2;
-/** Somebody who is not ready to go has to be pressed twice, this soon after the first. */
-const SURE_MS = 3000;
-/** Under those who can be fired: dark, and filling with red the nearer they are to their chance. */
-const TAG = { dark: 0x2e_1c_22, ripe: 0xa0_1a_26, tall: 31 };
-/** From the counter up, a head and shoulders. */
-const TALL = 54;
-/** How many photographs hang here, with people at the back and without. RECEIPTS has the others. */
-const HUNG = { crowded: 3, roomy: 4, crowdedWidth: 36, width: 44 };
-/** They hold something out to the side, so they stand behind whoever is next to them. */
-const REACHES: ReadonlySet<string> = new Set([
-  "elon-musk",
-  "fred-trump",
-  "ivana-trump",
-  "mike-lindell",
-  "omarosa",
-  "sidney-powell",
-]);
-/** Arms go up in a panic, so whoever can be fired stands behind the faces on either side. */
-const PANICS = 0.015;
-/** Merchandise lies along the near edge of the table here, where the photographs hang elsewhere. So a photograph stands at the end of the row for a moment, and then goes into RECEIPTS. */
-const NO_WALL: ReadonlySet<EraId> = new Set(["exile"]);
-/** As long as what the screen says about them. */
-const GLIMPSE_MS = 7000;
-const RED = 0xc8_14_22;
-const ALARM = 0xff_2a_1a;
-/** The red button: how much bigger it gets by the end, and how many seconds before that it goes wild. */
-const BUTTON = { grows: 0.4, wild: 10, height: 32 };
-/** The seconds left are printed in here, on the corner of the button. */
-const BADGE = 8;
-/** Everybody does their job, and says what it brought, this often. */
-const WORK_MS = 4000;
-/** How fast somebody gets to a new place. */
-const STEP_MS = 110;
-/** How long the line takes to move up by one, and how hard whoever gets to the door comes down there. */
-const MOVE_UP = { ms: 480, bob: 3, lands: 110 };
-/** When things happen on the way to the door, as shares of it: the question goes, the person shows, and the price opens. */
-const ON_THE_WAY = { question: [0, 0.35], person: [0.15, 0.85], price: [0.65, 1] } as const;
-/** Whoever has waited in vain ducks behind the counter, and the line moves up once their face is out of the way. */
-const DUCK = { ms: 320, clear: 240 };
+/** One place: how wide it may get, how much of a roomy one the person takes, and how tall it is from the foot of the counter. */
+const PLACE = { most: 142, person: 70, height: 84 };
+/** How tall the buttons are, and how wide the one beside the price is. */
+const KEY = 14;
+const SIDE = { roomy: 36, tight: 26 };
+/** One narrower than this has no room to spare, so its button is only as wide as its word. */
+const CRAMPED = 66;
+/** A place narrower than this keeps its words short, and puts them over the person's chest. */
+const TIGHT = 110;
+/** Firing somebody loyal takes this long a press. */
+const FIRE_HOLD_MS = 700;
+/** Holding the price goes on buying raises. */
+const REPEAT = { delay: 380, every: 95 };
+/** Whatever has just changed under a finger does not count as pressed. */
+const SETTLES_MS = 400;
+const LOYALTY = { width: 42, height: 5 };
 /** Bars come down on whoever goes to jail. */
 const CELL = { bars: 7, width: 64, height: 62 };
-/** A photograph goes up once whoever is on it has left. */
-const GONE_MS = { fired: 2100, left: 1700, jail: 2700, sink: 1700 };
+const FIRE_RED = 0xa8_12_1e;
+const ALARM = 0xff_2a_1a;
+/** How long each way of leaving takes in front of the counter. */
+const GONE_MS = { fired: 2100, promoted: 1900, flip: 2900, jail: 2700, sink: 1700 };
+/** Somebody who flips talks to the press for this long before they are gone. */
+const PRESS_MS = 2600;
 
-/** The chairs, by which crony is in them. */
-type Taken = ReadonlyArray<string | null>;
-
-type Look = "hidden" | "next" | "offered" | "working" | "chance" | "gone";
-
-interface Crony {
-  id: string;
-  look: Look | null;
-  /** Where they belong, how wide that is, and where they are on their way there. */
+/** One place behind the counter. */
+interface Seat {
+  index: number;
+  /** Who has it, or who is being considered for it. Null while there is nobody. */
+  id: string | null;
+  standing: Standing;
   x: number;
-  base: number;
   width: number;
-  depth: number;
-  at: Point | null;
-  front: boolean;
-  /** The photograph waits this long for whoever is on it to be out of the way. */
-  hiddenMs: number;
-  /** How much longer it stays, where there is no wall for it. */
-  glimpseMs: number;
-  workMs: number;
-  /** They wait at the door until whoever had their chair has left it. */
-  lateMs: number;
-  /** On the way to the door, or into the place behind it: how long until they set off, and how long they have been going. */
-  coming: { wait: number; ms: number } | null;
-  hop: Spring;
-  shake: Spring;
+  /** Where whoever is in it stands. */
+  middle: number;
+  /** How wide the button beside the price is. */
+  side0: number;
+  /** Nobody is in it, and there is nobody else to look for. */
+  alone: boolean;
   sprite: Phaser.GameObjects.Sprite;
   shape: Phaser.GameObjects.Image;
-  question: Phaser.GameObjects.BitmapText;
-  alarm: Phaser.GameObjects.Rectangle;
   sweat: Phaser.GameObjects.Particles.ParticleEmitter;
-  photo: Phaser.GameObjects.Container;
-  stamp: Phaser.GameObjects.Rectangle;
-  word: Phaser.GameObjects.BitmapText;
-  strings: Phaser.GameObjects.Graphics;
-  tag: Phaser.GameObjects.Container;
+  alarm: Phaser.GameObjects.Rectangle;
+  hop: Spring;
+  shake: Spring;
+  name: Phaser.GameObjects.BitmapText;
+  level: Phaser.GameObjects.BitmapText;
+  perk: Phaser.GameObjects.BitmapText;
+  loyalty: Phaser.GameObjects.BitmapText;
+  loyaltyBack: Phaser.GameObjects.Rectangle;
+  loyaltyFill: Phaser.GameObjects.Rectangle;
+  payout: Phaser.GameObjects.BitmapText;
   plate: Phaser.GameObjects.Rectangle;
-  /** How far along they are, on the plate. */
-  fill: Phaser.GameObjects.Rectangle;
-  title: Phaser.GameObjects.BitmapText;
-  detail: Phaser.GameObjects.BitmapText;
-  ring: Phaser.GameObjects.Rectangle;
-  badge: Phaser.GameObjects.Arc;
-  count: Phaser.GameObjects.BitmapText;
-  earns: Phaser.GameObjects.BitmapText;
-  zone: Phaser.GameObjects.Zone;
+  plateFill: Phaser.GameObjects.Rectangle;
+  label: Phaser.GameObjects.BitmapText;
+  glow: Phaser.GameObjects.Rectangle;
+  side: Phaser.GameObjects.Rectangle;
+  sideFill: Phaser.GameObjects.Rectangle;
+  sideLabel: Phaser.GameObjects.BitmapText;
+  hireZone: Phaser.GameObjects.Zone;
+  sideZone: Phaser.GameObjects.Zone;
+  ready: boolean;
+  heldMs: number;
+  fireMs: number;
+  workMs: number;
+  /** Counts down while the last person here is still making a scene in front of it. */
+  hiddenMs: number;
+  /** When whoever is here last turned or changed without being asked to. */
+  changedAt: number;
 }
 
 interface Actions {
-  /** False when the check bounced. `instead` is fired to make room. */
-  hire: (id: string, instead?: string) => boolean;
+  /** False when the check bounced. */
+  hire: (id: string) => boolean;
+  raise: (id: string) => boolean;
   fire: (id: string) => void;
-  /** Whoever is at the door has been asked to wait. */
-  ask: () => void;
-  /** Whether to keep still. Whoever leaves by themselves then fades away where they stand. */
+  /** Says why a press did nothing. */
+  refuse: (at: Point, why: string) => void;
+  /** Whether to keep still. Whoever leaves then fades away where they stand. */
   calm: () => boolean;
-  /** A photograph has just gone up. */
-  hung: (at: Point, fired: boolean) => void;
 }
 
-/** How far something is that starts and ends at these shares of the way. */
-const between = (share: number, [from, to]: readonly [number, number]): number =>
-  Math.min(1, Math.max(0, (share - from) / (to - from)));
+/** The ways to leave by themselves. */
+export type Way = "flip" | "jail" | "sink";
 
-/** The share of the time that has gone, for somebody who is coming. */
-const covered = (coming: Crony["coming"]): number => (coming ? coming.ms / MOVE_UP.ms : 1);
+const isIn = (place: Standing): boolean =>
+  place === "loyal" || place === "turned" || place === "unpaid";
 
-/** How much of the way is left then: off gently, and in gently. */
-const ahead = (share: number): number => 1 - share * share * (3 - 2 * share);
+const when = (test: () => boolean, label: Phaser.GameObjects.BitmapText) => () =>
+  test() ? boundsOf(label) : null;
 
-/** What it says on somebody's tag, under the price. */
-function brings(id: string): string {
+const middle = (part: Phaser.GameObjects.Rectangle): string => {
+  const { centerX, centerY } = part.getBounds();
+  return `${Math.round(centerX)},${Math.round(centerY)}`;
+};
+
+/** A thin bar is hard to point at. */
+const grown = ({ x, y, width, height }: Rect): Rect => ({ x, y: y - 2, width, height: height + 4 });
+
+/** What somebody's job is and how strong, as it is printed on them. */
+export function perkOf(state: GameState, id: string): string {
   const def = person(id);
   const { job } = def;
-  switch (job.kind) {
-    case "withdraw":
-      return "CLICKS\nFOR YOU";
-    case "cuts":
-      return `PRICES\n-${saving(job.times)}`;
-    case "boost":
-      return `${job.target === "click" ? "CLICKS" : "INCOME"}\n${factor(job.times)}`;
-    default:
-      return `${job.label}\n${factor(strengthOf(def))}`;
+  if (job.kind === "withdraw") {
+    const { withdrawal } = rates(state);
+    const amount = tightRate(Math.abs(withdrawal) / SECONDS_PER_WITHDRAWAL).replace("/", "\n/");
+    return withdrawal < 0 ? `-${amount}` : amount;
   }
+  const times = boost(state, def);
+  if (times === 1) {
+    return "NO HELP";
+  }
+  const what = job.kind === "cuts" ? "PRICES" : job.label;
+  return `${what}\n${percent(def, times)}`;
 }
 
 /**
- * His cronies behind the counter, who are also the buttons. A gold tag hires somebody. Whoever sits in a
- * chair can be fired: for a little at two presses, or for much more at one, once their button is red.
- * While every chair is taken, a gold tag asks instead of whom. A dark shape is whoever comes next, and
- * a photograph is somebody who has gone. Whoever has nothing to press explains themselves.
+ * His cronies, behind the counter. The gold button hires whoever is being considered for a place, or
+ * raises whoever has it. FIRE has to be held for somebody loyal. Once they have turned, a press anywhere
+ * on them does it. NEXT considers somebody else for an empty place.
  */
 export class Lineup {
   onWithdraw: ((at: Point) => void) | null = null;
@@ -197,26 +169,20 @@ export class Lineup {
   private readonly actions: Actions;
   private readonly counter: Phaser.GameObjects.TileSprite;
   private readonly lip: Phaser.GameObjects.TileSprite;
-  /** What those at the back stand on. */
-  private readonly step: Phaser.GameObjects.TileSprite;
-  private cronies: ReadonlyArray<Crony> = [];
+  private readonly sign: Phaser.GameObjects.Rectangle;
+  private readonly signText: Phaser.GameObjects.BitmapText;
+  /** The places of this era, out of `all` that there have been. A new game has fewer than a late era. */
+  private seats: ReadonlyArray<Seat> = [];
+  private readonly all: Array<Seat> = [];
   private state: GameState;
+  private look: EraId = FIRST_LOOK;
   private spot: { rect: Rect; from: number } | null = null;
-  private book: Point = { x: 0, y: 0 };
   private top = 0;
   private time = 0;
-  /** Who stood where the last time everybody was given a place. */
-  private arranged = "";
-  /** The middle of the place at the door, and of the one behind it. */
-  private line = { door: 0, behind: 0 };
-  private taken: Taken = Array<null>(CHAIRS).fill(null);
-  private readonly chairs: ReadonlyArray<Phaser.GameObjects.Image>;
-  private readonly lights: ReadonlyArray<Phaser.GameObjects.Rectangle>;
-  /** Whoever is at the door, while he makes up his mind whose chair they get. */
-  private choosing: string | null = null;
-  private readonly asks: Phaser.GameObjects.Container;
-  /** Whoever has been pressed once, and until when that counts. */
-  private armed: { id: string; until: number } | null = null;
+  /** Everybody who could be hired in this era so far. Whoever joins them is considered at once. */
+  private met: { era: EraId; ids: ReadonlySet<string> } | null = null;
+  /** Where each of them last stood, for whatever is said about them once they have gone. */
+  private readonly stood = new Map<string, number>();
   /** Whoever has heard the line and is about to fly. */
   private readonly condemned = new Map<string, Phaser.GameObjects.Sprite>();
   /** Whoever is in the air. */
@@ -236,540 +202,294 @@ export class Lineup {
     this.actions = actions;
     const strip = (height: number, texture: string) =>
       scene.add.tileSprite(0, 0, 10, height, texture).setOrigin(0).setDepth(DEPTH.counter);
-    this.counter = strip(DESK, counterKey(FIRST_LOOK));
+    this.counter = strip(COUNTER, counterKey(FIRST_LOOK));
     this.lip = strip(7, lipKey(FIRST_LOOK));
-    this.step = strip(TALL / 2, counterKey(FIRST_LOOK))
-      .setDepth(DEPTH.cronies + 0.25)
-      .setTint(0x9a_84_84);
-    this.chairs = this.taken.map(() =>
-      scene.add
-        .image(0, 0, chair(scene))
-        .setOrigin(0.5, 1)
-        .setDepth(DEPTH.cronies + 0.265),
-    );
-    this.lights = this.taken.map(() =>
-      scene.add
-        .rectangle(0, 0, 10, TALL + 6, PALETTE.gold)
-        .setOrigin(0.5, 1)
-        .setDepth(DEPTH.cronies + 0.26)
-        .setVisible(false),
-    );
-    const words = scene.add
-      .bitmapText(0, 0, "label", "INSTEAD OF WHOM?")
+    this.sign = scene.add
+      .rectangle(0, 0, 10, 12, PALETTE.gold)
+      .setStrokeStyle(1, PALETTE.ink)
+      .setDepth(DEPTH.hud);
+    this.signText = scene.add
+      .bitmapText(0, 0, "label-plain", "")
       .setOrigin(0.5)
-      .setTint(PALETTE.gold);
-    this.asks = scene.add
-      .container(0, 0, [
-        scene.add
-          .rectangle(0, 0, words.width + 12, 17, PALETTE.velvet)
-          .setStrokeStyle(2, PALETTE.gold),
-        words,
-      ])
-      .setDepth(DEPTH.words + 1)
-      .setVisible(false);
-    scene.input.on("pointerdown", ({ worldX, worldY }: Phaser.Input.Pointer) => {
-      const onSomebody = this.cronies.some(
-        ({ zone, width, look }) =>
-          width > 0 && look !== "next" && zone.getBounds().contains(worldX, worldY),
-      );
-      if (!onSomebody) {
-        this.callOff();
-      }
-    });
+      .setDepth(DEPTH.hud);
+    tips.add({ bounds: () => boundsOf(this.signText), tip: () => TIPS.places(this.state) });
     this.createAnimations();
   }
 
-  /** Everywhere that one of them or a chair may be, those at the back included. */
+  /** Everywhere that one of them may be. */
   get crowd(): Rect {
     const { rect, from } = this.spot ?? { rect: { x: 0, y: 0, width: 0, height: 0 }, from: 0 };
-    const y = this.top + SUNK - RAISED - PERSON;
-    return { x: from, y, width: rect.x + rect.width - from, height: rect.y + rect.height - y };
+    return { x: from, y: rect.y - 16, width: rect.x + rect.width - from, height: rect.height + 16 };
   }
 
-  /** Nobody makes way after all. False if he was not choosing. */
-  callOff(): boolean {
-    const was = this.choosing !== null;
-    this.choosing = null;
-    this.armed = null;
-    this.asks.setVisible(false);
-    return was;
-  }
-
+  /** Changes the counter, and the colors of what is printed on it. */
   dress(id: EraId): void {
+    const { plate } = lookOf(id);
+    this.look = id;
     this.counter.setTexture(counterKey(id));
     this.lip.setTexture(lipKey(id));
-    this.step.setTexture(counterKey(id));
+    this.sign.setFillStyle(plate.fill).setStrokeStyle(1, plate.trim);
+    this.signText.setTint(plate.text);
   }
 
-  /** `book` is where RECEIPTS is opened. */
-  place(rect: Rect, from: number, book: Point): void {
+  place(rect: Rect, from: number): void {
     this.spot = { rect, from };
-    this.book = book;
-    this.top = rect.y + rect.height - DESK;
-    this.counter.setPosition(rect.x, this.top).setSize(rect.width, DESK);
+    this.top = rect.y + rect.height - COUNTER;
+    this.counter.setPosition(rect.x, this.top).setSize(rect.width, COUNTER);
     this.lip.setPosition(rect.x, this.top - 3).setSize(rect.width, 7);
-    this.arranged = "";
-    for (const crony of this.cronies) {
-      crony.at = null;
+    this.furnish();
+    const room = rect.x + rect.width - from;
+    const width = Math.min(PLACE.most, Math.floor(room / this.seats.length));
+    const left = from + Math.floor((room - width * this.seats.length) / 2);
+    const middle = left + Math.round((width * this.seats.length) / 2);
+    this.sign.setPosition(middle, rect.y - 9);
+    this.signText.setPosition(middle, rect.y - 9);
+    for (const seat of this.seats) {
+      seat.x = left + seat.index * width;
+      seat.width = width;
+      seat.hireZone.setPosition(seat.x, rect.y).setSize(width, rect.height);
+      this.arrange(seat);
     }
     this.show(this.state);
   }
 
+  /** Lays one place out for its width. In a tight one, FIRE takes up the whole row once they turn. */
+  private arrange(seat: Seat): void {
+    const { x, width } = seat;
+    const y = this.top;
+    const tight = width < TIGHT;
+    const urgent = tight && seat.standing === "turned";
+    const cramped = width < CRAMPED;
+    const edge = cramped ? 2 : 3;
+    const right = x + width - (tight ? edge : 5);
+    const word = Math.ceil(seat.sideLabel.width) + (cramped ? 1 : tight ? 2 : 5);
+    // With nobody else to look for, the price has the room to itself.
+    const wide = urgent
+      ? width - 6
+      : seat.alone
+        ? 0
+        : Math.max(word, cramped ? 0 : tight ? SIDE.tight : SIDE.roomy);
+    seat.middle = tight ? x + Math.round(width / 2) : x + PLACE.person / 2;
+    seat.side0 = wide;
+    seat.alarm
+      .setPosition(x + 1, y - PLACE.height + COUNTER + 2)
+      .setSize(width - (tight ? 2 : 4), PLACE.height - COUNTER);
+    seat.name.setPosition(x + 3, y + 5);
+    seat.level.setPosition(right, y + 5);
+    seat.loyalty.setPosition(right, y - 25);
+    if (tight) {
+      seat.perk
+        .setOrigin(0.5, 1)
+        .setCenterAlign()
+        .setLineSpacing(-4)
+        .setPosition(seat.middle, y - 13);
+      seat.payout.setOrigin(0.5).setPosition(seat.middle, y - 9);
+      seat.loyaltyBack.setPosition(x + 3, y - 3).setSize(width - 6, LOYALTY.height);
+    } else {
+      seat.perk.setPosition(right, y - 42);
+      seat.payout.setPosition(right, y - 8);
+      seat.loyaltyBack
+        .setPosition(right - LOYALTY.width, y - 19)
+        .setSize(LOYALTY.width, LOYALTY.height);
+    }
+    seat.loyaltyFill.setPosition(seat.loyaltyBack.x + 1, seat.loyaltyBack.y + 1);
+    const side = right - wide / 2;
+    const row = y + 15;
+    seat.glow.setPosition(side, row + KEY / 2).setSize(wide, KEY);
+    seat.side.setPosition(side, row + KEY / 2).setSize(wide, KEY);
+    seat.sideFill.setPosition(right - wide + 1, row + 1);
+    seat.sideLabel.setPosition(side, row + KEY / 2);
+    const plate = Math.max(1, right - wide - (seat.alone ? 0 : cramped ? 1 : 3) - (x + edge));
+    seat.plate.setPosition(x + edge, row).setSize(plate, KEY);
+    seat.plateFill.setPosition(x + edge + 1, row + 1);
+    seat.label.setPosition(x + edge + plate / 2, row + KEY / 2);
+    seat.sideZone.setPosition(right - wide - 1, y + 10).setSize(wide + 6, COUNTER - 10);
+  }
+
+  /** As many places as the era has. */
+  private furnish(): boolean {
+    const count = placesIn(this.state.era);
+    if (this.seats.length === count) {
+      return false;
+    }
+    while (this.all.length < count) {
+      this.all.push(this.createSeat(this.all.length));
+    }
+    this.seats = this.all.slice(0, count);
+    this.all.forEach((seat, i) => {
+      const used = i < count;
+      seat.hireZone.input!.enabled = used;
+      if (!used) {
+        seat.id = null;
+        this.showSeat(seat);
+        for (const part of [seat.sprite, seat.shape, seat.alarm, seat.glow]) {
+          part.setVisible(false);
+        }
+        seat.sweat.emitting = false;
+      }
+    });
+    return true;
+  }
+
   show(state: GameState): void {
     this.state = state;
-    this.fill();
-    const { offered, next } = applicants(state);
-    let ducked = false;
-    for (const crony of this.cronies) {
-      const { id } = crony;
-      const place = standing(state, id);
-      const look =
-        place !== "available"
-          ? place
-          : id === offered?.id
-            ? "offered"
-            : id === next?.id
-              ? "next"
-              : "hidden";
-      if (look !== crony.look) {
-        const known = crony.look !== null;
-        if (crony.look === "offered" && (look === "hidden" || look === "next")) {
-          this.stepBack(crony);
-          ducked = true;
-        }
-        const movesUp = look === "offered" && crony.look === "next";
-        const joins = look === "next" && known;
-        crony.coming = movesUp || joins ? { wait: 0, ms: 0 } : null;
-        if (joins) {
-          crony.at = null;
-        }
-        crony.glimpseMs = look === "gone" && known ? GLIMPSE_MS : 0;
-        crony.look = look;
-        this.dressUp(crony);
-      }
-    }
-    if (ducked) {
-      this.holdLine(DUCK.clear);
-    }
-    if (this.choosing !== null && (this.choosing !== offered?.id || isHeld(state))) {
-      this.callOff();
-    }
-    this.arrange();
-    for (const crony of this.cronies) {
-      this.print(crony);
-    }
-  }
-
-  /** Whoever is coming sets off this much later. */
-  private holdLine(ms: number): void {
-    for (const { coming } of this.cronies) {
-      if (coming) {
-        coming.wait = ms;
-      }
-    }
-  }
-
-  /** Everybody who can turn up in this era. */
-  private fill(): void {
-    const wanted = around(this.state.era);
-    if (wanted.map(({ id }) => id).join() === this.cronies.map(({ id }) => id).join()) {
+    if (this.furnish() && this.spot) {
+      this.place(this.spot.rect, this.spot.from);
       return;
     }
-    for (const crony of this.cronies) {
-      for (const part of [
-        crony.sprite,
-        crony.shape,
-        crony.question,
-        crony.alarm,
-        crony.sweat,
-        crony.photo,
-        crony.strings,
-        crony.tag,
-        crony.earns,
-        crony.zone,
-      ]) {
-        this.scene.tweens.killTweensOf(part);
-        part.destroy();
-      }
+    this.sit();
+    for (const seat of this.seats) {
+      this.showSeat(seat);
     }
-    this.cronies = wanted.map(({ id }, i) => this.create(id, i));
-    this.arranged = "";
-  }
-
-  /** Everybody keeps the chair they have. Whoever stands without one, from an old save, gets the next that is free, or at once if it is time to fire them. */
-  private sit(): Taken {
-    const { working } = this.state;
-    const sitting = working.filter((id) => canGo(person(id), this.state.era));
-    const taken = this.taken.map((id) => (id !== null && sitting.includes(id) ? id : null));
-    const ready = (id: string): boolean => standing(this.state, id) === "chance";
-    const without = sitting.filter((id) => !taken.includes(id));
-    for (const id of without.toSorted((a, b) => Number(ready(b)) - Number(ready(a)))) {
-      const free = taken.indexOf(null);
-      const at = free >= 0 || !ready(id) ? free : taken.findIndex((each) => !ready(each!));
-      if (at >= 0) {
-        taken[at] = id;
-      }
-    }
-    return taken;
-  }
-
-  /**
-   * Gives everybody a place. The chairs are in front, whether or not there is somebody in them, and
-   * then whoever is at the door and whoever comes next. Those who can never be fired stand behind.
-   */
-  private arrange(): void {
-    const { working, gone } = this.state;
-    const key = [...working, ...this.cronies.map(({ look }) => look), gone.length].join();
-    if (!this.spot || key === this.arranged) {
-      return;
-    }
-    this.arranged = key;
-    const { rect, from } = this.spot;
-    const zoom = this.scene.scale.zoom;
-    const room = rect.x + rect.width - from;
-    const those = (ids: ReadonlyArray<string>, look: Look): Array<Crony> =>
-      ids.flatMap((id) => this.cronies.find((each) => each.id === id && each.look === look) ?? []);
-    const all = this.cronies.map(({ id }) => id);
-    this.taken = this.sit();
-    const sitters = this.taken.map((id) => this.cronies.find((each) => each.id === id) ?? null);
-    const last = [...those(all, "offered"), ...those(all, "next")];
-    const photos = those(gone.map(({ id }) => id).toReversed(), "gone");
-    const wall = !NO_WALL.has(this.state.era);
-    const glimpsed = wall ? [] : photos.filter(({ glimpseMs }) => glimpseMs > 0).slice(0, 1);
-    const front = [...sitters, ...last, ...glimpsed];
-    const behind = working.flatMap((id) =>
-      this.taken.includes(id) ? [] : (this.cronies.find((each) => each.id === id) ?? []),
+    const taken = this.seats.filter(({ id, standing: now }) => id !== null && isIn(now)).length;
+    const waiting = candidates(state).filter(({ id }) => cronyOf(state, id).away === 0).length;
+    const all = this.seats.length;
+    this.signText.setText(
+      `CRONIES ${taken}/${all}${taken === all && waiting > 0 ? ` - ${waiting} WAITING` : ""}`,
     );
-    // The chairs never move, whoever comes and goes at the door.
-    const width = Math.min(PLACE, room / Math.max(FRONT, front.length));
-    const gaps: Array<number> = [];
-    let left = from + (room - width * Math.max(FRONT, front.length)) / 2;
-    this.line = { door: left + width * (CHAIRS + 0.5), behind: left + width * (CHAIRS + 1.5) };
-    front.forEach((crony, i) => {
-      const x = left + width / 2;
-      if (crony) {
-        this.put(crony, x, width, true);
-      }
-      this.chairs[i]?.setPosition(Math.round(x), this.top + 2);
-      this.lights[i]?.setPosition(Math.round(x), this.top).setSize(width - 2, TALL + 6);
-      left += width;
-      gaps.push(left);
-    });
-    const [firstChair, lastChair] = [this.chairs[0]!, this.chairs.at(-1)!];
-    this.asks.setPosition(Math.round((firstChair.x + lastChair.x) / 2), this.top - TALL - 16);
-    // They look out between those in front. Only an old save has more of them than that.
-    const between = gaps.slice(0, -1);
-    const through =
-      behind.length > between.length
-        ? behind.map((_, i) => from + (room / behind.length) * (i + 0.5))
-        : between.slice(between.length - behind.length);
-    behind.forEach((crony, i) => this.put(crony, through[i]!, width, false));
-    this.step.setPosition(from, this.top - this.step.height).setSize(room, this.step.height);
-    this.step.setVisible(behind.length > 0);
-    const edge = behind.length > 0 ? through[0]! - Math.min(width / 2, 16) : rect.x + rect.width;
-    const [most, roomy] =
-      behind.length > 0 ? [HUNG.crowded, HUNG.crowdedWidth] : [HUNG.roomy, HUNG.width];
-    const hung = wall ? photos.slice(0, most) : [];
-    /** Room for the longest word on any of them. */
-    const least = () => Math.max(THUMB / zoom, ...hung.map(({ stamp }) => stamp.width + 2));
-    while (hung.length > 0 && hung.length * least() > edge - from) {
-      hung.pop();
+    this.sign.setSize(this.signText.width + 12, 12).setOrigin(0.5);
+  }
+
+  /** Everybody keeps the place they have. Whoever was considered for one gets that one, and the empty ones each consider somebody else. */
+  private sit(): void {
+    const { state, seats } = this;
+    const { working } = state;
+    const free = candidates(state).map(({ id }) => id);
+    const was = seats.map(({ id }) => id);
+    for (const seat of seats) {
+      const stays =
+        seat.id !== null &&
+        (working.includes(seat.id) || (free.includes(seat.id) && !isIn(seat.standing)));
+      seat.id = stays ? seat.id : null;
     }
-    const each = Math.max(least(), Math.min(roomy, (edge - from) / Math.max(1, hung.length)));
-    hung.toReversed().forEach((crony, i) => this.put(crony, from + each * (i + 0.5), each, false));
-    for (const crony of this.cronies) {
-      const shown = front.includes(crony) || behind.includes(crony) || hung.includes(crony);
-      if (!shown) {
-        crony.width = 0;
-        crony.zone.setSize(0, 0);
+    const has = (id: string): boolean => seats.some((seat) => seat.id === id);
+    for (const id of working.filter((each) => !has(each))) {
+      const seat =
+        seats.find((each) => each.id === null) ??
+        seats.find((each) => each.id !== null && !working.includes(each.id));
+      if (seat) {
+        seat.id = id;
       }
     }
-  }
-
-  private put(crony: Crony, x: number, width: number, front: boolean): void {
-    const { zoom } = this.scene.scale;
-    const high = front ? TALL : Math.max(34, THUMB / zoom);
-    crony.x = Math.round(x);
-    crony.base = this.top + SUNK - (front ? 0 : RAISED);
-    crony.width = width;
-    crony.front = front;
-    crony.zone
-      .setPosition(x - width / 2, this.top - (front ? TALL : TALL + high))
-      .setSize(width, high);
-    const depth =
-      DEPTH.cronies +
-      (front ? 0.3 : 0) +
-      this.cronies.indexOf(crony) / 10_000 -
-      (REACHES.has(crony.id) ? 0.01 : 0) -
-      (crony.look === "chance" ? PANICS : 0);
-    crony.depth = depth;
-    crony.sprite.setDepth(depth);
-    crony.shape.setDepth(depth - 0.00003);
-    crony.question.setDepth(depth + 0.00005);
-    crony.photo.setDepth(DEPTH.cronies + (front ? 0.36 : 0.1));
-    crony.alarm.setDepth(DEPTH.cronies + (front ? 0.27 : -0.1));
-  }
-
-  /** What somebody wears for what they are now. */
-  private dressUp(crony: Crony): void {
-    const { look, sprite, id } = crony;
-    const inside = look === "offered" || look === "working" || look === "chance";
-    const red = look === "chance";
-    const tagged =
-      red || look === "offered" || (look === "working" && canGo(person(id), this.state.era));
-    sprite.stop().setFrame(PERSON_FRAMES.stand).clearTint().setVisible(inside);
-    const dark = look === "next" || (look === "offered" && crony.coming !== null);
-    crony.shape.setVisible(dark);
-    crony.question.setVisible(dark);
-    this.reveal(crony);
-    crony.photo.setVisible(false);
-    crony.tag.setVisible(tagged).setAngle(0);
-    // The red button grows over the news and the shop, and what it pays has to stay in sight.
-    crony.tag.setDepth(red ? DEPTH.shop + 1 : DEPTH.hud);
-    crony.strings.setVisible(look === "offered");
-    crony.plate.setStrokeStyle(1, red ? PALETTE.gold : PALETTE.ink);
-    crony.title.setTint(PALETTE.crimson);
-    for (const part of [crony.ring, crony.badge, crony.count, crony.alarm]) {
-      part.setVisible(red);
-    }
-    crony.earns.setVisible(false);
-    if (tagged) {
-      crony.zone.setInteractive({ useHandCursor: true });
-    } else {
-      crony.zone.disableInteractive();
-    }
-    if (look === "offered" && !crony.coming && !this.actions.calm()) {
-      crony.at = null;
-      crony.hop.value = 60;
-    }
-    if (look === "gone") {
-      const how = this.state.gone.find((each) => each.id === id)?.how;
-      const really = leavingOf(person(id), this.state.era)?.word;
-      const word = how === "fired" ? "FIRED" : (really ?? "AWAY");
-      crony.word.setText(word).setTint(how === "fired" ? 0xff_ff_ff : 0x20_2a_44);
-      crony.stamp
-        .setSize(crony.word.width + 4, 10)
-        .setFillStyle(how === "fired" ? RED : 0xe8_ea_f2)
-        .setStrokeStyle(1, how === "fired" ? 0xff_ff_ff : 0x20_2a_44);
-    }
-  }
-
-  /** The dark shape stays whole underneath while the person comes up over it, so nobody is ever half there. */
-  private reveal({ look, coming, sprite, shape, question, tag, strings }: Crony): void {
-    const share = covered(coming);
-    const calm = this.actions.calm();
-    const person = look === "offered" ? between(share, ON_THE_WAY.person) : 1;
-    const price = look === "offered" ? between(share, ON_THE_WAY.price) : 1;
-    const dark = look === "next" ? share : calm ? 1 - person : 1;
-    sprite.setAlpha(person);
-    shape.setAlpha(dark);
-    question.setAlpha(look === "next" ? share : 1 - between(share, ON_THE_WAY.question));
-    tag.setAlpha(price).setScale(calm ? 1 : 0.6 + 0.4 * price);
-    strings.setAlpha(price);
-  }
-
-  /** Whatever changes from one moment to the next on somebody's tag. */
-  private print(crony: Crony): void {
-    const { state } = this;
-    const { id, look, title, detail, plate, fill } = crony;
-    fill.setVisible(look === "working");
-    if (look === "working") {
-      const def = person(id);
-      if (!canGo(def, state.era)) {
-        return;
+    const known = this.met?.era === state.era ? this.met.ids : null;
+    const fresh = known === null ? [] : free.filter((id) => !known.has(id));
+    this.met = { era: state.era, ids: new Set([...(known ?? []), ...free, ...working]) };
+    for (const id of fresh.filter((each) => !has(each))) {
+      const seat =
+        seats.find((each) => each.id === null) ??
+        seats.findLast(
+          (each) => each.id !== null && !working.includes(each.id) && !fresh.includes(each.id),
+        );
+      if (seat) {
+        seat.id = id;
+        seat.hop.value = 26;
       }
-      const sure = this.isArmed(id);
-      const along = Math.min(1, cronyOf(state, id).served / stayOf(def, state.era));
-      const pays = severance(state, id);
-      title.setText(`+${tightMoney(pays)}`).setTint(PALETTE.gold);
-      // To the dollar, unless it would lie over whoever is next to them.
-      if (title.width + 6 > crony.width) {
-        title.setText(`+${roughMoney(pays)}`);
+    }
+    for (const seat of seats) {
+      seat.id ??= free.find((id) => !has(id)) ?? null;
+      if (seat.id !== was[seat.index]) {
+        seat.changedAt = this.time;
       }
-      detail
-        .setText(sure ? `FIRE\n${PRONOUNS[def.they].them.toUpperCase()}?` : brings(id))
-        .setTint(0xff_ff_ff);
-      const wide = Math.ceil(Math.max(title.width, detail.width)) + 6;
-      plate.setSize(wide, TAG.tall).setFillStyle(sure ? RED : TAG.dark);
-      plate.setStrokeStyle(1, sure || this.canMakeWay(id) ? 0xff_ff_ff : PALETTE.gold);
-      fill
-        .setPosition(1 - wide / 2, 1)
-        .setSize(Math.round((wide - 2) * along), TAG.tall - 2)
-        .setVisible(!sure);
-      title.setPosition(0, 5);
-      detail.setPosition(0, 19);
-    } else if (look === "offered") {
-      const price = personPrice(state, id);
-      const ready = canAfford(state, price) || this.openings(id).length > 0;
-      title.setText(tightMoney(price)).setTint(ready ? PALETTE.crimson : PALETTE.faded);
-      detail.setText(brings(id)).setTint(ready ? PALETTE.brown : PALETTE.faded);
-      const wide = Math.ceil(Math.max(title.width, detail.width)) + 6;
-      plate.setSize(wide, 31).setFillStyle(ready ? PALETTE.gold : PALETTE.dim);
-      title.setPosition(0, 5);
-      detail.setPosition(0, 19);
-      crony.strings.clear().lineStyle(1, ready ? 0xff_f2_b0 : PALETTE.dim, 1);
-      crony.strings.lineBetween(-9, -7, 5 - wide / 2, 0).lineBetween(9, -7, wide / 2 - 5, 0);
-      crony.sprite.setTint(ready ? 0xff_ff_ff : 0x9a_8a_8a);
-    } else if (look === "chance") {
-      // While he chooses, what they do matters more than how they would go.
-      title.setText(this.choosing === null ? "YOU'RE\nFIRED!" : brings(id)).setTint(0xff_ff_ff);
-      detail.setText(`+${tightMoney(severance(state, id))}`).setTint(PALETTE.gold);
-      const wide = Math.ceil(Math.max(title.width, detail.width)) + 6;
-      plate.setSize(wide, BUTTON.height);
-      crony.ring.setSize(wide, BUTTON.height);
-      title.setPosition(0, 9);
-      detail.setPosition(0, 25);
-      const { x } = crony;
-      const right = this.spot ? this.spot.rect.x + this.spot.rect.width : this.scene.scale.width;
-      const side = x + wide / 2 + BADGE * 2 > right ? -1 : 1;
-      crony.badge.setPosition(side * (wide / 2 - 3), -5);
-      crony.count
-        .setText(String(Math.ceil(secondsLeft(state, id))))
-        .setPosition(crony.badge.x + 0.5, -5);
+      if (seat.id !== null && working.includes(seat.id)) {
+        this.stood.set(seat.id, seat.index);
+      }
     }
   }
 
-  /** Hires, fires, or shakes a head. The keyboard comes here too. */
-  press(id: string): void {
-    const crony = this.of(id);
-    if (!crony || this.isOnTheWay(crony)) {
+  /** Hires, raises, fires whoever has turned, or says why not. The keyboard comes here too. */
+  press(id: string, { again = false, asked = true } = {}): void {
+    const { state, seats } = this;
+    const place = standing(state, id);
+    const seat = seats.find((each) => each.id === id) ?? null;
+    const unsettled = seat !== null && !asked && this.time - seat.changedAt < SETTLES_MS;
+    if (unsettled) {
       return;
     }
-    const { choosing } = this;
-    if (choosing !== null && choosing !== id && this.canGoNow(crony)) {
-      if (this.actions.hire(choosing, id)) {
-        this.callOff();
-        return;
-      }
-      this.audio.deny();
-      crony.shake.kick(200);
-      return;
-    }
-    if (crony.look === "chance") {
-      this.actions.fire(id);
-      return;
-    }
-    if (this.canGoNow(crony)) {
-      if (this.isArmed(id)) {
-        this.armed = null;
+    if (place === "turned") {
+      if (!again) {
         this.actions.fire(id);
-      } else {
-        this.armed = { id, until: this.time + SURE_MS };
-        this.audio.play("ui-press", 0.5);
-        crony.hop.kick(-60);
       }
       return;
     }
-    if (crony.look === "offered") {
-      if (choosing === id) {
-        this.callOff();
-        this.audio.play("ui-press", 0.4, 0.85);
-        return;
+    const raising = place === "loyal";
+    const open = seats.find((each) => !isIn(each.standing));
+    const price = raising ? raisePrice(state, id) : personPrice(state, id);
+    const why =
+      place === "unpaid"
+        ? "WORKING FOR FREE"
+        : place === "away"
+          ? "NOT TAKING YOUR CALLS"
+          : place === "gone"
+            ? "NOBODY BY THAT NAME YET"
+            : price === null
+              ? "NO MORE RAISES"
+              : raising || open
+                ? null
+                : "NO ROOM! FIRE SOMEBODY";
+    if (again && (why || price === null || !canAfford(state, price))) {
+      return;
+    }
+    if (!why) {
+      if (!raising && open && seat === null) {
+        open.id = id;
       }
-      if (needsChair(this.state, id)) {
-        this.choose(crony);
-        return;
-      }
-      if (this.actions.hire(id)) {
+      if (raising ? this.actions.raise(id) : this.actions.hire(id)) {
         this.audio.play("ui-press", 0.5);
         return;
       }
+    }
+    const at = seat ?? open ?? seats[0]!;
+    at.heldMs = -1;
+    at.shake.kick(200);
+    if (why) {
+      this.audio.play("denied", 0.45);
+      this.actions.refuse({ x: seat || open ? at.middle : this.sign.x, y: this.top - 44 }, why);
+    } else {
       this.audio.deny();
     }
-    crony.shake.kick(200);
   }
 
-  /** Whoever is still on the way to the door or to a chair. A press there was meant for whoever was in that place before. */
-  private isOnTheWay({ coming, lateMs }: Crony): boolean {
-    return coming !== null || lateMs > 0;
-  }
-
-  /** Whether this one could be fired this minute, at his chance or before it. */
-  private canGoNow({ id, look }: Crony): boolean {
-    return (look === "working" || look === "chance") && canGo(person(id), this.state.era);
-  }
-
-  private isArmed(id: string): boolean {
-    return this.armed?.id === id && this.time < this.armed.until;
-  }
-
-  /** Whether firing this one would get whoever is waiting a chair, and pay enough for them. */
-  private canMakeWay(id: string): boolean {
-    return this.choosing !== null && hire(this.state, this.choosing, id) !== null;
-  }
-
-  /** Whoever could be fired to make room for this one, if what that pays is enough. */
-  private openings(id: string): ReadonlyArray<string> {
-    return needsChair(this.state, id)
-      ? this.taken.flatMap((each) =>
-          each !== null && hire(this.state, id, each) !== null ? [each] : [],
-        )
-      : [];
-  }
-
-  /** Every chair is taken, so he has to say who goes. */
-  private choose(crony: Crony): void {
-    const { id } = crony;
-    if (this.openings(id).length === 0) {
-      this.audio.deny();
-      crony.shake.kick(200);
-      return;
-    }
-    this.choosing = id;
-    this.armed = null;
-    this.asks.setVisible(true);
-    this.cronies.forEach(({ earns }) => earns.setVisible(false));
-    this.actions.ask();
-    this.audio.play("ui-press", 0.5);
-    crony.hop.kick(-120);
-  }
-
-  /** Has them wait at the door until whoever had their chair is in the air, and the line waits behind them. */
-  delay(id: string, ms: number): void {
-    const crony = this.of(id);
-    if (crony) {
-      crony.lateMs = ms;
-      crony.tag.setVisible(false);
-      this.holdLine(ms);
-    }
-  }
-
+  /** Pops up from behind the counter. */
   arrive(id: string): void {
-    const crony = this.of(id);
-    if (crony) {
-      crony.workMs = 0;
-      crony.hop.kick(-200);
+    const seat = this.seatOf(id);
+    if (seat) {
+      seat.hop.value = 60;
+      seat.hop.kick(-200);
+      seat.hiddenMs = 0;
+      seat.workMs = 0;
       this.act(id);
     }
   }
 
   act(id: string): void {
-    const crony = this.of(id);
-    if (crony?.look === "working") {
-      crony.sprite.play(`${id}-act`);
-      crony.hop.kick(-46);
+    const seat = this.seatOf(id);
+    if (seat && seat.fireMs < 0) {
+      seat.sprite.play(`${id}-act`);
+      seat.hop.kick(-46);
     }
   }
 
-  /** The button that hires somebody, if they are for hire. */
+  /** The button that hires somebody, if they are the one being considered. */
   offer(id: string): Rect | null {
-    const crony = this.of(id);
-    return crony?.look === "offered"
-      ? { x: crony.x - 30, y: this.top - 44, width: 60, height: 44 }
-      : null;
+    const seat = this.seats.find((each) => each.id === id && each.standing === "available");
+    return seat ? { x: seat.x, y: this.top - 44, width: seat.width, height: 44 } : null;
+  }
+
+  /** Over the first of them who could have a raise this minute. */
+  get worthy(): Rect | null {
+    const seat = this.seats.find((each) => each.standing === "loyal" && each.ready);
+    return seat ? { x: seat.x, y: this.top - 44, width: seat.width, height: 44 } : null;
   }
 
   head(id: string): Point {
-    const { x, base } = this.of(id) ?? { x: this.spot?.from ?? 0, base: this.top + SUNK };
-    return { x, y: base - SUNK - 42 };
+    const seat = this.seats.find((each) => each.id === id) ?? this.seats[this.stood.get(id) ?? 0]!;
+    return { x: seat.middle, y: this.top - 42 };
   }
 
-  /** Their head and shoulders. Null for somebody who is not in the room. */
+  /** Their head and shoulders, or where those were. Null for somebody who never stood here. */
   boundsOf(id: string): Rect | null {
-    const crony = this.of(id);
-    return crony && crony.width > 0
-      ? { x: crony.x - 18, y: crony.base - SUNK - 52, width: 36, height: 52 }
-      : null;
+    const seat = this.seats.find((each) => each.id === id) ?? this.seats[this.stood.get(id) ?? -1];
+    return seat ? { x: seat.middle - 18, y: this.top - 52, width: 36, height: 52 } : null;
   }
 
   /** Somebody has heard the line. They stand there and take it in. */
@@ -822,26 +542,26 @@ export class Lineup {
     });
   }
 
-  /** Off they go by themselves, the way they did. */
-  leave(id: string, how: "jail" | "sink" | "walk"): void {
-    if (how === "jail") {
+  /** Off they go by themselves. */
+  leave(id: string, way: Way): void {
+    if (way === "jail") {
       this.jail(id);
-    } else if (how === "sink") {
+    } else if (way === "sink") {
       this.sink(id);
     } else {
-      this.walk(id);
+      this.betray(id);
     }
   }
 
-  /** Puts a stand-in where somebody is, and holds their photograph back until it is out of the way. */
+  /** Puts a stand-in where somebody is, and keeps the place dark until it is out of the way. */
   private double(id: string, hiddenMs: number): Phaser.GameObjects.Sprite {
-    const crony = this.of(id);
-    const { x, y } = crony?.at ?? { x: crony?.x ?? 0, y: crony?.base ?? this.top };
-    if (crony) {
-      crony.hiddenMs = hiddenMs;
+    const seat = this.seats[this.stood.get(id) ?? 0]!;
+    if (seat.id !== id || !this.state.working.includes(id)) {
+      seat.hiddenMs = hiddenMs;
     }
+    seat.fireMs = -1;
     return this.scene.add
-      .sprite(x, y, personSheet(id))
+      .sprite(seat.middle, this.top + SUNK, personSheet(id))
       .setOrigin(0.5, 1)
       .setDepth(DEPTH.cronies + 0.4);
   }
@@ -852,52 +572,102 @@ export class Lineup {
     who.setCrop(0, 0, who.width, Math.max(0, shows));
   }
 
-  /** There was no chair, so they duck behind the counter and let the next one try. */
-  private stepBack({ id, at, x, base }: Crony): void {
+  /** Tells the press everything, and is gone. */
+  private betray(id: string): void {
     const { scene } = this;
-    const from = at ?? { x, y: base };
-    const body = scene.add
-      .sprite(from.x, from.y, personSheet(id), PERSON_FRAMES.stand)
+    const body = this.double(id, GONE_MS.flip).play({ key: `${id}-act`, repeat: -1 });
+    const { x, y } = body;
+    const mics = scene.add
+      .image(x, y + 30, "mics")
       .setOrigin(0.5, 1)
-      .setDepth(DEPTH.cronies + 0.28);
-    if (this.actions.calm()) {
-      this.fade(body, 0, DUCK.clear);
+      .setDepth(DEPTH.cronies + 0.5);
+    const calm = this.actions.calm();
+    if (calm) {
+      mics.setY(this.top + 2);
+      this.fade(body, PRESS_MS - 700);
+      this.fade(mics, PRESS_MS - 700);
       return;
     }
     scene.tweens.add({
-      targets: body,
-      y: from.y + 74,
-      duration: DUCK.ms,
-      ease: "Quad.easeIn",
-      onUpdate: () => this.tuck(body),
-      onComplete: () => body.destroy(),
+      targets: mics,
+      y: this.top + 2,
+      duration: 220,
+      ease: "Back.easeOut",
+      onUpdate: () => this.tuck(mics),
     });
-  }
-
-  /** Strolls off along the counter, and does not look back. */
-  private walk(id: string): void {
-    const { scene } = this;
-    const body = this.double(id, GONE_MS.left).play({ key: `${id}-act`, repeat: -1 });
-    if (this.actions.calm()) {
-      this.fade(body, 700);
-      return;
+    for (let i = 0; i < 12; i++) {
+      scene.time.delayedCall(120 + i * 170 + Math.random() * 90, () => {
+        const bulb = scene.add
+          .star(
+            x + (Math.random() - 0.5) * 80,
+            this.top - 8 - Math.random() * 44,
+            4,
+            3,
+            15,
+            0xff_ff_ff,
+          )
+          .setDepth(DEPTH.hud);
+        scene.tweens.add({
+          targets: bulb,
+          scale: 0.1,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => bulb.destroy(),
+        });
+      });
     }
-    const { x, y } = body;
-    const ms = GONE_MS.left;
-    scene.tweens.add({ targets: body, x: x - 90, duration: ms, ease: "Quad.easeIn" });
-    scene.tweens.add({ targets: body, angle: -7, duration: 130, yoyo: true, repeat: -1 });
-    scene.tweens.add({ targets: body, y: y - 5, duration: 130, yoyo: true, repeat: 4 });
+    scene.tweens.add({
+      targets: mics,
+      y: y + 40,
+      delay: PRESS_MS - 500,
+      duration: 260,
+      onUpdate: () => this.tuck(mics),
+    });
     scene.tweens.add({
       targets: body,
       y: y + 74,
-      delay: ms - 450,
-      duration: 450,
-      ease: "Quad.easeIn",
+      delay: PRESS_MS - 250,
+      duration: 480,
+      ease: "Back.easeIn",
       onUpdate: () => this.tuck(body),
       onComplete: () => {
-        scene.tweens.killTweensOf(body);
         body.destroy();
+        mics.destroy();
       },
+    });
+  }
+
+  /** Kicked upstairs: straight up on a ray of light, waving. */
+  promote(id: string): void {
+    const { scene } = this;
+    const body = this.double(id, GONE_MS.promoted).play({ key: `${id}-act`, repeat: -1 });
+    if (this.actions.calm()) {
+      this.fade(body, 1200);
+      return;
+    }
+    const light = scene.add
+      .rectangle(body.x, this.top, 54, scene.scale.height, 0xff_f2_b0, 0.5)
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.cronies - 0.2);
+    scene.tweens.add({
+      targets: light,
+      alpha: 0,
+      scaleX: 0.2,
+      delay: 1500,
+      duration: 500,
+      onComplete: () => light.destroy(),
+    });
+    // Behind the shout, so that it can be read.
+    body.setDepth(DEPTH.shout - 1);
+    this.tuck(body);
+    scene.tweens.add({
+      targets: body,
+      y: -20,
+      delay: 250,
+      duration: 2000,
+      ease: "Quad.easeIn",
+      onUpdate: () => this.tuck(body),
+      onComplete: () => body.destroy(),
     });
   }
 
@@ -980,295 +750,355 @@ export class Lineup {
     });
   }
 
-  /** While everything is `still`, whoever is on the way only finishes getting there. */
+  /** While everything is `still`, nobody moves, sweats or shakes. */
   update(deltaMs: number, still: boolean): void {
-    const flow = still ? 0 : deltaMs;
-    this.time += flow;
-    const { flying } = this;
-    document.body.dataset.room = this.cronies
-      .filter(({ width }) => width > 0)
-      .map(({ id, look, zone }) => {
-        const { centerX, centerY } = zone.getBounds();
-        return `${id}/${look}@${Math.round(centerX)},${Math.round(centerY)}`;
-      })
+    this.time += still ? 0 : deltaMs;
+    const { flying, seats } = this;
+    document.body.dataset.room = seats
+      .filter(({ id }) => id !== null)
+      .map(({ id, standing: now, plate, side }) => `${id}/${now}@${middle(plate)}@${middle(side)}`)
       .join(" ");
-    document.body.dataset.coming = this.cronies
-      .filter(({ coming }) => coming !== null)
-      .map(({ id, look, at, sprite, shape }) => {
-        const shown = look === "next" ? shape.alpha : sprite.alpha;
-        return `${id}/${look}@${Math.round(at?.x ?? 0)},${shown.toFixed(2)}`;
-      })
-      .join(" ");
-    document.body.dataset.choosing = this.choosing ?? "";
     document.body.dataset.flying = flying ? `${Math.round(flying.x)},${Math.round(flying.y)}` : "";
-    this.light();
-    this.cronies.forEach((crony, i) => {
-      if (crony.width === 0) {
-        crony.sprite.setVisible(false);
-        crony.photo.setVisible(false);
-        return;
+    const pressed = this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
+    const calm = still || this.actions.calm();
+    for (const seat of seats) {
+      this.updateHolds(seat, pressed && !still ? deltaMs : null);
+      const { id } = seat;
+      const seated = isIn(seat.standing);
+      const turned = seat.standing === "turned";
+      if (id !== null && seated && !still && person(id).job.kind === "withdraw") {
+        seat.workMs += deltaMs;
+        if (seat.workMs > SECONDS_PER_WITHDRAWAL * 1000) {
+          seat.workMs %= SECONDS_PER_WITHDRAWAL * 1000;
+          this.act(id);
+          this.onWithdraw?.({ x: seat.sprite.x + 26, y: this.top - 34 });
+        }
       }
-      this.move(crony, deltaMs, i);
-      if (crony.look === "gone") {
-        this.hang(crony, flow);
-      } else if (crony.look === "chance") {
-        this.panic(crony, still);
-      } else if (crony.look === "working" && crony.lateMs === 0) {
-        this.work(crony, flow);
-      }
-      crony.sweat.emitting = crony.look === "chance" && !still;
-    });
-  }
-
-  /** The chairs that somebody could be put out of shine, and so does whoever is waiting for one. */
-  private light(): void {
-    const calm = this.actions.calm();
-    const beat = calm ? 0 : Math.sin(this.time * 0.009);
-    this.lights.forEach((light, i) => {
-      const id = this.taken[i];
-      const on = typeof id === "string" && this.canMakeWay(id);
-      light.setVisible(on).setAlpha(0.72 + 0.22 * beat);
-      this.chairs[i]!.setTint(this.choosing !== null && !on ? 0x80_78_80 : 0xff_ff_ff);
-    });
-  }
-
-  /** Steps over to wherever they belong now. */
-  private move(crony: Crony, deltaMs: number, i: number): void {
-    const { line } = this;
-    const { base, look, sprite, coming } = crony;
-    const calm = this.actions.calm();
-    if (crony.lateMs > 0) {
-      crony.lateMs = Math.max(0, crony.lateMs - deltaMs);
-      crony.tag.setVisible(crony.lateMs === 0);
-      if (crony.lateMs === 0) {
-        this.arrive(crony.id);
-      }
-    }
-    const x = crony.lateMs > 0 ? line.door : crony.x;
-    // The line moves up as one, so whoever joins it starts a place further back.
-    const start = look === "next" ? line.behind + crony.width : line.behind;
-    const before = ahead(covered(coming));
-    if (coming) {
-      const late = Math.min(coming.wait, deltaMs);
-      coming.wait -= late;
-      coming.ms = Math.min(MOVE_UP.ms, coming.ms + deltaMs - late);
-    }
-    const share = covered(coming);
-    crony.at ??= { x: x + (start - x) * before, y: base };
-    const pace = calm ? 1 : coming ? 1 - ahead(share) / before : 1 - Math.exp(-deltaMs / STEP_MS);
-    crony.at.x += (x - crony.at.x) * pace;
-    crony.at.y += (base - crony.at.y) * pace;
-    const far = Math.min(1, Math.abs(x - crony.at.x) / 20);
-    const strut = coming
-      ? calm
-        ? 0
-        : MOVE_UP.bob * Math.abs(Math.sin(share * Math.PI * 2))
-      : far * Math.abs(Math.sin(this.time * 0.02)) * 4;
-    if (coming) {
-      this.reveal(crony);
-      if (share >= 1) {
-        this.land(crony);
-      }
-    }
-    const alive = look === "working" || look === "chance";
-    if (alive) {
-      // On the way to a chair they pass behind whoever is sitting, and wear no plate until they are there.
-      sprite.setDepth(far > 0.1 ? DEPTH.cronies + 0.28 : crony.depth);
-      crony.tag.setAlpha(1 - far);
-    }
-    const breath = alive ? Math.sin(this.time * 0.0028 + i * 2) * 0.012 : 0;
-    const at = { x: crony.at.x + crony.shake.update(deltaMs), y: crony.at.y - strut };
-    sprite
-      .setPosition(at.x, at.y + Math.max(-14, crony.hop.update(deltaMs)))
-      .setScale(1, 1 + breath);
-    this.tuck(sprite);
-    const dark = { x: calm && look === "offered" ? start : crony.at.x, y: at.y };
-    crony.shape.setPosition(dark.x, dark.y);
-    this.tuck(crony.shape);
-    crony.question.setPosition(dark.x, dark.y - 44);
-    // A button that has grown reaches up from the counter, and never down over his hair.
-    const lowest = this.top + DESK - crony.plate.height * crony.tag.scaleY;
-    const tag = {
-      x: Math.round(at.x),
-      y: Math.round(Math.min(crony.at.y - SUNK - 24, lowest)),
-    };
-    crony.tag.setPosition(tag.x, tag.y);
-    crony.strings.setPosition(tag.x, tag.y);
-    crony.photo.setPosition(crony.x, this.top - (crony.front ? PHOTO.height / 2 + 2 : TALL + 17));
-  }
-
-  /** There at last. Whoever is at the door now can be hired. */
-  private land(crony: Crony): void {
-    crony.coming = null;
-    if (crony.look === "offered") {
-      crony.shape.setVisible(false);
-      crony.question.setVisible(false);
-      if (!this.actions.calm()) {
-        crony.hop.kick(MOVE_UP.lands);
-      }
+      seat.hiddenMs = Math.max(0, seat.hiddenMs - deltaMs);
+      const fear = Math.max(0, seat.fireMs) / FIRE_HOLD_MS;
+      const tremble = calm ? 0 : turned ? 2 : 7 * fear;
+      const breath = seated ? Math.sin(this.time * 0.0028 + seat.index * 2) * 0.012 : 0;
+      const shows = id !== null && seat.hiddenMs === 0;
+      const x = seat.middle + seat.shake.update(deltaMs) + (Math.random() - 0.5) * tremble;
+      const y = this.top + SUNK + Math.max(-14, seat.hop.update(deltaMs));
+      seat.sprite
+        .setPosition(x, y)
+        .setScale(1, 1 + breath)
+        .setVisible(shows && seated);
+      seat.shape.setPosition(x, y).setVisible(shows && !seated);
+      this.tuck(seat.sprite);
+      this.tuck(seat.shape);
+      seat.sideFill.width = (seat.side0 - 2) * Math.min(1, fear);
+      this.updatePanic(seat, turned, calm);
     }
   }
 
-  /** The photograph goes up with a bang once there is nobody left in front of it. */
-  private hang(crony: Crony, deltaMs: number): void {
-    const { photo } = crony;
-    const waited = crony.hiddenMs > 0;
-    crony.hiddenMs = Math.max(0, crony.hiddenMs - deltaMs);
-    photo.setVisible(crony.hiddenMs === 0);
-    if (crony.front) {
-      crony.glimpseMs -= deltaMs;
-      if (crony.glimpseMs <= 0) {
-        this.file(crony);
-        return;
-      }
-    }
-    if (!waited || crony.hiddenMs > 0) {
+  /** Red light, sweat and a FIRE button you cannot miss. */
+  private updatePanic(seat: Seat, turned: boolean, calm: boolean): void {
+    seat.sweat.emitting = turned && !calm;
+    seat.alarm.setVisible(turned);
+    seat.glow.setVisible(turned && !calm);
+    if (!turned) {
+      seat.side.setScale(1);
       return;
     }
-    const fired = this.state.gone.find((each) => each.id === crony.id)?.how === "fired";
-    this.actions.hung({ x: photo.x, y: photo.y }, fired);
-    if (!this.actions.calm()) {
-      photo.setScale(2.2).setAngle(-14);
-      this.scene.tweens.add({
-        targets: photo,
-        scale: 1,
-        angle: 0,
-        duration: 240,
-        ease: "Back.easeOut",
-      });
-    }
-  }
-
-  /** Where there is no wall, the photograph flies off into RECEIPTS, and the others close the gap. */
-  private file({ id, photo }: Crony): void {
-    const { scene } = this;
-    const copy = scene.add.image(photo.x, photo.y, photograph(scene, id)).setDepth(DEPTH.hud);
-    photo.setVisible(false);
-    this.arranged = "";
-    this.arrange();
-    if (this.actions.calm()) {
-      this.fade(copy, 0);
-      return;
-    }
-    scene.tweens.add({
-      targets: copy,
-      ...this.book,
-      scale: 0.4,
-      angle: 200,
-      duration: 650,
-      ease: "Cubic.easeIn",
-      onComplete: () => copy.destroy(),
-    });
-  }
-
-  /** Red light, sweat, and a button that grows and shakes harder the longer you leave it. */
-  private panic(crony: Crony, still: boolean): void {
-    const { id, sprite, tag, plate, ring, title, badge } = crony;
-    const left = secondsLeft(this.state, id);
-    const waited = 1 - left / chanceFor(person(id));
-    const wild = left < BUTTON.wild;
-    const calm = this.actions.calm() || still;
-    const beat = Math.sin(this.time * (wild ? 0.024 : 0.012));
+    const { sprite, side, glow } = seat;
+    seat.sweat.setPosition(sprite.x, this.top - 52);
+    const beat = calm ? 0 : Math.sin(this.time * 0.012);
     const lit = beat > 0;
-    const jolt = calm ? 0 : (wild ? 4 : 1.5) * waited;
-    sprite.x += calm ? 0 : (Math.random() - 0.5) * (wild ? 4 : 2);
-    tag
-      .setScale(1 + BUTTON.grows * waited + (calm ? 0 : 0.04 * beat))
-      .setAngle(calm ? 0 : (Math.random() - 0.5) * jolt);
-    plate.setFillStyle(lit && wild ? PALETTE.gold : lit ? ALARM : RED);
-    title.setTint(lit && wild ? PALETTE.crimson : 0xff_ff_ff);
-    crony.detail.setTint(lit && wild ? PALETTE.crimson : PALETTE.gold);
-    badge.setScale(1 + 0.15 * beat);
-    const pulse = (this.time % (wild ? 340 : 700)) / (wild ? 340 : 700);
-    ring.setScale(1 + pulse * 0.35, 1 + pulse * 0.3).setAlpha(calm ? 0 : 1 - pulse);
-    crony.sweat.setPosition(sprite.x, crony.base - 58);
-    crony.alarm.setPosition(crony.x, crony.base - SUNK).setAlpha(0.42 + 0.2 * beat);
-    sprite.setTint(lit ? 0xff_c4_b4 : 0xff_ff_ff);
+    seat.alarm.setAlpha(0.3 + 0.15 * beat);
+    sprite.setTint(lit ? 0xff_b4_a0 : 0xff_e8_dc);
     if (!sprite.anims.isPlaying) {
-      sprite.setFrame(this.time % 1300 < 500 ? PERSON_FRAMES.shock[0]! : PERSON_FRAMES.stand);
+      sprite.setFrame(this.time % 1300 < 260 ? PERSON_FRAMES.shock[0]! : PERSON_FRAMES.stand);
     }
+    const tight = seat.width < TIGHT;
+    side
+      .setScale(tight || calm ? 1 : 1.06 + 0.1 * beat, calm ? 1 : 1.06 + 0.1 * beat)
+      .setFillStyle(lit ? PALETTE.gold : ALARM);
+    seat.sideLabel.setTint(lit ? PALETTE.crimson : 0xff_ff_ff);
+    const pulse = (this.time % 520) / 520;
+    glow.setScale(1 + pulse * (tight ? 0.06 : 0.7), 1 + pulse * 0.6).setAlpha(1 - pulse);
+    seat.payout.setY(this.top - (tight ? 9 : 15) + Math.round(1.6 * beat));
   }
 
-  /** Everybody at work says now and then what they have just brought in. */
-  private work(crony: Crony, deltaMs: number): void {
-    crony.workMs += deltaMs;
-    if (crony.workMs < WORK_MS) {
+  private showSeat(seat: Seat): void {
+    const { state } = this;
+    const { id, sprite, shape } = seat;
+    const parts = [
+      seat.name,
+      seat.level,
+      seat.plate,
+      seat.label,
+      seat.side,
+      seat.sideLabel,
+      seat.perk,
+      seat.payout,
+      seat.loyalty,
+      seat.loyaltyBack,
+      seat.loyaltyFill,
+    ];
+    if (id === null) {
+      seat.standing = "gone";
+      parts.forEach((part) => part.setVisible(false));
+      seat.plateFill.setVisible(false);
+      seat.sideZone.input!.enabled = false;
       return;
     }
-    crony.workMs %= WORK_MS;
-    this.act(crony.id);
-    if (person(crony.id).job.kind === "withdraw") {
-      this.onWithdraw?.({ x: crony.x, y: crony.base - 90 });
-      return;
+    const def = person(id);
+    const exit = exitOf(def);
+    const place = standing(state, id);
+    const seated = isIn(place);
+    const turned = place === "turned";
+    const tight = seat.width < TIGHT;
+    const urgent = tight && turned;
+    const { away, raises, served } = cronyOf(state, id);
+    const { button, brief, soon } = ENDS[exit];
+    const pays = severance(state, id);
+    if (sprite.texture.key !== personSheet(id)) {
+      sprite.stop().setTexture(personSheet(id), PERSON_FRAMES.stand);
+      shape.setTexture(silhouette(this.scene, id));
     }
-    const { perSecond, perClick } = worth(this.state, crony.id);
-    const gain = perSecond > 0 ? (perSecond * WORK_MS) / 1000 : perClick;
-    if (gain <= 0) {
-      return;
+    if (place !== seat.standing) {
+      seat.changedAt = turned ? this.time : seat.changedAt;
+      seat.standing = place;
+      seat.fireMs = -1;
+      sprite.stop().setFrame(PERSON_FRAMES.stand).clearTint();
     }
-    if (this.choosing !== null) {
-      return;
+    const word = place === "unpaid" ? "$0" : seated ? (tight && !turned ? brief : button) : "NEXT";
+    const before = seat.sideLabel.text;
+    seat.sideLabel.setText(urgent ? `${word} +${tightMoney(pays, 2)}` : word);
+    if (urgent && seat.sideLabel.width > seat.width - 10) {
+      seat.sideLabel.setText(word);
     }
-    const { earns } = crony;
-    earns
-      .setText(`+${tightMoney(gain, 2)}`)
+    const others =
+      candidates(state).length > this.seats.filter((each) => !isIn(each.standing)).length;
+    const alone = !seated && !others;
+    const changed = alone !== seat.alone;
+    seat.alone = alone;
+    if (
+      changed ||
+      seat.sideLabel.text !== before ||
+      seat.side0 === 0 ||
+      urgent === seat.plate.visible
+    ) {
+      this.arrange(seat);
+    }
+    const price = seated ? raisePrice(state, id) : personPrice(state, id);
+    const ready =
+      (place === "loyal" || place === "available") && price !== null && canAfford(state, price);
+    if (ready && !seat.ready && !seated) {
+      seat.hop.kick(3);
+    }
+    seat.ready = ready;
+    const left = secondsLeft(state, id);
+    const until = Number.isFinite(left) ? `${soon} IN ${Math.ceil(left)}` : "NO USE";
+    const { ink, alarm } = lookOf(this.look).counter;
+    seat.level
       .setVisible(true)
-      .setAlpha(1);
-    const half = earns.width / 2 + 3;
-    const from = crony.base - (crony.front ? 62 : 75);
-    earns.setPosition(
-      Math.round(Math.min(this.scene.scale.width - half, Math.max(half, crony.x))),
-      from,
+      .setText(
+        urgent
+          ? ""
+          : seated
+            ? tight
+              ? `${raises + 1}`
+              : `LEVEL ${raises + 1}`
+            : tight
+              ? ""
+              : place === "away"
+                ? "GONE"
+                : "OPEN",
+      )
+      .setTint(seated ? ink : alarm);
+    const words = def.name.split(" ");
+    const last = words.at(-1)!;
+    const names = [
+      def.name,
+      ...(words[0] === "The" ? [] : [`${def.name[0]}. ${last}`]),
+      last,
+      def.first,
+      def.first.replace(/^The /, ""),
+    ];
+    seat.name.setVisible(true).setTint(urgent ? alarm : ink);
+    for (const shorter of urgent ? [until] : names) {
+      seat.name.setText(shorter.toUpperCase());
+      if (seat.name.width + seat.level.width <= seat.width - (tight ? 11 : 14)) {
+        break;
+      }
+    }
+    seat.plate.setVisible(!urgent);
+    seat.label.setVisible(!urgent);
+    const labels = turned
+      ? [until]
+      : place === "unpaid"
+        ? [`${soon} IN ${Math.ceil(left)}`, `${Math.ceil(left)} SEC`]
+        : place === "away"
+          ? [`BACK IN ${clock(away)}`, clock(away)]
+          : price === null
+            ? ["MAX"]
+            : // Four places have no room for a word, so none has one, and a price looks the same everywhere.
+              [roughMoney(price)];
+    seat.label.setLetterSpacing(0);
+    for (const shorter of labels) {
+      seat.label.setText(shorter);
+      if (seat.label.width <= seat.plate.width + 1) {
+        break;
+      }
+    }
+    // The longest amounts only fit with their letters closer together.
+    seat.label.setLetterSpacing(seat.label.width > seat.plate.width + 1 ? -1 : 0);
+    seat.label.setTint(turned ? 0xff_ff_ff : ready ? PALETTE.brown : PALETTE.faded);
+    seat.plate.setFillStyle(turned ? PALETTE.velvet : ready ? PALETTE.gold : PALETTE.dim);
+    seat.plateFill
+      .setVisible(turned && !urgent && Number.isFinite(left))
+      .setSize(((seat.plate.width - 2) * Math.min(left, sweatFor(def))) / sweatFor(def), KEY - 2);
+    const offers = canGo(def) && place !== "unpaid";
+    if (!turned) {
+      seat.sideLabel.setTint(seated ? (offers ? 0xff_ff_ff : PALETTE.dim) : PALETTE.gold);
+      seat.side.setFillStyle(seated && offers ? FIRE_RED : PALETTE.velvet);
+    }
+    for (const part of [seat.side, seat.sideLabel, seat.sideZone]) {
+      part.setVisible(seated || others);
+    }
+    seat.sideZone.input!.enabled = seated || others;
+    seat.perk.setVisible(seated);
+    seat.payout.setVisible(seated && offers);
+    const loyal = place === "loyal";
+    seat.loyalty.setText(canGo(def) ? "LOYALTY" : "FOREVER").setVisible(loyal && !tight);
+    seat.loyaltyBack.setVisible(loyal);
+    seat.loyaltyFill.setVisible(loyal);
+    if (!seated) {
+      return;
+    }
+    const perk = perkOf(state, id);
+    seat.perk.setText(tight ? perk.replace("\n", " ") : perk);
+    if (seat.perk.width > seat.width - 2) {
+      seat.perk.setText(perk);
+    }
+    seat.perk.setTint(turned ? PALETTE.red : PALETTE.gold);
+    const share = canGo(def) ? 1 - served / def.shelfLife : 1;
+    seat.loyaltyFill
+      .setSize((seat.loyaltyBack.width - 2) * Math.max(0, share), LOYALTY.height - 2)
+      .setFillStyle(share > 0.5 ? PALETTE.green : share > 0.2 ? PALETTE.gold : PALETTE.red);
+    if (tight) {
+      seat.payout.setText(`+${tightMoney(pays, 2)}`);
+    } else {
+      seat.payout
+        .setFont(turned ? "title" : "label", turned ? 20 : 8)
+        .setText(`+${steadyMoney(pays)}`)
+        .setY(this.top - (turned ? 15 : 8));
+    }
+  }
+
+  /** Considers somebody else for an empty place. */
+  private next(seat: Seat): void {
+    const taken = new Set(this.seats.filter((other) => other !== seat).map(({ id }) => id));
+    const all = PEOPLE.map(({ id }) => id);
+    // In one order all the way round, whoever comes back meanwhile.
+    const free = candidates(this.state)
+      .map(({ id }) => id)
+      .filter((id) => !taken.has(id))
+      .toSorted((a, b) => all.indexOf(a) - all.indexOf(b));
+    seat.id = free[(free.indexOf(seat.id ?? "") + 1) % free.length] ?? seat.id;
+    seat.hop.value = 26;
+    this.audio.play("ui-press", 0.5);
+    this.showSeat(seat);
+  }
+
+  private updateHolds(seat: Seat, deltaMs: number | null): void {
+    const { id } = seat;
+    if (deltaMs === null || id === null) {
+      seat.heldMs = -1;
+      this.spare(seat);
+      return;
+    }
+    if (seat.heldMs >= 0) {
+      seat.heldMs += deltaMs;
+      if (seat.heldMs > REPEAT.delay + REPEAT.every) {
+        seat.heldMs -= REPEAT.every;
+        if (seat.standing === "loyal") {
+          this.press(id, { again: true });
+        }
+      }
+    }
+    if (seat.fireMs >= 0) {
+      seat.fireMs += deltaMs;
+      if (seat.fireMs >= FIRE_HOLD_MS) {
+        seat.fireMs = -1;
+        this.actions.fire(id);
+      }
+    }
+  }
+
+  /** Lets go of somebody who was about to be fired. */
+  private spare(seat: Seat): void {
+    if (seat.fireMs >= 0) {
+      seat.fireMs = -1;
+      seat.sprite.stop().setFrame(PERSON_FRAMES.stand);
+    }
+  }
+
+  private seatOf(id: string): Seat | undefined {
+    return this.seats.find((seat) => seat.id === id && isIn(seat.standing));
+  }
+
+  /** Some people cannot be fired. */
+  private shrug(seat: Seat, id: string): void {
+    const def = person(id);
+    if (canGo(def)) {
+      seat.shake.kick(160);
+    } else {
+      seat.sprite.play({ key: `${id}-shock`, repeat: 1 });
+      seat.hop.kick(-60);
+    }
+    this.audio.play("denied", 0.45);
+    this.actions.refuse(
+      { x: seat.middle, y: this.top - 44 },
+      exitOf(def) === "family"
+        ? "YOU CANNOT FIRE FAMILY"
+        : canGo(def)
+          ? "ALREADY WORKING FOR FREE"
+          : `YOU CANNOT FIRE ${PRONOUNS[def.they].them.toUpperCase()}`,
     );
-    this.scene.tweens.add({ targets: earns, y: from - 12, duration: 1500, ease: "Cubic.easeOut" });
-    this.scene.tweens.add({ targets: earns, alpha: 0, delay: 1100, duration: 400 });
   }
 
-  private of(id: string): Crony | undefined {
-    return this.cronies.find((each) => each.id === id);
-  }
-
-  private create(id: string, index: number): Crony {
+  private createSeat(index: number): Seat {
     const { scene } = this;
-    const print = (font: "label" | "label-plain", tint: number) =>
-      scene.add.bitmapText(0, 0, font, "").setOrigin(0.5).setCenterAlign().setTint(tint);
-    const plate = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold).setOrigin(0.5, 0);
-    const fill = scene.add.rectangle(0, 0, 10, 10, TAG.ripe).setOrigin(0);
-    const ring = scene.add
-      .rectangle(0, 0, 10, 10)
-      .setOrigin(0.5, 0)
-      .setStrokeStyle(2, PALETTE.gold);
-    const title = print("label-plain", PALETTE.crimson).setLineSpacing(-3);
-    const detail = print("label-plain", PALETTE.brown).setLineSpacing(-3);
-    const badge = scene.add.circle(0, 0, BADGE, PALETTE.ink).setStrokeStyle(1, PALETTE.gold);
-    const count = print("label-plain", 0xff_ff_ff);
-    const stamp = scene.add.rectangle(0, -12, 10, 10, RED);
-    const word = print("label-plain", 0xff_ff_ff).setPosition(0, -12);
-    let side = 1;
-    const crony: Crony = {
-      id,
-      look: null,
+    const first = PEOPLE[0]!.id;
+    const text = (font: "label" | "label-plain", tint: number) =>
+      scene.add.bitmapText(0, 0, font, "").setTint(tint).setDepth(DEPTH.hud);
+    const box = (width: number, height: number, color?: number) =>
+      scene.add.rectangle(0, 0, width, height, color).setDepth(DEPTH.counter);
+    const depth = DEPTH.cronies + 0.3 + index / 1000;
+    const zone = (above: number) =>
+      scene.add
+        .zone(0, 0, 10, 10)
+        .setOrigin(0)
+        .setDepth(DEPTH.hud + above)
+        .setInteractive({ useHandCursor: true });
+    const seat: Seat = {
+      index,
+      id: null,
+      standing: "gone",
       x: 0,
-      base: 0,
-      width: 0,
-      depth: 0,
-      at: null,
-      front: true,
-      hiddenMs: 0,
-      glimpseMs: 0,
-      workMs: (index * 1370) % WORK_MS,
-      lateMs: 0,
-      coming: null,
-      hop: new Spring(0, 300, 14),
-      shake: new Spring(0, 900, 13),
-      sprite: scene.add.sprite(0, 0, personSheet(id)).setOrigin(0.5, 1),
-      shape: scene.add.image(0, 0, silhouette(scene, id)).setOrigin(0.5, 1),
-      question: scene.add.bitmapText(0, 0, "title", "?").setOrigin(0.5).setTint(0xb0_90_70),
-      alarm: scene.add.rectangle(0, 0, 48, 58, ALARM).setOrigin(0.5, 1),
+      width: 100,
+      middle: 0,
+      side0: 0,
+      alone: false,
+      alarm: scene.add
+        .rectangle(0, 0, 10, 10, ALARM)
+        .setOrigin(0)
+        .setDepth(DEPTH.cronies + 0.2)
+        .setVisible(false),
+      sprite: scene.add.sprite(0, 0, personSheet(first)).setOrigin(0.5, 1).setDepth(depth),
+      shape: scene.add
+        .image(0, 0, silhouette(scene, first))
+        .setOrigin(0.5, 1)
+        .setDepth(depth - 0.1)
+        .setAlpha(0.85),
       sweat: scene.add
         .particles(0, 0, "sweat", {
-          x: { onEmit: () => (side = -side) * 19 },
-          speedX: { onEmit: () => side * (6 + Math.random() * 14) },
+          x: { min: -17, max: 17 },
+          speedX: { min: -46, max: 46 },
           speedY: { min: -72, max: -20 },
           gravityY: 230,
           lifespan: 620,
@@ -1276,50 +1106,114 @@ export class Lineup {
           emitting: false,
         })
         .setDepth(DEPTH.hud - 0.5),
-      photo: scene.add.container(0, 0, [scene.add.image(0, 0, photograph(scene, id)), stamp, word]),
-      stamp,
-      word,
-      strings: scene.add.graphics().setDepth(DEPTH.counter + 0.1),
-      tag: scene.add.container(0, 0, [ring, plate, fill, title, detail, badge, count]),
-      plate,
-      fill,
-      ring,
-      title,
-      detail,
-      badge,
-      count,
-      earns: print("label", PALETTE.green).setDepth(DEPTH.hud).setVisible(false),
-      zone: scene.add
-        .zone(0, 0, 10, 10)
+      hop: new Spring(0, 300, 14),
+      shake: new Spring(0, 900, 13),
+      name: text("label-plain", PALETTE.brown),
+      level: text("label-plain", PALETTE.crimson).setOrigin(1, 0),
+      perk: text("label", PALETTE.gold).setOrigin(1, 0.5).setRightAlign(),
+      loyalty: text("label", 0xff_ff_ff).setOrigin(1, 0.5),
+      loyaltyBack: box(LOYALTY.width, LOYALTY.height, PALETTE.ink)
         .setOrigin(0)
-        .setDepth(DEPTH.hud + 1),
+        .setDepth(DEPTH.counter + 0.1),
+      loyaltyFill: box(1, LOYALTY.height - 2)
+        .setOrigin(0)
+        .setDepth(DEPTH.counter + 0.2),
+      payout: text("label", PALETTE.green).setOrigin(1, 0.5),
+      plate: box(60, KEY).setOrigin(0).setStrokeStyle(1, PALETTE.ink),
+      plateFill: box(1, KEY - 2, FIRE_RED)
+        .setOrigin(0)
+        .setVisible(false),
+      label: text("label-plain", PALETTE.crimson).setOrigin(0.5),
+      glow: box(SIDE.roomy, KEY).setStrokeStyle(2, PALETTE.gold).setVisible(false),
+      side: box(SIDE.roomy, KEY, FIRE_RED).setStrokeStyle(1, PALETTE.ink),
+      sideFill: box(0, KEY - 2, PALETTE.gold).setOrigin(0),
+      sideLabel: text("label", 0xff_ff_ff).setOrigin(0.5),
+      hireZone: zone(0),
+      sideZone: zone(1),
+      ready: false,
+      heldMs: -1,
+      fireMs: -1,
+      workMs: 0,
+      hiddenMs: 0,
+      changedAt: -Infinity,
     };
-    const canGoNow = (each: Crony): boolean => this.canGoNow(each);
-    crony.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      // A finger acts when it lifts, and by then they may have arrived.
-      if (this.isOnTheWay(crony)) {
-        this.tips.take(pointer);
-      } else {
-        this.tips.tap(pointer, () => this.press(id));
-      }
-    });
-    this.tips.add({
-      bounds: () => {
-        const { zone, width, look } = crony;
-        return zone.active && width > 0 && look !== "hidden"
-          ? { x: zone.x, y: zone.y, width: zone.width, height: zone.height }
-          : null;
+    seat.hireZone
+      .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        this.tips.tap(pointer, (down) => {
+          if (seat.id !== null) {
+            seat.heldMs = down ? 0 : -1;
+            this.press(seat.id, { asked: false });
+          }
+        });
+      })
+      .on("pointerout", () => (seat.heldMs = -1));
+    seat.sideZone
+      .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        const { id } = seat;
+        if (id === null) {
+          return;
+        }
+        if (!isIn(seat.standing)) {
+          this.tips.tap(pointer, () => this.next(seat));
+        } else if (seat.standing === "unpaid" || !canGo(person(id))) {
+          this.tips.tap(pointer, () => this.shrug(seat, id));
+        } else if (seat.standing === "turned") {
+          this.tips.tap(pointer, () => this.press(id));
+        } else {
+          seat.fireMs = 0;
+          seat.sprite.play(`${id}-shock`);
+          this.audio.play("whoosh", 0.35, 0.7);
+        }
+      })
+      .on("pointerout", () => this.spare(seat));
+    this.addTips(seat);
+    return seat;
+  }
+
+  private addTips(seat: Seat): void {
+    const seated = (): boolean => seat.id !== null && isIn(seat.standing);
+    const about = (tip: (state: GameState, id: string) => ReturnType<typeof TIPS.job>) => () =>
+      seat.id === null ? { title: "", body: "" } : tip(this.state, seat.id);
+    this.tips.add(
+      { bounds: when(seated, seat.perk), tip: about(TIPS.job) },
+      {
+        bounds: when(() => seated() && seat.plate.visible, seat.name),
+        tip: about(TIPS.crony),
       },
-      tip: () => (crony.look === "next" ? TIPS.nextCrony : TIPS.crony(this.state, id)),
-      get press() {
-        return crony.look === "offered" || canGoNow(crony);
+      { bounds: when(seated, seat.level), tip: about(TIPS.crony) },
+      { bounds: when(seated, seat.loyalty), tip: about(TIPS.loyalty) },
+      {
+        bounds: () =>
+          seat.loyaltyBack.visible
+            ? grown(seat.loyaltyBack.getBounds())
+            : seat.standing === "turned" && !seat.plate.visible
+              ? boundsOf(seat.name)
+              : null,
+        tip: about(TIPS.loyalty),
       },
-      bare: true,
-      get clickToAsk() {
-        return !this.press;
+      { bounds: when(seated, seat.payout), tip: about(TIPS.fire) },
+      {
+        bounds: () => (seat.plate.visible ? seat.plate.getBounds() : null),
+        tip: about(TIPS.hire),
+        press: true,
       },
-    });
-    return crony;
+      {
+        bounds: () => (seat.standing === "loyal" ? seat.side.getBounds() : null),
+        tip: about(TIPS.fire),
+        heldToUse: true,
+      },
+      {
+        bounds: () =>
+          seat.standing === "turned" || seat.standing === "unpaid" ? seat.side.getBounds() : null,
+        tip: about(TIPS.fire),
+        press: true,
+      },
+      {
+        bounds: when(() => !seated(), seat.sideLabel),
+        tip: () => TIPS.next(this.state),
+        press: true,
+      },
+    );
   }
 
   private createAnimations(): void {

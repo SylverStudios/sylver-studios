@@ -5,6 +5,7 @@ import {
   fire,
   hire,
   isAsleep,
+  raise,
   restart,
   rouse,
   upgradeMint,
@@ -206,8 +207,12 @@ export class Session {
     this.state = click(this.state);
   }
 
-  hire(id: string, instead?: string): boolean {
-    return this.act((state) => hire(state, id, instead));
+  hire(id: string): boolean {
+    return this.act((state) => hire(state, id));
+  }
+
+  raise(id: string): boolean {
+    return this.act((state) => raise(state, id));
   }
 
   fire(id: string): boolean {

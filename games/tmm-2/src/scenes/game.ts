@@ -11,12 +11,14 @@ import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import type { Tip } from "../content/tips.ts";
 import { DENOMINATIONS } from "../economy/balance.ts";
-import { calledBy, chanceFor, leavingOf, person } from "../economy/cronies.ts";
+import { calledBy, exitOf, leavingOf, partingOf, person } from "../economy/cronies.ts";
 import {
-  askToWait,
+  hiredLine,
   canAfford,
+  cronyOf,
   denomination,
   DOZE,
+  flipCost,
   isAsleep,
   isStill,
   nextDenomination,
@@ -31,11 +33,11 @@ import type { GameState, Rates } from "../economy/economy.ts";
 import { money, shortMoney, tightMoney } from "../economy/format.ts";
 import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
-import { centerOf, DOCK, dockButton, layout } from "../layout.ts";
+import { DOCK, dockButton, layout } from "../layout.ts";
 import type { Rect } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
-import type { Stage, TableMap } from "../stage/stage.ts";
+import type { Greeting, Stage, TableMap } from "../stage/stage.ts";
 import type { Views } from "../stage/views.ts";
 import type { Session } from "../session.ts";
 import { Banner } from "../ui/banner.ts";
@@ -76,9 +78,9 @@ const RENT_MS = 1600;
 const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
-/** And this long after that somebody new is in the chair. */
-const SEATED_MS = 350;
-/** The last seconds of a chance to fire somebody are counted out loud. */
+/** Once he has said something about somebody who turned up, he says something else if they are hired this soon after. */
+const GREETED_MS = 90_000;
+/** The last seconds before somebody flips are counted out loud. */
 const COUNTDOWN = 10;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
 const FRENZY = { at: 0.9, over: 0.4 };
@@ -116,6 +118,8 @@ export abstract class GameScene extends Phaser.Scene {
   private eraBar!: EraBar;
   private overlays!: Overlays;
   private views!: Views;
+  /** Whom he has just said something about as they turned up, and when. */
+  private readonly greeted = new Map<string, Greeting>();
   private rentMs = 0;
   private started = false;
   private frenzied = false;
@@ -182,11 +186,11 @@ export abstract class GameScene extends Phaser.Scene {
       },
     );
     this.lineup = new Lineup(this, this.audio, this.tips, this.session.state, {
-      hire: (id, instead) => (instead === undefined ? this.hire(id) : this.replace(id, instead)),
-      ask: () => void this.session.act(askToWait),
+      hire: (id) => this.hire(id),
+      raise: (id) => this.raise(id),
       fire: (id) => void this.fire(id),
+      refuse: ({ x, y }, why) => this.juice.words(x, y, why, { font: "label", ms: 1300, rise: 14 }),
       calm: () => this.settings.now.reducedMotion,
-      hung: (at, fired) => this.hang(at, fired),
     });
     this.lineup.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this);
@@ -197,6 +201,8 @@ export abstract class GameScene extends Phaser.Scene {
       juice: this.juice,
       banner: this.banner,
       lineup: this.lineup,
+      trump: this.trump,
+      money: () => ({ frame: this.session.state.mintTier, till: this.cash.point }),
     });
     this.letter = new Letter(this, () => this.settings.now.reducedMotion);
     this.letter.onStamp = () => {
@@ -308,6 +314,8 @@ export abstract class GameScene extends Phaser.Scene {
       settings: this.settings.now,
       crossed: { x: 0, y: 0 },
       landed: null,
+      arrived: null,
+      greeted: this.greeted,
       get state() {
         return session.state;
       },
@@ -432,7 +440,6 @@ export abstract class GameScene extends Phaser.Scene {
     this.asleep = asleep;
     this.tips.limit(asleep ? this.bar : null);
     if (asleep) {
-      this.lineup.callOff();
       this.shop.halt();
     }
   }
@@ -465,7 +472,7 @@ export abstract class GameScene extends Phaser.Scene {
     document.body.dataset.card = floor.kind ?? "";
   }
 
-  /** Spots anyone who can be fired since the last frame, or who has just left by themselves. */
+  /** Spots anyone who has turned since the last frame, or who has just left by themselves. */
   private noticeLeavers(before: GameState): void {
     const { state } = this.session;
     if (!this.started || state.era !== before.era) {
@@ -473,20 +480,28 @@ export abstract class GameScene extends Phaser.Scene {
     }
     for (const id of before.working) {
       const now = standing(state, id);
-      if (now === "chance" && standing(before, id) === "working") {
+      if (!state.working.includes(id)) {
+        const first = this.isFirst(before, id);
+        const really = first ? leavingOf(person(id), state.era) : undefined;
+        const flips = !["fall", "stiffed"].includes(exitOf(person(id)));
+        this.exits.leave(id, really, flips ? flipCost(before, id) : 0, first);
+      } else if (now === "turned" && standing(before, id) === "loyal") {
         this.warn(id);
-      } else if (state.gone.some((each) => each.id === id && each.how === "left")) {
-        this.exits.leave(id, leavingOf(person(id), state.era));
-      } else if (now === "chance") {
+      } else if (now === "turned") {
         this.tickDown(secondsLeft(before, id), secondsLeft(state, id));
       }
     }
   }
 
-  /** There is a chance to fire somebody. */
+  /** Whether they had yet to leave in this era. Only then does he have anything to say about it. */
+  private isFirst(before: GameState, id: string): boolean {
+    return before.gone.every((each) => each.id !== id);
+  }
+
+  /** Somebody has turned on him. */
   private warn(id: string): void {
     const { x, y } = this.lineup.head(id);
-    const [news] = person(id).turned ?? [];
+    const [news] = partingOf(person(id), this.session.state.era).turned ?? [];
     this.audio.duck(1500);
     this.audio.play("turn", 0.8);
     this.juice.shake(0.35);
@@ -501,15 +516,6 @@ export abstract class GameScene extends Phaser.Scene {
     const second = Math.ceil(now);
     if (second !== Math.ceil(was) && second > 0 && second <= COUNTDOWN) {
       this.audio.play("coin-land", 0.4, 1 + (COUNTDOWN - second) * 0.06);
-    }
-  }
-
-  /** The photograph goes up on the wall. */
-  private hang({ x, y }: Point, fired: boolean): void {
-    this.audio.play("build-thud", fired ? 0.8 : 0.45);
-    if (fired) {
-      this.juice.shake(0.45);
-      this.juice.ring(x, y, 40, PALETTE.red);
     }
   }
 
@@ -612,17 +618,21 @@ export abstract class GameScene extends Phaser.Scene {
 
     this.cash.place(spots.cash);
     this.bar = BAR_STAYS_AWAKE ? DOCK.map((id) => dockButton(spots.dock, id)) : [];
-    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...this.bar]);
+    // On a phone the row is right over his head and the shop beside him, and a button half in the light looks as if it could be pressed.
+    const dark =
+      height > width
+        ? [
+            { ...spots.cronies, x: 0, width },
+            { ...spots.shop, x: 0 },
+          ]
+        : [];
+    this.dusk.place(this.trump.lamp, [this.cash.bounds, spots.ticker, ...this.bar], dark);
     this.hush.place(width, height);
     if (this.asleep) {
       this.tips.limit(this.bar);
     }
     this.map.place(spots.map);
-    this.lineup.place(
-      spots.cronies,
-      spots.croniesFrom,
-      centerOf(dockButton(spots.dock, "receipts")),
-    );
+    this.lineup.place(spots.cronies, spots.croniesFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     if (this.curtain.open) {
@@ -675,9 +685,6 @@ export abstract class GameScene extends Phaser.Scene {
         return;
       }
       if (!asleep && this.views.firstKey(key, event.repeat)) {
-        return;
-      }
-      if (key === "escape" && this.lineup.callOff()) {
         return;
       }
       if (wakes && !event.repeat) {
@@ -789,7 +796,7 @@ export abstract class GameScene extends Phaser.Scene {
     if (woken) {
       this.audio.speak("woken");
     } else if (excitement > FRENZY.at && !this.frenzied) {
-      this.frenzied = this.audio.speak("frenzy");
+      this.frenzied = this.audio.speak("frenzy") !== null;
     } else {
       this.audio.speak("click");
     }
@@ -845,54 +852,68 @@ export abstract class GameScene extends Phaser.Scene {
   }
 
   private hire(id: string): boolean {
+    const before = this.session.state;
+    const known = cronyOf(before, id).served > 0;
     if (!this.session.hire(id)) {
       return false;
     }
     this.lineup.show(this.session.state);
-    const { hired, bark } = person(id);
+    const { bark, they } = person(id);
     const { x, y } = this.lineup.head(id);
     this.lineup.arrive(id);
-    this.audio.speak(bark);
     this.audio.play("hire", 0.6);
     this.juice.ring(x, y, 60);
     this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 18, power: 0.8 });
-    this.juice.words(x + 10, y - 30, "HIRED!", { tint: PALETTE.gold });
+    const back = they === "they" ? "THEY'RE BACK!" : `${they.toUpperCase()}'S BACK!`;
+    this.juice.words(x + 10, y - 30, known ? back : "HIRED!", { tint: PALETTE.gold });
     this.juice.shake(0.25);
-    this.celebrate(hired);
+    if (this.isFirst(before, id)) {
+      const met = this.greeted.get(id);
+      if (met && this.time.now - met.at < GREETED_MS) {
+        this.audio.speak(they === "he" ? "hire" : "cronies/hers", met.clip);
+      } else {
+        this.audio.speak(bark);
+      }
+      this.celebrate(hiredLine(person(id)));
+    }
     return true;
   }
 
-  /** Fires somebody, and gives their chair to somebody new once they are out of it. */
-  private replace(id: string, instead: string): boolean {
-    if (!this.fire(instead, () => this.session.hire(id, instead))) {
+  private raise(id: string): boolean {
+    if (!this.session.raise(id)) {
       return false;
     }
     this.lineup.show(this.session.state);
-    this.lineup.delay(id, LAUNCH_DELAY_MS + SEATED_MS);
-    const { bark, hired } = person(id);
-    this.time.delayedCall(LAUNCH_DELAY_MS + SEATED_MS, () => {
-      const { x, y } = this.lineup.head(id);
-      this.audio.play("hire", 0.6);
-      this.juice.ring(x, y, 60);
-    });
-    this.time.delayedCall(LAUNCH_DELAY_MS + 1900, () => {
-      this.banner.show(hired[0]);
-      if (!person(instead).farewell) {
-        this.audio.speak(bark);
-      }
+    const { x, y } = this.lineup.head(id);
+    this.lineup.act(id);
+    this.audio.play("raise", 0.6);
+    this.juice.ring(x, y, 34);
+    this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 8, power: 0.8 });
+    this.juice.words(x + 10, y - 30, `RAISE ${cronyOf(this.session.state, id).raises}`, {
+      tint: PALETTE.gold,
     });
     return true;
   }
 
   /** The best moment in the game: the line, a beat, then everything goes off at once. It is paid at once, so it cannot come too late. */
-  private fire(id: string, act = (): boolean => this.session.fire(id)): boolean {
+  private fire(id: string): boolean {
     const { state } = this.session;
-    const waited =
-      standing(state, id) === "chance" ? 1 - secondsLeft(state, id) / chanceFor(person(id)) : 0;
+    const turned = standing(state, id) === "turned";
+    const first = this.isFirst(state, id);
     const paid = severance(state, id);
     const at = this.lineup.head(id);
-    if (!act()) {
+    if (!this.session.fire(id)) {
       return false;
+    }
+    this.lineup.show(this.session.state);
+    const exit = exitOf(person(id));
+    if (exit === "promoted") {
+      this.exits.promote(id, paid, first);
+      return true;
+    }
+    if (exit === "stiffed") {
+      this.exits.stiff(id, paid, first);
+      return true;
     }
     this.lineup.condemn(id);
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
@@ -901,11 +922,15 @@ export abstract class GameScene extends Phaser.Scene {
     this.banner.show("YOU'RE FIRED!");
     this.juice.shake(0.4);
     this.juice.flash(0xff_3a_2a, 0.35, 260);
-    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, paid, waited));
+    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id, at, { paid, turned, first }));
     return true;
   }
 
-  private launch(id: string, at: Point, paid: number, waited: number): void {
+  private launch(
+    id: string,
+    at: Point,
+    { paid, turned, first }: { paid: number; turned: boolean; first: boolean },
+  ): void {
     const { mintTier } = this.session.state;
     this.audio.play("fired", 0.9);
     this.lineup.eject(id);
@@ -913,27 +938,28 @@ export abstract class GameScene extends Phaser.Scene {
     this.juice.flash(0xff_3a_2a, 0.85, 420);
     this.juice.shake(1);
     this.juice.ring(at.x, at.y, 140, PALETTE.red);
-    this.juice.ring(at.x, at.y, 90);
     this.juice.burst(at.x, at.y, {
       frame: mintTier,
-      count: Math.round(60 + 60 * waited),
+      count: turned ? 90 : 26,
       power: 1.7,
       spread: 1.6,
       target: this.cash.point,
     });
     this.juice.words(Math.max(at.x, 90), at.y - 24, `+${tightMoney(paid)}`, {
       tint: PALETTE.green,
-      scale: 2 + waited,
-      ms: 2200,
+      scale: turned ? 2 : 1.2,
+      ms: 1900,
       rise: 16,
     });
-    this.time.delayedCall(650, () => {
-      this.audio.play("jackpot", 0.6);
-      this.audio.play("crowd-cheer", 0.4 + 0.3 * waited);
-      this.juice.rain([mintTier], Math.round(60 + 60 * waited));
-      this.trump.cheer(1800);
-    });
-    this.exits.remark(id, 2000);
+    if (turned) {
+      this.time.delayedCall(650, () => {
+        this.audio.play("jackpot", 0.6);
+        this.audio.play("crowd-cheer", 0.5);
+        this.juice.rain([mintTier], 90);
+        this.trump.cheer(1800);
+      });
+    }
+    this.exits.remark(id, 2000, first);
   }
 
   /** Closes the curtain on the last era, and opens it on this one. */

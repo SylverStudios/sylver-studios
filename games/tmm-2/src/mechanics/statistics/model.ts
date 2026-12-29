@@ -31,7 +31,7 @@ const COUNTS = {
   hired: 0,
   fired: 0,
   jailed: 0,
-  /** Left before he could fire them. */
+  /** Talked before he could fire them. */
   flipped: 0,
   launched: 0,
   missed: 0,
@@ -161,7 +161,7 @@ const COUNTED = {
   upgrade: "upgraded",
   hire: "hired",
   fire: "fired",
-  walk: "flipped",
+  flip: "flipped",
 } as const;
 
 function counts(event: GameEvent): Counted | null {

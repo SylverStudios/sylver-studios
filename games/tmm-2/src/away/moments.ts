@@ -1,5 +1,8 @@
 import type { VoiceMoment } from "../audio/voice.ts";
-import { leavingOf, person } from "../economy/cronies.ts";
+import { exitOf, leavingOf, partingOf, person } from "../economy/cronies.ts";
+import type { Exit } from "../economy/cronies.ts";
+import { eraNamed } from "../economy/eras.ts";
+import { hiredLine } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
@@ -28,6 +31,11 @@ export interface Moment {
   speaks?: VoiceMoment;
 }
 
+const LEFT: Partial<Record<Exit, string>> = {
+  fall: "WENT TO JAIL FOR YOU.",
+  stiffed: "GAVE UP ON THE CHECK.",
+};
+
 /** Long enough for a few words, or for a sentence. */
 const SHORT = 5;
 const LONG = 7;
@@ -45,19 +53,35 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
       return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks: spokenOn(id) };
     }
     case "hired": {
-      const { name, hired, bark } = person(which);
-      return { name, words: hired[1], at: "crony", which, seconds: LONG, speaks: bark };
+      const { name, bark } = person(which);
+      return {
+        name,
+        words: hiredLine(person(which))[1],
+        at: "crony",
+        which,
+        seconds: LONG,
+        speaks: bark,
+      };
     }
     case "fired": {
-      const { name, fired = "", farewell } = person(which);
-      return { name, words: fired, at: "crony", which, seconds: LONG, speaks: farewell };
+      const def = person(which);
+      const { name, farewell } = def;
+      const { fired = "", promotion } = partingOf(def, eraNamed(era) ?? state.era);
+      return {
+        name,
+        words: promotion ? `${promotion}. ${fired}` : fired,
+        at: "crony",
+        which,
+        seconds: LONG,
+        speaks: farewell,
+      };
     }
     case "left": {
       const def = person(which);
       const words = era === state.era ? leavingOf(def, state.era)?.news[1] : undefined;
       return {
         name: def.name,
-        words: words ?? "WALKED OUT. YOU GET NOTHING.",
+        words: words ?? LEFT[exitOf(def)] ?? "TOLD THE PRESS EVERYTHING.",
         at: "crony",
         which,
         seconds: LONG,

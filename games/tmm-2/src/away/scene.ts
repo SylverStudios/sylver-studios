@@ -3,7 +3,7 @@ import { SHOP_KEYS } from "../content/keys.ts";
 import { TRANSITIONS } from "../content/story.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
-import { canAfford, nextDenomination } from "../economy/economy.ts";
+import { canAfford, cronyOf, nextDenomination } from "../economy/economy.ts";
 import { reached } from "../economy/eras.ts";
 import { shortMoney, tightMoney } from "../economy/format.ts";
 import { layout } from "../layout.ts";
@@ -44,6 +44,8 @@ import {
   works,
 } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
+import { cronies } from "../mechanics/cronies/model.ts";
+import { arrivals } from "./arrivals.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
 import { openEras } from "./switch-eras.ts";
@@ -197,6 +199,7 @@ export class AwayScene extends GameScene {
       posting,
       [works.id]: view,
       [secondTerm.id]: secondTermView,
+      [cronies.id]: arrivals,
       [reading.id]: () => this.moments.view,
     });
   }
@@ -323,6 +326,13 @@ export class AwayScene extends GameScene {
     }
     if (row !== null && Object.keys(more).length === 0) {
       return upgrade(1500);
+    }
+    // A price under somebody at work has no word on it, so he is told once what it buys.
+    const { worthy } = this.lineup;
+    const taught =
+      state.gone.length > 0 || state.working.some((id) => cronyOf(state, id).raises > 0);
+    if (worthy && !taught) {
+      return say("raise", "GIVE A RAISE", 2500, above(worthy));
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {

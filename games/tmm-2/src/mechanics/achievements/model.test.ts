@@ -1,4 +1,4 @@
-import { person, stayOf } from "../../economy/cronies.ts";
+import { person } from "../../economy/cronies.ts";
 import { existsSync } from "node:fs";
 import { describe, expect, it, test } from "vite-plus/test";
 import mapData from "../../content/us-map.json";
@@ -10,6 +10,7 @@ import {
   click,
   closeEra,
   createGame,
+  cronyOf,
   fire,
   hire,
   restart,
@@ -49,12 +50,14 @@ const rich = (era: EraId = "trust-fund-kid", patch: Partial<GameState> = {}): Ga
   });
 
 const tick = (state: GameState, seconds = 0.1): GameState => advance(state, seconds);
-/** Somebody at work, `past` seconds after the chance to fire them has come. */
+/** Somebody at work, `past` seconds after they have turned. */
 const sweating = (id: string, era: EraId, past = 0, from = rich(era)): GameState => ({
   ...from,
-  cronies: { [id]: { served: stayOf(person(id), era) + past } },
+  cronies: { [id]: { ...cronyOf(from, id), served: person(id).shelfLife + past } },
   working: [id],
 });
+const served = (id: string, era: EraId, seconds: number): GameState =>
+  sweating(id, era, seconds - person(id).shelfLife);
 const leaves = (id: string, era: EraId) => () => tick(sweating(id, era), 30);
 const buys = (id: PropertyId) => () => buyProperty(rich(PROPERTIES[id].opens), id);
 const catches =
@@ -191,7 +194,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "sold-at-the-top": () => tick(launches("meme-coin", "second-term")()!, 30),
     "one-approved": buys("gold-card"),
     "stupid-escalator": catches("un-escalator", "second-term"),
-    "half-a-scaramucci": () => fire(sweating("roy-cohn", "casinos", 4), "roy-cohn"),
+    "half-a-scaramucci": () => fire(served("roy-cohn", "casinos", 4), "roy-cohn"),
     "seventeen-seventy-six": () => payLawyers(tried("epstein", "second-term")),
     "biggest-fan": buys("ballroom"),
     "no-such-job": leaves("kristi-noem", "second-term"),
@@ -247,7 +250,7 @@ test("nobody gets one for nothing", () => {
 
 describe("the ones that are easy to get wrong", () => {
   it("only fires somebody in five seconds if the chance has only just come", () => {
-    const late = fire(sweating("roy-cohn", "casinos", 6), "roy-cohn")!;
+    const late = fire(served("roy-cohn", "casinos", 6), "roy-cohn")!;
     expect(isEarned(late, "half-a-scaramucci")).toBe(false);
   });
 

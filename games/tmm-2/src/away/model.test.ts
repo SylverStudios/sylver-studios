@@ -5,6 +5,7 @@ import {
   advance,
   click,
   createGame,
+  cronyOf,
   DOZE,
   hire,
   isAsleep,
@@ -13,7 +14,7 @@ import {
   restart,
   upgradeMint,
 } from "../economy/economy.ts";
-import { person, stayOf } from "../economy/cronies.ts";
+import { person } from "../economy/cronies.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../economy/save.ts";
@@ -282,7 +283,9 @@ describe("a dilemma", () => {
   });
 
   it("keeps his cronies where they are until it is put away", () => {
-    const served = { "fred-trump": { served: stayOf(person("fred-trump"), fresh.era) } };
+    const served = {
+      "fred-trump": { ...cronyOf(fresh, "fred-trump"), served: person("fred-trump").shelfLife },
+    };
     const card = { ...asked("bonwit-teller"), cronies: served, working: ["fred-trump"] };
     const later = wait(card, 300);
     expect([later.cronies, later.gone]).toEqual([served, []]);

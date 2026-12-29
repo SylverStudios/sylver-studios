@@ -66,18 +66,18 @@ const typed = (state: GameState) => posting.of(emit(state, { type: "click" })).t
 describe("the meter", () => {
   it("does not exist before the First Term", () => {
     const state = during("apprentice");
-    expect(heat.of(emit(state, { type: "walk", person: "roy-cohn" })).heat).toBe(0);
+    expect(heat.of(emit(state, { type: "flip", person: "roy-cohn" })).heat).toBe(0);
   });
 
-  it("goes up for posts, louder ones more, for firings and for people who walk out", () => {
+  it("goes up for posts, louder ones more, for firings and for people who flip", () => {
     const state = during("first-term");
     const after = (amount: number) =>
       heat.of(emit(state, { type: "mechanic", from: "posting", what: "posted", amount })).heat;
     expect(after(1)).toBeGreaterThan(0);
     expect(after(4)).toBe(after(1) * 4);
     const fired = heat.of(emit(state, { type: "fire", person: "roy-cohn" })).heat;
-    const walked = heat.of(emit(state, { type: "walk", person: "roy-cohn" })).heat;
-    expect(walked).toBeGreaterThan(fired);
+    const flipped = heat.of(emit(state, { type: "flip", person: "roy-cohn" })).heat;
+    expect(flipped).toBeGreaterThan(fired);
   });
 
   it("hears what comes across the screen, for better and worse", () => {

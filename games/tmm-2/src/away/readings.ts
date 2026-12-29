@@ -1,5 +1,7 @@
-import type { Quote } from "../economy/cronies.ts";
-import { PEOPLE } from "../economy/cronies.ts";
+import type { PersonDef, Quote } from "../economy/cronies.ts";
+import { exitOf, partingOf, PEOPLE } from "../economy/cronies.ts";
+import { hiredLine } from "../economy/economy.ts";
+import { eraNamed } from "../economy/eras.ts";
 import { dated, shortMoney } from "../economy/format.ts";
 import { PRONOUNS } from "../content/tips.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
@@ -74,6 +76,19 @@ export const chapterOf = (id: string): Chapter | undefined =>
 export const entryOf = (id: string): string =>
   chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id;
 
+/** How it is told when somebody goes by themselves, in an era in which they did not. */
+function lost(def: PersonDef): readonly [title: string, note: string] {
+  const first = def.first.toUpperCase();
+  switch (exitOf(def)) {
+    case "fall":
+      return [`${first} TOOK THE FALL`, "EVERYBODY ELSE IS LOYAL AGAIN."];
+    case "stiffed":
+      return [`${first} GAVE UP`, "THE CHECK NEVER CAME."];
+    default:
+      return [`${first} FLIPPED!`, "TOO SLOW! IT ALL CAME OUT, AND IT COST YOU."];
+  }
+}
+
 function aboutPerson(
   what: string,
   id: string,
@@ -112,20 +127,22 @@ function aboutPerson(
   };
   switch (what) {
     case "hired": {
-      const { parts, ...hired } = about(`${name}, hired`, ...def.hired, welcome);
+      const { parts, ...hired } = about(`${name}, hired`, ...hiredLine(def), welcome);
       return { ...hired, parts: [...parts, really ?? truth] };
     }
     case "stiffed":
     case "fired": {
-      const { parts, ...fired } = about(name, "YOU'RE FIRED!", def.fired ?? "", quote, later);
-      return { ...fired, parts: [...parts, really ?? truth] };
+      const { fired = "", promotion } = partingOf(def, eraNamed(now) ?? def.opens);
+      const title = promotion ?? (exitOf(def) === "stiffed" ? "STIFFED!" : "YOU'RE FIRED!");
+      const { parts, ...words } = about(name, title, fired, quote, later);
+      return { ...words, parts: [...parts, really ?? truth] };
     }
     case "flipped":
     case "left": {
       return left?.era === now && left && really
         ? { ...about(name, ...left.news), parts: [really] }
         : {
-            ...about(name, `${def.first.toUpperCase()} WALKED OUT`, "TOO SLOW! YOU GET NOTHING."),
+            ...about(name, ...lost(def)),
             parts: [really ?? truth],
           };
     }

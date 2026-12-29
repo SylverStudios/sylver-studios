@@ -1,4 +1,4 @@
-import { person, stayOf } from "../../economy/cronies.ts";
+import { person } from "../../economy/cronies.ts";
 import { describe, expect, it, test } from "vite-plus/test";
 import {
   advance,
@@ -24,7 +24,7 @@ test("counts everything he does, across runs", () => {
   let state = click(click({ ...createGame(), cash: 1000 }));
   state = upgradeMint(state)!;
   state = buyProperty(state, "tenement")!;
-  state = advance(hire(state, "fred-trump")!, stayOf(person("fred-trump"), "trust-fund-kid"));
+  state = advance(hire(state, "fred-trump")!, person("fred-trump").shelfLife);
   state = fire(state, "fred-trump")!;
   const counted = {
     ...statistics.initial,

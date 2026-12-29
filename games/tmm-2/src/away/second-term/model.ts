@@ -135,7 +135,7 @@ function happened(state: GameState, event: GameEvent): string | null {
   if (event.type === "hire") {
     return `hired/${event.person}`;
   }
-  if (event.type === "fire" || event.type === "walk") {
+  if (event.type === "fire" || event.type === "flip") {
     return `gone/${event.person}`;
   }
   if (event.type !== "mechanic" || event.from !== secondTerm.id) {

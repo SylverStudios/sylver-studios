@@ -1,19 +1,24 @@
-import { canGo, chanceFor, PAYOFF, PEOPLE, person, stayOf } from "../economy/cronies.ts";
+import { canGo, PEOPLE, person, placesIn, START } from "../economy/cronies.ts";
 import {
   advance,
-  applicants,
   canAfford,
+  candidates,
   click,
   createGame,
+  cronyOf,
   fire,
   has,
   hire,
-  needsChair,
+  isFull,
   nextDenomination,
   personPrice,
+  raise,
+  raisePrice,
   rates,
   secondsLeft,
+  severance,
   standing,
+  strengthOf,
   upgradeMint,
   workingCronies,
 } from "../economy/economy.ts";
@@ -111,10 +116,11 @@ export type Buys = "best" | "order" | "new";
 
 export interface Habits {
   clicksPerSecond: number;
+  /** Seconds from when somebody has turned until he has fired them. */
   firesAfter: number;
   shopsEvery: number;
   reads: { every: number; seconds: number };
-  /** Whether he makes room for somebody new. If not, nobody is ever fired, and they all walk out. */
+  /** Whether he fires anybody. If not, they all flip on him. */
   fires: boolean;
   /** Seconds to read a card before answering it, and then to read what came of it. */
   decides: number;
@@ -125,7 +131,7 @@ export interface Habits {
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
   clicksPerSecond: 4,
-  firesAfter: 20,
+  firesAfter: 4,
   fires: true,
   shopsEvery: 3,
   reads: { every: 5, seconds: 1.2 },
@@ -142,9 +148,7 @@ export interface Run {
   dull: number;
 }
 
-/** He does not wait for the very last second of a short chance. */
-const RIPE = 0.7;
-/** He likes to see somebody new. Once he has the money, he hires them as if they paid for themselves in this many seconds. */
+/** He likes to see something new. Once he has the money, he buys it as if it paid for itself in this many seconds. */
 const CURIOUS = 60;
 /** Putting more in has to earn its price back in this share of the time it would take to save up for the rest. */
 const KEEN = 0.8;
@@ -166,7 +170,7 @@ export const isBusy = (state: GameState): boolean =>
   (nextFight(state) !== null && has(state, fightCost(state))) ||
   onShow(state).some(({ price }) => canAfford(state, price)) ||
   canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
-  PEOPLE.some(({ id }) => standing(state, id) === "chance" || hire(state, id) !== null);
+  PEOPLE.some(({ id }) => standing(state, id) === "turned" || hire(state, id) !== null);
 
 /** How soon more of a thing earns its price back, if its upgrade is what he is after. */
 function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
@@ -183,31 +187,26 @@ function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
 }
 
 /** Buys what he likes best, and saves up for it if he must. His people and bigger money he buys for what they bring in, whatever else he does. */
-function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
-  const income = (each: GameState): number => {
-    const { perClick, perSecond } = rates(each);
-    return perClick * clicksPerSecond + perSecond;
-  };
+function shop(state: GameState, habits: Habits): GameState {
+  const { buys } = habits;
+  const income = (each: GameState): number => incomeOf(each, habits);
   let now = state;
   while (!isHeld(now)) {
     const was = income(now);
     const mint = nextDenomination(now);
     const last = forSale(now, "build")[0]?.kind === "finale";
-    const people = [
-      ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
-      ...PEOPLE.map(({ id }) => ({
-        price: personPrice(now, id),
-        buy: (from: GameState) => hire(from, id),
-      })),
-    ].flatMap(({ price, buy }) => {
-      const after = buy({ ...now, cash: Infinity });
-      if (!after) {
-        return [];
-      }
-      const gain = income(after) - was;
-      const back = gain > 0 ? price / gain : Infinity;
-      return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
-    });
+    const people = (mint ? [{ price: mint.price, buy: upgradeMint }] : []).flatMap(
+      ({ price, buy }) => {
+        const after = buy({ ...now, cash: Infinity });
+        if (!after) {
+          return [];
+        }
+        const gain = income(after) - was;
+        const back = gain > 0 ? price / gain : Infinity;
+        return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
+      },
+    );
+    people.push(...likes(now, habits), ...raises(now, habits));
     const rest = thingsOf(now.era)
       .filter(({ id }) => !works.of(now).done.includes(id))
       .reduce((sum, thing) => sum + priceOf(now, thing), 0);
@@ -246,31 +245,81 @@ function shop(state: GameState, { clicksPerSecond, buys }: Habits): GameState {
   return now;
 }
 
-/** Fires somebody early for whoever is at the door, if that is worth more to him than waiting for the right moment. */
-function replaces(state: GameState, { clicksPerSecond }: Habits): GameState {
-  const { offered } = applicants(state);
-  if (!offered || !needsChair(state, offered.id)) {
-    return state;
-  }
-  const income = (each: GameState): number => {
-    const { perClick, perSecond } = rates(each);
-    return perClick * clicksPerSecond + perSecond;
-  };
-  const was = income(state);
-  const best = workingCronies(state)
-    .filter((def) => canGo(def, state.era) && standing(state, def.id) === "working")
-    .flatMap((def) => {
-      const after = hire(state, offered.id, def.id);
-      const left = secondsLeft(state, def.id);
-      // What he would have been paid at the right moment is gone.
-      const lost = rates(state).perSecond * stayOf(def, state.era) * PAYOFF.closes * RIPE;
-      return after
-        ? [{ after, gain: (income(after) - was) * left + after.cash - state.cash - lost }]
-        : [];
-    })
-    .toSorted((a, b) => b.gain - a.gain)[0];
-  return best && best.gain > 0 ? best.after : state;
+/** What he makes in a second, with his clicks. */
+function incomeOf(state: GameState, { clicksPerSecond }: Habits): number {
+  const { perClick, perSecond } = rates(state);
+  return perClick * clicksPerSecond + perSecond;
 }
+
+/** Those who never go are worth having for about this long at a time. */
+const LONG = 180;
+/** What it is worth, as a share of what he makes, that firings pay more. */
+const FIRINGS = 0.1;
+
+/** What somebody is worth to him from now on, in dollars, whether he has them already or would have to pay. */
+function worthOfCrony(state: GameState, id: string, habits: Habits): number {
+  const def = person(id);
+  const { job } = def;
+  const has = state.working.includes(id);
+  const without = { ...state, working: state.working.filter((each) => each !== id) };
+  const plain = incomeOf(without, habits);
+  const hired = {
+    ...without,
+    working: [...without.working, id],
+    cronies: { ...state.cronies, [id]: { ...cronyOf(state, id), served: 0 } },
+  };
+  // Whoever makes things cheaper saves him that much of all that he spends, which is all that he makes.
+  const adds =
+    job.kind === "cuts"
+      ? plain * (strengthOf(def) - 1)
+      : job.kind === "bursts"
+        ? plain * FIRINGS * START.share
+        : incomeOf(hired, habits) - plain;
+  const stay = has ? Math.min(LONG, secondsLeft(state, id)) : Math.min(LONG, def.shelfLife);
+  const share = canGo(def) ? 2 / Math.max(2, placesIn(state.era)) : 0;
+  // Firing them now for a new one is worth less than waiting for the right moment.
+  const early = has && canGo(def) ? severance(state, id) * 3 : 0;
+  return adds * stay * (1 + share) + early - (has ? 0 : personPrice(state, id));
+}
+
+type Wish = { price: number; back: number; buy: (state: GameState) => GameState | null };
+
+/** Everybody who is worth it to him, as something to save up for. With no room left, somebody has to go for them. */
+function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
+  const [least] = isFull(state)
+    ? workingCronies(state)
+        .filter((def) => habits.fires && canGo(def) && standing(state, def.id) === "loyal")
+        .map(({ id }) => ({ id, worth: worthOfCrony(state, id, habits) }))
+        .toSorted((a, b) => a.worth - b.worth)
+    : [];
+  if (isFull(state) && !least) {
+    return [];
+  }
+  const room = (from: GameState): GameState | null => (least ? fire(from, least.id) : from);
+  return candidates(state)
+    .filter(({ id }) => standing(state, id) === "available")
+    .flatMap(({ id, shelfLife }) => {
+      const net = worthOfCrony(state, id, habits) - (least?.worth ?? 0);
+      const price = personPrice(state, id);
+      const back = Math.min(CURIOUS, (price * Math.min(LONG, shelfLife)) / (net + price));
+      const buy = (from: GameState): GameState | null => {
+        const made = room(from);
+        return made && !isFull(made) ? hire(made, id) : null;
+      };
+      return net > 0 ? [{ price, back, buy }] : [];
+    });
+}
+
+/** Raises that pay for themselves while that person is still here. */
+const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
+  state.working.flatMap((id) => {
+    const price = raisePrice(state, id);
+    const after = raise({ ...state, cash: Infinity }, id);
+    const gain = after ? incomeOf(after, habits) - incomeOf(state, habits) : 0;
+    return price !== null && gain > 0 && price / gain < secondsLeft(state, id)
+      ? [{ price, back: price / gain, buy: (from: GameState) => raise(from, id) }]
+      : [];
+  });
 
 /** Presses whatever is crossing the screen, the way a sensible player would. */
 function catches(state: GameState): GameState {
@@ -325,9 +374,9 @@ export function run(
       reading = decides;
     }
     for (const { id } of PEOPLE) {
-      const waited = standing(state, id) === "chance" ? (sweating.get(id) ?? 0) + STEP : 0;
+      const waited = standing(state, id) === "turned" ? (sweating.get(id) ?? 0) + STEP : 0;
       sweating.set(id, waited);
-      if (fires && waited > Math.min(firesAfter, chanceFor(person(id)) * RIPE)) {
+      if (fires && waited > firesAfter) {
         state = fire(state, id) ?? state;
       }
     }
@@ -351,7 +400,6 @@ export function run(
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
       state = shop(state, habits);
-      state = fires ? replaces(state, habits) : state;
     }
   }
   const { eraStarts, seconds } = state;

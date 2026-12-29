@@ -14,7 +14,7 @@ export type GameEvent =
   | { type: "asleep" | "awake" }
   | { type: "mint" }
   | { type: "buy" | "upgrade"; property: string }
-  | { type: "hire" | "fire" | "walk"; person: string }
+  | { type: "hire" | "fire" | "flip"; person: string }
   | { type: "era"; era: EraId }
   /**
    * One mechanic telling the others. `amount` means whatever its sender says it means, `who` is the
@@ -52,6 +52,8 @@ export interface Hooks<S extends Slice> {
   modifiers?(state: GameState): ReadonlyArray<Modifier>;
   /** Income of its own, per second. Multipliers aimed at the mechanic's id or at "all" apply to it. */
   income?(state: GameState): number;
+  /** Whether he has bought this. Somebody may turn up with it. */
+  owns?(state: GameState, thing: string): boolean;
   /** That income is rent, so whatever multiplies what his properties pay multiplies it too. */
   rent?: true;
   /**

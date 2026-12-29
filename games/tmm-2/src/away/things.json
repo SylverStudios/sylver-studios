@@ -177,25 +177,6 @@
     "lights": ["MN06"]
   },
   {
-    "id": "kendall-hall",
-    "era": "trust-fund-kid",
-    "kind": "building",
-    "name": "Kendall Hall",
-    "place": "Queens",
-    "year": "before 1970",
-    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
-    "date": "1974",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
-    "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
-    "claimants": ["justice-department"],
-    "art": "kendall-hall",
-    "at": {
-      "x": 260,
-      "y": 67
-    },
-    "lights": ["QN07"]
-  },
-  {
     "id": "convention-center",
     "era": "trust-fund-kid",
     "kind": "moment",
@@ -213,24 +194,6 @@
       "y": 106
     },
     "lights": []
-  },
-  {
-    "id": "westminster-hall",
-    "era": "trust-fund-kid",
-    "kind": "building",
-    "name": "Westminster Hall",
-    "place": "Brooklyn",
-    "year": "before 1972",
-    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
-    "date": "1974",
-    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
-    "claimants": ["hoyts"],
-    "art": "westminster-hall",
-    "at": {
-      "x": 189,
-      "y": 127
-    },
-    "lights": ["BK14", "BK12"]
   },
   {
     "id": "bonwit-teller",
@@ -251,6 +214,43 @@
       "y": 72
     },
     "lights": ["MN08"]
+  },
+  {
+    "id": "kendall-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Kendall Hall",
+    "place": "Queens",
+    "year": "before 1970",
+    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "claimants": ["justice-department"],
+    "art": "kendall-hall",
+    "at": {
+      "x": 260,
+      "y": 67
+    },
+    "lights": ["QN07"]
+  },
+  {
+    "id": "westminster-hall",
+    "era": "trust-fund-kid",
+    "kind": "building",
+    "name": "Westminster Hall",
+    "place": "Brooklyn",
+    "year": "before 1972",
+    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "claimants": ["hoyts"],
+    "art": "westminster-hall",
+    "at": {
+      "x": 189,
+      "y": 127
+    },
+    "lights": ["BK14", "BK12"]
   },
   {
     "id": "nautilus-hall",
@@ -930,23 +930,22 @@
     "lights": ["New Jersey", "bedminster"]
   },
   {
-    "id": "new-orleans",
+    "id": "las-vegas",
     "era": "apprentice",
     "kind": "building",
-    "deal": "poor",
-    "name": "New Orleans",
-    "place": "New Orleans",
-    "year": "2005",
-    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
-    "date": "2005-08",
-    "source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
-    "second_source": "https://www.nola.com/news/donald-trumps-failed-new-orleans-tower-project-target-of-democratic-national-committee-digging/article_06fea918-af0d-5246-a001-2f8f8a7bb4cc.html",
-    "art": "new-orleans",
+    "name": "Trump Las Vegas",
+    "place": "Nevada",
+    "year": "begun 2005",
+    "text": "It is wrapped in 24-karat gold glass, 64 stories of it. It has no casino.",
+    "date": "2005-07-12",
+    "source": "https://www.nbcnews.com/id/wbna8556458",
+    "second_source": "https://www.reviewjournal.com/business/lots-of-luxe/",
+    "art": "las-vegas",
     "at": {
-      "x": 198,
-      "y": 149
+      "x": 101,
+      "y": 109
     },
-    "lights": ["Louisiana", "new-orleans"]
+    "lights": ["Nevada", "las-vegas"]
   },
   {
     "id": "trump-vodka",
@@ -983,6 +982,25 @@
       "y": 121
     },
     "lights": ["California", "palos-verdes"]
+  },
+  {
+    "id": "trump-soho",
+    "era": "apprentice",
+    "kind": "building",
+    "deal": "good",
+    "name": "Trump SoHo",
+    "place": "Manhattan",
+    "year": "named 2006",
+    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
+    "date": "2010",
+    "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
+    "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
+    "art": "trump-soho",
+    "at": {
+      "x": 301,
+      "y": 107
+    },
+    "lights": ["New York", "trump-soho"]
   },
   {
     "id": "waikiki",
@@ -1041,22 +1059,23 @@
     "lights": ["Baja", "baja"]
   },
   {
-    "id": "las-vegas",
+    "id": "new-orleans",
     "era": "apprentice",
     "kind": "building",
-    "name": "Trump Las Vegas",
-    "place": "Nevada",
-    "year": "2008",
-    "text": "It is wrapped in 24-karat gold glass, 64 stories of it. It has no casino.",
-    "date": "2008-04-11",
-    "source": "https://www.travelagentcentral.com/destinations/trump-international-hotel-tower-las-vegas-open-for-business",
-    "second_source": "https://www.reviewjournal.com/business/lots-of-luxe/",
-    "art": "las-vegas",
+    "deal": "poor",
+    "name": "New Orleans",
+    "place": "New Orleans",
+    "year": "2007",
+    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
+    "date": "2007-03-15",
+    "source": "https://www.planetizen.com/node/23286",
+    "second_source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
+    "art": "new-orleans",
     "at": {
-      "x": 101,
-      "y": 109
+      "x": 198,
+      "y": 149
     },
-    "lights": ["Nevada", "las-vegas"]
+    "lights": ["Louisiana", "new-orleans"]
   },
   {
     "id": "wrestlemania",
@@ -1130,25 +1149,6 @@
       "y": 118
     },
     "lights": ["Virginia", "lowes-island"]
-  },
-  {
-    "id": "trump-soho",
-    "era": "apprentice",
-    "kind": "building",
-    "deal": "good",
-    "name": "Trump SoHo",
-    "place": "Manhattan",
-    "year": "2010",
-    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
-    "date": "2010",
-    "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
-    "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
-    "art": "trump-soho",
-    "at": {
-      "x": 301,
-      "y": 107
-    },
-    "lights": ["New York", "trump-soho"]
   },
   {
     "id": "the-757",

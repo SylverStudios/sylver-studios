@@ -21,7 +21,7 @@ const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   era,
   cash: 1_000_000,
   mintTier: 6,
-  cronies: { "fred-trump": { served: 40 } },
+  cronies: { "fred-trump": { served: 40, earned: 0, raises: 0, away: 0 } },
   working: ["fred-trump"],
   ...patch,
 });

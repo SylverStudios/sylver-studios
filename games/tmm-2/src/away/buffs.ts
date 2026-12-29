@@ -81,8 +81,16 @@ function posts(state: GameState): ReadonlyArray<Running> {
     : [];
 }
 
-/** Only what decisions have left. */
-export const cards = ({ effects }: GameState): ReadonlyArray<Running> =>
+const read = new WeakMap<GameState["effects"], ReadonlyArray<Running>>();
+
+/** Only what decisions have left. Every price and every rent asks, so each list is read once. */
+export function cards({ effects }: GameState): ReadonlyArray<Running> {
+  const known = read.get(effects) ?? fromEffects(effects);
+  read.set(effects, known);
+  return known;
+}
+
+const fromEffects = (effects: GameState["effects"]): ReadonlyArray<Running> =>
   effects.flatMap(({ id: key, secondsLeft: left }) => {
     if (left === null) {
       return [];

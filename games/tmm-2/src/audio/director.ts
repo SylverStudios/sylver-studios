@@ -19,6 +19,7 @@ export const SOUNDS = [
   "hire",
   "fired",
   "turn",
+  "raise",
   "flip",
   "mint-upgrade",
   "buy-property",
@@ -170,27 +171,31 @@ export class AudioDirector {
     });
   }
 
-  /** Gives Trump the chance to say something. Call it before the effects it should be heard over. */
-  speak(moment: VoiceMoment): boolean {
+  /**
+   * Gives Trump the chance to say something, and returns the clip if he takes it. Call it before the
+   * effects it should be heard over. `not` is a clip that would be one too many.
+   */
+  speak(moment: VoiceMoment, not?: string): string | null {
     if (
       (this.asleep && moment !== "woken") ||
       this.muzzled ||
       (this.hearing && !this.hearing.on && !this.hearing.soon)
     ) {
-      return false;
+      return null;
     }
     const said = VOICE.pick(moment, {
       now: performance.now(),
       era: this.era,
       talking: this.line?.rank ?? null,
       ready: (clip) => RECORDINGS.has(clip, this.scene),
+      not,
     });
     if (!said) {
-      return false;
+      return null;
     }
     this.hush();
     void this.say({ ...said, moment, at: performance.now(), sound: null });
-    return true;
+    return said.clip;
   }
 
   private async say(line: NonNullable<AudioDirector["line"]>): Promise<void> {
