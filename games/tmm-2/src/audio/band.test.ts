@@ -179,7 +179,7 @@ test("the volume setting silences the loop, its parts and layers", () => {
   const { band, run, heard } = studio();
   band.follow("first-term");
   band.start();
-  band.setLayer("heat", 1);
+  band.setLayer("frenzy", 1);
   run(14, 1);
   expect(heard()).toHaveLength(5);
   run(8, 1, 0);

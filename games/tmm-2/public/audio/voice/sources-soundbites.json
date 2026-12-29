@@ -83,22 +83,6 @@
       "publicDomain": false
     },
     {
-      "file": "anti-impeachment.mp3",
-      "transcript": "I become good at anti-impeachment. I call it the anti-impeachment movement.",
-      "duration": 4.08,
-      "use": ["heat/impeachment-2"],
-      "background": [],
-      "event": "Interview with Rob Finnerty, Newsmax, White House",
-      "recordedDate": "2026-10-15",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump Unfiltered: The NEWSMAX Exclusive! | The NEWSMAX Daily (10/16/2026)",
-      "sourceChannel": "Newsmax",
-      "sourceUrl": "https://www.youtube.com/watch?v=xqQlblAFx1A",
-      "sourceStart": 217.2,
-      "sourceEnd": 221.28,
-      "publicDomain": false
-    },
-    {
       "file": "art-not-worth-much.mp3",
       "transcript": "it really was not worth very much, and we did take it down",
       "duration": 2.97,
@@ -342,22 +326,6 @@
       "publicDomain": false
     },
     {
-      "file": "call-was-perfect.mp3",
-      "transcript": "You take a look at that call. It was perfect.",
-      "duration": 1.86,
-      "use": ["heat/impeachment-1"],
-      "background": [],
-      "event": "Remarks at the United Nations, New York",
-      "recordedDate": "2019-09-25",
-      "dateIsApproximate": true,
-      "sourceTitle": "Pres. Trump addresses questions at U.N. about Ukraine amid calls for impeachment",
-      "sourceChannel": "CNBC Television",
-      "sourceUrl": "https://www.youtube.com/watch?v=fDwKKoGiaz8",
-      "sourceStart": 88.6,
-      "sourceEnd": 90.46,
-      "publicDomain": false
-    },
-    {
       "file": "chocolate-cake.mp3",
       "transcript": "And we had the most beautiful piece of chocolate cake that you've ever seen.",
       "duration": 3.92,
@@ -403,22 +371,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=yIsKCLW_5WY",
       "sourceStart": 633.45,
       "sourceEnd": 636.72,
-      "publicDomain": false
-    },
-    {
-      "file": "cnn-is-fake-news.mp3",
-      "transcript": "CNN is fake news. I don't take questions from CNN.",
-      "duration": 2.65,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Joint press conference with Theresa May, Chequers",
-      "recordedDate": "2018-07-13",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump to Acosta: \"I Don’t Take Questions from CNN, CNN Is Fake News\"",
-      "sourceChannel": "The Federalist Papers Project",
-      "sourceUrl": "https://www.youtube.com/watch?v=UHF1Eu44J-A",
-      "sourceStart": 12.92,
-      "sourceEnd": 15.57,
       "publicDomain": false
     },
     {
@@ -499,22 +451,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=uLa0D2ca75Q",
       "sourceStart": 45.7,
       "sourceEnd": 49.56,
-      "publicDomain": false
-    },
-    {
-      "file": "disgrace-will-never-make-it.mp3",
-      "transcript": "Thank you very much. You will never make it.",
-      "duration": 2.11,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Coronavirus briefing, White House",
-      "recordedDate": "2020-04-06",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump to ABC's Jon Karl: “You're a Third-Rate Reporter\"",
-      "sourceChannel": "Will M",
-      "sourceUrl": "https://www.youtube.com/watch?v=hICIqt3Shfc",
-      "sourceStart": 41.1,
-      "sourceEnd": 43.21,
       "publicDomain": false
     },
     {
@@ -774,22 +710,6 @@
       "publicDomain": false
     },
     {
-      "file": "fake-news-deal.mp3",
-      "transcript": "See, there's a typical fake news deal.",
-      "duration": 2.81,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Coronavirus briefing, White House",
-      "recordedDate": "2020-04-06",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump to ABC's Jon Karl: “You're a Third-Rate Reporter\"",
-      "sourceChannel": "Will M",
-      "sourceUrl": "https://www.youtube.com/watch?v=hICIqt3Shfc",
-      "sourceStart": 16.96,
-      "sourceEnd": 19.77,
-      "publicDomain": false
-    },
-    {
       "file": "fantastic-job.mp3",
       "transcript": "He's doing a fantastic job.",
       "duration": 1.46,
@@ -979,22 +899,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=e2CnJFcx1YA",
       "sourceStart": 19.08,
       "sourceEnd": 20.59,
-      "publicDomain": false
-    },
-    {
-      "file": "gag-order.mp3",
-      "transcript": "But I can't talk about it, because this judge has given me a gag order",
-      "duration": 4.45,
-      "use": ["heat/gag-order"],
-      "background": [],
-      "event": "Remarks outside court, New York",
-      "recordedDate": "2024-05-06",
-      "dateIsApproximate": false,
-      "sourceTitle": "Threatened with jail, Trump says 'I'll do that sacrifice any day'",
-      "sourceChannel": "AP Archive",
-      "sourceUrl": "https://www.youtube.com/watch?v=gTcicxiC_r4",
-      "sourceStart": 5.73,
-      "sourceEnd": 10.18,
       "publicDomain": false
     },
     {
@@ -1271,22 +1175,6 @@
       "publicDomain": false
     },
     {
-      "file": "how-ridiculous.mp3",
-      "transcript": "How ridiculous is that?",
-      "duration": 0.98,
-      "use": ["heat/trial", "heat/landed"],
-      "background": [],
-      "event": "News conference on the tariff ruling, White House",
-      "recordedDate": "2026-02-20",
-      "dateIsApproximate": false,
-      "sourceTitle": "FULL PRESS CONFERENCE: Trump Slams Supreme Court Ruling as Ridiculous | DRM News | AC1F",
-      "sourceChannel": "DRM News",
-      "sourceUrl": "https://www.youtube.com/watch?v=3HaN46hgstQ",
-      "sourceStart": 480.23,
-      "sourceEnd": 481.21,
-      "publicDomain": false
-    },
-    {
       "file": "i-dont-know-sharpie.mp3",
       "transcript": "I don't know. I don't know.",
       "duration": 2.52,
@@ -1316,22 +1204,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=apjNfkysjbM",
       "sourceStart": 1335.52,
       "sourceEnd": 1336.4,
-      "publicDomain": false
-    },
-    {
-      "file": "its-marla.mp3",
-      "transcript": "It's Marla.",
-      "duration": 0.92,
-      "use": ["heat/carroll-1"],
-      "background": [],
-      "event": "Deposition in Carroll v. Trump, Mar-a-Lago",
-      "recordedDate": "2022-10-19",
-      "dateIsApproximate": false,
-      "sourceTitle": "FULL UNCUT UNCENSORED VIDEO Former President Donald J. Trump deposition E  Jean Carroll rape trial",
-      "sourceChannel": "BrianAkaBear",
-      "sourceUrl": "https://www.youtube.com/watch?v=142c-yRNHqE",
-      "sourceStart": 1069.97,
-      "sourceEnd": 1070.89,
       "publicDomain": false
     },
     {
@@ -1527,22 +1399,6 @@
       "publicDomain": false
     },
     {
-      "file": "lot-of-stupid-questions.mp3",
-      "transcript": "But I watch you a lot. You ask a lot of stupid questions.",
-      "duration": 2.66,
-      "use": ["heat/fake-news"],
-      "background": ["crowd-or-room-noise"],
-      "event": "Remarks to reporters leaving the White House",
-      "recordedDate": "2018-11-09",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump to CNN reporter: 'You ask a lot of stupid questions'",
-      "sourceChannel": "CGTN",
-      "sourceUrl": "https://www.youtube.com/watch?v=yhKMaDL8xLE",
-      "sourceStart": 18.78,
-      "sourceEnd": 21.44,
-      "publicDomain": false
-    },
-    {
       "file": "lousy-tipper.mp3",
       "transcript": "I'm a pretty good tipper if somebody's good, and I'm a pretty lousy tipper if somebody's not good.",
       "duration": 4.22,
@@ -1704,22 +1560,6 @@
       "note": "The date is the upload; the original date is not established."
     },
     {
-      "file": "more-than-capone.mp3",
-      "transcript": "I've been indicted more than Alphonse Capone.",
-      "duration": 4.05,
-      "use": ["heat/jan-6-indictment"],
-      "background": [],
-      "event": "Rally, Mosinee, Wisconsin",
-      "recordedDate": "2024-09-07",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump at Wisconsin rally claims he's been more indicted 'more than Al Capone'",
-      "sourceChannel": "Milwaukee Journal Sentinel",
-      "sourceUrl": "https://www.youtube.com/watch?v=3ILGx1rttGY",
-      "sourceStart": 3.34,
-      "sourceEnd": 7.39,
-      "publicDomain": false
-    },
-    {
       "file": "most-people-love-me.mp3",
       "transcript": "Most people love me.",
       "duration": 0.51,
@@ -1797,22 +1637,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=ynkWfCLAtwg",
       "sourceStart": 27.44,
       "sourceEnd": 29.05,
-      "publicDomain": false
-    },
-    {
-      "file": "nasty-question.mp3",
-      "transcript": "I just think it's a nasty question",
-      "duration": 1.34,
-      "use": ["heat/fake-news"],
-      "background": ["crowd-or-room-noise"],
-      "event": "Coronavirus news conference, White House Rose Garden",
-      "recordedDate": "2020-03-13",
-      "dateIsApproximate": false,
-      "sourceTitle": "Watch Trump’s Coronavirus Hypocrisy In Two Simple Clips",
-      "sourceChannel": "Mother Jones",
-      "sourceUrl": "https://www.youtube.com/watch?v=L95RL8xc-D4",
-      "sourceStart": 25.83,
-      "sourceEnd": 27.17,
       "publicDomain": false
     },
     {
@@ -2501,22 +2325,6 @@
       "publicDomain": false
     },
     {
-      "file": "no-quid-pro-quo.mp3",
-      "transcript": "There was no quid pro quo.",
-      "duration": 1.67,
-      "use": ["heat/trial"],
-      "background": [],
-      "event": "Remarks at the United Nations, New York",
-      "recordedDate": "2019-09-25",
-      "dateIsApproximate": true,
-      "sourceTitle": "Pres. Trump addresses questions at U.N. about Ukraine amid calls for impeachment",
-      "sourceChannel": "CNBC Television",
-      "sourceUrl": "https://www.youtube.com/watch?v=fDwKKoGiaz8",
-      "sourceStart": 95.6,
-      "sourceEnd": 97.27,
-      "publicDomain": false
-    },
-    {
       "file": "no-time-for-golf.mp3",
       "transcript": "I'm not going to have time to go play golf, and believe me",
       "duration": 3.06,
@@ -2709,39 +2517,6 @@
       "publicDomain": false
     },
     {
-      "file": "put-down-the-mic.mp3",
-      "transcript": "Put down the mic.",
-      "duration": 0.61,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Press conference, White House East Room",
-      "recordedDate": "2018-11-07",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump clashes with CNN Jim Acosta and others at heated news conference",
-      "sourceChannel": "Michael Onas",
-      "sourceUrl": "https://www.youtube.com/watch?v=iTqby5AqjrU",
-      "sourceStart": 75.5,
-      "sourceEnd": 76.11,
-      "publicDomain": false
-    },
-    {
-      "file": "quiet-disrespectful.mp3",
-      "transcript": "Quiet. You're very disrespectful",
-      "duration": 1.78,
-      "use": ["heat/fake-news"],
-      "background": ["crowd-or-room-noise"],
-      "event": "A compilation of exchanges with reporters, 2025 and 2026",
-      "recordedDate": "2026-09-21",
-      "dateIsApproximate": true,
-      "sourceTitle": "“YOU’RE A TERRIBLE REPORTER”: Trump’s Growing Clash With the Media",
-      "sourceChannel": "The Daily Guardian",
-      "sourceUrl": "https://www.youtube.com/watch?v=-rsM5ZXvvqw",
-      "sourceStart": 399.54,
-      "sourceEnd": 401.32,
-      "publicDomain": false,
-      "note": "The date is the upload; the original date is not established."
-    },
-    {
       "file": "raised-the-stakes.mp3",
       "transcript": "When it comes to great steaks, I've just raised the stakes.",
       "duration": 3.75,
@@ -2806,22 +2581,6 @@
       "publicDomain": false
     },
     {
-      "file": "rude-terrible-person.mp3",
-      "transcript": "You are a rude, terrible person.",
-      "duration": 2.39,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Press conference, White House East Room",
-      "recordedDate": "2018-11-07",
-      "dateIsApproximate": false,
-      "sourceTitle": "President Trump Calls CNN Reporter a 'Rude, Terrible Person' | News 4 New York",
-      "sourceChannel": "NBC New York",
-      "sourceUrl": "https://www.youtube.com/watch?v=f357XqvU3ro",
-      "sourceStart": 125.55,
-      "sourceEnd": 127.94,
-      "publicDomain": false
-    },
-    {
       "file": "rudy-dont-know.mp3",
       "transcript": "Well, I don't know.",
       "duration": 2.58,
@@ -2851,38 +2610,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=D4CXqrWLR58",
       "sourceStart": 67.1,
       "sourceEnd": 72.9,
-      "publicDomain": false
-    },
-    {
-      "file": "sick-person.mp3",
-      "transcript": "Quiet. Quiet. What's wrong with you? Are you a sick person?",
-      "duration": 4.4,
-      "use": ["heat/fake-news (from second-term)"],
-      "background": [],
-      "event": "Remarks to reporters, Oval Office",
-      "recordedDate": "2026-10-20",
-      "dateIsApproximate": false,
-      "sourceTitle": "WATCH: 'Are you a sick person?' Trump snaps at reporter in the Oval Office",
-      "sourceChannel": "PBS NewsHour",
-      "sourceUrl": "https://www.youtube.com/watch?v=At5DgUCM6Dg",
-      "sourceStart": 3.25,
-      "sourceEnd": 7.65,
-      "publicDomain": false
-    },
-    {
-      "file": "single-greatest-witch-hunt.mp3",
-      "transcript": "It's the single greatest witch hunt in American history",
-      "duration": 3.9,
-      "use": ["heat/trial"],
-      "background": [],
-      "event": "Remarks at the United Nations, New York",
-      "recordedDate": "2019-09-25",
-      "dateIsApproximate": false,
-      "sourceTitle": "TRUMP RESPONDS To \"Single Greatest Witch Hunt\" On Ukraine Call Transcript",
-      "sourceChannel": "LiveNOW from FOX",
-      "sourceUrl": "https://www.youtube.com/watch?v=4XYhU2doJB0",
-      "sourceStart": 59.34,
-      "sourceEnd": 63.24,
       "publicDomain": false
     },
     {
@@ -2998,22 +2725,6 @@
       "publicDomain": false
     },
     {
-      "file": "suing-bbc.mp3",
-      "transcript": "I'm suing the BBC for putting words in my mouth, literally.",
-      "duration": 2.96,
-      "use": ["heat/media-suits"],
-      "background": [],
-      "event": "Mexican Border Defense Medal presentation, Oval Office",
-      "recordedDate": "2025-12-15",
-      "dateIsApproximate": false,
-      "sourceTitle": "President Trump: \"I'm suing the BBC for putting words in my mouth, literally.\"",
-      "sourceChannel": "C-SPAN",
-      "sourceUrl": "https://www.youtube.com/watch?v=NWzbpw_5eJ8",
-      "sourceStart": 1.58,
-      "sourceEnd": 4.54,
-      "publicDomain": false
-    },
-    {
       "file": "supply-the-water.mp3",
       "transcript": "and I supply the water for all my places, and it's good",
       "duration": 2.59,
@@ -3043,38 +2754,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=vL3UmTInva8",
       "sourceStart": 85.53,
       "sourceEnd": 88.13,
-      "publicDomain": false
-    },
-    {
-      "file": "talk-to-the-president.mp3",
-      "transcript": "I'm the president of the United States. Don't ever talk to the president that way.",
-      "duration": 3.75,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Thanksgiving call with troops, White House",
-      "recordedDate": "2020-11-26",
-      "dateIsApproximate": false,
-      "sourceTitle": "'Don't talk to me that way' Trump slams reporter as he agrees to concede despite 'fraud'",
-      "sourceChannel": "The Sun",
-      "sourceUrl": "https://www.youtube.com/watch?v=fY1WwrjKSoI",
-      "sourceStart": 62.48,
-      "sourceEnd": 66.23,
-      "publicDomain": false
-    },
-    {
-      "file": "terrible-reporter.mp3",
-      "transcript": "I say that you're a terrible reporter. That's what I say.",
-      "duration": 2.69,
-      "use": ["heat/fake-news"],
-      "background": [],
-      "event": "Coronavirus briefing, White House",
-      "recordedDate": "2020-03-20",
-      "dateIsApproximate": false,
-      "sourceTitle": "Pres. Trump calls NBC's Peter Alexander a 'terrible reporter' during coronavirus briefing",
-      "sourceChannel": "CNBC Television",
-      "sourceUrl": "https://www.youtube.com/watch?v=1tQAysANZW0",
-      "sourceStart": 13.11,
-      "sourceEnd": 15.8,
       "publicDomain": false
     },
     {
@@ -3318,22 +2997,6 @@
       "publicDomain": false
     },
     {
-      "file": "under-audit.mp3",
-      "transcript": "Now, when you're under audit, you don't do it. You don't do that.",
-      "duration": 3.03,
-      "use": ["heat/emails-taxes"],
-      "background": [],
-      "event": "Press conference, White House",
-      "recordedDate": "2020-09-27",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump claims New York Times report on his tax returns is “fake news”",
-      "sourceChannel": "Global News",
-      "sourceUrl": "https://www.youtube.com/watch?v=UoPz3qOkBoE",
-      "sourceStart": 190.88,
-      "sourceEnd": 193.91,
-      "publicDomain": false
-    },
-    {
       "file": "under-budget.mp3",
       "transcript": "Under budget and ahead of schedule.",
       "duration": 3.16,
@@ -3508,22 +3171,6 @@
       "sourceUrl": "https://www.youtube.com/watch?v=93xB3z4tA1k",
       "sourceStart": 95.36,
       "sourceEnd": 97.69,
-      "publicDomain": false
-    },
-    {
-      "file": "what-a-stupid-question.mp3",
-      "transcript": "What a stupid question that is. What a stupid question.",
-      "duration": 4.69,
-      "use": ["heat/fake-news"],
-      "background": ["crowd-or-room-noise"],
-      "event": "Remarks to reporters leaving the White House",
-      "recordedDate": "2018-11-09",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump to CNN reporter: 'You ask a lot of stupid questions'",
-      "sourceChannel": "CGTN",
-      "sourceUrl": "https://www.youtube.com/watch?v=yhKMaDL8xLE",
-      "sourceStart": 9.08,
-      "sourceEnd": 13.77,
       "publicDomain": false
     },
     {

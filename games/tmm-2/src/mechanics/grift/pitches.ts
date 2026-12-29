@@ -1,5 +1,5 @@
 import type { EraId } from "../../economy/eras.ts";
-import type { Lines, VoiceMoment } from "../../audio/voice.ts";
+import type { Lines } from "../../audio/voice.ts";
 
 const pitch = (from: EraId, ...clips: ReadonlyArray<string>): Lines => ({
   from,
@@ -49,6 +49,3 @@ export const PITCHES = {
   "grift/trump-phone": pitch("second-term", "real-gold"),
   "grift/wlfi": pitch("second-term", "big-crypto-person"),
 } satisfies Readonly<Record<`grift/${string}`, Lines>>;
-
-export const pitchOf = (id: string): VoiceMoment =>
-  Object.hasOwn(PITCHES, `grift/${id}`) ? `grift/${id}` : "grift/pitch";

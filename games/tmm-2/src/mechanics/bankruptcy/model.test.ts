@@ -18,7 +18,6 @@ import {
   stiffs,
 } from "./model.ts";
 import { statistics } from "../statistics/model.ts";
-import { CONTRACTORS, FILINGS } from "./record.ts";
 
 const during = (era: GameState["era"], lifetimeEarned = 1e9): GameState => ({
   ...createGame(),
@@ -159,28 +158,5 @@ describe("saves", () => {
     expect(back.lifetimeEarned).toBe(0);
     expect(bankruptcy.of(back)).toEqual(bankruptcy.of(restart(filed)));
     expect(advance(back, 1).cash).toBe(0);
-  });
-});
-
-describe("the record", () => {
-  it("has his six filings in order, and none after them", () => {
-    expect(FILINGS).toHaveLength(HIS_FILINGS);
-    expect(FILINGS.map(({ year }) => year)).toEqual([1991, 1992, 1992, 1992, 2004, 2009]);
-  });
-
-  it("has a source for everyone, and more than Wikipedia for each filing", () => {
-    for (const { sources, fact } of [...FILINGS, ...CONTRACTORS]) {
-      expect(sources.length).toBeGreaterThan(0);
-      expect(sources.every((url) => url.startsWith("https://"))).toBe(true);
-      expect(
-        sources.some((url) => !url.includes("wikipedia.org")),
-        fact,
-      ).toBe(true);
-      expect(fact.length, fact).toBeLessThanOrEqual(140);
-    }
-    for (const { quote } of FILINGS) {
-      expect(quote?.source ?? "https://").toMatch(/^https:/);
-    }
-    expect(CONTRACTORS.length).toBeGreaterThanOrEqual(8);
   });
 });

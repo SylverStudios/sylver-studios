@@ -56,15 +56,12 @@ export const TEMPO: Readonly<Record<EraId, Tempo>> = {
  */
 export const LAYERS = {
   frenzy: { file: "layer-frenzy", bpm: 124, bars: 16, late: 0.027 },
-  heat: { file: "layer-heat", bpm: 124, bars: 12, late: 0.03 },
 } as const;
 export type LayerName = keyof typeof LAYERS;
 
 /** Music that plays once, alone. */
 export const STINGS = {
   era: "sting-era",
-  bankruptcy: "sting-bankruptcy",
-  ending: "sting-ending",
 } as const;
 export type StingName = keyof typeof STINGS;
 
