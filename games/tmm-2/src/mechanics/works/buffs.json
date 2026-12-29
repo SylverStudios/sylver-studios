@@ -35,9 +35,9 @@
     "multiplier": 0
   },
   {
-    "id": "debt",
-    "name": "IN THE RED",
-    "does": "You could not pay it all at once. Half of everything you make goes on what is left.",
+    "id": "slump",
+    "name": "EVERYBODY SELLS",
+    "does": "The market is falling, and you with it. Everything you make is cut in half.",
     "target": "all",
     "multiplier": 0.5
   },

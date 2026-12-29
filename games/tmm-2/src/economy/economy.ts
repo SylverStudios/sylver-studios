@@ -478,7 +478,7 @@ export function severance(state: GameState, id: string): number {
 
 /** What it costs when someone flips: everything they made you, up to a share of what you have. */
 export const flipCost = (state: GameState, id: string): number =>
-  Math.min(state.cash * FLIP_LIMIT, cronyOf(state, id).earned);
+  Math.min(Math.max(0, state.cash) * FLIP_LIMIT, cronyOf(state, id).earned);
 
 /** Whether he has got it. Tolerates float drift, so fifty pennies always buy something for 50 cents. */
 export const has = (state: GameState, price: number): boolean =>
@@ -516,13 +516,20 @@ export function canAfford(state: GameState, price: number): boolean {
   return has(state, price) && !isHeld(state) && !isStill(state);
 }
 
+/** Pays him, or takes something from him. What it takes never puts him in the red, or any deeper into it. */
 export function earn(state: GameState, amount: number): GameState {
   return {
     ...state,
-    cash: Math.min(ALL_THE_MONEY, Math.max(0, state.cash + amount)),
+    cash: Math.min(ALL_THE_MONEY, Math.max(Math.min(0, state.cash), state.cash + amount)),
     lifetimeEarned: Math.min(ALL_THE_MONEY, state.lifetimeEarned + Math.max(0, amount)),
   };
 }
+
+/** Takes this much whether he has it or not. Only what he decides on a card does that. */
+export const charge = (state: GameState, sum: number): GameState => ({
+  ...state,
+  cash: Math.max(-ALL_THE_MONEY, state.cash - sum),
+});
 
 /** Null when the check bounces. */
 export function spend(state: GameState, price: number): GameState | null {

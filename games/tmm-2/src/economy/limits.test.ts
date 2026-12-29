@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ALL_THE_MONEY } from "./balance.ts";
 import { advance, canAfford, click, createGame, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
-import { money, split, tightMoney } from "./format.ts";
+import { money, shortMoney, split, tightMoney } from "./format.ts";
 import { catchUp, deserialize, SAVE_VERSION, serialize } from "./save.ts";
 
 const tycoon: GameState = {
@@ -27,6 +27,12 @@ describe("money without end", () => {
     expect(money(ALL_THE_MONEY)).toBe("$999 vigintillion");
     const short = Array.from({ length: 20 }, (_, i) => tightMoney(1000 ** (i + 2)));
     expect(new Set(short).size).toBe(20);
+  });
+
+  it("puts a minus before what he owes, and never before nothing", () => {
+    const owed = [money, shortMoney, tightMoney].map((print) => print(-3.27e33));
+    expect(owed).toEqual(["-$3.27 decillion", "-$3.27 decillion", "-$3.27DC"]);
+    expect([money(-0.001), shortMoney(-1234)]).toEqual(["$0.00", "-$1,234"]);
   });
 
   it("stops at all the money there is, and goes on working", () => {

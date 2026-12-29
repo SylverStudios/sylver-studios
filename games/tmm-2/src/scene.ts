@@ -774,7 +774,7 @@ export class GameScene extends Phaser.Scene {
               price: tightMoney(next.price),
               detail: `${tightMoney(next.value)}/${VERB}`,
             },
-            progress: state.cash / next.price,
+            progress: Math.max(0, state.cash / next.price),
             ready: canAfford(state, next.price),
             frame: state.mintTier + 1,
           }

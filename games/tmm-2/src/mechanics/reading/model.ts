@@ -196,9 +196,9 @@ function hear(state: GameState, event: GameEvent): GameState {
   }
 }
 
-const decision = ({ thing, answer, outcome }: Said): Item => ({
+const decision = ({ thing, answer, outcome, red = 0 }: Said): Item => ({
   id: `decision/${thing}/${answer}/${outcome}`,
-  paid: 0,
+  paid: red,
 });
 
 /** A decision has been read on its card, and so has the thing it was about, so once that is away it goes straight into the book. */

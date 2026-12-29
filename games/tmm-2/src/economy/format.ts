@@ -26,8 +26,16 @@ export interface SplitMoney {
   word: string;
 }
 
+/** Less than nothing is the same amount behind a minus. Less than a cent of it is nothing. */
+const owed = (value: number, print: (amount: number) => string): string =>
+  value <= -0.01 ? `-${print(-value)}` : print(0);
+
 /** A big number as digits and a word. The word is empty below a million. */
 export function split(value: number, digits = 3): SplitMoney {
+  if (value < 0) {
+    const { word } = split(-value, digits);
+    return { figure: owed(value, (amount) => split(amount, digits).figure), word };
+  }
   const cents = Math.floor(value * 100 + 1e-6) / 100;
   if (cents < 1_000_000) {
     const places = cents < 100_000 ? 2 : 0;
@@ -53,6 +61,9 @@ export function money(value: number): string {
 
 /** Drops the cents once they stop mattering, for prices and floating numbers. */
 export function shortMoney(value: number): string {
+  if (value < 0) {
+    return owed(value, shortMoney);
+  }
   if (value < 1) {
     return money(value);
   }

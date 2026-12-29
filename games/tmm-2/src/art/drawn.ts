@@ -4,6 +4,8 @@ import {
   CARD_CORNER,
   cardKey,
   cashKey,
+  RED_CASH,
+  RED_INKS,
   counterKey,
   dockKey,
   lipKey,
@@ -341,6 +343,7 @@ export function drawLooks(scene: Phaser.Scene): void {
     }
     texture.refresh();
   };
+  reprint(scene, RED_CASH, RED_INKS);
   const side = CARD_CORNER * 2 + 4;
   for (const { id } of ERAS) {
     const made = look(id);

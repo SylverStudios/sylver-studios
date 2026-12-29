@@ -137,6 +137,7 @@ describe("each one does something else", () => {
     const state = meet("shark");
     expect(rates(pressed(state, 1, 1)).perSecond).toBeCloseTo(rates(state).perSecond * 6);
     expect(pressed(state, 1, 0).cash).toBeLessThan(state.cash);
+    expect(pressed({ ...state, cash: -5 }, 1, 0).cash).toBe(-5);
   });
 
   it("gives extra points only in order", () => {
@@ -153,6 +154,7 @@ describe("each one does something else", () => {
     expect(lent.cash).toBeGreaterThan(1000);
     expect(gone(lent).cash).toBeCloseTo(10);
     expect(gone({ ...lent, cash: 5 }).cash).toBe(0);
+    expect(gone({ ...lent, cash: -5 }).cash).toBe(-5);
   });
 
   it("clicks for him while the autopen runs", () => {
