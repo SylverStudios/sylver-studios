@@ -433,6 +433,7 @@ export abstract class GameScene extends Phaser.Scene {
     this.tips.limit(asleep ? this.bar : null);
     if (asleep) {
       this.lineup.callOff();
+      this.shop.halt();
     }
   }
 

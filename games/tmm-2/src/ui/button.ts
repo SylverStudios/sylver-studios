@@ -7,7 +7,7 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
-import { NARROW } from "./shelves.ts";
+import { FINGER, NARROW } from "./shelves.ts";
 import { boundsOf } from "./tips.ts";
 import type { Tips, TipSpot } from "./tips.ts";
 import type { Tip } from "../content/tips.ts";
@@ -19,7 +19,7 @@ export interface ButtonFace {
   price: string;
   detail: string;
   /** The price and the detail where there is room for only one line of both. */
-  brief?: { price: string; detail: string };
+  brief?: { price: string; exact?: string; detail: string };
   /** How many you have, shown big. */
   owned?: number;
   /** How far it is up to a star: so many of so many. */
@@ -28,8 +28,6 @@ export interface ButtonFace {
   golden?: boolean;
   /** Not for sale yet: its picture is only a shape, and pressing it says what has to come first. */
   mystery?: boolean;
-  /** Stays off the shelf where another row would have to go for it. */
-  yields?: boolean;
   progress: number;
   ready: boolean;
   frame: number;
@@ -72,6 +70,8 @@ const STAR = [
   [1, 5, 2, 2],
   [4, 5, 2, 2],
 ] as const;
+/** A row this tall under a finger has the big picture. */
+const BIG = 47;
 const UNLIT = 0x9a_8c_80;
 const GOLDEN = 0xff_e0_80;
 const HOLD_DELAY_MS = 380;
@@ -121,14 +121,19 @@ export class ShopButton {
   private hidden = false;
   private stepped = "";
   private had = 0;
+  private touch = false;
+  /** The part of it that can be pressed, from its own corner. */
+  private readonly reach = new Phaser.Geom.Rectangle();
+  /** What is above or below this is behind something. */
+  private sight = { from: -Infinity, to: Infinity };
 
-  /** `place` says where its story goes. */
+  /** `place` says where its story goes, and `moves` whether it is on its way somewhere, when a press may have been meant for another. */
   constructor(
     scene: Phaser.Scene,
     audio: AudioDirector,
     tips: Tips,
     options: ButtonOptions,
-    place: Pick<TipSpot, "put" | "across">,
+    { moves, ...place }: Pick<TipSpot, "put" | "across"> & { moves: () => boolean },
   ) {
     this.scene = scene;
     this.audio = audio;
@@ -190,7 +195,25 @@ export class ShopButton {
         ...this.drapes,
       ])
       .setDepth(DEPTH.shop);
-    this.plate.setInteractive({ useHandCursor: true });
+    // What is above the list is not drawn. Its tabs are shorter than a row, so they cannot hide all of one.
+    this.root.addRenderStep((renderer, object, context, matrix, step = 0, all, at) => {
+      const { from } = this.sight;
+      if (from <= this.rect.y - 6) {
+        this.root.renderWebGLStep(renderer, object, context, matrix, step + 1, all, at);
+        return;
+      }
+      const cut = context.getClone();
+      cut.setScissorBox(0, from, scene.scale.width, scene.scale.height - from);
+      cut.setScissorEnable(true);
+      cut.use();
+      this.root.renderWebGLStep(renderer, object, cut, matrix, step + 1, all, at);
+      cut.release();
+    }, 0);
+    this.plate.setInteractive({
+      hitArea: this.reach,
+      hitAreaCallback: (area: Phaser.Geom.Rectangle, x: number, y: number) => area.contains(x, y),
+      useHandCursor: true,
+    });
     this.plate.on("pointerover", () => {
       this.hovered = true;
       this.scale.target = 1.03;
@@ -201,12 +224,15 @@ export class ShopButton {
       this.scale.target = 1;
       this.heldMs = -1;
     });
-    const shown = (label: Phaser.GameObjects.BitmapText) => () =>
-      this.root.visible ? boundsOf(label) : null;
+    const shown = (label: Phaser.GameObjects.BitmapText) => () => {
+      const at = this.root.visible ? boundsOf(label) : null;
+      const { from, to } = this.sight;
+      return at && at.y >= from && at.y + at.height <= to ? at : null;
+    };
     const { detail: tip, story } = options.tips;
     const detail: TipSpot = story
       ? {
-          bounds: () => (this.root.visible ? this.rect : null),
+          bounds: () => (this.root.visible ? this.inSight : null),
           tip,
           press: true,
           ...place,
@@ -215,6 +241,10 @@ export class ShopButton {
       : { bounds: shown(this.detail), tip };
     this.explain = () => tips.tell(detail);
     this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (moves()) {
+        tips.take(pointer);
+        return;
+      }
       this.scale.target = pointer.wasTouch ? 0.96 : this.scale.target;
       tips.tap(
         pointer,
@@ -243,22 +273,27 @@ export class ShopButton {
     this.ink();
   }
 
+  /** Whether it has two lines: the name, and the price with what it does. */
   private get slim(): boolean {
-    return this.rect.height < SLIM.below || this.rect.width < NARROW;
+    return this.narrow || this.rect.height < SLIM.below || (this.touch && this.rect.height < SHORT);
+  }
+
+  private get narrow(): boolean {
+    return this.rect.width < NARROW;
   }
 
   /** How far down small capitals start, so that they sit in the middle of their row. */
   private get lower(): number {
     const { height } = this.rect;
     if (this.slim) {
-      return height < SLIM.below ? 0 : Math.floor((height - SLIM.words) / 2);
+      return Math.floor((height - SLIM.words) / 2);
     }
     return height >= SHORT ? 0 : Math.floor((height - SLIM.below) / 2);
   }
 
   /** Where the words begin, from the left edge. */
   private get textLeft(): number {
-    return this.slim ? SLIM.text : TEXT_LEFT;
+    return this.narrow ? SLIM.text : TEXT_LEFT;
   }
 
   /** What it sells now. */
@@ -279,7 +314,34 @@ export class ShopButton {
   }
 
   setVisible(visible: boolean): void {
-    this.root.setVisible(visible);
+    if (visible !== this.root.visible) {
+      this.root.setVisible(visible);
+      this.heldMs = -1;
+    }
+  }
+
+  /** Only what is between these two lines can be seen, and pressed if there is enough of it for a finger. `zoom` is how big a pixel is on the page. */
+  cutOff(from: number, to: number, depth: number, zoom: number): void {
+    this.sight = { from, to };
+    const { y, width, height } = this.inSight;
+    this.reach.setTo(0, y - this.rect.y, width, height * zoom < FINGER.least ? 0 : height);
+    this.root.setDepth(depth);
+  }
+
+  /** The part of it that is not behind something. */
+  private get inSight(): Rect {
+    const { x, y, width, height } = this.rect;
+    const top = Math.max(y, this.sight.from);
+    return { x, y: top, width, height: Math.max(0, Math.min(y + height, this.sight.to) - top) };
+  }
+
+  /** Whether all of it can be seen. */
+  get whole(): boolean {
+    return this.root.visible && this.inSight.height === this.rect.height;
+  }
+
+  /** Buys no more, whatever is still held down on it. */
+  letGo(): void {
     this.heldMs = -1;
   }
 
@@ -295,39 +357,67 @@ export class ShopButton {
     return { x: this.rect.x + ICON, y: this.rect.y + this.rect.height / 2 };
   }
 
-  place(rect: Rect): void {
+  place(rect: Rect, touch: boolean): void {
+    const { width, height } = this.rect;
     this.rect = rect;
+    if (touch !== this.touch || rect.width !== width || rect.height !== height) {
+      this.touch = touch;
+      this.build();
+    }
+  }
+
+  /** Sets out what is on it for its size. */
+  private build(): void {
+    const { rect } = this;
     const left = -rect.width / 2;
     const top = -rect.height / 2;
     this.plate.setSize(rect.width, rect.height);
     this.shadow.setSize(rect.width, rect.height).setOrigin(0.5);
     this.stone.setSize(rect.width - 2, rect.height - 2);
     const roomy = rect.height > 53;
-    this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
+    const { narrow } = this;
+    this.icon.setTexture(
+      rect.height > (this.touch && !narrow ? BIG : 53) ? this.icons.icon : this.icons.smallIcon,
+    );
     const short = rect.height < SHORT;
     const { slim, textLeft, lower } = this;
-    const across = slim ? SLIM.icon : ICON;
+    const across = narrow ? SLIM.icon : ICON;
     const priceFont = short ? "label-plain" : "title-plain";
     this.price.setFont(priceFont, FONT_SIZE[priceFont]);
-    const room = rect.height - (slim ? 5 : 10);
-    const cut = Math.max(0, this.icon.height - room);
+    // As much of a tall picture as there was room for before the rows were shorter.
+    const room = !this.touch
+      ? rect.height - 10
+      : narrow
+        ? Math.max(28, rect.height - 5)
+        : rect.height < BIG
+          ? 36
+          : 44;
+    const tall = Math.min(this.icon.height, room);
+    const cut = this.icon.height - tall;
     const side = Math.max(0, this.icon.width / 2 - across + 3);
+    // In the middle, or as far down from the top of the frame as its foot allows.
+    const middle = Math.round((rect.height - tall) / 2) - 1;
+    const least = this.touch ? Math.min(2, rect.height - 3 - tall) : 4;
+    const from =
+      cut > 0 || tall > rect.height - 10
+        ? Math.max(1, least, Math.min(middle, rect.height - 3 - tall))
+        : middle;
     this.icon
-      .setPosition(left + across, cut > 0 ? top + (slim ? 2 : 4) + this.icon.height / 2 : -1)
-      .setCrop(side, 0, this.icon.width - side * (slim ? 2 : 1), this.icon.height - cut);
+      .setPosition(left + across, top + from + this.icon.height / 2)
+      .setCrop(side, 0, this.icon.width - side * (narrow ? 2 : 1), tall);
     this.mark.setPosition(left + across, 0);
     const first = top + lower + (roomy ? 1 : -1);
     this.title.setX(left + textLeft);
     this.price.setPosition(left + textLeft, first + (roomy ? 14 : slim ? 10 : short ? 9 : 12));
-    this.owned.setPosition(left + textLeft - 3, -top - (slim ? 3 : 5));
-    this.steps.setPosition(left + 3, top + (slim ? 2 : 5));
+    this.owned.setPosition(left + textLeft - 3, -top - (narrow ? 3 : 5));
+    this.steps.setPosition(left + 3, top + (narrow ? 2 : 5));
     this.entitle(this.named);
     this.detail.setPosition(
       left + textLeft,
       slim ? top + lower + 9 : short ? top + lower + 16 : top + rect.height - (roomy ? 19 : 18),
     );
     this.key.setPosition(-left - 5, top + 4);
-    this.fill.setPosition(left + 4, -top - (slim ? 3 : 6));
+    this.fill.setPosition(left + 4, -top - (narrow ? 3 : 6));
   }
 
   /** A star, and a step up to it for each time that he has to put money in. The star lights up at the top. */
@@ -376,11 +466,11 @@ export class ShopButton {
     }
     if (face.picture && face.picture.icon !== this.icons.icon) {
       this.icons = face.picture;
-      this.place(this.rect);
+      this.build();
     }
     const { slim, textLeft } = this;
     const [figure = "", word = ""] =
-      slim && face.brief ? [face.brief.price] : face.price.split(" ");
+      slim && face.brief ? [face.brief.exact ?? face.brief.price] : face.price.split(" ");
     this.price.setLetterSpacing(0).setText(figure);
     const short = this.rect.height < SHORT;
     this.word
@@ -400,13 +490,18 @@ export class ShopButton {
       this.detail.setX(this.price.x + this.price.width + 5);
     }
     const room = slim ? this.rect.width / 2 - 3 - this.detail.x : this.rect.width - textLeft - 4;
-    const detail = slim && face.brief ? face.brief.detail : face.detail;
+    const detail =
+      slim && face.brief && !face.detail.includes("/SEC") ? face.brief.detail : face.detail;
     this.detail.setLetterSpacing(0).setText(detail);
     if (this.detail.width > room) {
       this.detail.setText(detail.replace("/SEC", ""));
     }
     if (this.detail.width > room && face.brief) {
       this.detail.setText(face.brief.detail);
+    }
+    if (slim && this.detail.width > room && face.brief) {
+      this.price.setText(face.brief.price);
+      this.detail.setX(this.price.x + this.price.width + 5);
     }
     if (this.detail.width > room) {
       this.detail.setLetterSpacing(-1);
