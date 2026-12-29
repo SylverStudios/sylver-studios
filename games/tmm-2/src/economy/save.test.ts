@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createGame } from "./economy.ts";
+import { advance, createGame, rates } from "./economy.ts";
 import { RAISE } from "./cronies.ts";
 import { duration, money, rate, shortMoney, split, tightMoney, tightRate } from "./format.ts";
-import type { Slice } from "./mechanic.ts";
-import { deserialize, pack, SAVE_VERSION, serialize, unpack } from "./save.ts";
+import type { Json, Slice } from "./mechanic.ts";
+import { catchUp, deserialize, pack, SAVE_VERSION, serialize, unpack } from "./save.ts";
 
 const landlord = {
   ...createGame(),
@@ -88,6 +88,57 @@ describe("saving", () => {
     expect(starts({ era: "apprentice", eraStarts: [9, 20, 70] })).toEqual([0, 20, 50]);
     expect(starts({ era: "casinos" })).toEqual([0, 50]);
   });
+});
+
+const JUNK: ReadonlyArray<Json> = ["nobody", "constructor", "", -1, 0, 0.01, 1e300, null, [], {}];
+
+const isSlice = (value: Json): value is Slice =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Every copy of it with one thing replaced by junk, or one more thing in it than there should be. */
+function* damaged(value: Json): Generator<Json> {
+  yield* JUNK;
+  if (isSlice(value)) {
+    yield { ...value, nobody: 1 };
+    for (const [key, each] of Object.entries(value)) {
+      for (const worse of damaged(each)) {
+        yield { ...value, [key]: worse };
+      }
+    }
+  } else if (Array.isArray(value)) {
+    yield [...value, "nobody"];
+  }
+}
+
+const SAVES = Object.entries(BUSY).flatMap(([id, slice]) =>
+  [...damaged(slice)].map((worse) => ({ ...BUSY, [id]: worse })),
+);
+
+/** Before most mechanics open, once he can post, and once everything is open. */
+it.each(["trust-fund-kid", "exile", "second-term"])(
+  "plays on from any damaged save in %s",
+  (era) => {
+    for (const mechanics of SAVES) {
+      const state = { cash: 1e6, lifetimeEarned: 1e9 };
+      const raw = JSON.stringify({
+        version: SAVE_VERSION,
+        savedAt: 0,
+        state: { ...state, era, mechanics },
+      });
+      const loaded = deserialize(raw);
+      const played = loaded && advance(advance(loaded.state, 1), 15);
+      const what = JSON.stringify(mechanics);
+      expect(played && rates(played).perSecond, what).toBeGreaterThanOrEqual(0);
+      expect(played?.cash, what).toBeGreaterThanOrEqual(0);
+    }
+  },
+);
+
+it("works out half a day away in a blink, whatever was going on", () => {
+  const state = load({ era: "second-term", mechanics: BUSY })!;
+  const start = performance.now();
+  expect(catchUp(state, 0, 12 * 3_600_000).cash).toBeGreaterThan(state.cash);
+  expect(performance.now() - start).toBeLessThan(500);
 });
 
 describe("carrying a save by hand", () => {
