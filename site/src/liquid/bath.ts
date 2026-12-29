@@ -204,23 +204,20 @@ uniform sampler2D shown;
 void main(){gl_FragColor=texture2D(shown,v);}`
 /** The most pixels to a CSS pixel the liquid is drawn at. It has no fine detail, and its shader is the costly one. */
 export const LIQUID=1.8
-/** `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. `u.brim` is how far up the canvas the window's top is, from 0 to 1: above it no card casts a shadow. */
+/** The liquid, which has nothing to draw into until `fit` is called, and again each time `dims`, `view` or the pixel ratio changes. `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. `u.brim` is how far up the canvas the window's top is, from 0 to 1: above it no card casts a shadow. */
 export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:T.Vector2,mirror:T.Texture){
- const at=new T.Vector2(9999,9999),impulse=new T.Vector2()
+ const at=new T.Vector2(),impulse=new T.Vector2()
  const pool:T.WebGLRenderTarget[]=[]
  function target(scale:number){
   const r=new T.WebGLRenderTarget(Math.round(dims.x/scale),Math.round(dims.y/scale),{type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   pool.push(r);return r
  }
- const step=Math.max(2.4,Math.max(view.x,view.y)/395)
- let f=target(step),g=target(step),a=target(step),b=target(step),ink=target(step*.46),other=target(step*.46)
- const soft=target(step)
- // On a screen finer than the liquid is drawn, the liquid goes to a picture of its own size, and that is stretched over the canvas.
- const shown=renderer.getPixelRatio()>LIQUID?new T.WebGLRenderTarget(Math.round(dims.x*LIQUID),Math.round(dims.y*LIQUID),{depthBuffer:false}):null
- if(shown)pool.push(shown)
+ let f:T.WebGLRenderTarget,g:T.WebGLRenderTarget,a:T.WebGLRenderTarget,b:T.WebGLRenderTarget,ink:T.WebGLRenderTarget,other:T.WebGLRenderTarget,soft:T.WebGLRenderTarget
+ let shown:T.WebGLRenderTarget|null=null
  const waves=Array.from({length:capacity},()=>new T.Vector4())
  let hue=0
- const u={shown:{value:shown?.texture??null},mirror:{value:mirror},soft:{value:soft.texture},field:{value:f.texture},pressure:{value:a.texture},paint:{value:ink.texture},dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:{value:b.texture},time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1}}
+ const none=():{value:T.Texture|null}=>({value:null})
+ const u={shown:none(),mirror:{value:mirror},soft:none(),field:none(),pressure:none(),paint:none(),dims:{value:dims},view:{value:view},box:{value:box},at:{value:at},impulse:{value:impulse},waves:{value:waves},count:{value:0},rings:none(),time:{value:0},seed:{value:1},dt:{value:1},hit:{value:0},brim:{value:1}}
  const mats=[motion,solve,project,pigment,silver,smoothField,copy,fronts].map(x=>new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:shared+x,depthTest:false,depthWrite:false}))
  const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2),mats[0])
  quad.frustumCulled=false;scene.add(quad)
@@ -235,7 +232,21 @@ export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:
   waves.push(waves.shift()!)
   u.count.value--
  }
- return {u,splash(point:T.Vector2){
+ /** Starts the liquid afresh at the size it is now seen at. The materials stay, because the programs compiled for them go when they do, and compiling those again holds the page up. */
+ function fit(){
+  for(const r of pool.splice(0))r.dispose()
+  const step=Math.max(2.4,Math.max(view.x,view.y)/395)
+  f=target(step);g=target(step);a=target(step);b=target(step);ink=target(step*.46);other=target(step*.46);soft=target(step)
+  // On a screen finer than the liquid is drawn, the liquid goes to a picture of its own size, and that is stretched over the canvas.
+  shown=renderer.getPixelRatio()>LIQUID?new T.WebGLRenderTarget(Math.round(dims.x*LIQUID),Math.round(dims.y*LIQUID),{depthBuffer:false}):null
+  if(shown)pool.push(shown)
+  u.shown.value=shown?.texture??null;u.soft.value=soft.texture;u.field.value=f.texture
+  u.pressure.value=a.texture;u.paint.value=ink.texture;u.rings.value=b.texture
+  u.count.value=u.time.value=u.hit.value=hue=0
+  u.seed.value=u.dt.value=1
+  at.set(9999,9999);impulse.set(0,0)
+ }
+ return {u,fit,splash(point:T.Vector2){
   if(u.count.value===capacity)retire()
   waves[u.count.value++].set(point.x,point.y,0,hue)
   hue=(hue+1)%4

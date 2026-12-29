@@ -174,6 +174,32 @@ function surface(w: number, h: number) {
   return g;
 }
 
+/**
+ * A texture drawn on a canvas of its own. The canvas is let go of as soon as the graphics card has
+ * the picture: kept, it takes as much memory again. To change the picture, or to send it again,
+ * it has to be drawn again.
+ */
+function drawn() {
+  const texture = new T.Texture();
+  let canvas: HTMLCanvasElement | undefined;
+  const clear = () => {
+    // An emptied canvas gives its memory back at once, not when it is next collected.
+    if (canvas) canvas.width = canvas.height = 0;
+    canvas = undefined;
+    texture.image = null;
+  };
+  texture.onUpdate = clear;
+  return {
+    texture,
+    clear,
+    put(next: HTMLCanvasElement) {
+      clear();
+      texture.image = canvas = next;
+      texture.needsUpdate = true;
+    },
+  };
+}
+
 /** Breaks a blurb into lines no wider than max, in the font given. A line break in the blurb is kept. */
 function wrap(g: CanvasRenderingContext2D, blurb: string, font: string, max: number) {
   g.font = font;
@@ -391,13 +417,12 @@ function print(
 ) {
   const away = new AbortController();
   let glyph: HTMLImageElement | undefined;
-  const labels = [false, true].map((back) => new T.CanvasTexture(label(back, card, small)));
+  const labels = [drawn(), drawn()];
+  const write = () => labels.forEach((side, i) => side.put(label(!!i, card, small, glyph)));
+  write();
   const letter = () => {
     if (away.signal.aborted) return;
-    labels.forEach((tex, i) => {
-      tex.image = label(!!i, card, small, glyph);
-      tex.needsUpdate = true;
-    });
+    write();
     arrived();
   };
   void Promise.all([
@@ -405,10 +430,10 @@ function print(
     document.fonts.load('500 17px "DM Sans"'),
     document.fonts.load('800 21px "DM Sans"'),
   ]).then(letter);
-  const g = card.scatter === undefined ? undefined : surface(400, 352);
-  const coins = g && new T.CanvasTexture(g.canvas);
+  // Clear until the piece it is drawn with arrives.
+  const coins = card.scatter === undefined ? undefined : drawn();
   const scatter = (piece: HTMLImageElement) => {
-    if (g === undefined || coins === undefined) return;
+    const g = surface(400, 352);
     for (const [x, y, r, a] of SCATTER) {
       g.save();
       g.translate(x, y);
@@ -418,7 +443,7 @@ function print(
       g.drawImage(piece, -r, -r, r * 2, r * 2);
       g.restore();
     }
-    coins.needsUpdate = true;
+    coins?.put(g.canvas);
     arrived();
   };
   /** The pictures it is drawn with that it does not have yet, each with what to do with it. */
@@ -426,8 +451,8 @@ function print(
   if (card.glyph) wanted.set(card.glyph, (picture) => ((glyph = picture), letter()));
   if (card.scatter) wanted.set(card.scatter, scatter);
   return {
-    labels,
-    coins,
+    labels: labels.map((side) => side.texture),
+    coins: coins?.texture,
     ask() {
       for (const [address, draw] of wanted) {
         const picture = drawing(address);
@@ -440,17 +465,19 @@ function print(
     },
     dispose() {
       away.abort();
-      for (const tex of labels) tex.dispose();
-      coins?.dispose();
+      for (const side of coins ? [...labels, coins] : labels) {
+        side.clear();
+        side.texture.dispose();
+      }
     },
   };
 }
 
 /**
- * One card: a thin slab with a foil face on each side. Its facts come from the Face that
- * the page writes from the game's game.json.
+ * One card: a thin slab with a foil face on each side. It is blank until it is dressed as a
+ * game's card, and can be dressed again as another's.
  */
-function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
+function object3d(u: Record<string, T.IUniform>, pictures: Album) {
   const center = new T.Vector2(),
     box = new T.Vector2();
   const group = new T.Group(),
@@ -475,10 +502,6 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
   group.add(new T.Mesh(body, edge));
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
-  const picture = (address: string | undefined) => (address ? pictures.texture(address) : blank);
-  const portrait = picture(card.classic ? card.shot : card.figure);
-  const token = picture(card.token);
-  const { labels, coins = blank } = pictures.print(card);
   // A face has the card's own outline. Cut from a rectangle inside the shader, its round corners
   // were stepped: the renderer smooths the edges of shapes, not what a shader throws away.
   const sheet = new T.ShapeGeometry(shape);
@@ -491,7 +514,16 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
   const lit = { value: 0 },
     press = { value: 0 },
     shown = { value: 1 };
-  const faces = labels.map((tex, i) => {
+  // What the two sides show of the card's game, set by dress.
+  const era = { value: 0 },
+    sky = { value: 0 },
+    stamped = { value: 0 },
+    figure = { value: new T.Vector4() },
+    portrait = { value: blank as T.Texture },
+    coins = { value: blank as T.Texture },
+    token = { value: blank as T.Texture },
+    lettering = [{ value: blank as T.Texture }, { value: blank as T.Texture }];
+  const faces = lettering.map((side, i) => {
     const material = new T.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -502,14 +534,14 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
         shown,
         center: { value: center },
         box: { value: box },
-        era: { value: card.classic ? 1 : 0 },
-        sky: { value: card.sky === "deep" ? 1 : 0 },
-        stamped: { value: card.stamped ? 1 : 0 },
-        figure: { value: new T.Vector4(...card.frame) },
-        lettering: { value: tex },
-        portrait: { value: portrait },
-        coins: { value: coins },
-        token: { value: token },
+        era,
+        sky,
+        stamped,
+        figure,
+        lettering: side,
+        portrait,
+        coins,
+        token,
         back: { value: i },
       },
     });
@@ -519,10 +551,24 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album, card: Face) {
     group.add(plane);
     return plane;
   });
+  const picture = (address: string | undefined) => (address ? pictures.texture(address) : blank);
   return {
     group,
     faces,
-    textures: [...labels, coins, portrait, token],
+    /** Makes it the card of a game, whose facts the page writes from the game's game.json. */
+    dress(card: Face) {
+      const { labels, coins: pieces = blank } = pictures.print(card);
+      era.value = card.classic ? 1 : 0;
+      sky.value = card.sky === "deep" ? 1 : 0;
+      stamped.value = card.stamped ? 1 : 0;
+      figure.value.set(...card.frame);
+      lettering.forEach((side, i) => (side.value = labels[i]!));
+      portrait.value = picture(card.classic ? card.shot : card.figure);
+      coins.value = pieces;
+      token.value = picture(card.token);
+    },
+    /** The pictures it is dressed in. */
+    textures: () => [...lettering, coins, portrait, token].map(({ value }) => value),
     center,
     box,
     lit,
