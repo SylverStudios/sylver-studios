@@ -68,8 +68,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   });
   renderer.setClearColor(0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let water: ReturnType<typeof bath>,
-    dirty = true,
+  const water = bath(renderer, dims, view, box, reflection.texture);
+  let dirty = true,
     /** How far the canvas reaches above the window, and as far below it. */
     reach = 0;
   let table: Table = { cards: [], turns: {}, quiet: true };
@@ -83,8 +83,14 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     return { how, out, from: move.at + wait + apart * place, span, wet: false };
   };
   const pictures = album(() => (dirty = true));
+  /**
+   * The slabs of the cards that were put away, for the next ones dealt. They are kept because a
+   * program goes with the last material that uses it, and compiling it again holds the page up.
+   */
+  const spare: Array<ReturnType<typeof object3d>> = [];
   function build(face: Face, i: number) {
-    const body = object3d(water.u, pictures, face);
+    const body = spare.shift() ?? object3d(water.u, pictures);
+    body.dress(face);
     scene.add(body.group);
     const yaw = target(face);
     return {
@@ -118,7 +124,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   scene.add(light, new T.AmbientLight(16777215, 1.6));
   function drop(c: Item) {
     scene.remove(c.body.group);
-    c.body.dispose();
+    spare.push(c.body);
   }
   /** Lays out the cards of the page. In a move between pages, those of the page left go as it says. */
   function deal(move?: Move) {
@@ -180,8 +186,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     underside.copy(camera);
     underside.position.z *= -1;
     underside.lookAt(0, 0, 0);
-    water?.dispose();
-    water = bath(renderer, dims, view, box, reflection.texture);
+    water.fit();
     // Above the window there is only liquid: no card (see frame), and no shadow of one.
     water.u.brim.value = 1 - reach / dims.y;
     deal();
@@ -382,7 +387,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
    */
   function send() {
     for (const { body } of cards) {
-      for (const picture of body.textures) {
+      for (const picture of body.textures()) {
         // A picture still on its way has no version yet.
         if (picture.version === 0 || sent.get(picture) === picture.version) continue;
         sent.set(picture, picture.version);
@@ -558,7 +563,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     },
     dispose() {
       stop();
-      [...gone, ...cards].forEach((c) => c.body.dispose());
+      [...gone, ...cards].forEach(drop);
+      spare.forEach((body) => body.dispose());
       pictures.dispose();
       water.dispose();
       reflection.dispose();
