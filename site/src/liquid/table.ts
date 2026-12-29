@@ -74,6 +74,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   });
   renderer.setClearColor(0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  /** A phone or a tablet, where a page on the screen is a page in use. */
+  const handheld = matchMedia("(hover: none)");
   const water = bath(renderer, dims, view, box, reflection.texture);
   let dirty = true,
     /** How far the canvas reaches above the window, and as far below it. */
@@ -443,7 +445,12 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     // changed. The document has the focus while a game in it does. It is asked at every frame,
     // because the window's own blur also comes when the focus moves into a game.
     const rest =
-      !still && !active && fingers === 0 && now > Math.max(busy, awake) && !document.hasFocus();
+      !still &&
+      !handheld.matches &&
+      !active &&
+      fingers === 0 &&
+      now > Math.max(busy, awake) &&
+      !document.hasFocus();
     const gap = rest ? 0 : now - previousFrame;
     const dt = Math.min(1.65, gap * 0.06);
     tide += Math.min(100, gap);
