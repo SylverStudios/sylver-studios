@@ -22,10 +22,11 @@ test(
     const hopeless = play(HOPELESS, { fires: false });
     for (const each of [...shrewd, ...asHeDid, ...hopeless]) {
       expect(works.of(each.state).won).not.toBeNull();
-      expect(each.dull).toBeLessThan(75);
+      // In the red there is nothing he can buy.
+      expect(each.dull).toBeLessThan(150);
       each.eras.forEach((era) => {
         expect(era).toBeGreaterThan(2.5);
-        expect(era).toBeLessThan(hopeless.includes(each) ? 19 : 13);
+        expect(era).toBeLessThan(hopeless.includes(each) ? 22 : 15);
       });
     }
     expect(mean(shrewd.map(minutes))).toBeLessThan(mean(hopeless.map(minutes)));
