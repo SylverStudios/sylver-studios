@@ -13,6 +13,8 @@ export const Header = <M>(h: Html.H<M>, section: Section | undefined) => {
     h.a
       .class("brand")
       .attr("href", AppRoute.Home.href())
+      // A press that slides a few pixels is still a click, not the start of dragging the link away.
+      .attr("draggable", "false")
       .children(
         h.span
           .class("mark")

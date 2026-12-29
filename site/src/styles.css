@@ -60,11 +60,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #151522;outline-offset:3p
    left and above and below, and the bar and the name sit as far inside its left end as inside its
    right. Its clickable box is larger than its wash: the difference is a clear border, which the
    wash is not painted under. */
-.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800;margin-left:-9px;box-sizing:border-box;height:55px;padding:0 22px 0 21px;border:solid transparent;border-width:5px 0 5px 1px;background-clip:padding-box;border-radius:30px}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1.2px;font-weight:800;margin-left:-9px;box-sizing:border-box;height:55px;padding:0 22px 0 21px;border:solid transparent;border-width:5px 0 5px 1px;background-clip:padding-box;border-radius:30px;user-select:none;-webkit-user-select:none}
 /* The mark is its Studio chrome at rest and its Vaporwave chrome under the pointer, one drawn over
    the other. The name takes the same colors as a glint of light crosses its letters: the letters
-   show a third of a wide gradient, ink at one end and the mark's violets at the other. */
-.mark{position:relative;flex:none;width:40px;height:40px;transition:transform .2s}
+   show a third of a wide gradient, ink at one end and the mark's violets at the other. A press on
+   the mark must land on the link and not on a picture: Safari on an iPhone takes a picture in a
+   link for a target of its own, and a target that was invisible when the finger came down and
+   shows when it lifts, as the Vaporwave chrome does, gets no click. */
+.mark{pointer-events:none;position:relative;flex:none;width:40px;height:40px;transition:transform .2s}
 .mark img{position:absolute;top:0;left:0;width:100%;height:100%;transition:opacity .22s}
 .mark img+img{opacity:0}
 .name{color:transparent;background:linear-gradient(100deg,#151522 34%,#392653 41%,#a373a5 47%,#ffb8b3 50%,#a373a5 53%,#533d86 60%,#533d86 67%,#a373a5 86%,#4f4c80) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;transition:background-position .55s cubic-bezier(.3,.5,.2,1),filter .2s}
