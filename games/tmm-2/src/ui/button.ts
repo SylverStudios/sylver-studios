@@ -447,6 +447,7 @@ export class ShopButton {
       this.mark.setTint(plate.text);
       this.title.setTint(plate.text);
       this.price.setTint(plate.text);
+      this.word.setTint(plate.text);
       this.detail.setTint(plate.dim);
       this.key.setTint(plate.dim);
       return;

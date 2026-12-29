@@ -525,13 +525,14 @@ export class AwayScene extends GameScene {
     });
   }
 
-  /** Gives nothing away but the shape of it. */
+  /** Gives nothing away but the shape of it, in lines as long as those of any other row. */
   private covert(state: GameState, { thing }: Mystery): ButtonFace {
     return {
       id: `mystery/${thing.id}`,
-      title: "Mystery",
-      price: "???",
-      detail: "NOT YET",
+      title: "??????? ????",
+      price: "???? ???????",
+      detail: "?????????",
+      brief: { price: "?????", detail: "??????" },
       mystery: true,
       yields: forSale(state, "build").length > 0,
       progress: 0,
