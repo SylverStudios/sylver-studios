@@ -7,6 +7,7 @@ import {
   buy,
   fameOf,
   forSale,
+  hiddenOf,
   moreOf,
   priceOf,
   putIn,
@@ -91,6 +92,18 @@ const fresh = {
   build: once((state) => forSale(state, "build").map((thing) => newOffer(state, thing))),
   once: once((state) => forSale(state, "once").map((thing) => newOffer(state, thing))),
 };
+
+/** What ends the era, while he cannot know what it is. It is a row like any other, and not for sale. */
+export interface Mystery {
+  how: "mystery";
+  thing: Thing;
+}
+
+/** The rows of BUILD, from the top: everything new, and what ends the era under it while it is hidden. */
+export const buildRows = once((state): ReadonlyArray<Offer | Mystery> => {
+  const thing = hiddenOf(state);
+  return [...newOffers(state, "build"), ...(thing ? [{ how: "mystery" as const, thing }] : [])];
+});
 
 /** Putting more into what he has in this era: whatever adds most comes first, so buying changes no places. */
 function stakes(state: GameState): ReadonlyArray<Offer> {

@@ -351,24 +351,48 @@ export function progress(state: GameState, era: EraId = state.era): Progress {
 /** What is for sale is in two lists: what he can build, and what happens only once. */
 export type ListId = "build" | "once";
 
-/** In the last era the map has to be gold from coast to coast before anything can end it. */
-const isAllGold = (state: GameState): boolean =>
-  state.era !== WON_2024.era || secondTerm.of(state).fights.length === FIGHTS.length;
+/** What still stands between him and the purchase that ends the era. */
+export interface Rest {
+  /** How many things are left to buy in each list. */
+  build: number;
+  once: number;
+  decide: boolean;
+  /** In the last era the map has to be gold from coast to coast: how many states are not. */
+  states: number;
+}
 
-/**
- * What he can buy now, cheapest first. What ends the era comes once he has the rest, and everything has
- * been decided.
- */
+export function restOf(state: GameState): Rest {
+  const { waiting, open: card } = works.of(state);
+  const left = thingsOf(state.era).filter(
+    ({ id, kind }) => kind !== "finale" && !isDone(state, id),
+  );
+  const build = left.filter(({ kind }) => kind === "building").length;
+  return {
+    build,
+    once: left.length - build,
+    decide: waiting.length > 0 || card !== null,
+    states: state.era === WON_2024.era ? FIGHTS.length - secondTerm.of(state).fights.length : 0,
+  };
+}
+
+/** What ends the era, for as long as something else has to come first. */
+export function hiddenOf(state: GameState): Thing | null {
+  const last = finaleOf(state.era);
+  const { build, once, decide, states } = restOf(state);
+  const early = build + once + states > 0 || decide;
+  return last && early && works.of(state).won === null && !isDone(state, last.id) ? last : null;
+}
+
+/** What he can buy now, cheapest first. What ends the era comes last of all. */
 export function forSale(state: GameState, list: ListId): ReadonlyArray<Thing> {
-  const { won, waiting, open: card } = works.of(state);
-  if (won !== null) {
+  if (works.of(state).won !== null) {
     return [];
   }
+  const hidden = hiddenOf(state);
   const left = thingsOf(state.era).filter(({ id }) => !isDone(state, id));
-  const last = left.length === 1 && waiting.length === 0 && card === null && isAllGold(state);
   return left.filter(({ kind }) =>
     kind === "finale"
-      ? list === "build" && last
+      ? list === "build" && hidden === null
       : (kind === "building" ? "build" : "once") === list,
   );
 }

@@ -58,6 +58,8 @@ interface Shelved {
   item: ShopItem;
   button: ShopButton;
   onShelf: boolean;
+  /** Whether it goes before another row does. */
+  yields: boolean;
   /** Whether there is room for it on its tab. */
   fits: boolean;
 }
@@ -260,7 +262,7 @@ export class Shop {
     });
     button.setVisible(false);
     button.dress(this.look, this.stone);
-    this.items.push({ item, button, onShelf: false, fits: false });
+    this.items.push({ item, button, onShelf: false, yields: false, fits: false });
     this.items.sort((a, b) => a.item.order - b.item.order);
     this.shelfKey = "";
     return button;
@@ -321,12 +323,14 @@ export class Shop {
     for (const entry of this.items) {
       const face = entry.item.face(state);
       entry.onShelf = face !== null;
+      entry.yields = face?.yields ?? false;
       if (face) {
         entry.button.show(face);
       }
     }
     const key = [
-      ...this.items.map(({ onShelf }) => onShelf),
+      ...this.items.map(({ onShelf, yields }) => onShelf && !yields),
+      this.items.some(({ yields }) => yields),
       this.defs.lesson(),
       this.total,
       this.open,
@@ -363,6 +367,10 @@ export class Shop {
   /** Presses whatever is for sale under a key, whichever tab it is on. */
   key(key: string, repeat: boolean): boolean {
     const entry = this.items.find(({ item, fits }) => fits && item.key?.toLowerCase() === key);
+    if (entry?.button.mystery && !repeat) {
+      // What it explains is said beside it.
+      this.show(tabOf(entry.item.list));
+    }
     entry?.button.press(repeat);
     return entry !== undefined;
   }
@@ -440,16 +448,14 @@ export class Shop {
   private arrangeFirst(y: number, foot: number, shelves: Record<ListId, Array<Shelved>>): number {
     const { x, width } = this.area;
     const open = this.open === "build";
-    const { shown, head, tall, gap, turner, bar } = share(
-      width,
-      foot - y,
-      {
-        build: shelves.build.length,
-        more: Math.max(this.total, shelves.more.length),
-        once: 0,
-      },
-      this.finger,
-    );
+    const more = Math.max(this.total, shelves.more.length);
+    const shareFor = (build: number) =>
+      share(width, foot - y, { build, more, once: 0 }, this.finger);
+    const firm = shelves.build.filter(({ yields }) => !yields);
+    const [all, without] = [shareFor(shelves.build.length), shareFor(firm.length)];
+    const roomy = all.shown.build === shelves.build.length && all.shown.more === without.shown.more;
+    const { shown, head, tall, gap, turner, bar } = roomy ? all : without;
+    const rows = { build: roomy ? shelves.build : firm, more: shelves.more };
     this.shown = shown.more;
     this.from = Math.max(0, Math.min(this.from, this.total - this.shown));
     this.more = null;
@@ -475,7 +481,7 @@ export class Shop {
       }
       top += (folded ? bar : head) + gap;
       const under = top;
-      top = this.stack(shelves[id].slice(0, shown[id]), top, tall, gap);
+      top = this.stack(rows[id].slice(0, shown[id]), top, tall, gap);
       if (id === "more" && open) {
         this.more = { x, y: under, width, height: top - under };
         if (turner > 0) {

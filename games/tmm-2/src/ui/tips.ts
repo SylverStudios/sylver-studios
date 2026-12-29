@@ -49,6 +49,8 @@ const ASK_MS = 380;
 /** A second tap this soon after the first is no question, so it acts at once and can be held. */
 const AGAIN_MS = 400;
 const SLIP = 14;
+/** What a key asked for closes by itself, because nobody points at anything. */
+const TOLD_MS = 10_000;
 
 /** Fingers are bigger than labels. */
 const REACH = {
@@ -98,6 +100,8 @@ export class Tips {
   private shown: TipSpot | null = null;
   private pinned = false;
   private hoverMs = 0;
+  /** How much longer an explanation stays that nobody asked for, which press it came from and where the mouse was then. */
+  private told: { ms: number; press: number; x: number; y: number } | null = null;
   /** Someone clicking wants the button, not the explanation, until they point at something else. */
   private quiet = false;
   private readonly touches = new Map<number, Touch>();
@@ -133,6 +137,9 @@ export class Tips {
       .setVisible(false);
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (!pointer.wasTouch) {
+        if (this.told?.press === pointer.downTime) {
+          return;
+        }
         const spot = this.at(pointer, "mouse");
         const found = spot?.find || spot?.clickToAsk ? spot : null;
         this.quiet = found === null;
@@ -200,6 +207,20 @@ export class Tips {
     return spot?.onCard === true && !spot.press;
   }
 
+  /** Explains something that was pressed and cannot be had yet. It stays until the next press, or until the mouse goes somewhere. */
+  tell(spot: TipSpot): void {
+    if (this.enabled) {
+      const { activePointer, mousePointer } = this.scene.input;
+      this.open(spot, true);
+      this.told = {
+        ms: TOLD_MS,
+        press: activePointer.downTime,
+        x: mousePointer.worldX,
+        y: mousePointer.worldY,
+      };
+    }
+  }
+
   /** Says no more until somebody points at something else. */
   hush(): void {
     this.open(null);
@@ -238,6 +259,7 @@ export class Tips {
       return;
     }
     if (this.pinned) {
+      this.runOut(deltaMs);
       this.leave();
     } else {
       this.hover(deltaMs);
@@ -263,6 +285,22 @@ export class Tips {
     const area = this.shown?.bounds();
     if (area && !this.shown?.onCard && this.buried(area)) {
       this.open(null);
+    }
+  }
+
+  private runOut(deltaMs: number): void {
+    const { told } = this;
+    if (told) {
+      told.ms -= deltaMs;
+      const { worldX, worldY } = this.scene.input.mousePointer;
+      if (told.ms <= 0) {
+        this.open(null);
+      } else if (Math.hypot(worldX - told.x, worldY - told.y) > SLIP) {
+        // From here on it is up to whatever the mouse points at.
+        this.pinned = false;
+        this.told = null;
+        this.quiet = false;
+      }
     }
   }
 
@@ -333,6 +371,7 @@ export class Tips {
 
   private open(spot: TipSpot | null, pinned = false): void {
     this.pinned = pinned && spot !== null;
+    this.told = null;
     if (spot === this.shown) {
       return;
     }
