@@ -63,7 +63,7 @@ import {
 } from "./model.ts";
 import { FIGHTS } from "./second-term/facts.ts";
 import { pickFight } from "./second-term/model.ts";
-import { lesson, moreOffers, take } from "./offers.ts";
+import { buildRows, lesson, moreOffers, take } from "./offers.ts";
 import { changes, entails } from "./words.ts";
 
 const RICH = 1e20;
@@ -586,13 +586,38 @@ describe("Exile", () => {
   });
 });
 
+/** From the start of each era to where only what ends it is left, and what may still be in the way. */
+const early = () =>
+  PLAYED.flatMap(({ id }) => {
+    const all = almost({ ...during(id), cash: 1e30 });
+    const [first] = works.of(all).done;
+    return [
+      { ...during(id), cash: 1e30 },
+      works.put(all, { done: works.of(all).done.slice(1) }),
+      works.put(all, { waiting: [first!] }),
+      ...(id === "second-term" ? [all] : []),
+    ];
+  });
+const due = () =>
+  PLAYED.map(({ id }) => ({
+    ...(id === "second-term" ? second() : almost(during(id))),
+    cash: 1e30,
+  }));
+const isHidden = (state: GameState) => buildRows(state).at(-1)?.how === "mystery";
+
 describe("the last thing in an era", () => {
-  it("is for sale once he has the rest and has decided everything", () => {
-    const tower = finaleOf("trust-fund-kid")!;
-    const state = almost({ ...fresh, cash: RICH });
-    expect(canBuy({ ...fresh, cash: RICH }, tower)).toBe(false);
-    expect(forSale(works.put(state, { waiting: ["bonwit-teller"] }), "build")).toEqual([]);
-    expect(forSale(state, "build")).toEqual([tower]);
+  it("has a row that hides it for exactly as long as it is not for sale", () => {
+    expect(early().filter((state) => !isHidden(state))).toEqual([]);
+    for (const state of due()) {
+      const last = finaleOf(state.era)!;
+      expect(isHidden(state)).toBe(false);
+      expect(forSale(state, "build")).toEqual([last]);
+      expect(buildRows(own(state, last.id))).toEqual([]);
+    }
+  });
+
+  it("cannot be bought while it is hidden", () => {
+    expect(early().filter((state) => buy(state, finaleOf(state.era)!))).toEqual([]);
   });
 
   it("stands there to be looked at, and moves him on", () => {
@@ -611,12 +636,9 @@ describe("the last thing in an era", () => {
     expect(works.of(again)).toMatchObject({ done: [], won: null, best });
   });
 
-  it("waits in his second term until he has picked a fight with every state he lost", () => {
-    const early = { ...almost(during("second-term")), cash: 1e30 };
-    expect(forSale(early, "build")).toEqual([]);
-    expect(gilded(early)).toHaveLength(31);
+  it("comes in his second term with all 50 states gold, 19 of them from fights", () => {
+    expect(gilded(almost(during("second-term")))).toHaveLength(31);
     expect(gilded(second())).toHaveLength(50);
-    expect(forSale(second(), "build").map(({ id }) => id)).toEqual(["hat-2028"]);
   });
 
   it("goes on from a save that ended when there were fewer eras, and forgets its time", () => {

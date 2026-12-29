@@ -30,6 +30,7 @@ import {
   onTheTable,
   payingOff,
   priceOf,
+  restOf,
   fameFrom,
   fameOf,
   infamyOf,
@@ -71,6 +72,9 @@ export const fameTip = (state: GameState): Tip => ({
   title: "Fame",
   body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.${infamyOf(state) > 0 && state.era === RETURN.era ? ` Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.` : ""}`,
 });
+
+/** The tab with what happens only once. */
+export const ONCE = "PUBLICITY";
 
 export const ONCE_TIP: Tip = {
   title: "Publicity",
@@ -437,6 +441,28 @@ export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   picture: upClose(thing.art),
   body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
+
+const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;
+
+/** What the shop says about what ends the era while it is hidden: what has to come first. */
+export function mysteryTip(state: GameState): Tip {
+  const { build, once, decide, states } = restOf(state);
+  const rest = [
+    build > 0 && `${things(build)} to build`,
+    once > 0 && `${things(once)} to buy under ${ONCE}`,
+    decide && "something to decide",
+    states > 0 && `${states} ${states === 1 ? "state" : "states"} to turn gold`,
+  ].filter((part) => part !== false);
+  const list = new Intl.ListFormat("en-US").format(rest);
+  const all = build + once === 0;
+  const how = all && !decide ? " Pick a fight with each one on the map." : "";
+  return {
+    title: "What is this?",
+    body: all
+      ? `You have bought everything else. You still have ${list}, and then you will see.${how}`
+      : `Buy everything else first, and then you will see. You still have ${list}.`,
+  };
+}
 
 const times = (count: number): string => (count === 1 ? "once more" : `${count} more times`);
 

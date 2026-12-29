@@ -32,6 +32,7 @@ import {
   canBuy,
   forSale,
   gripOn,
+  hiddenOf,
   holdDown,
   letGo,
   peeledOff,
@@ -46,8 +47,8 @@ import { inShop, preloadAway } from "./pictures.ts";
 import { moments } from "./moments-view.ts";
 import type { Moments } from "./moments-view.ts";
 import { openEras } from "./switch-eras.ts";
-import { lesson, moreOffers, newOffers, take } from "./offers.ts";
-import type { Offer } from "./offers.ts";
+import { buildRows, lesson, moreOffers, newOffers, take } from "./offers.ts";
+import type { Mystery, Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
 import { learnToHold, reading, warnUnsaved } from "./receipts.ts";
 import { receipts } from "./book.ts";
@@ -68,6 +69,8 @@ import {
   grewTo,
   moreTip,
   MORE_TIP,
+  mysteryTip,
+  ONCE,
   priceBriefly,
   ONCE_TIP,
   rateTip,
@@ -108,6 +111,8 @@ export class AwayScene extends GameScene {
   private lots: ReadonlyArray<ShopButton> = [];
   /** What he has, and can put more into. */
   private more: ReadonlyArray<ShopButton> = [];
+  /** What ends the era: still hidden, or for sale since a moment ago with nobody having seen it yet. */
+  private last: "hidden" | "due" | null = null;
   /** The mouse or finger that is holding a state down. */
   private hand: Phaser.Input.Pointer | null = null;
 
@@ -156,7 +161,7 @@ export class AwayScene extends GameScene {
           tip: () => MORE_TIP,
           count: (state) => moreOffers(state).length,
         },
-        once: { label: "PUBLICITY", tip: () => ONCE_TIP },
+        once: { label: ONCE, tip: () => ONCE_TIP },
       },
       empty: "NONE FOR NOW",
       lesson: () => {
@@ -224,6 +229,7 @@ export class AwayScene extends GameScene {
     this.paidOut(over);
     this.told = told;
     this.watchCount(before);
+    this.unveil();
     for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
       this.juice.ring(x, y, 30, PALETTE.gold);
       this.juice.burst(x, y, { frame: state.mintTier, count: 5, power: 0.5 });
@@ -317,6 +323,31 @@ export class AwayScene extends GameScene {
     return ready && next.kind === "finale"
       ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
       : expand(DITHERS);
+  }
+
+  /** What ends the era has just come up for sale. It is shown once its row is in sight. */
+  private unveil(): void {
+    const { state } = this.session;
+    if (hiddenOf(state)) {
+      this.last = "hidden";
+      return;
+    }
+    const [lot] = this.lots;
+    if (this.last === null || !lot || forSale(state, "build")[0]?.kind !== "finale") {
+      this.last = null;
+      return;
+    }
+    this.last = "due";
+    if (this.covered || this.shop.way(lot)?.to !== "button") {
+      return;
+    }
+    this.last = null;
+    const { x, y } = lot.center;
+    lot.reveal(this.settings.now.reducedMotion);
+    this.audio.play("whoosh", 0.4);
+    this.audio.play("mint-upgrade", 0.7);
+    this.juice.ring(x, y, 70, PALETTE.gold);
+    this.juice.burst(x, y, { frame: state.mintTier, count: 16, behindHim: true });
   }
 
   /** Opens the story of a thing on the map. Otherwise it presses gold on a state that he lost, or puts his hand on one that is peeling. */
@@ -453,10 +484,14 @@ export class AwayScene extends GameScene {
   /** Puts a button in a list for each of the first things in it. */
   private sell(list: ListId): ReadonlyArray<ShopButton> {
     return SHOP_KEYS[list].map((key, i) => {
-      const next = (): Offer | undefined =>
-        list === "more"
-          ? moreOffers(this.session.state)[this.shop.first + i]
-          : newOffers(this.session.state, list)[i];
+      const next = (): Offer | Mystery | undefined => {
+        const { state } = this.session;
+        return list === "more"
+          ? moreOffers(state)[this.shop.first + i]
+          : list === "build"
+            ? buildRows(state)[i]
+            : newOffers(state, list)[i];
+      };
       return this.shop.add({
         list,
         order: 1 + i,
@@ -466,7 +501,11 @@ export class AwayScene extends GameScene {
         buy: () => this.purchase(next()),
         face: (state) => {
           const offer = next();
-          return offer ? this.printed(state, offer) : null;
+          return !offer
+            ? null
+            : offer.how === "mystery"
+              ? this.covert(state, offer)
+              : this.printed(state, offer);
         },
         tips: {
           story: () => void this.session.note(learnToHold),
@@ -475,13 +514,31 @@ export class AwayScene extends GameScene {
             const { state } = this.session;
             return !offer
               ? { title: "", body: "" }
-              : offer.how === "new"
-                ? shopTip(state, offer.thing, offer.back)
-                : moreTip(state, offer);
+              : offer.how === "mystery"
+                ? mysteryTip(state)
+                : offer.how === "new"
+                  ? shopTip(state, offer.thing, offer.back)
+                  : moreTip(state, offer);
           },
         },
       });
     });
+  }
+
+  /** Gives nothing away but the shape of it. */
+  private covert(state: GameState, { thing }: Mystery): ButtonFace {
+    return {
+      id: `mystery/${thing.id}`,
+      title: "Mystery",
+      price: "???",
+      detail: "NOT YET",
+      mystery: true,
+      yields: forSale(state, "build").length > 0,
+      progress: 0,
+      ready: false,
+      frame: 0,
+      picture: inShop(thing.art),
+    };
   }
 
   private printed(state: GameState, offer: Offer): ButtonFace {
@@ -510,8 +567,8 @@ export class AwayScene extends GameScene {
     };
   }
 
-  private purchase(offer: Offer | undefined): boolean {
-    if (!offer || !this.session.act((state) => take(state, offer))) {
+  private purchase(offer: Offer | Mystery | undefined): boolean {
+    if (!offer || offer.how === "mystery" || !this.session.act((state) => take(state, offer))) {
       return false;
     }
     this.audio.play("buy-property", 0.6);

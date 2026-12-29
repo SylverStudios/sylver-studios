@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { CARD_CORNER, cardKey, look, FIRST_LOOK, stockKey } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -26,6 +26,10 @@ export interface ButtonFace {
   steps?: { done: number; of: number };
   /** Made of gold, because there is only one like it. */
   golden?: boolean;
+  /** Not for sale yet: its picture is only a shape, and pressing it says what has to come first. */
+  mystery?: boolean;
+  /** Stays off the shelf where another row would have to go for it. */
+  yields?: boolean;
   progress: number;
   ready: boolean;
   frame: number;
@@ -89,6 +93,10 @@ export class ShopButton {
   private readonly detail: Phaser.GameObjects.BitmapText;
   private readonly owned: Phaser.GameObjects.BitmapText;
   private readonly steps: Phaser.GameObjects.Graphics;
+  /** Over the shape of what is hidden. */
+  private readonly mark: Phaser.GameObjects.BitmapText;
+  /** Two halves of a curtain, which part when it is no longer hidden. */
+  private readonly drapes: ReadonlyArray<Phaser.GameObjects.Rectangle>;
   private readonly key: Phaser.GameObjects.BitmapText;
   private readonly scale = new Spring(1, 520, 17);
   private readonly shiver = new Spring(0, 900, 13);
@@ -99,8 +107,9 @@ export class ShopButton {
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
   private readonly single: boolean;
+  private readonly explain: () => void;
   private icons: { icon: string; smallIcon: string };
-  private inks = look(FIRST_LOOK).inks;
+  private era: EraId = FIRST_LOOK;
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
   private affordable: boolean | null = null;
   private hovered = false;
@@ -109,6 +118,7 @@ export class ShopButton {
   private named = "";
   private sells = "";
   private golden = false;
+  private hidden = false;
   private stepped = "";
   private had = 0;
 
@@ -152,6 +162,10 @@ export class ShopButton {
     this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
     this.owned = scene.add.bitmapText(0, 0, "label", "").setOrigin(1, 1).setTint(PALETTE.gold);
     this.steps = scene.add.graphics();
+    this.mark = scene.add.bitmapText(0, 0, "title", "?").setOrigin(0.5).setVisible(false);
+    this.drapes = [0, 1].map((side) =>
+      scene.add.rectangle(0, 0, 10, 10).setOrigin(side, 0.5).setVisible(false),
+    );
     this.key = scene.add
       .bitmapText(0, 0, "label-plain", options.key ?? "")
       .setOrigin(1, 0)
@@ -165,6 +179,7 @@ export class ShopButton {
         this.plate,
         this.fill,
         this.icon,
+        this.mark,
         this.title,
         this.price,
         this.word,
@@ -172,6 +187,7 @@ export class ShopButton {
         this.owned,
         this.steps,
         this.key,
+        ...this.drapes,
       ])
       .setDepth(DEPTH.shop);
     this.plate.setInteractive({ useHandCursor: true });
@@ -197,6 +213,7 @@ export class ShopButton {
           onAsk: story,
         }
       : { bounds: shown(this.detail), tip };
+    this.explain = () => tips.tell(detail);
     this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       this.scale.target = pointer.wasTouch ? 0.96 : this.scale.target;
       tips.tap(
@@ -222,7 +239,7 @@ export class ShopButton {
   dress(id: EraId, stone = stockKey(id)): void {
     this.stone.setTexture(stone);
     this.plate.setTexture(cardKey(id), this.plate.frame.name);
-    this.inks = look(id).inks;
+    this.era = id;
     this.ink();
   }
 
@@ -251,6 +268,10 @@ export class ShopButton {
 
   get ready(): boolean {
     return this.affordable === true;
+  }
+
+  get mystery(): boolean {
+    return this.hidden;
   }
 
   get visible(): boolean {
@@ -294,6 +315,7 @@ export class ShopButton {
     this.icon
       .setPosition(left + across, cut > 0 ? top + (slim ? 2 : 4) + this.icon.height / 2 : -1)
       .setCrop(side, 0, this.icon.width - side * (slim ? 2 : 1), this.icon.height - cut);
+    this.mark.setPosition(left + across, 0);
     const first = top + lower + (roomy ? 1 : -1);
     this.title.setX(left + textLeft);
     this.price.setPosition(left + textLeft, first + (roomy ? 14 : slim ? 10 : short ? 9 : 12));
@@ -335,7 +357,7 @@ export class ShopButton {
   }
 
   show(face: ButtonFace): void {
-    const { id = "", golden = false } = face;
+    const { id = "", golden = false, mystery = false } = face;
     if (id !== this.sells) {
       this.sells = id;
       this.heldMs = -1;
@@ -343,8 +365,10 @@ export class ShopButton {
       this.had = face.owned ?? 0;
     }
     this.count(face.steps);
-    if (golden !== this.golden) {
+    if (golden !== this.golden || mystery !== this.hidden) {
       this.golden = golden;
+      this.hidden = mystery;
+      this.mark.setVisible(mystery);
       this.ink();
     }
     if (this.named !== face.title) {
@@ -416,7 +440,20 @@ export class ShopButton {
   /** Prints it in this era's colors, or faded while it costs too much. */
   private ink(): void {
     const { ready } = this;
-    const { title, price, good } = this.inks;
+    const { inks, plate } = look(this.era);
+    if (this.hidden) {
+      this.stone.setTint(plate.fill);
+      this.icon.setTint(PALETTE.ink).setTintMode(Phaser.TintModes.FILL);
+      this.mark.setTint(plate.text);
+      this.title.setTint(plate.text);
+      this.price.setTint(plate.text);
+      this.detail.setTint(plate.dim);
+      this.key.setTint(plate.dim);
+      return;
+    }
+    this.icon.setTintMode(Phaser.TintModes.MULTIPLY);
+    this.key.setTint(PALETTE.faded);
+    const { title, price, good } = inks;
     this.stone.setTint(
       this.golden ? (ready ? GOLDEN : 0xc0_a4_60) : ready ? 0xff_ff_ff : 0xb4_a8_a4,
     );
@@ -445,6 +482,12 @@ export class ShopButton {
       return;
     }
     this.scale.kick(-3.4);
+    if (this.hidden) {
+      this.iconHop.kick(9);
+      this.audio.play("ui-press", 0.4);
+      this.explain();
+      return;
+    }
     if (this.buy()) {
       this.failed = 0;
       this.iconHop.kick(9);
@@ -472,7 +515,9 @@ export class ShopButton {
     this.root
       .setScale(this.scale.update(deltaMs))
       .setPosition(this.center.x + this.shiver.update(deltaMs), this.center.y + pressed);
-    this.icon.setScale(this.iconHop.update(deltaMs));
+    const hop = this.iconHop.update(deltaMs);
+    this.icon.setScale(hop);
+    this.mark.setScale(hop);
     const popped = this.pop.update(deltaMs);
     this.owned.setScale(popped);
     this.steps.setScale(popped);
@@ -483,6 +528,38 @@ export class ShopButton {
 
   private anyPointerDown(): boolean {
     return this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
+  }
+
+  /** What was hidden is for sale: the curtain parts, or only fades with less motion. */
+  reveal(calm: boolean): void {
+    const { width, height } = this.rect;
+    const { fill, trim } = look(this.era).plate;
+    this.scene.tweens.killTweensOf(this.drapes);
+    this.drapes.forEach((drape, side) =>
+      drape
+        .setPosition((side - 0.5) * width, 0)
+        .setSize(width / 2, height)
+        .setFillStyle(fill)
+        .setStrokeStyle(1, trim)
+        .setScale(1)
+        .setAlpha(1)
+        .setVisible(true),
+    );
+    this.scene.tweens.add({
+      targets: this.drapes,
+      ...(calm ? { alpha: 0 } : { scaleX: 0 }),
+      delay: calm ? 0 : 120,
+      duration: 420,
+      ease: calm ? "Linear" : "Cubic.easeIn",
+      onComplete: () => {
+        this.drapes.forEach((drape) => drape.setVisible(false));
+        if (!calm) {
+          this.scale.kick(4);
+          this.iconHop.kick(12);
+        }
+        this.sweep();
+      },
+    });
   }
 
   private sweep(): void {
