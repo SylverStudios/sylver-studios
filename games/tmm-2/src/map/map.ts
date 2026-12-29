@@ -185,6 +185,11 @@ export class EraMap {
     return boundsOf(this.title);
   }
 
+  /** Null while something to read has the sign put away. */
+  get signShown(): Rect | null {
+    return this.title.alpha > 0 ? this.titleBounds : null;
+  }
+
   hideNames(title: boolean, isCovered: (place: Rect) => boolean): void {
     this.title.setAlpha(title ? 0 : 1);
     this.sign.setAlpha(title ? 0 : 1);

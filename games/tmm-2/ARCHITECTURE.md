@@ -191,7 +191,7 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 - **Words.** Anything longer than a line is in the `body` font. Titles, prices and answers are in `title`, and labels in `label`. Where a description may be too long for its place, `fit` in `src/ui/fit.ts` steps it down to `body-small`, and then to small capitals.
 - **Money and words in the air.** `juice.burst` flies behind everything printed. `juice.words` stays on the screen and off the cash and the news. Give a run of them the same `as` and each takes the last one's place.
 - **Amounts.** `shortMoney` ("$1.25 quintillion") where there is room and in every tooltip, `tightMoney` ("$1.25QI") in small labels and floating words. There is no third way.
-- **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
+- **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. The dotted line under a label is part of the label, so whatever passes in front of one covers both. Anything pressable under a label must ask `tips.claims(pointer)` first.
 - **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
 - **Covering the game.** While `covers()` returns true, the game counts as unwatched, nothing under your view can be pressed and every key goes to `key`. Draw at `DEPTH.overlay` or above. The last page does this.
 - **Depths** are in `DEPTH` in `src/juice/juice.ts`.

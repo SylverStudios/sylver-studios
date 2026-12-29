@@ -245,7 +245,7 @@ export class GameScene extends Phaser.Scene {
     this.tips.add(
       { bounds: () => this.cash.rateBounds, tip: () => rateTip(this.session.state) },
       { bounds: () => this.cash.fameBounds, tip: () => fameTip(this.session.state) },
-      { bounds: () => this.map.titleBounds, tip: () => signTip(this.session.state) },
+      { bounds: () => this.map.signShown, tip: () => signTip(this.session.state) },
       {
         bounds: () => this.map.pointed?.area ?? null,
         find: (point) => this.map.find(point),

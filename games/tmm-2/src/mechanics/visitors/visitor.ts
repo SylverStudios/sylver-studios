@@ -13,7 +13,7 @@ import type { Ground, Path } from "./paths.ts";
 import { RULES } from "./rules.ts";
 import { tag } from "./words.ts";
 
-/** Over anything there is to read, but under the dots that mark a label. */
+/** Over anything there is to read, and under nothing but the dots of its own label. */
 export const VISITOR_DEPTH = DEPTH.crossing;
 /** Room for a finger around something small and moving. */
 const REACH = 9;

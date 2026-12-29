@@ -2,7 +2,10 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { markAt } from "./mark.ts";
 
-/** "< 1/3 >", ending at `right`. Turning past the last page comes back to the first. A dot says which way there is something new. */
+/** The nearest to a finger's 44 pixels that fits between the tabs and the first line of RECEIPTS. */
+const PRESS = { width: 48, height: 20 };
+
+/** "< 1/3 >", ending at `right`. Turning past the last page comes back to the first. A dot says which way there is something new. On paper it is in the paper's inks. */
 export function pager(
   scene: Phaser.Scene,
   card: Phaser.GameObjects.Container,
@@ -11,22 +14,33 @@ export function pager(
     page,
     pages,
     isNew,
-  }: { page: number; pages: number; isNew?: { before: boolean; after: boolean } },
+    onPaper = false,
+  }: {
+    page: number;
+    pages: number;
+    isNew?: { before: boolean; after: boolean };
+    onPaper?: boolean;
+  },
   turn: (page: number) => void,
 ): void {
   let now = page;
+  const font = onPaper ? "label-plain" : "label";
+  const ink = onPaper
+    ? { count: PALETTE.brown, arrow: PALETTE.crimson }
+    : { count: PALETTE.dim, arrow: PALETTE.gold };
   const print = (x: number, words: string, tint: number) => {
-    const text = scene.add.bitmapText(x, y, "label", words).setOrigin(0.5, 0).setTint(tint);
+    const text = scene.add.bitmapText(x, y, font, words).setOrigin(0.5, 0).setTint(tint);
     card.add(text);
     return text;
   };
   const place = (): string => `${now + 1}/${pages}`;
-  const count = print(right - 34, place(), PALETTE.dim);
+  const count = print(right - 34, place(), ink.count);
   const arrow = (x: number, words: string, by: number): void => {
-    print(x, words, PALETTE.gold);
+    print(x, words, ink.arrow);
     card.add(
       scene.add
-        .zone(x, y + 2, 34, 24)
+        .zone(x, y - 5, PRESS.width, PRESS.height)
+        .setOrigin(0.5, 0)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", () => {
           now = (now + by + pages) % pages;

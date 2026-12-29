@@ -85,6 +85,7 @@ export class Tips {
   private readonly scene: Phaser.Scene;
   private readonly spots: Array<TipSpot> = [];
   private readonly dots: Phaser.GameObjects.Graphics;
+  private readonly cardDots: Phaser.GameObjects.Graphics;
   private readonly root: Phaser.GameObjects.Container;
   private readonly plate: Phaser.GameObjects.Rectangle;
   private readonly trim: Phaser.GameObjects.Rectangle;
@@ -110,7 +111,9 @@ export class Tips {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.dots = scene.add.graphics().setDepth(DEPTH.crossing + 1);
+    // A line belongs to its label, so whatever passes in front of the label passes in front of the line.
+    this.dots = scene.add.graphics().setDepth(DEPTH.words - 0.5);
+    this.cardDots = scene.add.graphics().setDepth(DEPTH.crossing + 1);
     this.plate = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold).setOrigin(0);
     this.plate.setStrokeStyle(1, PALETTE.ink);
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
@@ -471,6 +474,7 @@ ${running.left}`
 
   private drawDots(): void {
     this.dots.clear();
+    this.cardDots.clear();
     if (!this.enabled) {
       return;
     }
@@ -480,10 +484,11 @@ ${running.left}`
       if (!area || !this.answers(spot) || (!spot.onCard && this.buried(area))) {
         continue;
       }
-      this.dots.fillStyle(spot === this.shown ? PALETTE.gold : PALETTE.goldDark, 1);
+      const dots = spot.onCard ? this.cardDots : this.dots;
+      dots.fillStyle(spot === this.shown ? PALETTE.gold : PALETTE.goldDark, 1);
       const y = Math.round(area.y + area.height);
       for (let x = Math.round(area.x); x < area.x + area.width - 1; x += 3) {
-        this.dots.fillRect(x, y, 1, 1);
+        dots.fillRect(x, y, 1, 1);
       }
     }
   }

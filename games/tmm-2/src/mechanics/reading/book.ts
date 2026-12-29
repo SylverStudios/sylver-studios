@@ -181,9 +181,7 @@ export function receipts(stage: Stage): void {
         paper.fillRect(x, y, 2, 1);
       }
     };
-    /** The pager prints in the colors of the velvet, so it gets a strip of that. */
     const turn = (now: number, size: number, to: (page: number) => void): void => {
-      add(scene.add.rectangle(edge - 70, top + 1, 74, HEAD, PALETTE.velvet).setOrigin(0));
       pager(
         scene,
         card,
@@ -195,6 +193,7 @@ export function receipts(stage: Stage): void {
             before: all.slice(0, now * size).some(isNew),
             after: all.slice((now + 1) * size).some(isNew),
           },
+          onPaper: true,
         },
         to,
       );
