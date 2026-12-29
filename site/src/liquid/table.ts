@@ -21,6 +21,7 @@ interface Pass {
 }
 
 const unit = (x: number) => Math.min(1, Math.max(0, x));
+const growth = 0.16;
 /** Arrives a little past its place and settles back. */
 const settle = (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
 /**
@@ -428,6 +429,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
    */
   function send() {
     for (const { body } of cards) {
+      if (body.resize()) return true;
       for (const picture of body.textures()) {
         // A picture still on its way has no version yet.
         if (picture.version === 0 || sent.get(picture) === picture.version) continue;
@@ -476,6 +478,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         c.rect = c.link?.getBoundingClientRect();
       }
       const { rect } = c;
+      if (rect) body.fit(rect.width * renderer.getPixelRatio() * (1 + growth));
       // How far down the canvas the card is.
       const y = (rect?.y ?? 0) + reach;
       body.group.visible = rect !== undefined && y + rect.height > -80 && y < dims.y + 80;
@@ -506,7 +509,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
           c.pass.wet ||= out ? p > 0.5 : true;
         } else {
           // The card a game opens out of comes up to meet it. Coming back, it lands and settles.
-          size = out ? 1 + 0.16 * (1 - (1 - p) ** 2) : 1 + 0.12 * (1 - settle(p));
+          size = out ? 1 + growth * (1 - (1 - p) ** 2) : 1 + 0.12 * (1 - settle(p));
           shown = out ? 1 - p : 1;
           if (!out && !c.pass.wet && p > 0.3) answer(c, (c.pass.wet = true));
         }
