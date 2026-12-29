@@ -30,6 +30,12 @@ const settle = (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
  */
 const FACING = 0.6;
 
+/**
+ * How long, in milliseconds, the pool goes on after the visitor last did something to the page,
+ * even if the browser says its window is not in front.
+ */
+const AWAKE = 3000;
+
 export interface Table {
   readonly cards: ReadonlyArray<Face>;
   /** How many half turns each card has been flipped, by slug. */
@@ -69,6 +75,8 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   });
   renderer.setClearColor(0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  /** A phone or a tablet, where a page on the screen is a page in use. */
+  const handheld = matchMedia("(hover: none)");
   const water = bath(renderer, dims, view, box, reflection.texture);
   let dirty = true,
     /** How far the canvas reaches above the window, and as far below it. */
@@ -210,6 +218,11 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     down = 0,
     velocity = 0,
     previousFrame = performance.now(),
+    /** The cards' own time, which they bob by. It stops while the pool rests, so they go on from where they stood. */
+    tide = previousFrame,
+    /** The pool does not rest until then, nor while a finger is down. */
+    awake = 0,
+    fingers = 0,
     id = 0;
   let grab: Item | undefined,
     hover: Item | undefined,
@@ -239,6 +252,34 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     if (grab) grab.drag = false;
     grab = hover = undefined;
     active = within = false;
+  }
+  // What a visitor does to the page keeps the pool moving whatever the browser says of its focus,
+  // so a browser that is wrong about it never leaves the liquid still under a finger.
+  for (const type of [
+    "pointerdown",
+    "pointermove",
+    "pointerup",
+    "wheel",
+    "scroll",
+    "keydown",
+    "click",
+  ]) {
+    window.addEventListener(type, () => (awake = performance.now() + AWAKE), {
+      capture: true,
+      passive: true,
+      signal,
+    });
+  }
+  // A finger that scrolls is no longer a pointer, and one held still says nothing.
+  for (const type of ["touchstart", "touchend", "touchcancel"] as const) {
+    window.addEventListener(
+      type,
+      (e) => {
+        fingers = e.touches.length;
+        awake = performance.now() + AWAKE;
+      },
+      { capture: true, passive: true, signal },
+    );
   }
   window.addEventListener(
     "pointerdown",
@@ -403,11 +444,23 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   function frame(now: number) {
     id = requestAnimationFrame(frame);
     const still = reduced.matches || (table.quiet && now > busy);
-    const dt = Math.min(1.65, (now - previousFrame) * 0.06);
+    // Behind another window the pool rests: its time stops, and it is drawn only when the page has
+    // changed. The document has the focus while a game in it does. It is asked at every frame,
+    // because the window's own blur also comes when the focus moves into a game.
+    const rest =
+      !still &&
+      !handheld.matches &&
+      !active &&
+      fingers === 0 &&
+      now > Math.max(busy, awake) &&
+      !document.hasFocus();
+    const gap = rest ? 0 : now - previousFrame;
+    const dt = Math.min(1.65, gap * 0.06);
+    tide += Math.min(100, gap);
     previousFrame = now;
-    if (!still && shownAt > 0) pace(now - shownAt);
-    shownAt = still ? 0 : now;
-    if (still && !dirty) return;
+    if (!still && !rest && shownAt > 0) pace(now - shownAt);
+    shownAt = still || rest ? 0 : now;
+    if ((still || rest) && !dirty) return;
     if (!still && active && pendingSplash && !blocked && now - down >= 350) {
       splash();
       pendingSplash = false;
@@ -472,7 +525,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       const glow = over || c.drag || c.link?.matches(":focus-visible") ? 1 : 0;
       c.lit += (glow - c.lit) * (still ? 1 : 1 - Math.pow(0.7, dt));
       c.press += ((held ? 1 : 0) - c.press) * (still ? 1 : 1 - Math.pow(held ? 0.4 : 0.72, dt));
-      if (Math.abs(glow - c.lit) > 0.002) dirty = true;
+      if (!rest && Math.abs(glow - c.lit) > 0.002) dirty = true;
       body.lit.value = c.lit;
       body.press.value = c.press;
       const clamp = (x: number) => T.MathUtils.clamp(x, -1, 1);
@@ -480,12 +533,12 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         ? clamp((pointer.x - start.x) / body.box.x) * 0.81
         : over
           ? clamp((pointer.x - body.center.x) / body.box.x) * 0.27
-          : Math.sin(now * 91e-5 + i * 2) * 0.055;
+          : Math.sin(tide * 91e-5 + i * 2) * 0.055;
       const ty = grip
         ? clamp((pointer.y - start.y) / body.box.y) * 0.63
         : over
           ? clamp((pointer.y - body.center.y) / body.box.y) * 0.24
-          : Math.cos(now * 112e-5 + i) * 0.048;
+          : Math.cos(tide * 112e-5 + i) * 0.048;
       const damp = Math.pow(grip ? 0.57 : 0.71, dt);
       c.vy = c.vy * damp + (c.target + tx - c.yaw) * 0.069 * dt;
       c.vp = c.vp * damp + (-ty - c.pitch) * 0.071 * dt;
@@ -499,7 +552,7 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
       // Under the pointer the card rises toward it. Pressed, it is pushed down toward the silver.
       body.group.position.set(
         body.center.x,
-        body.center.y - sunk + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
+        body.center.y - sunk + (still ? 0 : Math.sin(tide * 14e-4 + i) * 3),
         still ? 0 : grip ? 18 : 20 * c.lit - 44 * c.press,
       );
       body.group.renderOrder = body.group.position.z;
