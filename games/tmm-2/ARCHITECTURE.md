@@ -156,7 +156,7 @@ export default defineMechanic(cans, {
 - **Time.** `advance` runs as time passes. When `watching` is false the game is closed or behind a card, so do nothing the player should have seen. It never runs while he is asleep (see "He falls asleep"). If your income changes by itself, `nextChange` says in how many seconds, and no step runs past it.
 - **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what })`. That is how RECEIPTS hears that he has posted.
 - **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
-- **Starting over.** `keep` returns what survives `restart`. Without it, nothing does.
+- **Starting over.** `keep` returns what survives `restart`. Without it, nothing does. The last page starts over, and so does START OVER on the settings page, which asks first (`src/ui/again-page.ts`).
 - **Pacing.** `src/playtest/player.ts` plays the whole game in a second. If a sensible player would use your mechanic, have him do it there.
 
 Nothing here runs before the `unlock` era.

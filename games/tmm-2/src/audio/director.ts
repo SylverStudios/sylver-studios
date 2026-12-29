@@ -112,7 +112,10 @@ export class AudioDirector {
       "context" in scene.sound
         ? new Hearing(scene.sound.context, (over) => this.resume(over))
         : null;
-    scene.events.once("shutdown", () => this.hearing?.stop());
+    scene.events.once("shutdown", () => {
+      this.hearing?.stop();
+      this.hush();
+    });
   }
 
   /** The sound is back. What began before it went is over, and what was pressed to bring it back is due. */

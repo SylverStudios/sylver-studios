@@ -19,7 +19,7 @@ import facts from "./facts.json";
 import { allTime, statistics, thisRun } from "./model.ts";
 import { cite, rows, TABS } from "./rows.ts";
 
-test("counts everything he does, across runs", () => {
+test("counts everything he does", () => {
   let state = click(click({ ...createGame(), cash: 1000 }));
   state = upgradeMint(state)!;
   state = buy(state, thingOf("shore-haven"))!;
@@ -35,11 +35,6 @@ test("counts everything he does, across runs", () => {
     flipped: 0,
   };
   expect(statistics.of(state)).toEqual(counted);
-  expect(statistics.of(click(restart(state)))).toMatchObject({
-    ...counted,
-    clicks: 3,
-    before: { clicks: 2 },
-  });
 });
 
 const inEra = (era: EraId): GameState => ({

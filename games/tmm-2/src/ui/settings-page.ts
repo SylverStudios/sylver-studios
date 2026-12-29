@@ -16,6 +16,10 @@ const SWITCHES: ReadonlyArray<{ key: SwitchKey; label: string }> = [
 ];
 const ROW = 26;
 const KNOB = 9;
+/** Between two buttons. */
+const GAP = 8;
+/** Three buttons fit side by side in a page this wide. */
+const ONE_ROW = 350;
 /** The least a finger can be asked to hit, in pixels of the screen. */
 const FINGER = 44;
 
@@ -25,6 +29,7 @@ export function settingsPage(
   audio: AudioDirector,
   settings: SettingsStore,
   openSave: () => void,
+  startOver: () => void,
   /** Left out where there is no keyboard to speak of. */
   openKeys: (() => void) | null,
   /** Left out unless the game is an alpha. */
@@ -100,23 +105,36 @@ export function settingsPage(
 
     VOLUMES.forEach((volume, i) => slider(volume, area.y + 12 + i * ROW));
     SWITCHES.forEach((entry, i) => flip(entry, area.y + 18 + (VOLUMES.length + i) * ROW));
-    const y = area.y + 30 + (VOLUMES.length + SWITCHES.length) * ROW;
-    const button = (x: number, wide: number, words: string, press: () => void): void => {
-      card.add([
-        scene.add
-          .rectangle(x, y, wide, 24, PALETTE.gold)
-          .setStrokeStyle(1, PALETTE.ink)
-          .setInteractive({ useHandCursor: true })
-          .on("pointerup", press),
-        scene.add.bitmapText(x, y, "label-plain", words).setOrigin(0.5).setTint(PALETTE.brown),
-      ]);
+    let y = area.y + 30 + (VOLUMES.length + SWITCHES.length) * ROW;
+    let x = area.x;
+    const tall = openKeys ? 24 : Math.max(24, Math.ceil(FINGER / scene.scale.zoom));
+    const button = (wide: number, words: string, press: () => void, quiet = false): void => {
+      const plate = scene.add
+        .rectangle(x, y, wide, 24, quiet ? PALETTE.ink : PALETTE.gold)
+        .setOrigin(0, 0.5)
+        .setStrokeStyle(1, quiet ? PALETTE.goldDark : PALETTE.ink);
+      const zone = scene.add
+        .zone(x, y - 12, wide, tall)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerup", press);
+      const name = scene.add
+        .bitmapText(Math.round(x + wide / 2), y, quiet ? "label" : "label-plain", words)
+        .setOrigin(0.5);
+      card.add([plate, zone, quiet ? name : name.setTint(PALETTE.brown)]);
+      x += wide + GAP;
     };
-    const wide = Math.min(190, area.width);
+    const oneRow = openKeys !== null && area.width >= ONE_ROW;
+    const side = oneRow ? 100 : 84;
+    button(side, "START OVER", startOver, true);
+    button(area.width - (side + GAP) * (oneRow ? 2 : 1), "EXPORT OR IMPORT SAVE", openSave);
     if (openKeys) {
-      button(-60, wide, "EXPORT OR IMPORT SAVE", openSave);
-      button(wide / 2 + 6, 120, "KEYBOARD (?)", openKeys);
+      if (!oneRow) {
+        x = area.x;
+        y += 24 + GAP;
+      }
+      button(oneRow ? side : area.width, "KEYBOARD (?)", openKeys);
     } else {
-      button(0, wide, "EXPORT OR IMPORT SAVE", openSave);
       label(0, y + 26, "HOLD A BUTTON TO SEE WHAT IT DOES").setOrigin(0.5);
     }
     const foot = area.y + area.height - 14;
