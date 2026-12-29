@@ -33,7 +33,6 @@ import { upgradeFor } from "../mechanics/works/upgrades.ts";
 import type { Answer, Effects, Outcome } from "../mechanics/works/dilemmas.ts";
 import {
   answer,
-  costOf,
   dollarsFor,
   fameOf,
   forSale,
@@ -328,7 +327,7 @@ function catches(state: GameState): GameState {
   return rule ? (press(state, rule.targets ? hits : (rule.sensible ?? 0)) ?? state) : state;
 }
 
-/** Gives the answer he likes best of those he can pay for, or puts the card away once he has seen the outcome. */
+/** Gives the answer he likes best, whether he can pay for it or not, or puts the card away once he has seen the outcome. */
 export function decide(state: GameState, mind: Mind): GameState {
   const card = onTheTable(state);
   if (!card) {
@@ -340,7 +339,6 @@ export function decide(state: GameState, mind: Mind): GameState {
   const { answers } = dilemmaOf(card.thing)!;
   const best = answers
     .map((each, i) => ({ i, each, likes: mind(state, each) }))
-    .filter(({ each }) => has(state, costOf(state, each)))
     .toSorted((a, b) => b.likes - a.likes)[0];
   return (best && answer(state, best.i)) ?? state;
 }

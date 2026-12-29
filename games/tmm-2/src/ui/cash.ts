@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
-import { CARD_CORNER, cardKey, cashKey, look, stockKey } from "../art/looks.ts";
+import { BLUSH, CARD_CORNER, cardKey, cashKey, look, RED_CASH, stockKey } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
 import { rate, split } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -27,8 +27,11 @@ export class CashReadout {
   private middle = 0;
 
   private good: number;
+  private id: EraId;
+  private red = false;
 
   constructor(scene: Phaser.Scene, id: EraId) {
+    this.id = id;
     this.good = look(id).inks.good;
     this.stock = scene.add
       .tileSprite(0, 0, 200, TALL, stockKey(id))
@@ -59,11 +62,20 @@ export class CashReadout {
 
   /** Changes what it is printed on, and in what. */
   dress(id: EraId): void {
+    this.id = id;
     this.good = look(id).inks.good;
     this.stock.setTexture(stockKey(id));
     this.plaque.setTexture(cardKey(id), 0);
-    this.text.setFont(cashKey(id), FONT_SIZE.cash);
     this.fame.setTint(look(id).inks.price);
+    this.ink();
+  }
+
+  /** Less than nothing is in red, on stock that blushes for him. */
+  private ink(): void {
+    const { red } = this;
+    this.text.setFont(red ? RED_CASH : cashKey(this.id), FONT_SIZE.cash);
+    this.word.setTint(red ? PALETTE.red : PALETTE.gold);
+    this.stock.setTint(red ? BLUSH : 0xff_ff_ff);
   }
 
   get bounds(): Rect {
@@ -129,6 +141,11 @@ export class CashReadout {
     const { figure, word } = split(this.shown, 4);
     if (figure.length !== this.text.text.length) {
       this.hit();
+    }
+    const red = figure.startsWith("-");
+    if (red !== this.red) {
+      this.red = red;
+      this.ink();
     }
     this.text.setText(figure);
     this.word.setText(word.toUpperCase());

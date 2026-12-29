@@ -47,6 +47,8 @@ export function serialize(state: GameState, now: number): string {
 }
 
 const amount = fallback(pipe(number(), finite(), minValue(0)), 0);
+/** What he has. Less than nothing is what he owes. */
+const balance = fallback(pipe(number(), finite()), 0);
 const count = pipe(
   amount,
   transform((value) => Math.floor(value)),
@@ -126,7 +128,7 @@ const saveSchema = object({
   savedAt: optional(amount, 0),
   state: pipe(
     object({
-      cash: optional(amount, 0),
+      cash: optional(balance, 0),
       lifetimeEarned: optional(amount, 0),
       clicks: optional(count, 0),
       mintTier: optional(count, 0),
@@ -142,6 +144,8 @@ const saveSchema = object({
     }),
     transform((state) => ({
       ...state,
+      // Before his money could go below zero, what he owed came out of what he made.
+      effects: state.effects.filter(({ id }) => !/^works-short$|\/debt\//.test(id)),
       mintTier: Math.min(state.mintTier, DENOMINATIONS.length - 1),
       working: workingIn(state.era, state.cronies, state.working),
       gone: state.gone.filter(({ id }) => PEOPLE.some((def) => def.id === id)),

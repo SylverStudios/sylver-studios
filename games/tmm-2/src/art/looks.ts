@@ -194,5 +194,11 @@ export const dockKey = (id: EraId): string => `dock-${id}`;
 /** The font of the big number. */
 export const cashKey = (id: EraId): string => (look(id).cash ? `cash-${id}` : "cash");
 
+/** The same when he has less than nothing. Red ink is red ink, whatever the era. */
+export const RED_CASH = "cash-red";
+export const RED_INKS = ["#3a0810", "#8e0c18", "#c4121f", "#e4202e"];
+/** What it is printed on then: the stock of the era, blushing. */
+export const BLUSH = 0xff_c4_b8;
+
 /** Corners of a card that keep their shape when it stretches. */
 export const CARD_CORNER = 14;

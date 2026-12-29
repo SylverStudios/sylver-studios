@@ -1,6 +1,5 @@
 import { PALETTE } from "../../art/art.ts";
 import { transcriptOf } from "../../audio/transcripts.ts";
-import { has } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import { tightMoney } from "../../economy/format.ts";
@@ -14,7 +13,7 @@ import type { Asked, Told } from "./card.ts";
 import { withYears, subjectOf } from "./dilemmas.ts";
 import { LastPage } from "./last-page.ts";
 import { thingOf } from "./things.ts";
-import { answer, costOf, onTheTable, putAway, sellsAgain, works } from "./model.ts";
+import { answer, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "../reading/readings.ts";
 import { SPOKEN, spokenOn } from "./spoken.ts";
 import { Tray } from "./buff-tray.ts";
@@ -38,7 +37,7 @@ const verdict = (state: GameState, table: OnTable): Told => {
   const { dilemma } = table;
   const { byline } = dilemma;
   const after = withYears(dilemma, dilemma.after);
-  const onward = { says: "MOVE ON", lines: [], key: "", ready: true };
+  const onward = { says: "MOVE ON", lines: [], key: "" };
   const said = withYears(dilemma, dilemma.answers[table.said?.answer ?? 0]?.says ?? "");
   return {
     stamp: withYears(dilemma, stamp),
@@ -130,15 +129,11 @@ const view: MakeView = (stage) => {
       heading,
       text: withWords(withYears(dilemma, text), `thing/${thing}`),
       era: stage.look,
-      offers: answers.map((each, i) => {
-        const ready = has(state, costOf(state, each));
-        return {
-          says: withYears(dilemma, each.says),
-          lines: entails(state, thing, i),
-          key: `${i + 1}`,
-          ready,
-        };
-      }),
+      offers: answers.map((each, i) => ({
+        says: withYears(dilemma, each.says),
+        lines: entails(state, thing, i),
+        key: `${i + 1}`,
+      })),
     };
   };
 

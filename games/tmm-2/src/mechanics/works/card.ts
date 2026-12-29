@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
-import { cashKey, stockKey } from "../../art/looks.ts";
+import { cashKey, RED_CASH, stockKey } from "../../art/looks.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -54,8 +54,7 @@ export interface Told {
 
 const printed = (changes: Told["changes"]): string =>
   JSON.stringify(changes.map((each) => [each.what, figureOf(each)]));
-const offered = ({ offers }: Asked): string =>
-  JSON.stringify(offers.map(({ ready, lines }) => [ready, lines]));
+const offered = ({ offers }: Asked): string => JSON.stringify(offers.map(({ lines }) => lines));
 
 /** As wide as this, or as the screen. */
 const WIDEST = 300;
@@ -148,7 +147,7 @@ export class Card {
     return this.askedMs < DEAF_MS;
   }
 
-  /** The screen has another size, or an answer another price. */
+  /** The screen has another size, or an answer would leave him with something else. */
   rewrite(asked: Asked): void {
     if (this.asked) {
       this.asked = asked;
@@ -204,7 +203,7 @@ export class Card {
     this.floor.done();
   }
 
-  /** What he can pay for changes while he thinks, and so does what it would do for him. */
+  /** What an answer would do to him changes while he thinks, and so does whether he has the money. */
   update(deltaMs: number, asked: Asked, changes: ReadonlyArray<Change>): void {
     this.choices.forEach((choice) => choice.update(deltaMs));
     this.askedMs += deltaMs;
@@ -301,7 +300,7 @@ export class Card {
     const columns = room > WIDEST ? 2 : 1;
     const width = Math.floor((room - GAP * (columns - 1)) / columns);
     changes.forEach((each, i) => {
-      const { good, what, icon } = each;
+      const { good, what, icon, red } = each;
       const { figure, unit } = figureOf(each);
       const ink = good ? PALETTE.forest : PALETTE.crimson;
       const plate = scene.add
@@ -323,7 +322,13 @@ export class Card {
           .setTint(tint)
           .setLineSpacing(1);
       const says = print(from, 7, what, PALETTE.ink);
-      const sum = scene.add.bitmapText(from - 1, 9, cashKey(era), figure, FONT_SIZE.cash);
+      const sum = scene.add.bitmapText(
+        from - 1,
+        9,
+        red ? RED_CASH : cashKey(era),
+        figure,
+        FONT_SIZE.cash,
+      );
       const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
       of.setY(tall - 8 - Math.ceil(of.height));
       const [x, y] = [(i % columns) * (width + GAP), Math.floor(i / columns) * (tall + GAP)];

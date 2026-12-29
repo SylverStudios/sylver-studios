@@ -47,12 +47,6 @@ export function arrive(state: GameState, id?: string): GameState {
   });
 }
 
-function pay(state: GameState, money: number): GameState {
-  return money >= 0
-    ? earn(state, money)
-    : { ...state, cash: Math.max(0, state.cash - Math.abs(money)) };
-}
-
 /** Clears the screen, and sets the clock for the next one. */
 function leave(state: GameState, outcome: Outcome | null, wasCaught: boolean): GameState {
   const { now, seed, told, caught, leaked } = visitors.of(state);
@@ -63,7 +57,7 @@ function leave(state: GameState, outcome: Outcome | null, wasCaught: boolean): G
   const times = timesCaught(state, now);
   const doubled = leaked && now !== "john-barron";
   const money = (outcome?.pay ?? 0) * (doubled && (outcome?.pay ?? 0) > 0 ? 2 : 1);
-  const cleared = visitors.put(outcome ? pay(outcome.state ?? state, money) : state, {
+  const cleared = visitors.put(outcome ? earn(outcome.state ?? state, money) : state, {
     now: null,
     left: 0,
     hits: 0,
@@ -124,7 +118,7 @@ export function press(state: GameState, choice: number): GameState | null {
   if (outcome.more) {
     const doubled = slice.leaked ? 2 : 1;
     const pressed = visitors.put(outcome.state ?? hit, { said: outcome.words });
-    return pay(pressed, (outcome.pay ?? 0) * doubled);
+    return earn(pressed, (outcome.pay ?? 0) * doubled);
   }
   return leave(hit, outcome, true);
 }
@@ -162,7 +156,7 @@ function settle(state: GameState, seconds: number): GameState {
   }
   const left = Math.max(0, due - seconds);
   const settled = visitors.put(state, { due: left });
-  return left === 0 ? visitors.put(pay(settled, -debt), { debt: 0 }) : settled;
+  return left === 0 ? visitors.put(earn(settled, -debt), { debt: 0 }) : settled;
 }
 
 const later = (seconds: number): number => (seconds > 0 ? seconds : Infinity);

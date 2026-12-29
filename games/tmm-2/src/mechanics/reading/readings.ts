@@ -45,7 +45,7 @@ export interface Reading {
   parts: ReadonlyArray<Part>;
 }
 
-/** Something that happened. The name says all there is to know: "thing/mar-a-lago". */
+/** Something that happened. The name says all there is to know: "thing/mar-a-lago". `paid` is what it brought him, or for a decision what it cost him if that left him in the red. */
 export type Item = { id: string; paid: number };
 
 export const pictureOf = (art: string): Picture => ({
@@ -77,7 +77,7 @@ export const entryOf = (id: string): string =>
   chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id;
 
 /** How it is told when somebody goes by themselves, in an era in which they did not. */
-function lost(def: PersonDef): readonly [title: string, note: string] {
+function lost(def: PersonDef, paid: number): readonly [title: string, note: string] {
   const first = def.first.toUpperCase();
   switch (exitOf(def)) {
     case "fall":
@@ -85,7 +85,10 @@ function lost(def: PersonDef): readonly [title: string, note: string] {
     case "stiffed":
       return [`${first} GAVE UP`, "THE CHECK NEVER CAME."];
     default:
-      return [`${first} FLIPPED!`, "TOO SLOW! IT ALL CAME OUT, AND IT COST YOU."];
+      return [
+        `${first} FLIPPED!`,
+        `TOO SLOW! IT ALL CAME OUT${paid > 0 ? ", AND IT COST YOU" : ""}.`,
+      ];
   }
 }
 
@@ -142,7 +145,7 @@ function aboutPerson(
       return left?.era === now && left && really
         ? { ...about(name, ...left.news), parts: [really] }
         : {
-            ...about(name, ...lost(def)),
+            ...about(name, ...lost(def, paid)),
             parts: [really ?? truth],
           };
     }
@@ -188,6 +191,9 @@ export function readingOf({ id, paid }: Item): Reading | null {
         kicker: aboutOf(about),
         title: card.heading,
         picture: pictureOf(about.art),
+        ...(paid > 0 && {
+          note: `YOU PAID ${shortMoney(paid).toUpperCase()}, AND WERE IN THE RED`,
+        }),
         parts: [
           { text: isThing(which) ? thingOf(which).text : withYears(card, card.text) },
           {
