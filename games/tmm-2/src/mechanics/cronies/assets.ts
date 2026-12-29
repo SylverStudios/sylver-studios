@@ -10,7 +10,13 @@ const says = (from: EraId, ...clips: ReadonlyArray<string>) => ({
 });
 
 const assets: MechanicAssets = {
-  sounds: ["cronies/cell", "cronies/collapse", "cronies/sendoff"],
+  sounds: [
+    "cronies/cell",
+    "cronies/collapse",
+    "cronies/sendoff",
+    "cronies/medal",
+    "cronies/stiffed",
+  ],
   voice: {
     "cronies/children": says(
       "apprentice",
@@ -18,7 +24,10 @@ const assets: MechanicAssets = {
       "beautiful-thing",
       "dating-ivanka",
     ),
-    "cronies/hers": says("trust-fund-kid", "best-people"),
+    "cronies/meet-children": says("apprentice", "very-proud-of-family"),
+    /** Whoever turns up without a word of his about them. These say nothing of a job already done. */
+    "cronies/turned-up": says("trust-fund-kid", "best-people", "beautiful-thing"),
+    "cronies/hers": says("trust-fund-kid", "best-people", "beautiful-thing", "hand-picked"),
     "cronies/roy": says("trust-fund-kid", "roy-tough-guy"),
     "cronies/roy-out": says("trust-fund-kid", "thats-enough"),
     "cronies/barron": says("trust-fund-kid", "consultant-is-myself"),
@@ -55,6 +64,7 @@ const assets: MechanicAssets = {
     "cronies/litinsky-out": says("exile", "fired-prior-to-the-end"),
     "cronies/harp": says("exile", "natalie-incredible"),
     "cronies/harp-out": says("exile", "where-would-natalie-be"),
+    "cronies/meet-elon": says("second-term", "a-star-is-born"),
     "cronies/elon": says("second-term", "a-star-is-born", "nk-technology"),
     "cronies/elon-out": says(
       "second-term",
@@ -63,7 +73,9 @@ const assets: MechanicAssets = {
       "misses-the-place",
       "elon-very-disappointed",
     ),
+    "cronies/meet-noem": says("second-term", "noem-good-job"),
     "cronies/noem": says("second-term", "noem-good-job", "unbelievable-job"),
+    "cronies/meet-vance": says("exile", "jd-kissing-my-ass"),
     "cronies/vance": says("golden-age", "jd-kissing-my-ass", "fantastic-job"),
     "cronies/vance-out": says("golden-age", "no-but-hes-capable", "unbelievable-job"),
     "cronies/thanks": says("second-term", "unbelievable-job", "fantastic-job"),

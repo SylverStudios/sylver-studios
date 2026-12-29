@@ -66,6 +66,8 @@ export interface Situation {
   talking: Rank | null;
   /** Whether a recording has arrived. A big moment is worth waiting for one that has not. */
   ready?: (clip: string) => boolean;
+  /** What he has already said about whoever this is about. He says something else, if there is anything else. */
+  not?: string;
 }
 
 export interface Utterance {
@@ -90,7 +92,10 @@ export class Voice {
   }
 
   /** What to say now, or null to hold his tongue. */
-  pick(moment: string, { now, era, talking, ready = () => true }: Situation): Utterance | null {
+  pick(
+    moment: string,
+    { now, era, talking, ready = () => true, not }: Situation,
+  ): Utterance | null {
     const lines = ALL_LINES.get(moment);
     if (!lines) {
       throw new Error(`Nothing to say for ${moment}`);
@@ -107,7 +112,7 @@ export class Voice {
     }
     const pool = poolOf(lines, era);
     const waits = WAITS.has(rank) && !prompt && !pool.some(ready);
-    const clip = this.next(moment, pool, inOrder, waits ? () => true : ready);
+    const clip = this.next(moment, pool, inOrder, waits ? () => true : ready, not);
     if (clip === null) {
       return null;
     }
@@ -126,19 +131,29 @@ export class Voice {
     return this.recent.length >= CHATTER.lines;
   }
 
-  /** Nothing comes round again until the whole pool has been said, and what another moment has used goes last. */
+  /**
+   * Nothing comes round again until the whole pool has been said, and what another moment has used
+   * goes last. Nothing is said twice running, unless there is nothing else.
+   */
   private next(
     moment: string,
     pool: ReadonlyArray<string>,
     inOrder: boolean,
     ready: (clip: string) => boolean,
+    not?: string,
   ): string | null {
     let spent = this.spent.get(moment) ?? new Set<string>();
     if (pool.every((clip) => spent.has(clip))) {
       spent = new Set();
     }
-    const left = pool.filter((clip) => !spent.has(clip) && ready(clip));
     const last = (clip: string): number => this.heard.get(clip) ?? 0;
+    const here = pool.filter(ready);
+    const others = here.filter(
+      (clip) => clip !== not && (last(clip) === 0 || last(clip) < this.lines),
+    );
+    const can = inOrder || others.length === 0 ? here : others;
+    const unsaid = can.filter((clip) => !spent.has(clip));
+    const left = unsaid.length === 0 && here.some((clip) => !spent.has(clip)) ? can : unsaid;
     const freshest = Math.min(...left.map(last));
     const choices = inOrder ? left : left.filter((clip) => last(clip) === freshest);
     const clip = choices[inOrder ? 0 : Math.floor(this.random() * choices.length)];

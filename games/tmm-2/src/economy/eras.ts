@@ -70,6 +70,10 @@ export const ERAS: ReadonlyArray<Era> = [
 
 export const FIRST_ERA: EraId = "trust-fund-kid";
 
+/** An era by its name in a save, if there is such a thing. */
+export const eraNamed = (id: string | undefined): EraId | undefined =>
+  ERAS.find((each) => each.id === id)?.id;
+
 export const eraIndex = (id: EraId): number => ERAS.findIndex((era) => era.id === id);
 
 export function era(id: EraId): Era {

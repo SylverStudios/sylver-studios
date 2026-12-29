@@ -151,7 +151,10 @@ export const learnToHold = (state: GameState): GameState | null =>
 /** What became of somebody, and what is written about it. */
 const ENDINGS = new Map([
   ["fired", "fired"],
-  ["left", "left"],
+  ["promoted", "fired"],
+  ["stiffed", "fired"],
+  ["flipped", "left"],
+  ["collapsed", "left"],
   ["jailed", "left"],
   ["retired", "goodbye"],
 ]);
@@ -163,6 +166,13 @@ const PAGES = new Map([
   ["blocked", "blocked"],
   ["over", "ruled"],
 ]);
+
+/** Somebody goes. How they went the first time in an era is the story, and nobody hears it again. */
+function part(state: GameState, ending: string, who: string, paid?: number): GameState {
+  const { seen } = reading.of(state);
+  const before = ["fired", "left"].some((each) => seen.includes(`${each}/${who}/${state.era}`));
+  return before ? state : tell(state, `${ending}/${who}/${state.era}`, paid);
+}
 
 function hear(state: GameState, event: GameEvent): GameState {
   switch (event.type) {
@@ -184,9 +194,7 @@ function hear(state: GameState, event: GameEvent): GameState {
         return page ? tell(state, `${page}/${event.who}`, event.paid) : state;
       }
       const ending = event.from === "cronies" ? ENDINGS.get(event.what) : undefined;
-      return ending && event.who
-        ? tell(state, `${ending}/${event.who}/${state.era}`, event.paid)
-        : state;
+      return ending && event.who ? part(state, ending, event.who, event.paid) : state;
     }
     default:
       return state;

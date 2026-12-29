@@ -9,7 +9,7 @@ const landlord = {
   cash: 12.34,
   lifetimeEarned: 50,
   mintTier: 3,
-  cronies: { "roy-cohn": { served: 30 } },
+  cronies: { "roy-cohn": { served: 30, earned: 4, raises: 1, away: 0 } },
   working: ["roy-cohn"],
   gone: [{ id: "fred-trump", how: "fired" } as const],
   gilded: ["New York", "Ohio"],
@@ -64,7 +64,7 @@ describe("saving", () => {
       ...createGame(),
       mintTier: 9,
       gilded: ["Ohio"],
-      cronies: { "fred-trump": { served: 0 } },
+      cronies: { "fred-trump": { served: 0, earned: 0, raises: 0, away: 0 } },
       working: ["fred-trump"],
     });
   });
@@ -73,7 +73,11 @@ describe("saving", () => {
     const { cronies, ...others } = landlord;
     const state = { ...others, cabinet: cronies, mechanics: { cabinet: { idle: 2 } } };
     expect(deserialize(JSON.stringify({ version: 5, savedAt: 1000, state }))).toEqual({
-      state: { ...landlord, mechanics: { cronies: {} } },
+      state: {
+        ...landlord,
+        cronies: { "roy-cohn": { served: 0, earned: 0, raises: 0, away: 0 } },
+        mechanics: { cronies: {} },
+      },
       savedAt: 1000,
     });
   });

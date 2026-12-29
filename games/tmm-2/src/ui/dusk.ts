@@ -31,6 +31,7 @@ export class Dusk {
   private down = false;
   private him: Point = { x: 0, y: 0 };
   private lit: ReadonlyArray<Rect> = [];
+  private dark: ReadonlyArray<Rect> = [];
   private covered: ReadonlyArray<Rect> = [];
 
   constructor(scene: Phaser.Scene) {
@@ -40,15 +41,16 @@ export class Dusk {
     this.veil = scene.add.image(0, 0, KEY).setOrigin(0).setDepth(DEPTH.night).setAlpha(0);
   }
 
-  /** `him` is the middle of the light, and `lit` is whatever stays as bright as ever. */
-  place(him: Point, lit: ReadonlyArray<Rect>): void {
+  /** `him` is the middle of the light, `lit` is whatever stays as bright as ever, and `dark` is what the light does not reach. */
+  place(him: Point, lit: ReadonlyArray<Rect>, dark: ReadonlyArray<Rect>): void {
     this.him = him;
     this.lit = lit;
+    this.dark = dark;
     this.paint();
   }
 
   private paint(): void {
-    const { him, lit, covered } = this;
+    const { him, lit, dark, covered } = this;
     const { width, height } = this.scene.scale;
     const { texture } = this;
     texture.setSize(width, height);
@@ -71,6 +73,13 @@ export class Dusk {
     context.fillStyle = pool;
     context.fillRect(-1, -1, 2, 2);
     context.restore();
+    context.globalCompositeOperation = "source-over";
+    context.fillStyle = NIGHT;
+    for (const { x, y, width: wide, height: tall } of dark) {
+      context.clearRect(x, y, wide, tall);
+      context.fillRect(x, y, wide, tall);
+    }
+    context.globalCompositeOperation = "destination-out";
     context.fillStyle = "#000";
     for (const { x, y, width: wide, height: tall } of lit) {
       context.fillRect(x, y, wide, tall);

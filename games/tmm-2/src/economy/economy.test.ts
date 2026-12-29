@@ -69,7 +69,7 @@ describe("buying", () => {
 describe("passive income", () => {
   const owner = {
     ...createGame(),
-    cronies: { "fred-trump": { served: 0 } },
+    cronies: {},
     working: ["fred-trump"],
     properties: estate({ tenement: 10 }),
   };

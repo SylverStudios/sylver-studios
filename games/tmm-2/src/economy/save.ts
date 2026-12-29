@@ -23,7 +23,7 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 import { ALL_THE_MONEY, DENOMINATIONS, UPGRADES } from "./balance.ts";
-import { isAround, PEOPLE } from "./cronies.ts";
+import { canGo, isAround, PEOPLE, person, placesIn, RAISE } from "./cronies.ts";
 import { advance, mapProperties, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
@@ -32,7 +32,7 @@ import type { Json } from "./mechanic.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const versioned = looseObject({ version: number(), state: optional(looseObject({}), {}) });
 type OldSave = InferOutput<typeof versioned>;
@@ -99,6 +99,16 @@ function renameCronies(state: OldSave["state"]): OldSave["state"] {
   return { ...others, [CRONIES]: cronies };
 }
 
+const hired = fallback(record(string(), looseObject({})), {});
+
+/** People used to be fired from three chairs, and nobody came back in the same era. Now their loyalty runs down, on another clock, so everybody starts from the day they were hired. */
+const startOver = (state: OldSave["state"]): OldSave["state"] => ({
+  ...state,
+  [CRONIES]: Object.fromEntries(
+    Object.keys(parse(hired, state[CRONIES])).map((id) => [id, { served: 0 }]),
+  ),
+});
+
 /**
  * How to read each old version as the next one. A new field needs no entry here, only a default in
  * the schema below. Raise `SAVE_VERSION` and add one when the meaning of a saved field changes.
@@ -111,6 +121,7 @@ const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
   [3, ({ state }) => renameVisitors(state)],
   [4, ({ state }) => clearSeats(state)],
   [5, ({ state }) => renameCronies(state)],
+  [6, ({ state }) => startOver(state)],
 ]);
 
 function migrate(save: OldSave): OldSave {
@@ -157,6 +168,14 @@ const propertySchema = object({
 
 const cronySchema = object({
   served: optional(amount, 0),
+  earned: optional(amount, 0),
+  raises: pipe(
+    optional(count, 0),
+    transform((raises) => Math.min(raises, RAISE.most)),
+  ),
+  away: optional(amount, 0),
+  unpaid: optional(amount),
+  transition: optional(object({ left: amount, perSecond: amount })),
 });
 
 /** Drops anyone who no longer exists. */
@@ -169,15 +188,22 @@ const croniesSchema = pipe(
 
 const goneSchema = array(object({ id: string(), how: picklist(["fired", "left"]) }));
 
-/** Whoever is of this era and was hired, once each. */
+/** Whoever is of this era and was hired, once each. If an old save has more of them than there are places, whoever was hired last can be hired again, but never at the cost of those who keep theirs for good. */
 const workingIn = (
   era: EraId,
   cronies: GameState["cronies"],
   saved: ReadonlyArray<string>,
-): Array<string> =>
-  [...new Set(saved)].filter(
+): Array<string> => {
+  const all = [...new Set(saved)].filter(
     (id) => id in cronies && PEOPLE.some((def) => def.id === id && isAround(def, era)),
   );
+  const keep = new Set(
+    all
+      .toSorted((a, b) => Number(canGo(person(a))) - Number(canGo(person(b))))
+      .slice(0, placesIn(era)),
+  );
+  return all.filter((id) => keep.has(id));
+};
 
 const gildedSchema = pipe(
   array(string()),
@@ -223,13 +249,6 @@ const saveSchema = object({
       cronies: optional(fallback(croniesSchema, {}), {}),
       working: optional(fallback(array(string()), []), []),
       gone: optional(fallback(goneSchema, []), []),
-      line: optional(
-        fallback(object({ turns: record(string(), count), seconds: amount }), {
-          turns: {},
-          seconds: 0,
-        }),
-        { turns: {}, seconds: 0 },
-      ),
       gilded: optional(fallback(gildedSchema, []), []),
       properties: optional(object(mapProperties(() => optional(propertySchema, {}))), {}),
       effects: optional(fallback(array(effectSchema), []), []),
@@ -243,9 +262,7 @@ const saveSchema = object({
       ...state,
       mintTier: Math.min(state.mintTier, tiersBy(state.era)),
       working: workingIn(state.era, state.cronies, state.working),
-      gone: state.gone.filter(
-        ({ id }) => PEOPLE.some((def) => def.id === id) && !state.working.includes(id),
-      ),
+      gone: state.gone.filter(({ id }) => PEOPLE.some((def) => def.id === id)),
       eraStarts: startsFor(state.era, state.eraStarts, state.seconds),
       mechanics: slicesFor(state.mechanics),
     })),

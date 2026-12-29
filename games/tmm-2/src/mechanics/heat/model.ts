@@ -112,7 +112,7 @@ export const LAWYERS = { cools: 30, share: 0.012, dearer: 1.5, dearest: 3 };
 /** Nobody can sue him for more than this many seconds' income, whatever he once made. */
 const FORTUNE = 1200;
 /** Heat from things that are not cases. */
-const SOURCES = { post: 4, fire: 3, walk: 6, start: 12, visitor: 2 };
+const SOURCES = { post: 4, fire: 3, flip: 6, start: 12, visitor: 2 };
 /** Seconds between one case in the news and the next. */
 const NEWS = { first: 7, every: 45 };
 /** How bad each penalty is, before postponements. */
@@ -533,8 +533,8 @@ function react(state: GameState, event: GameEvent): GameState {
       return garnish(state, rates(state).perClick);
     case "fire":
       return raise(state, SOURCES.fire);
-    case "walk":
-      return raise(state, SOURCES.walk);
+    case "flip":
+      return raise(state, SOURCES.flip);
     case "era":
       return newEra(state, event.era);
     case "mechanic":

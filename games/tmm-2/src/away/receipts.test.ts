@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import "./set.ts";
-import { advance, click, createGame, hire, restart } from "../economy/economy.ts";
+import { advance, click, createGame, fire, hire, restart } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { deserialize, serialize } from "../economy/save.ts";
-import { PEOPLE } from "../economy/cronies.ts";
+import { PEOPLE, person, SWEAT_SECONDS } from "../economy/cronies.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
 import { achievements } from "../mechanics/achievements/slot.ts";
 import { VISITORS } from "../mechanics/visitors/visitors.ts";
@@ -53,6 +53,15 @@ describe("receipts", () => {
     expect(news(once)).toEqual(["thing/shore-haven"]);
     const again = tell(restart(once), "thing/shore-haven");
     expect([news(again), book(again)]).toEqual([["thing/shore-haven"], ["thing/shore-haven"]]);
+  });
+
+  it("tells how somebody went the first time in an era, and not again", () => {
+    const hired = hire(fresh, "roy-cohn")!;
+    const fired = fire(hired, "roy-cohn")!;
+    const back = hire({ ...advance(fired, 60), cash: 1e6 }, "roy-cohn")!;
+    const flipped = advance(back, person("roy-cohn").shelfLife + SWEAT_SECONDS);
+    expect(flipped.working).toEqual([]);
+    expect(book(flipped)).toEqual(["hired/roy-cohn", "fired/roy-cohn/trust-fund-kid"]);
   });
 
   it("announces no card, and files its thing at once and the decision once it is away", () => {

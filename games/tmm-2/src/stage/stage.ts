@@ -39,6 +39,12 @@ export interface Landed extends Rect {
   parts: ReadonlyArray<Rect>;
 }
 
+/** A clip of his, and when he said it. */
+export interface Greeting {
+  clip: string;
+  at: number;
+}
+
 /** Everything a mechanic may use on screen. */
 export interface Stage {
   scene: Phaser.Scene;
@@ -66,6 +72,10 @@ export interface Stage {
   crossed: Point;
   /** Where a post of his has landed on the map, until it leaves. Nothing is read from behind it. */
   landed: Landed | null;
+  /** Where the card about somebody who has turned up is, while it is there. The same goes for that. */
+  arrived: Rect | null;
+  /** What he said as somebody turned up, by their id, so that he does not say it again as they are hired. */
+  readonly greeted: Map<string, Greeting>;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */

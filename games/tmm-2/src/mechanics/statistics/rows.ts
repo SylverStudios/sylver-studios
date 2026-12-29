@@ -123,7 +123,12 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           own("turnover"),
         ),
         count("FIRED", "fired", "You did it to their faces.", known("learned-it-from-a-tweet")),
-        count("WALKED OUT", "flipped", "You were too slow. You say they were fired.", own("cohen")),
+        count(
+          "FLIPPED",
+          "flipped",
+          "You were too slow. You say you hardly knew them.",
+          own("cohen"),
+        ),
         count("JAILED FOR YOU", "jailed", "Very loyal. Very legal.", known("fall-guy")),
       ];
     case "COURTS":

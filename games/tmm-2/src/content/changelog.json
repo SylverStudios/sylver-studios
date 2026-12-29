@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.19.0",
+    "date": "2026-12-29",
+    "lines": [
+      "Your cronies are back in a row, each with one button: hire, or give a raise. There is room for two of them at first, and for four in the end.",
+      "People ask for a share of what they will bring you, the same every time, so hiring somebody again is always worth it.",
+      "The first raise does the most, and each one after it adds half as much as the one before. Five is the most.",
+      "Their loyalty runs out. Then they work against you, and you have 30 seconds to fire them for all that they made you. Too late, and they flip and take it back.",
+      "Whoever you fire takes your calls again after 45 seconds. After a flip it is 90.",
+      "Most people now turn up when you buy the thing they really had to do with, and a card tells you who they are and what they bring.",
+      "Some people go their own way: one goes to jail for you, one is never paid, some are promoted out of the building, and one just fades."
+    ]
+  },
+  {
     "version": "0.18.11",
     "date": "2026-12-29",
     "lines": [

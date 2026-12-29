@@ -23,6 +23,7 @@ import {
   moveOn,
   rates,
   spend,
+  thankCutters,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -464,7 +465,10 @@ export function buy(state: GameState, thing: Thing): GameState | null {
     ...own(slice, thing),
     quiet: dilemmaOf(thing.id) ? Math.max(slice.quiet, OPENS_AFTER) : slice.quiet,
   });
-  return emit(tell(his, thing.id, "bought"), { type: "buy", property: thing.id });
+  return emit(tell(thankCutters(his, "property", priceOf(state, thing)), thing.id, "bought"), {
+    type: "buy",
+    property: thing.id,
+  });
 }
 
 /** Puts more into something he has. It pays as much again as it did at first. */
@@ -475,7 +479,11 @@ export function putIn(state: GameState, thing: Thing): GameState | null {
   }
   const { more } = works.of(paid);
   return tell(
-    works.put(paid, { more: { ...more, [thing.id]: (more[thing.id] ?? 0) + 1 } }),
+    thankCutters(
+      works.put(paid, { more: { ...more, [thing.id]: (more[thing.id] ?? 0) + 1 } }),
+      "property",
+      moreOf(state, thing),
+    ),
     thing.id,
     "more",
   );
@@ -487,7 +495,11 @@ export function upgrade(state: GameState, thing: Thing): GameState | null {
   return (
     paid &&
     tell(
-      works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
+      thankCutters(
+        works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
+        "property",
+        upgradePrice(state, thing),
+      ),
       thing.id,
       "upgraded",
     )
@@ -900,6 +912,7 @@ const COUNT_STEP = 0.25;
 const later = (seconds: number): number => (seconds > 0 ? seconds : Infinity);
 
 export default defineMechanic(works, {
+  owns: isDone,
   unlock: "trust-fund-kid",
   rent: true,
   income: (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),

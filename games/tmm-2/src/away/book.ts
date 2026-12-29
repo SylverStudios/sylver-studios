@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { leavingOf, person } from "../economy/cronies.ts";
+import { exitOf, leavingOf, person } from "../economy/cronies.ts";
 import { ERAS } from "../economy/eras.ts";
 import type { Rect } from "../layout.ts";
 import type { Stage } from "../stage/stage.ts";
@@ -55,10 +55,10 @@ function exit(id: string): string {
   return kind === "hired"
     ? "HIRED"
     : kind === "fired" || kind === "stiffed"
-      ? "FIRED"
+      ? ({ promoted: "PROMOTED", stiffed: "STIFFED" }[exitOf(person(who)) as string] ?? "FIRED")
       : kind === "goodbye"
         ? "GONE WITH THEIR ERA"
-        : (word[0]?.word ?? "WALKED OUT");
+        : (word[0]?.word ?? "FLIPPED");
 }
 
 /** One line for each thing. Somebody he hired and lost is one person, and the last word on them comes first. */

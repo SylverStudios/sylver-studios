@@ -1,6 +1,5 @@
 import type { PropertyId } from "../../economy/balance.ts";
 import { DENOMINATIONS } from "../../economy/balance.ts";
-import { person, stayOf } from "../../economy/cronies.ts";
 import { cronyOf, standing } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
@@ -30,7 +29,7 @@ const WITHDRAWALS = 295;
 const VOTES = 11_780;
 const CLAIMS = 30_573;
 const CASES = 20;
-/** Of the last casino, of the mug shot and of a chance to fire somebody. */
+/** Of the last casino, of the mug shot and of a job. */
 const SECONDS = { broke: 60, onSale: 90, noTime: 5 };
 const SPARE_CHANGE = 3;
 
@@ -67,8 +66,8 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "first-in-his-class": { on: (_, event) => heard(event, "statistics", "opened") },
     countersue: { when: ({ cronies }) => "roy-cohn" in cronies },
     "reduce-reuse-re-nail": { when: ({ properties }) => properties.tenement.upgrades > 0 },
-    "a-small-loan": { when: (state) => standing(state, "fred-trump") === "chance" },
-    "john-barron": { on: (_, event) => event.type === "walk" && event.person === "john-barron" },
+    "a-small-loan": { when: (state) => standing(state, "fred-trump") === "turned" },
+    "john-barron": { on: (_, event) => event.type === "flip" && event.person === "john-barron" },
     "city-money": { when: owns("grand-hyatt") },
     "cheese-sandwiches": {
       on: (state, event) =>
@@ -110,7 +109,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     },
     "one-scaramucci": {
       on: (_, event) =>
-        (event.type === "fire" || event.type === "walk") && event.person === "anthony-scaramucci",
+        (event.type === "fire" || event.type === "flip") && event.person === "anthony-scaramucci",
     },
     "perfect-call": { when: (state) => heat.of(state).tried.includes("impeachment-1") },
     "total-exoneration": { when: (state) => heat.of(state).buried > 0 },
@@ -122,7 +121,10 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     hamberders: { when: caught("hamberders") },
     "fall-guy": {
       on: ({ era }, event) =>
-        event.type === "walk" && event.person === "allen-weisselberg" && era === "exile",
+        event.type === "mechanic" &&
+        heard(event, "cronies", "jailed") &&
+        event.who === "allen-weisselberg" &&
+        era === "exile",
     },
     "in-the-mail": {
       on: (_, event) => event.type === "fire" && event.person === "rudy-giuliani",
@@ -161,20 +163,15 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "one-approved": { when: owns("gold-card") },
     "stupid-escalator": { when: caught("un-escalator") },
     "half-a-scaramucci": {
-      on(state, event) {
-        if (event.type !== "fire") {
-          return false;
-        }
-        const late = cronyOf(state, event.person).served - stayOf(person(event.person), state.era);
-        return late >= 0 && late <= SECONDS.noTime;
-      },
+      on: (state, event) =>
+        event.type === "fire" && cronyOf(state, event.person).served <= SECONDS.noTime,
     },
     "seventeen-seventy-six": {
       on: (state, event) => heard(event, "heat", "settled") && reached(state.era, "second-term"),
     },
     "biggest-fan": { when: owns("ballroom") },
     "no-such-job": {
-      on: (_, event) => event.type === "walk" && event.person === "kristi-noem",
+      on: (_, event) => event.type === "flip" && event.person === "kristi-noem",
     },
 
     "my-name-is-on-it": { when: (state) => goldenAge.of(state).named.length > 0 },
