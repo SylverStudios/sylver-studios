@@ -203,7 +203,7 @@ const copy=`
 uniform sampler2D shown;
 void main(){gl_FragColor=texture2D(shown,v);}`
 /** The most pixels to a CSS pixel the liquid is drawn at. It has no fine detail, and its shader is the costly one. */
-export const LIQUID=1.8
+const LIQUID=1
 /** The liquid, which has nothing to draw into until `fit` is called, and again each time `dims`, `view` or the pixel ratio changes. `dims` is the canvas, and `view` the window it is seen through, which sizes the liquid's features: the canvas may reach past the window. `u.brim` is how far up the canvas the window's top is, from 0 to 1: above it no card casts a shadow. */
 export function bath(renderer:T.WebGLRenderer,dims:T.Vector2,view:T.Vector2,box:T.Vector2,mirror:T.Texture){
  const at=new T.Vector2(),impulse=new T.Vector2()

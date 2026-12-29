@@ -3,7 +3,7 @@
 // Ported from the design's table.ts; what changed is that the cards come from the page's Model
 // and the pool outlives a change of page.
 import * as T from "three";
-import { bath, LIQUID } from "./bath.ts";
+import { bath } from "./bath.ts";
 import { album, object3d } from "./card.ts";
 import { type Move, underway } from "../travel.ts";
 import { type Face, slot } from "./face.ts";
@@ -48,7 +48,7 @@ export interface Report {
 }
 
 export function pool(canvas: HTMLCanvasElement, report: Report) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas });
   const { extensions } = renderer;
   if (!extensions.has("EXT_color_buffer_float") && !extensions.has("EXT_color_buffer_half_float")) {
     renderer.dispose();
@@ -148,29 +148,30 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
   }
   // On a screen with more than 2 pixels to a CSS pixel, which is a phone, the cards are drawn at
   // the screen's own pixels, up to this many, so their lines and lettering are not stretched. The
-  // liquid keeps to its own, lower number (see bath.ts), and so does everything on other screens,
+  // liquid keeps to its own, lower number (see bath.ts). Cards use up to 1.8 on other screens,
   // where the stretch is slight and a laptop has no frame time to spare for more.
+  const desktop = 1.8;
   let finest = 3;
   let shownAt = 0,
     counted = 0,
     late = 0,
     strikes = 0;
   // A device that drops a quarter of its frames at its screen's own pixels goes back to the
-  // liquid's number, where the cards are softer but as smooth. It is judged over 120 frames at
+  // desktop's number, where the cards are softer but as smooth. It is judged over 120 frames at
   // a time and has to fail twice running, so a busy moment while the page loads does not count.
   function pace(gap: number) {
-    if (renderer.getPixelRatio() <= LIQUID) return;
+    if (renderer.getPixelRatio() <= desktop) return;
     counted++;
     if (gap > 21) late++;
     if (counted < 120) return;
     strikes = late > 30 ? strikes + 1 : 0;
     counted = late = 0;
     if (strikes < 2) return;
-    finest = LIQUID;
+    finest = desktop;
     renderer.setPixelRatio(finest);
   }
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, devicePixelRatio > 2 ? finest : LIQUID));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, devicePixelRatio > 2 ? finest : desktop));
     dims.set(canvas.clientWidth, canvas.clientHeight);
     reach = Math.max(0, -parseFloat(getComputedStyle(canvas).top) || 0);
     // The liquid and the camera are sized by the window, so they look the same however far the
@@ -501,7 +502,9 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
         body.center.y - sunk + (still ? 0 : Math.sin(now * 14e-4 + i) * 3),
         still ? 0 : grip ? 18 : 20 * c.lit - 44 * c.press,
       );
+      body.group.renderOrder = body.group.position.z;
       body.group.scale.setScalar((rect.width / 400) * size);
+      body.pixel.value = 1 / (renderer.getPixelRatio() * body.group.scale.x || 1);
     }
     if (opening) {
       const { c, link } = opening;
