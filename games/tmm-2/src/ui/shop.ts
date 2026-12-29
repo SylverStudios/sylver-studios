@@ -10,9 +10,9 @@ import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 import { ShopButton } from "./button.ts";
 import type { ButtonFace, ButtonOptions } from "./button.ts";
-import { share } from "./shelves.ts";
+import { FINGER, NARROW, NEWS, share, shelve } from "./shelves.ts";
+import type { Shelves } from "./shelves.ts";
 import { boundsOf } from "./tips.ts";
-import { Turner } from "./turner.ts";
 import type { Tips } from "./tips.ts";
 
 /** What is new, what he can put more into, and what happens only once. */
@@ -36,10 +36,21 @@ export interface ShopDefs {
   lesson: () => boolean;
 }
 
-/** A finger that has moved this far is turning the list over, not buying. */
+/** A finger that has moved this far is moving the list, not buying. */
 const SLIP = 14;
-/** What a finger can hit, in pixels of the page. */
-const FINGER = 44;
+/** How fast the list glides to where it is going, and how far a flick carries it, in milliseconds. */
+const GLIDE = 70;
+const FLICK = 160;
+/** While it has this far to go, whatever is under a finger is on its way past. */
+const MOVING = 4;
+/** A finger that has stood still for so many milliseconds before it lifts is no flick. */
+const FRESH = 80;
+/** An arrow and the plate it is on, and how wide a press counts for it. */
+const ARROW = { width: 20, height: 10, reach: 33 };
+/** Above the rows, from the bottom up: the names of the lists, what hides the rows that have gone by, the tabs, the arrows. */
+const OVER = { head: 0.1, back: 0.2, tab: 0.3, arrow: 0.4 };
+/** Under the news. */
+const CUT_OFF = DEPTH.hud - 1;
 /** How tall the tabs are for a mouse, and how far they are from what is on them. */
 const TAB = { height: 17, gap: 2 };
 /** A line of words under the last button. */
@@ -58,13 +69,11 @@ interface Shelved {
   item: ShopItem;
   button: ShopButton;
   onShelf: boolean;
-  /** Whether it goes before another row does. */
-  yields: boolean;
   /** Whether there is room for it on its tab. */
   fits: boolean;
 }
 
-/** Everything for sale, on two tabs: what he builds and expands, and what happens once. */
+/** Everything for sale, on two tabs: one list of what he can build and what he has, each under a name that stays in sight, and what happens only once. */
 export class Shop {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
@@ -89,13 +98,35 @@ export class Shop {
     label: Phaser.GameObjects.BitmapText;
   };
   private readonly logo: Phaser.GameObjects.Image;
-  /** Under what he has, when there is more of it than fits: how far down the list he is, and the way up and down. */
-  private readonly turner: Turner;
+  /** Hides the rows that have gone by, behind the tabs. */
+  private readonly back: Phaser.GameObjects.Rectangle;
+  /** The way up and the way down, each there only while there is one. */
+  private readonly arrows: ReadonlyArray<{
+    way: -1 | 1;
+    art: Phaser.GameObjects.Graphics;
+    zone: Phaser.GameObjects.Zone;
+  }>;
+  /** How far the list has moved up, and where it is gliding to. */
+  private scroll = 0;
+  private goal: number | null = null;
+  /** Lets go of the list, if a finger has it. */
+  private drop: () => void = () => {};
+  /** How its rows are set out, how many there are, and where it begins and ends on the screen. */
+  private list: Shelves & { build: number; more: number; y: number; foot: number } = {
+    head: 0,
+    tall: 0,
+    gap: 0,
+    moreAt: 0,
+    stops: [0],
+    build: 0,
+    more: 0,
+    y: 0,
+    foot: 0,
+  };
   /** How many of the things he has are above the first in sight. */
   private from = 0;
-  private shown = 0;
   private total = 0;
-  private more: Rect | null = null;
+  private locked = false;
   private area: Rect = { x: 0, y: 0, width: 150, height: 200 };
   private table: Rect = this.area;
   private state: GameState;
@@ -103,8 +134,6 @@ export class Shop {
   private look: EraId = FIRST_LOOK;
   private stone: string | undefined;
   private open: TabId = "build";
-  /** Everything that has been for sale on a tab while it was open. */
-  private readonly seen = new Set<string>();
 
   constructor(
     scene: Phaser.Scene,
@@ -118,17 +147,16 @@ export class Shop {
     this.tips = tips;
     this.state = state;
     this.defs = defs;
-    const { build, more, once } = defs.lists;
     const plated = (words: string) => ({
       plate: scene.add.rectangle(0, 0, 10, 10).setOrigin(0).setDepth(DEPTH.shop),
       label: scene.add.bitmapText(0, 0, "label", words).setDepth(DEPTH.shop),
     });
     this.tabs = (["build", "once"] as const).map((id) => {
-      const { plate, label } = plated(
-        id === "build" ? `${build.label} + ${more.label}` : once.label,
-      );
+      const { plate, label } = plated(defs.lists[id].label);
+      plate.setDepth(DEPTH.shop + OVER.tab);
+      label.setDepth(DEPTH.shop + OVER.tab);
       label.setOrigin(0.5).setCenterAlign();
-      const { tip } = id === "once" ? once : {};
+      const { tip } = id === "once" ? defs.lists.once : {};
       const spot = tip ? { bounds: () => plate.getBounds(), tip, press: true } : null;
       if (spot) {
         tips.add(spot);
@@ -143,15 +171,24 @@ export class Shop {
             this.show(id);
           }
         });
-      const pip = scene.add.circle(0, 0, 3).setStrokeStyle(1, PALETTE.ink).setDepth(DEPTH.shop);
+      const pip = scene.add
+        .circle(0, 0, 3, PALETTE.green)
+        .setStrokeStyle(1, PALETTE.ink)
+        .setDepth(DEPTH.shop + OVER.tab);
       return { id, plate, label, pip };
     });
     this.heads = (["build", "more"] as const).map((id) => {
       const { label: words, tip } = defs.lists[id];
       const { plate, label } = plated(words);
       label.setOrigin(0, 0.5);
+      // It takes the presses that would go to a row under it.
+      plate.setInteractive().on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        if (!tip) {
+          tips.take(pointer);
+        }
+      });
       if (tip) {
-        tips.add({ bounds: () => boundsOf(label) ?? this.turner.name, tip });
+        tips.add({ bounds: () => (label.y < this.list.y ? null : boundsOf(label)), tip });
       }
       return { id, plate, label };
     });
@@ -162,26 +199,52 @@ export class Shop {
       .setDepth(DEPTH.shop);
     this.empty = plated(defs.empty);
     this.empty.label.setOrigin(0.5);
-    this.turner = new Turner(scene, tips, (pages) => {
-      audio.play("ui-press", 0.4);
-      this.turn(pages * this.shown);
-    });
+    this.back = scene.add
+      .rectangle(0, 0, 10, 10, PALETTE.ink)
+      .setOrigin(0)
+      .setDepth(DEPTH.shop + OVER.back)
+      .setInteractive();
+    this.arrows = ([-1, 1] as const).map((way) => ({
+      way,
+      art: scene.add.graphics().setDepth(DEPTH.shop + OVER.arrow),
+      zone: scene.add
+        .zone(0, 0, 10, 10)
+        .setOrigin(0)
+        .setDepth(DEPTH.shop + OVER.arrow)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+          tips.take(pointer);
+          audio.play("ui-press", 0.4);
+          this.page(way);
+        }),
+    }));
     this.listen();
     this.logo = scene.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
   }
 
   /** Where the right-hand end of a few words fits: beside the first name on the tab, or under the last button. */
   get corner(): Point {
-    const { x, y } = this.hint;
-    return { x, y };
+    return { x: this.area.x + this.area.width - 5, y: this.hint.y };
   }
 
-  /** How many of the things he has are in sight while their tab is open. */
-  get rows(): number {
-    return this.shown;
+  /** While there is something to decide nothing moves, and HOLD TO READ leaves its place to the words that say so. */
+  lock(locked: boolean): void {
+    this.locked = locked;
+    this.halt();
+    this.settle();
   }
 
-  /** Where to press to get at a button: itself, or its tab. `under` is the name of what he has, if it is in that list. Null when it is not for sale. */
+  /** The list stops where it was going, and nobody holds it or anything on it. */
+  halt(): void {
+    this.drop();
+    this.items.forEach(({ button }) => button.letGo());
+    if (this.goal !== null) {
+      this.moveTo(this.goal);
+      this.goal = null;
+    }
+  }
+
+  /** Where to press to get at a button: itself, or its tab. `under` is the name of what he has, if it is in that list. Null when it is not for sale, or not all in sight on the tab that is open. */
   way(
     button: ShopButton | undefined,
   ): { at: Rect; to: "button" | "tab"; under?: Rect | undefined } | null {
@@ -190,68 +253,198 @@ export class Shop {
       return null;
     }
     const tab = tabOf(entry.item.list);
-    return tab === this.open
+    if (tab !== this.open) {
+      return { at: this.tabs.find(({ id }) => id === tab)!.plate.getBounds(), to: "tab" };
+    }
+    return entry.button.whole
       ? {
           at: entry.button.area,
           to: "button",
           under: entry.item.list === "more" ? this.heads[1]!.plate.getBounds() : undefined,
         }
-      : { at: this.tabs.find(({ id }) => id === tab)!.plate.getBounds(), to: "tab" };
+      : null;
   }
 
+  /** The tab that is open already goes back to the top of its list. */
   private show(tab: TabId): void {
     if (tab !== this.open) {
+      this.halt();
       this.open = tab;
       this.audio.play("ui-press", 0.5);
       this.refresh(this.state);
+    } else if (tab === "build" && this.scroll > 0) {
+      this.audio.play("ui-press", 0.5);
+      this.goal = 0;
     }
   }
 
-  /** Which of the things he has is the first in sight. */
+  /** Which of the things he has the first button for them sells. */
   get first(): number {
     return this.from;
   }
 
-  /** Goes up or down the list of what he has. */
-  private turn(by: number): void {
-    const to = Math.max(0, Math.min(this.total - this.shown, this.from + by));
-    if (to !== this.from) {
-      this.from = to;
+  /** The things he has that are all in sight, from one to before another. Null while the other tab is open. */
+  get sight(): { from: number; to: number } | null {
+    if (this.open !== "build") {
+      return null;
+    }
+    const slots = this.items.filter(({ item }) => item.list === "more");
+    const whole = slots.map(({ button, fits }) => fits && button.whole);
+    return whole.includes(true)
+      ? { from: this.from + whole.indexOf(true), to: this.from + whole.lastIndexOf(true) + 1 }
+      : { from: 0, to: 0 };
+  }
+
+  /** Moves the list no further than it takes for one row to be all in sight. Not while a finger or the mouse is on it, and then it returns false. */
+  bring(list: "build" | "more", row: number): boolean {
+    const { mousePointer, isOver, manager } = this.scene.input;
+    const pointed =
+      isOver && !mousePointer.wasTouch && this.isOver(mousePointer.worldX, mousePointer.worldY);
+    if (this.open !== "build" || pointed || manager.pointers.some(({ isDown }) => isDown)) {
+      return false;
+    }
+    const { stops, moreAt, head, tall, gap, y, foot } = this.list;
+    const top = (list === "more" ? moreAt : 0) + row * (tall + gap);
+    const under = top + head + gap + tall - (foot - y);
+    const now = this.goal ?? this.scroll;
+    if (now > top || now < under) {
+      this.goal =
+        now > top
+          ? stops.findLast((stop) => stop <= top)!
+          : (stops.find((stop) => stop >= under) ?? stops.at(-1)!);
+    }
+    return true;
+  }
+
+  /** How far the list can go. */
+  private get last(): number {
+    return this.list.stops.at(-1)!;
+  }
+
+  /** The place nearest to `at` where it can rest. */
+  private restNear(at: number): number {
+    return this.list.stops.reduce((best, each) =>
+      Math.abs(each - at) < Math.abs(best - at) ? each : best,
+    );
+  }
+
+  /** Goes so many rows down the list, or up. */
+  private step(rows: number): void {
+    const { stops } = this.list;
+    const now = this.goal ?? this.scroll;
+    const at =
+      rows > 0
+        ? stops.findLastIndex((each) => each <= now)
+        : stops.findIndex((each) => each >= now);
+    this.goal = stops[Math.max(0, Math.min(stops.length - 1, at + rows))]!;
+  }
+
+  /** An arrow leaves one of the rows that were in sight, so that he knows where he is. */
+  private page(way: -1 | 1): void {
+    const { y, foot, head, gap, tall } = this.list;
+    const whole = Math.floor((foot - y - head - gap) / (tall + gap));
+    this.step(way * Math.max(1, whole - 1));
+  }
+
+  private moveTo(to: number): void {
+    this.scroll = Math.max(0, Math.min(this.last, to));
+    const { from } = this;
+    this.settle();
+    if (from !== this.from) {
       this.refresh(this.state);
     }
   }
 
-  /** A wheel or a finger moves the list of what he has. */
+  /** Whether a place is on the list, when that can be moved. A page that covers the game has the wheel to itself. */
+  private isOver(x: number, y: number): boolean {
+    const { area, list } = this;
+    return (
+      this.tips.enabled &&
+      !this.locked &&
+      this.open === "build" &&
+      this.last > 0 &&
+      x >= area.x &&
+      x <= area.x + area.width &&
+      y >= list.y &&
+      y <= list.foot
+    );
+  }
+
+  /** A wheel or a finger moves the whole list. */
   private listen(): void {
-    const over = (x: number, y: number): boolean => {
-      const { more } = this;
-      // A page that covers the game has the wheel to itself.
-      return (
-        this.tips.enabled &&
-        more !== null &&
-        x >= more.x &&
-        x <= more.x + more.width &&
-        y >= more.y &&
-        y <= more.y + more.height
-      );
-    };
     const { input } = this.scene;
     input.on(
       "wheel",
       ({ worldX, worldY }: Phaser.Input.Pointer, _: unknown, __: number, down: number) => {
-        if (over(worldX, worldY)) {
-          this.turn(Math.sign(down));
+        if (down !== 0 && this.isOver(worldX, worldY)) {
+          this.step(Math.sign(down));
         }
       },
     );
-    let began = 0;
-    input.on("pointerdown", () => (began = this.from));
-    input.on("pointermove", ({ isDown, wasTouch, downX, downY, worldY }: Phaser.Input.Pointer) => {
-      const moved = downY - worldY;
-      if (isDown && wasTouch && this.more && over(downX, downY) && Math.abs(moved) > SLIP) {
-        this.turn(began + Math.round((moved * this.shown) / this.more.height) - this.from);
+    /** The finger that has the list: where that would be with the finger where it came down, and how fast it goes. */
+    let hand: {
+      id: number;
+      from: number;
+      slid: boolean;
+      y: number;
+      at: number;
+      speed: number;
+    } | null = null;
+    this.drop = () => (hand = null);
+    input.on("pointerdown", ({ id, wasTouch, worldX, worldY }: Phaser.Input.Pointer) => {
+      const onArrow = this.arrows.some(
+        ({ zone }) => zone.visible && zone.getBounds().contains(worldX, worldY),
+      );
+      if (wasTouch && hand === null && !onArrow && this.isOver(worldX, worldY)) {
+        const caught = this.isMoving;
+        this.goal = caught ? null : this.goal;
+        hand = {
+          id,
+          from: this.scroll + (caught ? worldY : 0),
+          slid: caught,
+          y: worldY,
+          at: this.scene.time.now,
+          speed: 0,
+        };
       }
     });
+    input.on("pointermove", ({ id, downY, worldY }: Phaser.Input.Pointer) => {
+      if (hand?.id !== id) {
+        return;
+      }
+      if (!hand.slid) {
+        if (Math.abs(downY - worldY) <= SLIP) {
+          return;
+        }
+        hand.slid = true;
+        hand.from = this.scroll + worldY;
+        this.items.forEach(({ button }) => button.letGo());
+      }
+      const { now } = this.scene.time;
+      if (now > hand.at) {
+        hand.speed = (hand.y - worldY) / (now - hand.at);
+        hand.y = worldY;
+        hand.at = now;
+      }
+      this.goal = null;
+      this.moveTo(hand.from - worldY);
+    });
+    const lift = ({ id }: Phaser.Input.Pointer): void => {
+      if (hand?.id !== id) {
+        return;
+      }
+      if (hand.slid) {
+        const speed = this.scene.time.now - hand.at < FRESH ? hand.speed : 0;
+        this.goal = this.restNear(this.scroll + speed * FLICK);
+      }
+      hand = null;
+    };
+    input.on("pointerup", lift);
+    input.on("pointerupoutside", lift);
+  }
+
+  private get isMoving(): boolean {
+    return this.goal !== null && Math.abs(this.goal - this.scroll) > MOVING;
   }
 
   /** Puts something up for sale and returns its button. */
@@ -259,10 +452,11 @@ export class Shop {
     const button = new ShopButton(this.scene, this.audio, this.tips, item, {
       put: (size) => this.besides(button, size),
       across: () => (this.tall ? this.table.width : null),
+      moves: () => this.isMoving,
     });
     button.setVisible(false);
     button.dress(this.look, this.stone);
-    this.items.push({ item, button, onShelf: false, yields: false, fits: false });
+    this.items.push({ item, button, onShelf: false, fits: false });
     this.items.sort((a, b) => a.item.order - b.item.order);
     this.shelfKey = "";
     return button;
@@ -300,7 +494,6 @@ export class Shop {
       plate.setFillStyle(tab.open).setStrokeStyle(1, sign.trim);
       label.setTint(0xff_ff_ff);
     });
-    this.turner.dress(tab.open, sign.trim);
     this.shelfKey = "";
   }
 
@@ -314,23 +507,21 @@ export class Shop {
 
   refresh(state: GameState): void {
     if (state.era !== this.state.era) {
-      this.from = 0;
+      this.scroll = 0;
+      this.goal = null;
       this.open = "build";
     }
     this.state = state;
     this.total = this.defs.lists.more.count?.(state) ?? 0;
-    this.from = Math.max(0, Math.min(this.from, this.total - this.shown));
     for (const entry of this.items) {
       const face = entry.item.face(state);
       entry.onShelf = face !== null;
-      entry.yields = face?.yields ?? false;
       if (face) {
         entry.button.show(face);
       }
     }
     const key = [
-      ...this.items.map(({ onShelf, yields }) => onShelf && !yields),
-      this.items.some(({ yields }) => yields),
+      ...this.items.map(({ onShelf }) => onShelf),
       this.defs.lesson(),
       this.total,
       this.open,
@@ -339,28 +530,18 @@ export class Shop {
       this.arrange();
       this.shelfKey = key;
     }
-    this.turner.say(this.from, this.shown, this.total);
     this.mark();
   }
 
-  /** Puts a dot on the tab that is not open: green when he can pay for something there, red when something there is new. */
+  /** Puts a dot on each tab that is not open while he can pay for something there. */
   private mark(): void {
-    let [ready, fresh] = [false, false];
-    for (const { item, button, fits } of this.items) {
-      if (!fits) {
-        continue;
-      }
-      if (tabOf(item.list) === this.open) {
-        this.seen.add(button.name);
-      } else {
-        ready ||= button.ready;
-        fresh ||= !this.seen.has(button.name);
-      }
-    }
     for (const { id, pip } of this.tabs) {
-      pip
-        .setFillStyle(ready ? PALETTE.green : PALETTE.red)
-        .setVisible(id !== this.open && (ready || fresh));
+      pip.setVisible(
+        id !== this.open &&
+          this.items.some(
+            ({ item, button, fits }) => fits && button.ready && tabOf(item.list) === id,
+          ),
+      );
     }
   }
 
@@ -370,12 +551,22 @@ export class Shop {
     if (entry?.button.mystery && !repeat) {
       // What it explains is said beside it.
       this.show(tabOf(entry.item.list));
+      if (!entry.button.whole) {
+        this.goal = 0;
+        this.halt();
+      }
     }
     entry?.button.press(repeat);
     return entry !== undefined;
   }
 
   update(deltaMs: number): void {
+    if (this.goal !== null) {
+      const left = this.goal - this.scroll;
+      const near = Math.abs(left) < 0.6;
+      this.moveTo(near ? this.goal : this.scroll + left * (1 - Math.exp(-deltaMs / GLIDE)));
+      this.goal = near ? null : this.goal;
+    }
     for (const { button, fits } of this.items) {
       if (fits) {
         button.update(deltaMs);
@@ -383,140 +574,219 @@ export class Shop {
     }
   }
 
-  /** How tall something must be for a finger to hit it, on a screen that is used with one. */
-  private get finger(): number {
-    return this.tall || TOUCH ? Math.ceil(FINGER / this.scene.scale.zoom) : 0;
+  /** How big a pixel is on the page for a finger. Null on a screen that is used with a mouse. */
+  private get touch(): number | null {
+    return this.tall || TOUCH ? this.scene.scale.zoom : null;
   }
 
-  /** Sets out both tabs, with as many of each list as there is room for, from the top of each. */
+  /** Sets out both tabs, from the top of each. */
   private arrange(): void {
     const { x, width } = this.area;
     const foot = this.area.y + this.area.height;
     const y = this.arrangeTabs();
-    const shelf = (id: ListId) =>
-      this.items.filter(({ item, onShelf }) => onShelf && item.list === id);
-    const shelves = { build: shelf("build"), more: shelf("more"), once: shelf("once") };
-    for (const entry of this.items) {
-      entry.fits = false;
-      entry.button.setVisible(false);
+    const count = (id: ListId): number =>
+      this.items.filter(({ item, onShelf }) => onShelf && item.list === id).length;
+    const [build, once] = [count("build"), count("once")];
+    const more = Math.max(this.total, count("more"));
+    const was = this.list;
+    const now = shelve(width, foot - y, { build, more }, this.touch);
+    this.list = { ...now, build, more, y, foot };
+    this.scroll = this.moved(this.scroll, was);
+    this.goal = this.goal === null ? null : this.moved(this.goal, was);
+
+    const isOnce = this.open === "once";
+    const bare = isOnce && once === 0;
+    const second = this.arrangeSecond(y, foot);
+    if (isOnce) {
+      this.hint
+        .setPosition(x + width - 5, second - LINE / 2)
+        .setVisible(!bare && this.defs.lesson() && !this.locked)
+        .setLetterSpacing(0);
     }
-    const first = this.arrangeFirst(y, foot, shelves);
-    const second = this.arrangeSecond(y, foot, shelves.once);
-    const once = this.open === "once";
-    const end = once ? second : first;
-    const bare = once && shelves.once.length === 0;
-    this.hint.setVisible(!bare && this.defs.lesson());
     const { plate, label } = this.empty;
     plate
       .setPosition(x, y)
       .setSize(width - 1, LINE - 1)
       .setVisible(bare);
     label.setPosition(Math.round(x + width / 2), y + LINE / 2).setVisible(bare);
+    const heads = [build, more].filter((each) => each > 0).length;
+    const end = isOnce
+      ? second
+      : y + heads * (now.head + now.gap) + (build + more) * (now.tall + now.gap);
     this.logo
       .setPosition(Math.round(x + width / 2), foot - 2)
       .setVisible(foot - end > this.logo.height + 6);
+    this.settle();
   }
 
-  /** Each tab is as wide as its name needs, and the two of them fill the shop. Returns where what is on them starts. */
+  /** Where the list has to be for the same row to be at the top as before, when `was` is how it was set out then. */
+  private moved(at: number, was: Shelves & { more: number }): number {
+    const { list } = this;
+    if (at === 0) {
+      return 0;
+    }
+    const lower = was.more > 0 && at >= was.moreAt;
+    const rows = (at - (lower ? was.moreAt : 0)) / Math.max(1, was.tall + was.gap);
+    const to = (lower ? list.moreAt : 0) + rows * (list.tall + list.gap);
+    return Math.max(0, Math.min(this.last, to));
+  }
+
+  /** Two halves of one line. Returns where what is on them starts. */
   private arrangeTabs(): number {
-    const { x, y, width, height } = this.area;
+    const { x, y, width } = this.area;
     const { tab: colors } = look(this.look);
-    const tall = Math.max(TAB.height, Math.min(this.finger, Math.round(height / 5)));
-    const { build, more } = this.defs.lists;
-    const [first, second] = this.tabs;
-    const two = tall >= TAB.height + 10;
-    first!.label.setText(`${build.label} +${two ? "\n" : " "}${more.label}`);
-    const spare = (width - 1 - first!.label.width - second!.label.width) / 2;
-    let left = x;
-    for (const { id, plate, label, pip } of this.tabs) {
+    const zoom = this.touch;
+    const tall = zoom === null ? TAB.height : Math.ceil(FINGER.good / zoom);
+    const half = Math.floor(width / 2);
+    this.tabs.forEach(({ id, plate, label, pip }, i) => {
       const current = id === this.open;
-      const wide = id === "build" ? Math.round(label.width + spare) : x + width - 1 - left;
+      const left = x + i * half;
+      const wide = i === 0 ? half : width - 1 - half;
       plate
         .setPosition(left, y)
-        .setSize(wide - (id === "build" ? 1 : 0), tall)
+        .setSize(wide - (i === 0 ? 1 : 0), tall)
         .setFillStyle(current ? colors.open : colors.fill);
       label
-        .setPosition(Math.round(left + wide / 2), Math.round(y + tall / 2))
+        .setPosition(Math.round(left + wide / 2), Math.round(y + tall / 2) - 1)
         .setTint(current ? 0xff_ff_ff : colors.text);
       pip.setPosition(left + wide - 5, y + 4);
-      left += wide;
-    }
-    return y + tall + TAB.gap;
+    });
+    const gap = zoom === null ? TAB.gap : 1;
+    this.back.setPosition(x, y + 2).setSize(width - 1, tall + gap - 2);
+    return y + tall + gap;
   }
 
-  /** BUILD, and EXPAND under it. Returns where they end. */
-  private arrangeFirst(y: number, foot: number, shelves: Record<ListId, Array<Shelved>>): number {
+  /** Puts the rows, the names of the lists and the arrows where the list has moved to. A name stops at the top while its rows go by, and the next one pushes it out. */
+  private settle(): void {
     const { x, width } = this.area;
+    const { y, foot, head, tall, gap, build, more, moreAt } = this.list;
     const open = this.open === "build";
-    const more = Math.max(this.total, shelves.more.length);
-    const shareFor = (build: number) =>
-      share(width, foot - y, { build, more, once: 0 }, this.finger);
-    const firm = shelves.build.filter(({ yields }) => !yields);
-    const [all, without] = [shareFor(shelves.build.length), shareFor(firm.length)];
-    const roomy = all.shown.build === shelves.build.length && all.shown.more === without.shown.more;
-    const { shown, head, tall, gap, turner, bar } = roomy ? all : without;
-    const rows = { build: roomy ? shelves.build : firm, more: shelves.more };
-    this.shown = shown.more;
-    this.from = Math.max(0, Math.min(this.from, this.total - this.shown));
-    this.more = null;
-    this.turner.hide();
-    let top = y;
-    for (const { id, plate, label } of this.heads) {
-      const there = shown[id] > 0;
-      const folded = id === "more" && bar > 0;
-      plate
-        .setPosition(x, top)
-        .setSize(width - 1, head - 1)
-        .setVisible(open && there && !folded);
-      const line = Math.round(top + head / 2);
-      label.setPosition(x + 6, line).setVisible(open && there && !folded);
-      if (open && top === y) {
-        this.hint.setPosition(x + width - 5, line);
+    const step = tall + gap;
+    const start = y - Math.round(this.scroll);
+    const put = ({ button }: Shelved, at: number): void => {
+      const top = start + at + head + gap;
+      const seen = open && top < foot && top + tall > y + head;
+      button.setVisible(seen);
+      if (seen) {
+        button.place({ x, y: top, width, height: tall }, this.touch !== null);
+        button.cutOff(
+          y + head,
+          foot + NEWS,
+          top + tall > foot ? CUT_OFF : DEPTH.shop,
+          this.scene.scale.zoom,
+        );
       }
-      if (!there) {
-        continue;
+    };
+    const slots = this.items.filter(({ item }) => item.list === "more");
+    this.from = Math.max(0, Math.min(Math.floor((y - start - moreAt) / step), more - slots.length));
+    slots.forEach((entry, slot) => {
+      const row = this.from + slot;
+      entry.fits = row < more;
+      if (entry.fits) {
+        put(entry, moreAt + row * step);
+      } else {
+        entry.button.setVisible(false);
       }
-      if (folded && open) {
-        this.turner.place({ x, y: top, width: width - 1, height: bar }, label.text);
-      }
-      top += (folded ? bar : head) + gap;
-      const under = top;
-      top = this.stack(rows[id].slice(0, shown[id]), top, tall, gap);
-      if (id === "more" && open) {
-        this.more = { x, y: under, width, height: top - under };
-        if (turner > 0) {
-          this.turner.place({ x, y: top, width: width - 1, height: turner });
-          top += turner + gap;
+    });
+    let row = 0;
+    for (const entry of this.items) {
+      if (entry.item.list === "build") {
+        entry.fits = entry.onShelf;
+        if (entry.fits) {
+          put(entry, row * step);
+          row += 1;
+        } else {
+          entry.button.setVisible(false);
         }
       }
     }
-    return top;
+
+    const second = Math.max(y, start + moreAt);
+    const tops = { build: more > 0 ? Math.min(y, second - head - gap) : y, more: second };
+    const there = { build: build > 0 && tops.build > y - head, more: more > 0 && second < foot };
+    const host = there.build ? "build" : "more";
+    for (const { id, plate, label } of this.heads) {
+      const top = tops[id];
+      const depth = top + head > foot ? CUT_OFF : DEPTH.shop + OVER.head;
+      const line = Math.round(top + head / 2) - 2;
+      plate
+        .setPosition(x, top)
+        .setSize(width - 1, head - 1)
+        .setVisible(open && there[id])
+        .setDepth(depth);
+      label
+        .setPosition(x + 6, line)
+        .setVisible(open && there[id])
+        .setDepth(depth);
+      if (open && id === host) {
+        // The place at the end is for the way up.
+        const spare = this.last > 0 ? ARROW.width - 4 : 0;
+        this.hint
+          .setLetterSpacing(spare > 0 && width < NARROW ? -1 : 0)
+          .setPosition(x + width - 5 - spare, line)
+          .setVisible(this.defs.lesson() && !this.locked)
+          .setDepth(depth);
+      }
+    }
+    if (!open) {
+      this.hint.setDepth(DEPTH.shop);
+    }
+    this.point();
+  }
+
+  /** Draws the arrow at each end that has more of the list past it. */
+  private point(): void {
+    const { x, width } = this.area;
+    const { y, foot, head } = this.list;
+    const reach = this.touch === null ? 18 : Math.ceil(FINGER.good / this.touch);
+    const { tab, plate: sign } = look(this.look);
+    const news = foot + NEWS;
+    const left = x + width - 1 - ARROW.width;
+    for (const { way, art, zone } of this.arrows) {
+      const more = way < 0 ? this.scroll > 0.5 : this.scroll < this.last - 0.5;
+      const there = this.open === "build" && !this.locked && more;
+      art.clear().setVisible(there);
+      zone.setVisible(there);
+      if (!there) {
+        continue;
+      }
+      const top = way < 0 ? y : news - ARROW.height - 1;
+      if (way > 0) {
+        art.fillStyle(sign.trim).fillRect(left - 1, top - 1, ARROW.width + 2, ARROW.height + 2);
+        art.fillStyle(tab.open).fillRect(left, top, ARROW.width, ARROW.height + 1);
+      }
+      const middle = left + ARROW.width / 2;
+      const high = top + (way < 0 ? Math.floor((head - 6) / 2) : 3);
+      for (const [color, rim] of [
+        [PALETTE.ink, 1],
+        [PALETTE.gold, 0],
+      ] as const) {
+        art.fillStyle(color);
+        for (let row = 0; row < 5; row++) {
+          const half = (way < 0 ? row : 4 - row) + 1;
+          art.fillRect(middle - half - rim, high + row - rim, (half + rim) * 2, 1 + rim * 2);
+        }
+      }
+      zone
+        .setPosition(x + width - ARROW.reach, way < 0 ? y - 1 : news - reach)
+        .setSize(ARROW.reach, reach);
+    }
   }
 
   /** What happens once, with a line of words to spare under it. Returns where it ends. */
-  private arrangeSecond(y: number, foot: number, shelf: ReadonlyArray<Shelved>): number {
+  private arrangeSecond(y: number, foot: number): number {
     const { x, width } = this.area;
-    const { shown, tall, gap } = share(
-      width,
-      foot - y - LINE,
-      { build: 0, more: 0, once: shelf.length },
-      this.finger,
-    );
-    const top = shelf.length > 0 ? this.stack(shelf.slice(0, shown.once), y, tall, gap) : y + LINE;
-    if (this.open === "once") {
-      this.hint.setPosition(x + width - 5, top + LINE / 2);
-    }
-    return top + LINE;
-  }
-
-  /** Puts buttons one under the other, and returns where they end. */
-  private stack(shelf: ReadonlyArray<Shelved>, y: number, tall: number, gap: number): number {
-    const { x, width } = this.area;
-    shelf.forEach((entry, i) => {
-      entry.fits = true;
-      entry.button.setVisible(tabOf(entry.item.list) === this.open);
-      entry.button.place({ x, y: y + i * (tall + gap), width, height: tall });
+    const shelf = this.items.filter(({ item }) => item.list === "once");
+    const there = shelf.filter(({ onShelf }) => onShelf);
+    const { tall, gap } = share(width, foot - y - LINE, there.length, 0, this.touch);
+    shelf.forEach((entry) => {
+      entry.fits = entry.onShelf;
+      entry.button.setVisible(entry.onShelf && this.open === "once");
     });
-    return y + shelf.length * (tall + gap);
+    there.forEach(({ button }, i) => {
+      button.place({ x, y: y + i * (tall + gap), width, height: tall }, this.touch !== null);
+      button.cutOff(y, foot + NEWS, DEPTH.shop, this.scene.scale.zoom);
+    });
+    return y + (there.length > 0 ? there.length * (tall + gap) : LINE) + LINE;
   }
 }

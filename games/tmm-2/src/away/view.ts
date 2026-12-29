@@ -112,6 +112,7 @@ const view: MakeView = (stage) => {
   const lock = (locked: boolean): void => {
     veil.setVisible(locked);
     shut.setVisible(locked);
+    stage.shop.lock(locked);
     if (locked) {
       shut.copyPosition(stage.shop.corner);
       veil.setInteractive();

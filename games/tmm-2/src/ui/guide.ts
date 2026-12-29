@@ -11,6 +11,8 @@ export interface Nudge {
   says: string;
   /** How long he may dither before he is told. */
   afterMs: number;
+  /** Moves what it is about into sight once it is due, or returns false when that has to wait. It is done once, so whoever moves it away again is left alone. */
+  bring?: () => boolean;
   /** He is asleep, and this is over the dark. */
   inTheDark?: boolean;
 }
@@ -50,6 +52,7 @@ export class Guide {
   private readonly calm: () => boolean;
   private waiting = "";
   private waited = 0;
+  private brought = false;
   private time = 0;
 
   constructor(scene: Phaser.Scene, calm: () => boolean) {
@@ -85,9 +88,14 @@ export class Guide {
     if (key !== this.waiting) {
       this.waiting = key;
       this.waited = 0;
+      this.brought = false;
     }
     this.waited += deltaMs;
-    const due = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    const ripe = nudge !== null && this.waited >= nudge.afterMs;
+    if (ripe && spot === null && !this.brought) {
+      this.brought = nudge.bring?.() ?? true;
+    }
+    const due = ripe && spot !== null;
     this.light((due && spot.frame) || null, reading);
     const shown = due && !spot.silent;
     if (shown && !this.root.visible) {

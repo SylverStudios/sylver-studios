@@ -14,7 +14,7 @@ export interface KeyList {
 /** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
 export const SHOP_KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
   build: ["1", "2", "3"],
-  more: ["4", "5", "6", "", ""],
+  more: ["4", "5", "6", "", "", "", "", "", "", ""],
   once: ["7", "8", "9"],
 };
 const run = (list: ListId): string => {
@@ -28,8 +28,8 @@ export function keyList(era: EraId): KeyList {
     does: [
       ["SPACE", "Click yourself"],
       [run("build"), "Build, or answer a card"],
-      [run("more"), "Expand"],
-      [run("once"), "Publicity"],
+      [run("more"), "Upgrade"],
+      [run("once"), "Entertain"],
       ["M", "Bigger money"],
       ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],

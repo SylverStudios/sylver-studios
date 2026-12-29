@@ -1,70 +1,74 @@
-import type { ListId } from "./shop.ts";
+/** A shop narrower than this has no room for a price in words. */
+export const NARROW = 150;
+/** The least of anything that a finger may press, and what the tabs and arrows have, in pixels of the page. */
+export const FINGER = { least: 18, good: 24 };
+/** The name of a list, the space under everything, and how tall a row is: for a mouse, and for a finger on a wide or a narrow shop. */
+const LOOSE = { head: 13, gap: 2, least: 36, most: 54 };
+const TIGHT = { head: 11, gap: 1, least: 41, most: 54 };
+const NARROWER = { head: 11, gap: 1, least: 31, most: 38 };
+/** The news starts this far under the shop, and rows go on down to it. */
+export const NEWS = 2;
+/** How much of a row shows at the foot when there is more to see. */
+const PEEK = { least: 0.35, most: 0.65 };
 
-type Counts = Readonly<Record<ListId, number>>;
-
-export interface Shares {
-  /** How many of each list there is room for. */
-  shown: Counts;
-  /** How tall the name of a list is, and one of its buttons, and how far apart they are. */
+export interface Rows {
+  /** How tall the name of a list is, and one of its rows, and how far apart they are. */
   head: number;
   tall: number;
   gap: number;
-  /** How tall the strip is that moves the list of what he has. 0 if all of it fits. */
-  turner: number;
-  /** How tall that strip is when it is also the name of the list, for a finger. 0 if it is not. */
-  bar: number;
 }
 
-/** Buttons have three lines while there is room for them, and two on a phone. */
-const LOOSE = { head: 13, strip: 13, gap: 2, least: 33, most: 54 };
-const TIGHT = { head: 11, strip: 14, gap: 1, least: 23, most: 31 };
-/** A shop narrower than this has no room for a price in words. */
-export const NARROW = 150;
-/** What there is room for, from best to worst. The first that is new is bigger money, while there is any. */
-const FITS: ReadonlyArray<Counts> = [
-  { build: 4, more: 5, once: 3 },
-  { build: 4, more: 4, once: 3 },
-  { build: 4, more: 3, once: 3 },
-  { build: 3, more: 3, once: 3 },
-];
-const CRAMPED: ReadonlyArray<Counts> = [
-  ...FITS,
-  { build: 3, more: 2, once: 3 },
-  { build: 2, more: 2, once: 3 },
-  { build: 2, more: 1, once: 3 },
-];
+export interface Shelves extends Rows {
+  /** How far down the first list the second one starts, with its name. */
+  moreAt: number;
+  /** How far the lists can have moved up when they come to rest, from the top to the end: always with a whole row under the name. */
+  stops: ReadonlyArray<number>;
+}
 
-/** Shares out a tab among its lists, so that every one of them is in sight. No button is shorter than a `finger`. */
-export function share(width: number, height: number, there: Counts, finger = 0): Shares {
-  const tries = [
-    ...(width < NARROW ? [] : FITS).map((counts) => ({ counts, ...LOOSE })),
-    ...CRAMPED.map((counts) => ({ counts, ...TIGHT })),
-  ].map(({ counts, head, strip, gap, ...row }) => {
-    const shown = {
-      build: Math.min(counts.build, there.build),
-      more: Math.min(counts.more, there.more),
-      once: Math.min(counts.once, there.once),
-    };
-    const least = Math.max(row.least, finger);
-    const turns = shown.more < there.more;
-    const turner = turns && finger === 0 ? strip : 0;
-    const bar = turns && finger > 0 ? Math.min(finger, Math.round(height / 4)) : 0;
-    // The tab says what the last list is, so it has no name of its own.
-    const heads = [shown.build, shown.more].filter((count) => count > 0).length;
-    const buttons = Math.max(1, shown.build + shown.more + shown.once);
-    const free = height - heads * (head + gap) - (turner && turner + gap) - (bar && bar - head);
-    const tall = Math.min(Math.max(row.most, least), Math.floor(free / buttons) - gap);
-    return {
-      shown,
-      head,
-      gap,
-      turner,
-      bar,
-      least,
-      tall,
-    };
-  });
-  const { shown, head, tall, gap, turner, bar } =
-    tries.find((each) => each.tall >= each.least) ?? tries.at(-1)!;
-  return { shown, head, tall, gap, turner, bar };
+/**
+ * How tall rows are, with the names of `heads` lists among them. They fill the shop if all of them fit.
+ * If not, they are as short as they can be with the last one in sight cut off about halfway. `zoom` is
+ * how big a pixel is on the page for a finger, and null for a mouse.
+ */
+export function share(
+  width: number,
+  height: number,
+  rows: number,
+  heads: number,
+  zoom: number | null,
+): Rows {
+  const { head, gap, least, most } = zoom === null ? LOOSE : width < NARROW ? NARROWER : TIGHT;
+  const free = height - heads * (head + gap);
+  if (rows * (least + gap) <= free) {
+    return { head, gap, tall: Math.min(most, Math.floor(free / Math.max(1, rows)) - gap) };
+  }
+  for (let tall = least; tall <= most; tall++) {
+    const part = (free / (tall + gap)) % 1;
+    if (part >= PEEK.least && part <= PEEK.most) {
+      return { head, gap, tall };
+    }
+  }
+  return { head, gap, tall: least };
+}
+
+/** Two lists, one under the other, each under its name if there is anything in it. */
+export function shelve(
+  width: number,
+  height: number,
+  { build, more }: { build: number; more: number },
+  zoom: number | null,
+): Shelves {
+  const heads = [build, more].filter((each) => each > 0).length;
+  const { head, tall, gap } = share(width, height, build + more, heads, zoom);
+  const step = tall + gap;
+  const lead = head + gap;
+  const moreAt = build > 0 ? lead + build * step : 0;
+  const end = more > 0 ? moreAt + lead + more * step : moreAt;
+  const over = end - gap - height;
+  const tops = [
+    ...Array.from({ length: build }, (_, i) => i * step),
+    ...Array.from({ length: more }, (_, i) => moreAt + i * step),
+  ];
+  const last = over > 0 ? tops.findIndex((top) => top >= over) : 0;
+  return { head, tall, gap, moreAt, stops: tops.length > 0 ? tops.slice(0, last + 1) : [0] };
 }

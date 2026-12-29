@@ -560,18 +560,18 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
   const tall = {
     viewport: { width: 390, height: 760 },
     scale: 1,
-    label: [85, 474],
-    middle: [100, 519],
-    publicity: [150, 415],
+    label: [85, 440],
+    middle: [100, 494],
+    entertain: [142, 387],
   };
   const short = {
     viewport: { width: 390, height: 664 },
     scale: 3,
-    label: [125, 471],
-    middle: [100, 515],
-    publicity: [130, 425],
+    label: [125, 453],
+    middle: [100, 502],
+    entertain: [140, 397],
   };
-  for (const { viewport, scale, label, middle, publicity } of [tall, short]) {
+  for (const { viewport, scale, label, middle, entertain } of [tall, short]) {
     const { page, errors, context } = await openStill(viewport, save, { hasTouch: true, scale });
     await page.touchscreen.tap(195, 380);
     await play(page, 0.5);
@@ -592,7 +592,7 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
       ["shore-haven"],
       "and so does its middle",
     );
-    await page.touchscreen.tap(...publicity);
+    await page.touchscreen.tap(...entertain);
     await play(page, 0.5);
     await page.touchscreen.tap(...label);
     await play(page, 0.5);
@@ -822,6 +822,76 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
 const MAR_A_LAGO = [950, 422];
 const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
 const story = (page) => page.evaluate(() => document.body.dataset.open);
+/** Everything is for sale, and he can pay for all of it. */
+const spree = (era, things, state = {}) => ({
+  version: 6,
+  savedAt: Date.now(),
+  state: {
+    era,
+    cash: 1e24,
+    lifetimeEarned: 1e24,
+    clicks: 50,
+    mechanics: {
+      ...begun,
+      visitors: { seed: 7, wait: 900 },
+      works: { seed: 7, quiet: 900, done: things },
+    },
+    ...state,
+  },
+});
+const boughtMore = ({ mechanics }) =>
+  Object.values(mechanics.works.more ?? {}).reduce((sum, each) => sum + each, 0);
+
+test("a finger moves the list for sale, and buys nothing by it", { timeout: 90_000 }, async () => {
+  const things = JSON.parse(await readFile(new URL("../src/away/things.json", import.meta.url)));
+  const has = things.filter(({ era }) => era === "second-term").slice(0, 25);
+  const { page, errors, context } = await openStill(
+    { width: 390, height: 664 },
+    spree(
+      "second-term",
+      has.map(({ id }) => id),
+    ),
+    { hasTouch: true },
+  );
+  const [row, step] = [448, 43];
+  await page.touchscreen.tap(195, 380);
+  await play(page, 0.5);
+  const touch = await context.newCDPSession(page);
+  const send = (type, y) =>
+    touch.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 60, y }] : [] });
+  await send("touchStart", row + 3 * step);
+  for (let up = 0; up <= 4 * step; up += step / 2) {
+    await send("touchMove", row + 3 * step - up);
+    await play(page, 0.05);
+  }
+  await send("touchEnd");
+  await play(page, 1);
+  const moved = await savedState(page);
+  assert.deepEqual([moved.mechanics.works.done.length, boughtMore(moved)], [has.length, 0]);
+  await page.touchscreen.tap(100, row);
+  await play(page, 0.5);
+  assert.equal(boughtMore(await savedState(page)), 1, "UPGRADE is at the top now");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("whoever never upgrades is brought to where that is", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill(
+    { width: 390, height: 664 },
+    spree("casinos", ["harrahs-trump-plaza"]),
+    { hasTouch: true, scale: 3 },
+  );
+  await page.touchscreen.tap(195, 380);
+  await play(page, 10);
+  // Something new was here until the list moved up by a row.
+  await page.touchscreen.tap(100, 585);
+  await play(page, 0.5);
+  const { mechanics } = await savedState(page);
+  assert.deepEqual([mechanics.works.done.length, boughtMore({ mechanics })], [1, 1]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test(
   "a moment waits under the mouse, goes at a click, and opens only at MORE",
   { timeout: 90_000 },

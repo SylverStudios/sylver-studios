@@ -68,8 +68,10 @@ import {
   addsBriefly,
   grewTo,
   moreTip,
+  MORE,
   MORE_TIP,
   mysteryTip,
+  BUILD,
   ONCE,
   priceBriefly,
   ONCE_TIP,
@@ -155,9 +157,9 @@ export class AwayScene extends GameScene {
   protected override makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
       lists: {
-        build: { label: "BUILD" },
+        build: { label: BUILD },
         more: {
-          label: "EXPAND",
+          label: MORE,
           tip: () => MORE_TIP,
           count: (state) => moreOffers(state).length,
         },
@@ -291,17 +293,23 @@ export class AwayScene extends GameScene {
     const [next] = forSale(state, "build");
     const ready = next !== undefined && canBuy(state, next);
     const { done, more, told } = works.of(state);
-    const { first, rows } = this.shop;
-    const row = lesson(state, moreOffers(state).slice(first, first + rows));
-    const expand = (afterMs: number) => {
+    const all = moreOffers(state);
+    const { first, sight } = this.shop;
+    // One that is in sight if any of those will do, or else the list moves. On the other tab it is the tab that lights up.
+    const near = sight && lesson(state, all.slice(sight.from, sight.to));
+    const row = near === null ? lesson(state, all) : sight!.from + near;
+    const upgrade = (afterMs: number) => {
+      if (row === null) {
+        return null;
+      }
       // It waits all over again whenever he has spent something.
       const spent = [told, state.mintTier, Object.keys(state.cronies).length].join();
-      return row === null
-        ? null
-        : say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(this.more[row]));
+      const button = near !== null ? this.more[row - first] : sight ? undefined : this.more[0];
+      const { nudge, spot } = say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(button));
+      return { nudge: { ...nudge, bring: () => this.shop.bring("more", row) }, spot };
     };
     if (state.era !== "trust-fund-kid") {
-      return ready && next.kind === "finale" ? null : expand(DITHERS);
+      return ready && next.kind === "finale" ? null : upgrade(DITHERS);
     }
     if (state.clicks < CLICKS) {
       return say("him", state.clicks === 0 ? `${VERB} YOURSELF` : "AGAIN", 700, him);
@@ -314,7 +322,7 @@ export class AwayScene extends GameScene {
       return say("fred", "HIRE FATHER", 2500, tag && above(tag));
     }
     if (row !== null && Object.keys(more).length === 0) {
-      return expand(1500);
+      return upgrade(1500);
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {
@@ -322,7 +330,7 @@ export class AwayScene extends GameScene {
     }
     return ready && next.kind === "finale"
       ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
-      : expand(DITHERS);
+      : upgrade(DITHERS);
   }
 
   /** What ends the era has just come up for sale. It is shown once its row is in sight. */
@@ -338,7 +346,11 @@ export class AwayScene extends GameScene {
       return;
     }
     this.last = "due";
-    if (this.covered || this.shop.way(lot)?.to !== "button") {
+    if (this.covered) {
+      return;
+    }
+    if (this.shop.way(lot)?.to !== "button") {
+      this.shop.bring("build", 0);
       return;
     }
     this.last = null;
@@ -504,7 +516,7 @@ export class AwayScene extends GameScene {
           return !offer
             ? null
             : offer.how === "mystery"
-              ? this.covert(state, offer)
+              ? this.covert(offer)
               : this.printed(state, offer);
         },
         tips: {
@@ -526,7 +538,7 @@ export class AwayScene extends GameScene {
   }
 
   /** Gives nothing away but the shape of it, in lines as long as those of any other row. */
-  private covert(state: GameState, { thing }: Mystery): ButtonFace {
+  private covert({ thing }: Mystery): ButtonFace {
     return {
       id: `mystery/${thing.id}`,
       title: "??????? ????",
@@ -534,7 +546,6 @@ export class AwayScene extends GameScene {
       detail: "?????????",
       brief: { price: "?????", detail: "??????" },
       mystery: true,
-      yields: forSale(state, "build").length > 0,
       progress: 0,
       ready: false,
       frame: 0,
@@ -554,6 +565,7 @@ export class AwayScene extends GameScene {
       detail: fresh ? offers(state, thing) : adds(offer),
       brief: {
         price: priceBriefly(price),
+        exact: tightMoney(price),
         detail: fresh ? offersBriefly(state, thing) : addsBriefly(offer),
       },
       golden: how === "upgrade",
@@ -646,7 +658,7 @@ export class AwayScene extends GameScene {
       power: 1.1,
       target: till,
     });
-    const what = over.length > 1 ? "PUBLICITY" : name.toUpperCase();
+    const what = over.length > 1 ? "ENTERTAINMENT" : name.toUpperCase();
     const paid = over.reduce((sum, { lump }) => sum + lump, 0);
     this.announce(spot, `${what}: +${tightMoney(paid)}`, PALETTE.green);
   }

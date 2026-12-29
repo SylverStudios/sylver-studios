@@ -73,11 +73,13 @@ export const fameTip = (state: GameState): Tip => ({
   body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.${infamyOf(state) > 0 && state.era === RETURN.era ? ` Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.` : ""}`,
 });
 
-/** The tab with what happens only once. */
-export const ONCE = "PUBLICITY";
+/** What the lists are called: what is new, what he has and can put more into, and what happens only once. */
+export const BUILD = "BUILD";
+export const MORE = "UPGRADE";
+export const ONCE = "ENTERTAIN";
 
 export const ONCE_TIP: Tip = {
-  title: "Publicity",
+  title: "Entertain",
   body: "Each of these happens once. It adds to your fame, and fame makes everything you own pay more, for good.",
 };
 
@@ -92,8 +94,8 @@ export const gave = ({ works: more = 0, fame = 0, buff }: Tribute): string =>
     .join("\n");
 
 export const MORE_TIP: Tip = {
-  title: "Expand",
-  body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and an upgrade may come up for sale.",
+  title: "Upgrade",
+  body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and a golden upgrade may come up for sale.",
 };
 
 /** For whoever wants the sum done for him: what each dollar brings in, if all of them are back in so many seconds. */
@@ -485,7 +487,9 @@ export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Ti
   const step = thing.steps?.[has];
   const real = step ? ` Next is ${step}, as it really was.` : "";
   const next =
-    has < needs ? ` Put money in ${times(needs - has)}, and an upgrade comes up for sale.` : "";
+    has < needs
+      ? ` Put money in ${times(needs - has)}, and a golden upgrade comes up for sale.`
+      : "";
   return {
     title: `More of ${thing.name}`,
     body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${real}${next}`,
