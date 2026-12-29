@@ -1,11 +1,7 @@
 import type { MechanicAssets } from "../assets.ts";
 import { PITCHES } from "./pitches.ts";
-import products from "./products.json";
 
-/** Imports no rules: these files load before the economy does. */
 const assets: MechanicAssets = {
-  images: products.flatMap(({ id }) => [`grift/${id}` as const, `grift/${id}-small` as const]),
-  sounds: ["grift/launch", "grift/collapse"],
   voice: {
     ...PITCHES,
     "grift/pitch": {

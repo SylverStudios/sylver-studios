@@ -61,7 +61,7 @@ export interface Conducting {
   speed: number;
 }
 
-const LAYER_NAMES = ["frenzy", "heat"] as const;
+const LAYER_NAMES = ["frenzy"] as const;
 const SILENT = 0.001;
 const CUT_SPEED = 12;
 const FADE_SPEED = 1.5;
@@ -73,7 +73,7 @@ export class Band {
   private readonly scene: Studio;
   private readonly playing = new Map<string, Playing>();
   private readonly asked = new Set<string>();
-  private readonly layers: Record<LayerName, number> = { frenzy: 0, heat: 0 };
+  private readonly layers: Record<LayerName, number> = { frenzy: 0 };
   private readonly build = new Build();
   private loudness = 0;
   private era: EraId | null = null;

@@ -49,7 +49,6 @@ The rules of the game are in `src/away`, on top of everything below. An earlier 
 - `src/layout.ts` places every region of the screen.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
-- `src/ui/us-map.ts` is the map of the states, which turn gold one at a time. No era uses it yet.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
 - `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colors. `src/art/drawn.ts` draws the button rims, dock buttons and counter edge in code, because they have to meet the pixel grid exactly.
 - `src/audio/lines.ts` lists what Trump says at each moment, and `src/audio/voice.ts` decides whether he says it. Every line is a real recording in `public/audio/voice`, and a `sources*.json` beside them gives its transcript, event, date and URL; a test fails if a clip and its source ever part ways. ARCHITECTURE.md covers the rules and how to add a line.

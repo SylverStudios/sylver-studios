@@ -1,17 +1,9 @@
 import type { MechanicAssets } from "../assets.ts";
-import deals from "./deals.json";
 
-/** His recording of each line in `last-words.json`, over silence. */
+/** The last things he says, one after another. */
 const LAST_CLIPS = ["try-to-get-to-heaven", "not-doing-well", "totem-pole"];
 
 const assets: MechanicAssets = {
-  images: [
-    "golden-age/nameplate",
-    /** For an achievement. */
-    "golden-age/flag",
-    ...deals.flatMap(({ id }) => [`golden-age/${id}` as const, `golden-age/${id}-stamp` as const]),
-  ],
-  sounds: ["golden-age/mount", "golden-age/strike", "golden-age/brand", "golden-age/gild"],
   voice: {
     "golden-age/gulf": {
       clips: ["gulf-of-trump", "gulf-beautiful-name", "gulf-of-america"],
