@@ -9,12 +9,9 @@ import { object } from "valibot";
 import { deserialize, serialize } from "../../economy/save.ts";
 import { factsOf, quoteFor, VISITORS, visitorsIn } from "./visitors.ts";
 import model, { arrive, crossing, press } from "./model.ts";
-import { CARDS, FLUSHES, PENGUINS, RULES } from "./rules.ts";
+import { CARDS, FLUSHES, RULES } from "./rules.ts";
 import { FIRST_WAIT, visitors, WALL } from "./slot.ts";
 import { notices, tag, visitorTip } from "./words.ts";
-
-const NOON = 12;
-const LATE = 2;
 
 const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   ...createGame(),
@@ -29,7 +26,7 @@ const meet = (id: string, state = during(eraOf(id))): GameState => arrive(state,
 const eraOf = (id: string): EraId => ERAS.find((era) => factsOf(id).eras.includes(era.id))!.id;
 const pressed = (state: GameState, times: number, choice = 0): GameState =>
   Array.from({ length: times }).reduce<GameState>(
-    (current) => press(current, choice, NOON) ?? current,
+    (current) => press(current, choice) ?? current,
     state,
   );
 const gone = (state: GameState): GameState => advance(state, 60);
@@ -111,7 +108,7 @@ describe("what crosses the screen", () => {
     expect(back && visitors.of(back)).toEqual(visitors.of(state));
   });
 
-  it("keeps what has been seen through bankruptcy, but not what is on the wall", () => {
+  it("keeps what has been seen when he starts over, but not what is on the wall", () => {
     const after = visitors.of(restart(pressed(meet("time-cover"), 1)));
     expect(after).toMatchObject({ wall: 0, now: null, caught: { "time-cover": 1 } });
   });
@@ -144,18 +141,10 @@ describe("each one does something else", () => {
 
   it("gives extra points only in order", () => {
     const state = meet("five-words");
-    const right = CARDS.reduce((current, _, card) => press(current, card, NOON)!, state);
-    const wrong = press(press(state, 0, NOON)!, 3, NOON)!;
+    const right = CARDS.reduce((current, _, card) => press(current, card)!, state);
+    const wrong = press(press(state, 0)!, 3)!;
     expect(told(right)?.pay).toBeGreaterThan(told(wrong)!.pay * 5);
     expect(crossing(wrong)).toBeNull();
-  });
-
-  it("taxes each penguin once", () => {
-    const one = press(meet("penguins"), 2, NOON)!;
-    expect(press(one, 2, NOON)).toBeNull();
-    const all = [0, 1, 3, 4].reduce((current, i) => press(current, i, NOON)!, one);
-    expect(visitors.of(all).caught.penguins).toBe(1);
-    expect(PENGUINS).toBe(5);
   });
 
   it("wants the five million back, but only what is left of it", () => {
@@ -164,14 +153,6 @@ describe("each one does something else", () => {
     expect(lent.cash).toBeGreaterThan(1000);
     expect(gone(lent).cash).toBeCloseTo(10);
     expect(gone({ ...lent, cash: 5 }).cash).toBe(0);
-  });
-
-  it("stops everything for three seconds, and then runs at three times the speed", () => {
-    const state = meet("un-escalator");
-    const stopped = pressed(state, 1);
-    expect(rates(stopped).perSecond).toBe(0);
-    expect(rates(advance(stopped, 3.1)).perSecond).toBeCloseTo(rates(state).perSecond * 3);
-    expect(rates(advance(stopped, 19)).perSecond).toBeCloseTo(rates(state).perSecond);
   });
 
   it("clicks for him while the autopen runs", () => {
@@ -203,29 +184,13 @@ describe("each one does something else", () => {
     }
   });
 
-  it("turns Florida gold", () => {
-    expect(pressed(meet("statue"), 1).gilded).toContain("Florida");
-  });
-
   it("goes in whether he touches it or not", () => {
     const state = meet("golf-ball", during("exile", { working: [] }));
     expect(told(gone(state))?.pay).toBe(told(pressed(state, 1))?.pay);
   });
 
-  it("is worth more clicks after midnight", () => {
-    const state = meet("fifty-five");
-    const clicked = (hour: number): number => press(state, 0, hour)!.clicks;
-    expect([clicked(NOON), clicked(LATE)]).toEqual([20, 55]);
-  });
-
   it("says so wherever it changes the money for a while", () => {
-    for (const id of [
-      "short-fingers",
-      "home-alone",
-      "sixty-eight",
-      "sharpie-map",
-      "un-escalator",
-    ]) {
+    for (const id of ["short-fingers", "home-alone", "sixty-eight", "sharpie-map"]) {
       const said = notices(pressed(meet(id), 1));
       expect(said, id).toHaveLength(1);
       expect(said[0]!.tip.body, id).not.toBe("");
@@ -233,14 +198,14 @@ describe("each one does something else", () => {
   });
 });
 
-it("tells Heat what cools it and what does not", () => {
+it("tells the others what he caught and what got away", () => {
   const heard: Array<string> = [];
   const undo = install(
-    defineMechanic(defineSlot("heat-ear", {}, object({})), {
+    defineMechanic(defineSlot("ear", {}, object({})), {
       unlock: "casinos",
       react(state, event) {
         if (event.type === "mechanic" && event.from === "visitors") {
-          heard.push(`${event.what} ${event.amount ?? ""}`.trim());
+          heard.push(event.what);
         }
         return state;
       },
@@ -249,7 +214,7 @@ it("tells Heat what cools it and what does not", () => {
   pressed(meet("toilet"), FLUSHES);
   gone(meet("served"));
   undo();
-  expect(heard).toEqual(["cooled 2", "caught", "heated 1", "missed"]);
+  expect(heard).toEqual(["caught", "missed"]);
 });
 
 describe("quotes", () => {

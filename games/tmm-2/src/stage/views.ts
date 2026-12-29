@@ -63,14 +63,6 @@ export class Views {
     return [...this.shown.values()].some((view) => view.covers?.() ?? false);
   }
 
-  /** What the first of them with something to say has to say about a new run. */
-  greeting(): string | null {
-    return [...this.shown.values()].reduce<string | null>(
-      (said, view) => said ?? view.greeting?.() ?? null,
-      null,
-    );
-  }
-
   firstKey(key: string, repeat: boolean): boolean {
     return [...this.shown.values()].some((view) => view.firstKey?.(key, repeat) ?? false);
   }

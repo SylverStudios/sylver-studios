@@ -6,25 +6,28 @@ import type { Stage } from "../../stage/stage.ts";
 import { fit } from "../../ui/fit.ts";
 import { markAt } from "../../ui/mark.ts";
 import type { Page } from "../../ui/overlays.ts";
-import { pager } from "../../ui/pager.ts";
 import { cite } from "../statistics/rows.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 import type { Achievement } from "./list.ts";
 import { earnedCount, isEarned, read } from "./model.ts";
 import { achievements } from "./slot.ts";
 
-const CELL = 29;
+/** As many in a row as makes every row full. */
+const COLUMNS = 9;
+/** How much room each gets. The least reaches a little into the margins of the narrowest card. */
+const CELL = { least: 28, most: 41 };
 const HEAD = 14;
 const SHADOW = 0x1c_07_0b;
 const PLATE = { earned: 0x7c_28_34, locked: 0x5a_1c_28 };
 const PICTURE = { width: 84, height: 74 };
-/** On a phone the picture is the small one, twice the size. */
+/** On a phone, where the card is narrower than this, the picture is the small one, twice the size. */
+const NARROW = 300;
 const SMALL = 60;
 const MOTH = { afterMs: 3500, size: 28 };
 
 const two = (part: number): string => String(part).padStart(2, "0");
 
-/** "Dec 23, 2026". Zero is from before anybody was counting. */
+/** "Dec 23, 2026". */
 const day = (time: number): string => {
   const at = new Date(time);
   return dated(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`);
@@ -35,9 +38,6 @@ export function gallery(stage: Stage): void {
   const { scene } = stage;
   /** The one whose story is open. */
   let chosen: number | null = null;
-  /** One that has to be on the sheet he sees, until he turns it. */
-  let wanted: number | null = null;
-  let sheet = 0;
 
   const page: Page = (card, area) => {
     const { unopened } = achievements.of(stage.state);
@@ -46,15 +46,8 @@ export function gallery(stage: Stage): void {
       card.add(thing);
       return thing;
     };
-    const right = area.x + area.width;
-    const columns = Math.floor(area.width / CELL);
-    const lines = columns * 5 >= ACHIEVEMENTS.length ? 5 : 4;
-    const each = columns * lines;
-    const sheets = Math.ceil(ACHIEVEMENTS.length / each);
-    if (wanted !== null) {
-      sheet = Math.floor(wanted / each);
-    }
-    sheet = Math.min(sheet, sheets - 1);
+    const small = area.width < NARROW;
+    const cell = Math.max(CELL.least, Math.min(CELL.most, Math.floor(area.width / COLUMNS)));
 
     add(
       scene.add
@@ -66,32 +59,20 @@ export function gallery(stage: Stage): void {
         )
         .setTint(PALETTE.gold),
     );
-    if (sheets > 1) {
-      const isNewOn = {
-        before: ACHIEVEMENTS.slice(0, sheet * each).some(isNew),
-        after: ACHIEVEMENTS.slice((sheet + 1) * each).some(isNew),
-      };
-      const now = { page: sheet, pages: sheets, isNew: isNewOn };
-      pager(scene, card, { right, y: area.y }, now, (turned) => {
-        sheet = turned;
-        wanted = null;
-        stage.audio.play("ui-press", 0.4);
-        stage.overlays.build();
-      });
-    }
 
-    const left = area.x + Math.floor((area.width - columns * CELL) / 2);
+    const left = area.x + Math.floor((area.width - COLUMNS * cell) / 2);
     const top = area.y + HEAD;
     const spot = (i: number) => ({
-      x: left + (i % columns) * CELL + CELL / 2 - 0.5,
-      y: top + Math.floor((i % each) / columns) * CELL + CELL / 2 - 0.5,
+      x: left + (i % COLUMNS) * cell + cell / 2 - 0.5,
+      y: top + Math.floor(i / COLUMNS) * cell + cell / 2 - 0.5,
     });
     const ring = scene.add
-      .rectangle(0, 0, CELL - 1, CELL - 1)
+      .rectangle(0, 0, cell - 1, cell - 1)
       .setStrokeStyle(2, PALETTE.gold)
       .setVisible(false);
     const story = scene.add.container(0, 0);
-    const pane = { y: top + lines * CELL + 5, height: 0 };
+    const lines = Math.ceil(ACHIEVEMENTS.length / COLUMNS);
+    const pane = { y: top + lines * cell + 5, height: 0 };
     pane.height = area.y + area.height - pane.y;
 
     const marks = new Map<string, Phaser.GameObjects.Rectangle>();
@@ -113,20 +94,18 @@ export function gallery(stage: Stage): void {
         return;
       }
       const { x, y } = spot(chosen);
-      ring.setVisible(Math.floor(chosen / each) === sheet).setPosition(x, y);
-      story.add(describe(stage, ACHIEVEMENTS[chosen]!, chosen, { ...area, ...pane }, sheets > 1));
+      ring.setVisible(true).setPosition(x, y);
+      story.add(describe(stage, ACHIEVEMENTS[chosen]!, chosen, { ...area, ...pane }, small));
     };
-    ACHIEVEMENTS.slice(sheet * each, (sheet + 1) * each).forEach((it, k) => {
-      const i = sheet * each + k;
+    ACHIEVEMENTS.forEach((it, i) => {
       const { x, y } = spot(i);
       const earned = isEarned(stage.state, it.id);
       add(
         scene.add
-          .rectangle(x, y, CELL - 2, CELL - 2, earned ? PLATE.earned : PLATE.locked)
+          .rectangle(x, y, cell - 2, cell - 2, earned ? PLATE.earned : PLATE.locked)
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", () => {
             chosen = i;
-            wanted = i;
             stage.note((state) => read(state, it.id));
             marks.get(it.id)?.setVisible(false);
             stage.audio.play("ui-press", 0.35, earned ? 1.1 : 0.9);
@@ -139,7 +118,7 @@ export function gallery(stage: Stage): void {
           : scene.add.image(x, y, "achievements/icons", i).setTint(earned ? 0xff_ff_ff : SHADOW),
       );
       if (isNew(it)) {
-        marks.set(it.id, add(markAt(scene, x + 10, y - 10)));
+        marks.set(it.id, add(markAt(scene, x + cell / 2 - 4.5, y - cell / 2 + 4.5)));
       }
     });
     add(ring);
@@ -157,11 +136,8 @@ export function gallery(stage: Stage): void {
   };
   stage.overlays.fill("achievements", page, {
     unread: () => achievements.of(stage.state).unopened.length,
-    // At the sheet he looked at last, unless there is something new.
     opens: () => {
-      const newest = achievements.of(stage.state).unopened.at(-1);
       chosen = null;
-      wanted = newest === undefined ? null : ACHIEVEMENTS.findIndex(({ id }) => id === newest);
     },
   });
 }
@@ -222,15 +198,13 @@ function describe(
     const line = note(x, words);
     return line.setX(Math.min(x, area.x + area.width - line.width));
   };
-  const won = time ? `SINCE ${day(time).toUpperCase()}` : "ALREADY";
+  const since = earned ? `YOURS SINCE ${day(time).toUpperCase()}` : "";
   const notes = small
     ? [
         cited(earned ? cite(it) : "NOT YET"),
-        ...(earned
-          ? [note(area.x, `YOURS ${won}`.replaceAll(/ (?=[A-Z]{3} |ALREADY)|, /g, "\n"))]
-          : []),
+        ...(earned ? [note(area.x, since.replaceAll(/ (?=[A-Z]{3} )|, /g, "\n"))] : []),
       ]
-    : [cited(earned ? `${cite(it)}. YOURS ${won}.` : "NOT YET")];
+    : [cited(earned ? `${cite(it)}. ${since}.` : "NOT YET")];
   return [picture(), name, body, ...notes];
 }
 

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-29",
+    "lines": [
+      "A game in progress starts over with this version, and so do your achievements and statistics.",
+      "ACHIEVEMENTS now holds the 27 that can be earned.",
+      "STATISTICS no longer has the rows that never moved."
+    ]
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-29",
     "lines": [
@@ -223,14 +232,6 @@
       "You pay up front, and a building takes time to go up before it earns you anything.",
       "Some finished buildings ask you to decide something, with the odds printed on every answer.",
       "This game covers two eras so far."
-    ]
-  },
-  {
-    "version": "0.1.0",
-    "date": "2026-12-24",
-    "lines": [
-      "You are playing the first alpha, so expect the game to change.",
-      "When a change affects how you play, you can read about it here."
     ]
   }
 ]

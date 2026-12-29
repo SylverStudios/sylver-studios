@@ -27,8 +27,6 @@ export interface Layout {
   trump: Rect;
   /** The nameplate of the current era, above the map. */
   era: Rect;
-  /** The Heat meter, above the map on the other side of the eagle. */
-  heat: Rect;
   map: Rect;
   /** The two lists of what there is to buy. */
   shop: Rect;
@@ -98,7 +96,6 @@ export function layout(width: number, height: number): Layout {
       cash: { x: 0, y: 4, width: left, height: CASH },
       trump: { x: 0, y: CASH, width: left, height: body - CASH - 6 },
       era: { x: left, y: 2, width: plate, height: EAGLE.height },
-      heat: { x: left + middle - 4 - plate, y: 2, width: plate, height: EAGLE.height },
       map: {
         x: left,
         y: EAGLE.height,
@@ -132,7 +129,6 @@ export function layout(width: number, height: number): Layout {
     croniesFrom: 4,
     shop: { x: 3, y: stage, width: left - 4, height: body - stage - 2 },
     trump,
-    heat: { x: left + 2, y: body - PLATE - 2, width: trump.width - 6, height: PLATE },
     ticker,
   };
 }

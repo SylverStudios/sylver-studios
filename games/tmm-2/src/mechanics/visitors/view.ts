@@ -55,18 +55,9 @@ const MANNERS_BY_ID = {
   fries: { caught: "visitors/chomp" },
   "garbage-truck": { arrives: "visitors/horn", pressed: "visitors/catch", caught: "visitors/horn" },
   hannibal: { path: "halt", caught: "visitors/chomp" },
-  "un-escalator": { path: "climb", caught: "visitors/halt" },
   autopen: { path: "halt", caught: "visitors/pen" },
-  "peace-prize": { path: "halt" },
-  penguins: {
-    arrives: "visitors/squawk",
-    pressed: "visitors/squawk",
-    caught: "visitors/squawk",
-  },
-  "fifty-five": { path: "halt", arrives: "visitors/ping", caught: "visitors/ping" },
   jesus: { path: "halt", arrives: "visitors/choir", caught: "visitors/choir" },
   shoes: { caught: "hire" },
-  statue: { path: "halt", caught: "visitors/choir" },
 } satisfies Record<string, Manner>;
 const MANNERS: ReadonlyMap<string, Manner> = new Map(Object.entries(MANNERS_BY_ID));
 
@@ -125,7 +116,7 @@ const view: MakeView = (stage) => {
     const before = stage.state;
     const { n = 0 } = visitors.of(before).told ?? {};
     const at = choice === null ? visitor.point : visitor.target(choice);
-    if (!stage.act((state) => press(state, choice ?? 0, new Date().getHours()))) {
+    if (!stage.act((state) => press(state, choice ?? 0))) {
       return;
     }
     const { told, said } = visitors.of(stage.state);
@@ -173,8 +164,7 @@ const view: MakeView = (stage) => {
 
   /** Something to answer stops everything. Something to read stops nothing, and is crossed in front of. */
   const wait = (): void => {
-    const { kind } = stage.floor;
-    const behind = kind === "case" || kind === "dilemma";
+    const { taken: behind } = stage.floor;
     if (visitors.of(stage.state).behind !== behind) {
       stage.note((state) => visitors.put(state, { behind }));
     }
@@ -200,17 +190,9 @@ const view: MakeView = (stage) => {
           juice.shake(0.6);
         }
         break;
-      case "un-escalator":
-        juice.hitPause(220);
-        juice.shake(0.7);
-        break;
       case "jesus":
         juice.flash(0xff_f2_b0, 0.8, 1100);
         juice.ring(x, y, 170, PALETTE.gold);
-        break;
-      case "statue":
-        marks.shine(juice, stage.state.mintTier);
-        juice.shake(0.5);
         break;
       case "sharpie-map":
         marks.draw({ x, y });

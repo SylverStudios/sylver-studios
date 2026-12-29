@@ -197,7 +197,7 @@ export class Band {
   private startParts(era: EraId): void {
     const { calm, parts } = MUSIC[era];
     const lead = this.playing.get(calm);
-    if (!lead || !parts) {
+    if (!lead) {
       return;
     }
     for (const name of PARTS) {
@@ -273,7 +273,7 @@ export class Band {
     if (file === calm) {
       return this.build.calm;
     }
-    const part: PartName | undefined = PARTS.find((name) => parts?.[name].file === file);
+    const part: PartName | undefined = PARTS.find((name) => parts[name].file === file);
     return part ? this.build.part(part) : 1;
   }
 

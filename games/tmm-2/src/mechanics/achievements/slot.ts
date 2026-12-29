@@ -1,9 +1,7 @@
 import {
   array,
   finite,
-  integer,
   minValue,
-  nullable,
   number,
   object,
   optional,
@@ -16,17 +14,12 @@ import { defineSlot } from "../../economy/mechanic.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 
 type Shelf = {
-  /** When each was earned, in milliseconds since 1970. Zero is before anybody was counting. */
+  /** When each was earned, in milliseconds since 1970. Zero until it has been dated. */
   earned: Record<string, number>;
   /** Earned, and not announced yet. */
   fresh: ReadonlyArray<string>;
   /** Earned, and its story not opened yet. */
   unopened: ReadonlyArray<string>;
-  /** How many were given for what an older save had already done. Zero once that has been said. */
-  backdated: number;
-  /** In seconds of this run: the last casino bought, and the mug shot. */
-  casinoAt: number | null;
-  bookedAt: number | null;
 };
 
 const real = (id: string): boolean => ACHIEVEMENTS.some((each) => each.id === id);
@@ -45,9 +38,6 @@ export const achievements = defineSlot<Shelf>(
     earned: {},
     fresh: [],
     unopened: [],
-    backdated: 0,
-    casinoAt: null,
-    bookedAt: null,
   },
   object({
     earned: optional(
@@ -60,10 +50,6 @@ export const achievements = defineSlot<Shelf>(
       {},
     ),
     fresh: ids,
-    /** Until version 0.18.4 this was `unread`, which held everything since he last opened the gallery. All of that counts as opened. */
     unopened: ids,
-    backdated: optional(pipe(number(), integer(), minValue(0)), 0),
-    casinoAt: optional(nullable(amount), null),
-    bookedAt: optional(nullable(amount), null),
   }),
 );

@@ -1,9 +1,7 @@
-import type { PropertyId } from "../economy/balance.ts";
 import type { EraId } from "../economy/eras.ts";
 import type { VoiceMoment } from "../audio/voice.ts";
-import facts from "./properties.json";
 
-export interface Fact {
+interface Fact {
   text: string;
   date: string;
   source: string;
@@ -11,30 +9,7 @@ export interface Fact {
   second_source?: string;
 }
 
-/** What each property really cost, and the true stories its upgrades are named for. */
-export const FACTS: Readonly<
-  Record<PropertyId, { paid: Fact; upgrades: ReadonlyArray<Fact & { name: string }> }>
-> = facts;
-
 export type Milestone = readonly [title: string, note: string];
-
-/** What the banner says about the first of each. The jokes are ours and the facts are in FACTS. */
-export const FIRSTS: Readonly<Record<PropertyId, Milestone>> = {
-  tenement: ["SLUMLORD!", "YOUR FIRST TENEMENT. IT HAS CHARACTER. ALSO MOLD."],
-  "grand-hyatt": ["GRAND HYATT!", "THE CITY FORGAVE YOUR TAXES. GRAND OF THEM."],
-  casino: ["A CASINO!", "BUILT ON JUNK BONDS AT 14 PERCENT. BET ON RED."],
-  shuttle: ["TRUMP SHUTTLE!", "YOU OWN AN AIRLINE. THE JETS CAME USED."],
-  golf: ["YOUR OWN GOLF COURSE!", "THE 18TH HOLE ALREADY LEFT FOR THE OCEAN."],
-  licensed: ["YOUR NAME, FOR RENT!", "NOT YOUR TOWER. NOT YOUR PROBLEM."],
-  chicago: ["A VERY BIG SIGN!", "THERE IS ALSO A BUILDING UNDER IT."],
-  "dc-hotel": ["THE D.C. HOTEL!", "THE LANDLORD IS THE GOVERNMENT. THAT IS YOU."],
-  wall: ["THE WALL!", "MEXICO'S CHECK MUST BE IN THE MAIL."],
-  rally: ["A RALLY!", "YOU ALREADY HAVE THE JOB. YOU MISS THE CLAPPING."],
-  "mar-a-lago": ["MAR-A-LAGO!", "33 BATHROOMS. PLENTY OF STORAGE."],
-  "truth-social": ["TRUTH SOCIAL!", "THE OTHERS BANNED YOU. THIS ONE CAN'T."],
-  "gold-card": ["THE GOLD CARD!", "GIVE ME YOUR TIRED, YOUR POOR, YOUR $1 MILLION."],
-  ballroom: ["THE BALLROOM!", "THE EAST WING WAS IN THE WAY."],
-};
 
 export interface Transition {
   /** His real words, and where they are from. */
@@ -115,21 +90,6 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
       date: "2024-11-05",
       source: "https://www.archives.gov/electoral-college/2024",
       second_source: "https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf",
-    },
-  },
-  "golden-age": {
-    quote: "We're in the golden age of America",
-    where: "Rally in Kansas, October 19, 2026",
-    source: "https://www.youtube.com/watch?v=J47lREZ2oX8",
-    second_source:
-      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-park-city-kansas-october-19-2026/#104",
-    voice: "era-golden-age",
-    fact: {
-      text: "The ballroom went from $200 million to more than $600 million. Then you announced a souvenir shop.",
-      date: "2026-12-02",
-      source:
-        "https://moneywise.com/news/top-stories/trump-oval-office-gold-cost-ballroom-souvenir-shop",
-      second_source: "https://www.ms.now/news/trump-white-house-midterms-renovations",
     },
   },
 };

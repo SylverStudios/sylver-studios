@@ -1,6 +1,7 @@
 import {
   array,
   boolean,
+  fallback,
   finite,
   integer,
   minValue,
@@ -8,6 +9,7 @@ import {
   number,
   object,
   optional,
+  picklist,
   pipe,
   record,
   string,
@@ -15,6 +17,7 @@ import {
 import { rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineSlot } from "../../economy/mechanic.ts";
+import { VISITORS } from "./visitors.ts";
 
 /** The seed of a game that has not been given one of its own yet. */
 export const UNDRAWN = 0;
@@ -52,8 +55,6 @@ type Visitors = {
   leaked: boolean;
   /** Things with his face or his name on them, hung on the wall. */
   wall: number;
-  /** Seconds until everything starts again. */
-  stalled: number;
   /** Seconds the autopen has left, and the part of a click it is in the middle of. */
   pen: number;
   ink: number;
@@ -65,6 +66,7 @@ type Visitors = {
 };
 
 const amount = optional(pipe(number(), finite(), minValue(0)), 0);
+const visitor = picklist(VISITORS.map(({ id }) => id));
 const whole = optional(pipe(number(), integer(), minValue(0)), 0);
 
 export const visitors = defineSlot<Visitors>(
@@ -81,7 +83,6 @@ export const visitors = defineSlot<Visitors>(
     seen: [],
     leaked: false,
     wall: 0,
-    stalled: 0,
     pen: 0,
     ink: 0,
     debt: 0,
@@ -92,7 +93,7 @@ export const visitors = defineSlot<Visitors>(
   object({
     seed: whole,
     wait: optional(pipe(number(), finite(), minValue(0)), FIRST_WAIT),
-    now: optional(nullable(string()), null),
+    now: fallback(nullable(visitor), null),
     left: amount,
     behind: optional(boolean(), false),
     hits: whole,
@@ -101,17 +102,16 @@ export const visitors = defineSlot<Visitors>(
     seen: optional(array(string()), []),
     leaked: optional(boolean(), false),
     wall: whole,
-    stalled: amount,
     pen: amount,
     ink: amount,
     debt: amount,
     due: amount,
     caught: optional(record(string(), whole), {}),
-    told: optional(
+    told: fallback(
       nullable(
         object({
           n: whole,
-          id: string(),
+          id: visitor,
           words: string(),
           pay: number(),
           good: boolean(),

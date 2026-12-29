@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
-import { works } from "../../away/model.ts";
+import { works } from "../works/model.ts";
 import { isAsleep, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { shortMoney, tightMoney } from "../../economy/format.ts";
@@ -218,7 +218,7 @@ const view: MakeView = (stage) => {
     update(deltaMs, before) {
       const { state } = stage;
       const now = frenzy(state);
-      card.update(deltaMs, { out: floor.kind !== null, hush: stage.hush });
+      card.update(deltaMs, { out: floor.taken, hush: stage.hush });
       stage.landed = card.bounds;
       typing(before);
       if (isBanned(before) && !isBanned(state)) {

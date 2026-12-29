@@ -1,4 +1,4 @@
-import { isDone, works } from "../../away/model.ts";
+import { isDone, works } from "../works/model.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
@@ -36,10 +36,6 @@ const COUNTED = { from: "2020-11-03", until: "2020-11-08" };
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
 
-/** Takes his phone away for a while. What he had typed goes with it. */
-export const hush = (state: GameState, seconds: number): GameState =>
-  posting.put(state, { typed: 0, hushed: seconds });
-
 /** He tweets until they ban him, and then he owns the place. */
 export const onTruthSocial = (state: GameState): boolean => reached(state.era, "exile");
 
@@ -47,9 +43,9 @@ export const onTruthSocial = (state: GameState): boolean => reached(state.era, "
 export const isBanned = (state: GameState): boolean =>
   state.era === "exile" && !isDone(state, "truth-social");
 
-/** Nothing gets typed: they took his phone, somebody wants an answer first, or he is enjoying the last one. */
+/** Nothing gets typed: he is banned, somebody wants an answer first, or he is enjoying the last one. */
 const isResting = (state: GameState): boolean =>
-  isBanned(state) || posting.of(state).hushed > 0 || frenzy(state) !== null || isHeld(state);
+  isBanned(state) || frenzy(state) !== null || isHeld(state);
 
 export const perClick = (state: GameState): number => (onTruthSocial(state) ? 2 : 1);
 
@@ -71,8 +67,7 @@ export function strength(state: GameState, hour: number): number {
 }
 
 function postsOf(state: GameState): ReadonlyArray<Post> {
-  const era = state.era === "golden-age" ? "second-term" : state.era;
-  return posts.filter((post) => post.era === era);
+  return posts.filter((post) => post.era === state.era);
 }
 
 /**
@@ -103,10 +98,7 @@ export const lastPost = (state: GameState): Post | undefined => {
   return posts.find(({ url }) => url === last);
 };
 
-/**
- * Sends it, and starts the frenzy. Null until there is enough to send. Tells the other mechanics
- * "posted", with how loud it was: one, and one more for each exclamation mark.
- */
+/** Sends it, and starts the frenzy. Null until there is enough to send. Tells the other mechanics "posted". */
 export function post(state: GameState, hour: number): GameState | null {
   if (!isReady(state)) {
     return null;
@@ -127,7 +119,6 @@ export function post(state: GameState, hour: number): GameState | null {
     type: "mechanic",
     from: "posting",
     what: "posted",
-    amount: 1 + marks(state),
   });
 }
 
@@ -148,14 +139,13 @@ export default defineMechanic(posting, {
     const { typed } = posting.of(state);
     return posting.put(state, { typed: Math.min(most, typed + perClick(state)) });
   },
-  advance(state, seconds, watching) {
-    const { hushed, left } = posting.of(state);
+  advance(state, seconds) {
+    const { left } = posting.of(state);
+    if (left <= 0 || isHeld(state)) {
+      return state;
+    }
     const rest = left - seconds;
-    const now =
-      left > 0 && !isHeld(state) ? posting.put(state, { left: rest > DRIFT ? rest : 0 }) : state;
-    return watching && hushed > 0
-      ? posting.put(now, { hushed: Math.max(0, hushed - seconds) })
-      : now;
+    return posting.put(state, { left: rest > DRIFT ? rest : 0 });
   },
-  keep: (slice) => ({ ...slice, typed: 0, hushed: 0, left: 0 }),
+  keep: (slice) => ({ ...slice, typed: 0, left: 0 }),
 });

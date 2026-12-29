@@ -185,7 +185,6 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     exit: "promoted",
     hotkey: "h",
     job: { kind: "bursts", times: 1.5, label: "FIRINGS" },
-    habit: { what: "leaked", every: 30, amount: 6 },
     shelfLife: 130,
     hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],
     turned: [

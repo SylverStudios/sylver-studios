@@ -4,7 +4,7 @@ What the game is made of, and what still has to be settled before it is publishe
 
 ## Not settled: his voice
 
-The recordings in `public/audio/voice` are really him, cut from broadcasts and uploads by other people. **Their rights are not cleared.** The only one recorded as public domain is `gulf-of-america`, which the White House published. The `sources*.json` files beside them give the words, event, date and link of every one.
+The recordings in `public/audio/voice` are really him, cut from broadcasts and uploads by other people. **Their rights are not cleared.** The `sources*.json` files beside them give the words, event, date and link of every one.
 
 `sources-spoken.json` has the 130 that he says about things, decisions and cronies. They come from C-SPAN, network and local news, old interviews and archive channels on YouTube, and **none of them is cleared for a public release**.
 
@@ -16,7 +16,7 @@ Every one is real and carries its source where it is stored: `public/content/new
 
 ## Made for this game
 
-- **Art**: generated with Retro Diffusion, then cut out, shrunk and packed into sheets. `public/art/us-land.png` is painted over real state shapes.
+- **Art**: generated with Retro Diffusion, then cut out, shrunk and packed into sheets. The maps of America are painted over real state shapes.
 - **Sound effects and music**: generated with ElevenLabs, then trimmed, leveled and looped. The parts that clicking adds to the music are synthesized by our own script. His voice is never generated.
 
 ## Other people's work
@@ -30,4 +30,4 @@ Every one is real and carries its source where it is stored: `public/content/new
 | [Valibot](https://valibot.dev)                                | Fabian Hiller and contributors             | MIT                                                            |
 | [us-atlas](https://github.com/topojson/us-atlas), for the map | Mike Bostock, from US Census Bureau shapes | ISC                                                            |
 
-The original [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker) (2019) is by Sylver Studios. Its mechanics are the starting point. None of its art is used.
+[Trump Money Maker](https://github.com/SylverStudios/trump-money-maker) (2019), also by Sylver Studios, is where the idea comes from. None of its art is used.

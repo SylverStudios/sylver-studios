@@ -1,4 +1,4 @@
-import { addEffect, click, earn } from "../../economy/economy.ts";
+import { click, earn } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
 import { emit, isHeld } from "../../economy/mechanics.ts";
@@ -13,7 +13,6 @@ const FEW = 8;
 /** After John Barron calls. */
 const LEAK_WAIT = 6;
 const PEN_CLICKS_PER_SECOND = 8;
-export const RESTART = { multiplier: 3, seconds: 15 };
 
 const nextSeed = (seed: number): number => (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
 
@@ -98,7 +97,7 @@ function leave(state: GameState, outcome: Outcome | null, wasCaught: boolean): G
  * Presses whatever is crossing. `choice` is which button or target, for those with several. Null
  * when there is nothing there to press.
  */
-export function press(state: GameState, choice: number, hour: number): GameState | null {
+export function press(state: GameState, choice: number): GameState | null {
   const slice = visitors.of(state);
   const rule = slice.now === null ? undefined : RULES.get(slice.now);
   if (slice.now === null || !rule) {
@@ -117,7 +116,6 @@ export function press(state: GameState, choice: number, hour: number): GameState
     state: hit,
     hits: slice.hits + 1,
     choice,
-    hour,
     progress: 1 - slice.left / rule.seconds,
     luck: chance(slice.seed + 7),
     takings: (seconds) => takings(state, seconds),
@@ -156,30 +154,15 @@ function sign(state: GameState, seconds: number): GameState {
   return signed;
 }
 
-/** When everything stopped, and when the lawyers want their money back. */
+/** The lawyers want their money back. */
 function settle(state: GameState, seconds: number): GameState {
-  const { stalled, debt, due } = visitors.of(state);
-  let settled = state;
-  if (stalled > 0) {
-    const left = Math.max(0, stalled - seconds);
-    settled = visitors.put(settled, { stalled: left });
-    if (left === 0) {
-      settled = addEffect(settled, {
-        id: "visitors-un-escalator",
-        target: "all",
-        multiplier: RESTART.multiplier,
-        secondsLeft: RESTART.seconds,
-      });
-    }
+  const { debt, due } = visitors.of(state);
+  if (due <= 0) {
+    return state;
   }
-  if (due > 0) {
-    const left = Math.max(0, due - seconds);
-    settled = visitors.put(settled, { due: left });
-    if (left === 0) {
-      settled = visitors.put(pay(settled, -debt), { debt: 0 });
-    }
-  }
-  return settled;
+  const left = Math.max(0, due - seconds);
+  const settled = visitors.put(state, { due: left });
+  return left === 0 ? visitors.put(pay(settled, -debt), { debt: 0 }) : settled;
 }
 
 const later = (seconds: number): number => (seconds > 0 ? seconds : Infinity);
@@ -193,8 +176,8 @@ export default defineMechanic(visitors, {
     return during ? [...hung, during] : hung;
   },
   nextChange(state) {
-    const { stalled, due, pen } = visitors.of(state);
-    return Math.min(later(stalled), later(due), later(pen));
+    const { due, pen } = visitors.of(state);
+    return Math.min(later(due), later(pen));
   },
   advance(state, seconds, watching) {
     const current = settle(sign(state, seconds), seconds);

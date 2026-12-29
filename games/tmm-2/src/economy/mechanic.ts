@@ -12,19 +12,17 @@ export interface Slice {
 export type GameEvent =
   | { type: "click" }
   | { type: "asleep" | "awake" }
+  /** He is about to start over. The state is still that of the run that ends. */
+  | { type: "restart" }
   | { type: "mint" }
-  | { type: "buy" | "upgrade"; property: string }
+  | { type: "buy"; thing: string }
   | { type: "hire" | "fire" | "flip"; person: string }
   | { type: "era"; era: EraId }
-  /**
-   * One mechanic telling the others. `amount` means whatever its sender says it means, `who` is the
-   * person it is about, and `paid` is what they left behind.
-   */
+  /** One mechanic telling the others. `who` is the person it is about, and `paid` is what they left behind. */
   | {
       type: "mechanic";
       from: string;
       what: string;
-      amount?: number;
       who?: string;
       paid?: number;
     };
@@ -65,10 +63,8 @@ export interface Hooks<S extends Slice> {
   advance?(state: GameState, seconds: number, watching: boolean): GameState;
   /** Something happened. The state already includes it. */
   react?(state: GameState, event: GameEvent): GameState;
-  /** What survives bankruptcy. Nothing, unless given. */
+  /** What survives starting over. Nothing, unless given. */
   keep?(slice: S): S;
-  /** A save has been read. Finishes anything the game was closed in the middle of. */
-  wake?(state: GameState): GameState;
   /** While true, nobody else comes up with anything new, and visitors stay away. Time goes on. */
   holds?(state: GameState): boolean;
   /** While true there is something to watch and nothing to press, so he does not grow tired of waiting. */

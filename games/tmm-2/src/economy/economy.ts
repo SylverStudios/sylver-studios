@@ -1,14 +1,5 @@
-import { SITES } from "../content/sites.ts";
-import type { Site } from "../content/sites.ts";
-import {
-  ALL_THE_MONEY,
-  CLICK_SHARE,
-  DENOMINATIONS,
-  GILDED_BONUS,
-  PROPERTIES,
-  UPGRADES,
-} from "./balance.ts";
-import type { Denomination, PropertyDef, PropertyId } from "./balance.ts";
+import { ALL_THE_MONEY, CLICK_SHARE, DENOMINATIONS } from "./balance.ts";
+import type { Denomination } from "./balance.ts";
 import {
   around,
   ASKS,
@@ -29,17 +20,16 @@ import {
   UNSEEN,
 } from "./cronies.ts";
 import type { Job, PersonDef } from "./cronies.ts";
-import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
+import { ERAS, eraIndex, FIRST_ERA } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import type { GameEvent, Modifier, Slice } from "./mechanic.ts";
 import { emit, isHeld, isShowing, mechanics, openMechanics } from "./mechanics.ts";
-import { gild, gildedCount } from "./territory.ts";
 
 /** Kinds of income. "all" is every kind, including what mechanics earn. */
 export const TARGETS = ["click", "withdrawal", "property", "all"] as const;
 
-/** What a multiplier applies to: a kind of income, one property by id, or one mechanic by id. */
-export type EffectTarget = (typeof TARGETS)[number] | PropertyId | (string & {});
+/** What a multiplier applies to: a kind of income, or one mechanic by id. */
+export type EffectTarget = (typeof TARGETS)[number] | (string & {});
 
 /** A multiplier on some income. Permanent ones have `secondsLeft: null`. */
 export interface Effect {
@@ -47,13 +37,6 @@ export interface Effect {
   target: EffectTarget;
   multiplier: number;
   secondsLeft: number | null;
-}
-
-export interface PropertyState {
-  owned: number;
-  revenue: number;
-  /** How many of its upgrades you have. */
-  upgrades: number;
 }
 
 export interface Crony {
@@ -94,9 +77,6 @@ export interface GameState {
   working: ReadonlyArray<string>;
   /** Everybody who has left in this era, and how they went the first time. They may be back by now. */
   gone: ReadonlyArray<Gone>;
-  properties: Record<PropertyId, PropertyState>;
-  /** Names of the states that have turned gold, in order. */
-  gilded: ReadonlyArray<string>;
   effects: ReadonlyArray<Effect>;
   era: EraId;
   /** Seconds played this run, not counting time away. */
@@ -113,7 +93,6 @@ export interface Rates {
   perClick: number;
   /** What one withdrawal by whoever works the trust fund brings in. Negative once they have turned. */
   withdrawal: number;
-  properties: Record<PropertyId, number>;
   /** What each mechanic brings in by itself. */
   mechanics: Readonly<Record<string, number>>;
   perSecond: number;
@@ -128,8 +107,6 @@ export function createGame(): GameState {
     cronies: {},
     working: [],
     gone: [],
-    properties: estate(),
-    gilded: [],
     effects: [],
     era: FIRST_ERA,
     seconds: 0,
@@ -139,39 +116,13 @@ export function createGame(): GameState {
   };
 }
 
-/** What you own, given how many of each. */
-export function estate(
-  owned: Partial<Record<PropertyId, number>> = {},
-): Record<PropertyId, PropertyState> {
-  return mapProperties(({ id }) => ({ owned: owned[id] ?? 0, revenue: 0, upgrades: 0 }));
-}
-
 /** Back to the trust fund, with only what each mechanic keeps. */
 export function restart(state: GameState): GameState {
+  const over = emit(state, { type: "restart" });
   return mechanics().reduce(
-    (fresh, mechanic) => mechanic.slot.put(fresh, mechanic.keep?.(mechanic.slot.of(state)) ?? {}),
+    (fresh, mechanic) => mechanic.slot.put(fresh, mechanic.keep?.(mechanic.slot.of(over)) ?? {}),
     createGame(),
   );
-}
-
-/** Lists every property by hand so the compiler points here when a new one is added. */
-export function mapProperties<T>(make: (def: PropertyDef) => T): Record<PropertyId, T> {
-  return {
-    tenement: make(PROPERTIES.tenement),
-    "grand-hyatt": make(PROPERTIES["grand-hyatt"]),
-    casino: make(PROPERTIES.casino),
-    shuttle: make(PROPERTIES.shuttle),
-    golf: make(PROPERTIES.golf),
-    licensed: make(PROPERTIES.licensed),
-    chicago: make(PROPERTIES.chicago),
-    "dc-hotel": make(PROPERTIES["dc-hotel"]),
-    wall: make(PROPERTIES.wall),
-    rally: make(PROPERTIES.rally),
-    "mar-a-lago": make(PROPERTIES["mar-a-lago"]),
-    "truth-social": make(PROPERTIES["truth-social"]),
-    "gold-card": make(PROPERTIES["gold-card"]),
-    ballroom: make(PROPERTIES.ballroom),
-  };
 }
 
 export function denomination(state: GameState): Denomination {
@@ -179,8 +130,7 @@ export function denomination(state: GameState): Denomination {
 }
 
 export function nextDenomination(state: GameState): Denomination | null {
-  const next = DENOMINATIONS[state.mintTier + 1];
-  return next && (!next.opens || reached(state.era, next.opens)) ? next : null;
+  return DENOMINATIONS[state.mintTier + 1] ?? null;
 }
 
 const NEW: Crony = { served: 0, earned: 0, raises: 0, away: 0 };
@@ -340,14 +290,12 @@ export function boost(state: GameState, def: PersonDef): number {
   return timesOf(def.job, percentOf(def.job, now));
 }
 
-const cutters = (state: GameState, item: "property" | "upgrade"): ReadonlyArray<PersonDef> =>
-  workingCronies(state).filter(
-    ({ job }) => job.kind === "cuts" && (job.target === "all" || item === "property"),
-  );
+const cutters = (state: GameState): ReadonlyArray<PersonDef> =>
+  workingCronies(state).filter(({ job }) => job.kind === "cuts");
 
-/** What his people divide the price of a property or an upgrade by. */
-export const discount = (state: GameState, item: "property" | "upgrade"): number =>
-  cutters(state, item).reduce((product, def) => product * boost(state, def), 1);
+/** What his people divide every price by. */
+export const discount = (state: GameState): number =>
+  cutters(state).reduce((product, def) => product * boost(state, def), 1);
 
 /** Notes that somebody was worth this much to you, which is what firing them later pays. */
 const thank = (state: GameState, id: string, amount: number): GameState =>
@@ -356,12 +304,8 @@ const thank = (state: GameState, id: string, amount: number): GameState =>
     : state;
 
 /** Thanks whoever cut the price of something for what they saved. */
-export const thankCutters = (
-  state: GameState,
-  item: "property" | "upgrade",
-  paid: number,
-): GameState =>
-  cutters(state, item).reduce(
+export const thankCutters = (state: GameState, paid: number): GameState =>
+  cutters(state).reduce(
     (current, def) => thank(current, def.id, paid * (boost(state, def) - 1)),
     state,
   );
@@ -391,19 +335,6 @@ const product = (
     1,
   );
 
-/** What its upgrades multiply a property's income by. */
-export function upgraded(state: GameState, id: PropertyId): number {
-  return UPGRADES.slice(0, state.properties[id].upgrades).reduce(
-    (product, step) => product * step.multiplier,
-    1,
-  );
-}
-
-/** Every state that turns gold raises all the rents. */
-export function statesBonus(state: GameState): number {
-  return 1 + GILDED_BONUS * gildedCount(state.gilded);
-}
-
 /** How much of a second's income each click brings in on top of the bill. */
 export function clickShare(state: GameState): number {
   return CLICK_SHARE * eraIndex(state.era);
@@ -419,9 +350,6 @@ export function rates(state: GameState): Rates {
       return sum + (standing(state, def.id) === "turned" ? -strength : strength);
     }, 0);
   const withdrawal = hands * face * multiplier(active, "withdrawal");
-  const properties = mapProperties(
-    (def) => state.properties[def.id].owned * yieldOf(state, def.id, active),
-  );
   const own = Object.fromEntries(
     openMechanics(state).flatMap((mechanic) => {
       const { id } = mechanic.slot;
@@ -430,7 +358,7 @@ export function rates(state: GameState): Rates {
       return income === 0 ? [] : [[id, income * multiplier(active, ...kinds)]];
     }),
   );
-  const perSecond = [...Object.values(properties), ...Object.values(own)].reduce(
+  const perSecond = Object.values(own).reduce(
     (sum, income) => sum + income,
     withdrawal / SECONDS_PER_WITHDRAWAL,
   );
@@ -439,7 +367,6 @@ export function rates(state: GameState): Rates {
       face * multiplier(active, "click") +
       clickShare(state) * Math.max(0, perSecond) * product(active, (target) => target === "click"),
     withdrawal,
-    properties,
     mechanics: own,
     perSecond,
   };
@@ -472,8 +399,6 @@ export function wouldAdd(state: GameState, id: string): Pick<Rates, "perSecond" 
   });
   return worth(hired, id);
 }
-
-const toCents = (amount: number): number => Math.round(amount * 100) / 100;
 
 /** The clicks in a second that count as money he is making, when somebody asks for a share of it. */
 const CLICKS = 3;
@@ -555,13 +480,7 @@ export function severance(state: GameState, id: string): number {
 export const flipCost = (state: GameState, id: string): number =>
   Math.min(state.cash * FLIP_LIMIT, cronyOf(state, id).earned);
 
-export function propertyPrice(state: GameState, id: PropertyId): number {
-  const def = PROPERTIES[id];
-  const price = def.basePrice * def.priceRatio ** state.properties[id].owned;
-  return toCents(price / discount(state, "property"));
-}
-
-/** Whether he has got it. Tolerates float drift, so fifty pennies always buy a 50 cent tenement. */
+/** Whether he has got it. Tolerates float drift, so fifty pennies always buy something for 50 cents. */
 export const has = (state: GameState, price: number): boolean =>
   price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
 
@@ -669,13 +588,9 @@ export function raise(state: GameState, id: string): GameState | null {
   return paid && withCrony(paid, id, { raises: cronyOf(paid, id).raises + 1 });
 }
 
-/** Tells the other mechanics what became of someone, and how much Heat it is worth to those who care. */
-const announce = (
-  state: GameState,
-  who: string,
-  what: string,
-  { amount = 0, paid = 0 } = {},
-): GameState => emit(state, { type: "mechanic", from: "cronies", what, amount, who, paid });
+/** Tells the mechanics what became of someone, and what they left behind. */
+const announce = (state: GameState, who: string, what: string, { paid = 0 } = {}): GameState =>
+  emit(state, { type: "mechanic", from: "cronies", what, who, paid });
 
 const leave = (state: GameState, id: string, how: Gone["how"]): GameState =>
   withCrony(
@@ -731,80 +646,6 @@ export function upgradeMint(state: GameState): GameState | null {
   return paid && emit({ ...paid, mintTier: paid.mintTier + 1 }, { type: "mint" });
 }
 
-/** Where the next one goes: somewhere new while there is anywhere left, then round the list again. */
-export function nextSite(state: GameState, id: PropertyId): Site {
-  const open = SITES[id].filter(({ opens }) => !opens || reached(state.era, opens));
-  return (
-    open.find((site) => !state.gilded.includes(site.state)) ??
-    open[state.properties[id].owned % open.length]!
-  );
-}
-
-/** What one more of a property would earn a second, with everything that multiplies it. */
-export function yieldOf(state: GameState, id: PropertyId, active = multipliers(state)): number {
-  return (
-    PROPERTIES[id].baseIncome *
-    statesBonus(state) *
-    upgraded(state, id) *
-    multiplier(active, "property", id)
-  );
-}
-
-export function buyProperty(state: GameState, id: PropertyId): GameState | null {
-  const paid = reached(state.era, PROPERTIES[id].opens)
-    ? spend(state, propertyPrice(state, id))
-    : null;
-  if (!paid) {
-    return null;
-  }
-  const property = paid.properties[id];
-  const owned = property.owned + 1;
-  const built = { ...paid, properties: { ...paid.properties, [id]: { ...property, owned } } };
-  const thanked = thankCutters(built, "property", propertyPrice(state, id));
-  return emit(gild(thanked, nextSite(state, id).state), { type: "buy", property: id });
-}
-
-/** A property's next upgrade, whether or not you own enough yet. Null once it has them all. */
-export function nextUpgrade(
-  state: GameState,
-  id: PropertyId,
-): { step: number; needs: number; price: number; multiplier: number } | null {
-  const step = state.properties[id].upgrades;
-  const next = UPGRADES[step];
-  return next
-    ? {
-        step,
-        needs: next.needs,
-        price: (PROPERTIES[id].basePrice * next.cost) / discount(state, "upgrade"),
-        multiplier: next.multiplier,
-      }
-    : null;
-}
-
-export function upgradeProperty(state: GameState, id: PropertyId): GameState | null {
-  const next = nextUpgrade(state, id);
-  const property = state.properties[id];
-  const paid = next && property.owned >= next.needs ? spend(state, next.price) : null;
-  if (!paid) {
-    return null;
-  }
-  const better = {
-    ...paid,
-    properties: { ...paid.properties, [id]: { ...property, upgrades: property.upgrades + 1 } },
-  };
-  return emit(thankCutters(better, "upgrade", next?.price ?? 0), {
-    type: "upgrade",
-    property: id,
-  });
-}
-
-/** Buys the era's signature purchase, which starts the next era. */
-export function closeEra(state: GameState): GameState | null {
-  const { signature } = era(state.era);
-  const paid = signature ? spend(state, signature.price) : null;
-  return paid && moveOn(paid);
-}
-
 /** Starts the next era. Null in the last one. */
 export function moveOn(state: GameState): GameState | null {
   const next = ERAS[eraIndex(state.era) + 1];
@@ -829,20 +670,12 @@ function retire(state: GameState): GameState {
 }
 
 /** Moves someone at work on by this much. */
-function age(state: GameState, { id, habit }: PersonDef, seconds: number): GameState {
+function age(state: GameState, { id }: PersonDef, seconds: number): GameState {
   const { served, unpaid } = cronyOf(state, id);
   if (unpaid !== undefined) {
     return withCrony(state, id, { unpaid: Math.max(0, unpaid - seconds) });
   }
-  const now = served + seconds;
-  const aged = withCrony(state, id, { served: now });
-  const times =
-    habit && standing(state, id) === "loyal"
-      ? Math.floor(now / habit.every) - Math.floor(served / habit.every)
-      : 0;
-  return habit && times > 0
-    ? announce(aged, id, habit.what, { amount: habit.amount * times })
-    : aged;
+  return withCrony(state, id, { served: served + seconds });
 }
 
 /** Lets time pass for someone who has left. A promotion keeps paying for a while. */
@@ -954,10 +787,6 @@ export function advance(
         credit(current, serving ? income : rates(current), "perSecond", span),
         income.perSecond * span,
       ),
-      properties: mapProperties((def) => ({
-        ...current.properties[def.id],
-        revenue: current.properties[def.id].revenue + income.properties[def.id] * span,
-      })),
       effects: current.effects
         .map((effect) => ({
           ...effect,

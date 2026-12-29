@@ -3,18 +3,10 @@ import { expect, test } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
 import { ALL_LINES, CHATTER, poolOf, Voice, VOICE_CLIPS } from "./voice.ts";
 import type { Situation } from "./voice.ts";
-import { SPOKEN } from "../away/spoken.ts";
+import { SPOKEN } from "../mechanics/works/spoken.ts";
 import cronies from "../mechanics/cronies/assets.ts";
 
-/** About Ghislaine Maxwell and James Comey, and kept for stories of their own. Nobody else may be sent off with them. */
-const KEPT = ["wish-her-well", "showboat"];
-
 const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
-/** The sources of what he says in mechanics that are not in the game, which a player need not download. */
-const WAITING = ["golden-age", "grift"].map(
-  (id) => new URL(`../mechanics/${id}/voice-sources.json`, import.meta.url),
-);
-
 function listed(file: URL): Array<Record<string, string>> {
   const { clips }: { clips: Array<Record<string, string>> } = JSON.parse(
     readFileSync(file, "utf8"),
@@ -27,22 +19,21 @@ test("every line has a recording, and every recording has a source", () => {
   const shipped = readdirSync(FOLDER)
     .filter((file) => /^sources.*\.json$/.test(file))
     .map((file) => new URL(file, FOLDER));
-  const clips = [...shipped, ...WAITING].flatMap(listed);
-  const wanted = new Set([...VOICE_CLIPS, ...KEPT].map((clip) => `${clip}.mp3`));
+  const clips = shipped.flatMap(listed);
+  const wanted = new Set([...VOICE_CLIPS].map((clip) => `${clip}.mp3`));
   expect(new Set(files)).toEqual(wanted);
   expect(new Set(clips.map(({ file }) => file))).toEqual(wanted);
   for (const { file, transcript, recordedDate, sourceUrl } of clips) {
     expect(transcript && recordedDate && sourceUrl, file).toMatch(/^https:/);
   }
-  const captioned = new Set(shipped.flatMap(listed).map(({ file }) => file));
   const said = [
     ...Object.values(SPOKEN).map(({ clip }) => clip),
     ...Object.values(cronies.voice!).flatMap(({ clips: his = [] }) => his),
   ];
-  expect(said.filter((clip) => !captioned.has(`${clip}.mp3`))).toEqual([]);
+  expect(said.filter((clip) => !wanted.has(`${clip}.mp3`))).toEqual([]);
 });
 
-const quiet = (now = 0): Situation => ({ now, era: "golden-age", talking: null });
+const quiet = (now = 0): Situation => ({ now, era: "second-term", talking: null });
 
 test("he finishes a sentence before starting another, unless he is firing someone", () => {
   const voice = new Voice(() => 0);
@@ -146,7 +137,7 @@ const another = (clip: string): boolean => clip === "great-to-be-back";
 test("a big moment waits for a line that has not arrived, unless another has", () => {
   const voice = new Voice(() => 0);
   expect(voice.pick("inherit", { ...quiet(), ready: none })?.clip).toBe("small-loan");
-  expect(voice.pick("golden-age/last-words-0", { ...quiet(), ready: none })).not.toBeNull();
+  expect(voice.pick("era-casinos", { ...quiet(), ready: none })).not.toBeNull();
   expect(voice.pick("welcome-back", { ...quiet(), ready: another })?.clip).toBe("great-to-be-back");
 });
 
@@ -160,14 +151,7 @@ test("a clip that has not arrived is passed over, not waited for", () => {
 });
 
 test("clips held for a listen stay out of the game", () => {
-  for (const held of [
-    ...KEPT,
-    "hes-fired",
-    "never-lose",
-    "wrong",
-    "youre-fake-news-b",
-    "rich-as-hell",
-  ]) {
+  for (const held of ["hes-fired", "never-lose", "wrong", "youre-fake-news-b", "rich-as-hell"]) {
     expect(VOICE_CLIPS.has(held), held).toBe(false);
   }
 });

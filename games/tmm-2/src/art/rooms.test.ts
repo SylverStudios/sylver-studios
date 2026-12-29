@@ -10,11 +10,7 @@ import type { Parts, Piece } from "./rooms.ts";
 
 /** Each room as he comes into it, and with everything that he can bring into it. */
 const rooms = ERAS.flatMap(({ id }) => {
-  const { room } = look(id);
-  if (!("parts" in room)) {
-    return [];
-  }
-  const { parts } = room;
+  const { parts } = look(id).room;
   const all = [...parts.hung, ...parts.wide.pieces, ...parts.tall.pieces];
   const gains = new Set(all.flatMap(({ needs }) => needs ?? []));
   return [new Set<string>(), gains].map((has): Parts => {

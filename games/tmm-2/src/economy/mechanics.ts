@@ -1,34 +1,44 @@
+import achievements from "../mechanics/achievements/model.ts";
+import cronies from "../mechanics/cronies/model.ts";
+import posting from "../mechanics/posting/model.ts";
+import reading from "../mechanics/reading/model.ts";
+import secondTerm from "../mechanics/second-term/model.ts";
+import statistics from "../mechanics/statistics/model.ts";
+import visitors from "../mechanics/visitors/model.ts";
+import works from "../mechanics/works/model.ts";
+import { playtest } from "../playtest/playtest.ts";
 import type { GameState } from "./economy.ts";
 import { reached } from "./eras.ts";
 import type { GameEvent, Mechanic } from "./mechanic.ts";
 
-const modules = import.meta.glob<{ default: Mechanic }>("../mechanics/*/model.ts", { eager: true });
-
-/** They take turns by the name of their folder, but visitors go right after the cronies. The balance depends on it. */
-const turn = (path: string): string => path.replace("/visitors/", "/cronies/visitors/");
-
 let installed: ReadonlyArray<Mechanic> | null = null;
 
-/** Every folder in src/mechanics. Read on first use, because the models import the economy too. */
+/**
+ * What the game is made of. They take turns in this order, and the balance depends on it. The book
+ * hears of everything last. Put together on first use, because the models import the economy too.
+ */
 export function mechanics(): ReadonlyArray<Mechanic> {
-  installed ??= Object.keys(modules)
-    .toSorted((a, b) => (turn(a) < turn(b) ? -1 : 1))
-    .map((path) => modules[path]!.default);
+  installed ??= [
+    cronies,
+    visitors,
+    posting,
+    works,
+    secondTerm,
+    statistics,
+    achievements,
+    reading,
+    ...(PLAYTEST ? [playtest] : []),
+  ];
   return installed;
 }
 
-/** Adds a mechanic that has no folder, and returns a function that takes it out. For tests. */
+/** Adds a mechanic, and returns a function that takes it out. For tests. */
 export function install(...extra: ReadonlyArray<Mechanic>): () => void {
   const before = mechanics();
   installed = [...before, ...extra];
   return () => {
     installed = before;
   };
-}
-
-/** Plays with these and no others, for a game that does not use them all. Call it before anything else. */
-export function playWith(...chosen: ReadonlyArray<Mechanic>): void {
-  installed = chosen;
 }
 
 export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {

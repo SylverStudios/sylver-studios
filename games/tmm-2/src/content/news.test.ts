@@ -133,9 +133,9 @@ describe("the news bank", () => {
     ["2021", []],
     ["2022-10", ["exile"]],
     ["2024-12-31", ["exile"]],
-    ["2025-01-06", ["second-term", "golden-age"]],
-    ["2026-12-24", ["second-term", "golden-age"]],
-    ["2027-01-01", ["second-term", "golden-age"]],
+    ["2025-01-06", ["second-term"]],
+    ["2026-12-24", ["second-term"]],
+    ["2027-01-01", ["second-term"]],
     ["", []],
   ])("puts something said on %j in %j", (date, eras) => {
     expect(ERAS.filter(({ id }) => saidIn(id, date)).map(({ id }) => id)).toEqual(eras);

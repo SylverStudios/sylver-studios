@@ -3,6 +3,7 @@ import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { Juice, Point } from "../juice/juice.ts";
+import type { EraMap } from "../map/map.ts";
 import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
@@ -13,25 +14,6 @@ import type { Overlays } from "../ui/overlays.ts";
 import type { Shop } from "../ui/shop.ts";
 import type { Tips } from "../ui/tips.ts";
 import type { Trump } from "../ui/trump.ts";
-
-/** Whatever map is lying on the table. */
-export interface TableMap {
-  readonly titleBounds: Rect | null;
-  /** Takes its name away while something would cover part of it, and the name of each place that is covered. */
-  hideNames: (title: boolean, isCovered: (place: Rect) => boolean) => void;
-  /** What was last found under a finger or the mouse. */
-  readonly pointed: { area: Rect } | null;
-  dress: (id: EraId) => void;
-  place: (rect: Rect) => void;
-  restore: (state: GameState) => void;
-  show: (state: GameState) => void;
-  find: (point: Point, reach: number) => Rect | null;
-  /** Bounces something as it pays up, and says where its money came from. */
-  collect: () => { at: Point } | null;
-  stamp: (id: string, texture: string, at: Point | string) => Point;
-  locate: (at: Point | string) => Point;
-  middle: (name: string) => Point;
-}
 
 /** One of his posts on the map. */
 export interface Landed extends Rect {
@@ -60,7 +42,7 @@ export interface Stage {
   dusk: Pick<Dusk, "covers">;
   shop: Shop;
   overlays: Overlays;
-  map: TableMap;
+  map: EraMap;
   trump: Trump;
   settings: Readonly<Settings>;
   readonly state: GameState;
@@ -100,8 +82,6 @@ export interface MechanicView {
    * can be pressed, and every key comes here.
    */
   covers?: () => boolean;
-  /** What the letter at the start of a run says, for a mechanic that remembers earlier runs. */
-  greeting?: () => string | null;
   /** A key while something has to be decided, before anybody else gets it. Return true to keep it. */
   firstKey?: (key: string, repeat: boolean) => boolean;
   /** A key nobody else wanted. Return true if it was yours. */

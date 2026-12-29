@@ -32,15 +32,8 @@ export function factsOf(id: string): VisitorFacts {
   return found;
 }
 
-let staysAway: (id: string, era: EraId) => boolean = () => false;
-
-/** Keeps some of them out of an era, for a game that tells the same story there in another way. Call it before anything else. */
-export function keepOut(era: EraId, ...ids: ReadonlyArray<string>): void {
-  staysAway = (id, now) => now === era && ids.includes(id);
-}
-
 export const visitorsIn = (era: EraId): ReadonlyArray<VisitorFacts> =>
-  VISITORS.filter(({ id, eras }) => eras.includes(era) && !staysAway(id, era));
+  VISITORS.filter(({ eras }) => eras.includes(era));
 
 const lastYear = (era: EraId): number =>
   Number(/\d{4}$/.exec(ERAS.find(({ id }) => id === era)!.years)?.[0] ?? Infinity);

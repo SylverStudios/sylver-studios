@@ -1,22 +1,13 @@
 import { number, object } from "valibot";
 import { afterEach, describe, expect, it, test } from "vite-plus/test";
-import {
-  addEffect,
-  advance,
-  buyProperty,
-  click,
-  closeEra,
-  createGame,
-  estate,
-  rates,
-  restart,
-  spend,
-} from "./economy.ts";
+import { addEffect, advance, click, createGame, moveOn, rates, restart, spend } from "./economy.ts";
 import type { GameState } from "./economy.ts";
-import { era, ERAS, reached } from "./eras.ts";
+import { ERAS, reached } from "./eras.ts";
 import { defineMechanic, defineSlot } from "./mechanic.ts";
 import { emit, install, mechanics } from "./mechanics.ts";
 import { deserialize, serialize } from "./save.ts";
+import { buy, works } from "../mechanics/works/model.ts";
+import { thingOf } from "../mechanics/works/things.ts";
 
 /** A small mechanic that uses every hook. ARCHITECTURE.md points here, so keep it readable. */
 const cans = defineSlot(
@@ -89,21 +80,19 @@ describe("a mechanic", () => {
 
   it("adds income of its own and multiplies everybody else's", () => {
     uninstall = install(dietCoke);
-    const landlord = casinos({
-      cash: 100,
-      properties: estate({ tenement: 10 }),
-    });
+    const landlord = works.put(casinos({ cash: 100 }), { done: ["shore-haven"] });
+    const rent = rates(landlord).perSecond;
     const cooled = buyFridge(landlord)!;
     expect(cooled.cash).toBe(0);
-    expect(rates(cooled).mechanics).toEqual({ "diet-coke": 2 });
-    expect(rates(cooled).perSecond).toBeCloseTo(2 + 0.6);
+    expect(rates(cooled).mechanics).toEqual({ "diet-coke": 2, works: rent * 2 });
+    expect(rates(cooled).perSecond).toBeCloseTo(2 + rent * 2);
     const doubled = addEffect(cooled, {
       id: "ad",
       target: "diet-coke",
       multiplier: 2,
       secondsLeft: null,
     });
-    expect(rates(doubled).mechanics).toEqual({ "diet-coke": 4 });
+    expect(rates(doubled).mechanics).toEqual({ "diet-coke": 4, works: rent * 2 });
   });
 
   it("knows whether anybody is watching", () => {
@@ -147,22 +136,17 @@ describe("every installed mechanic", () => {
 });
 
 describe("eras", () => {
-  it("end one after another with their signature purchases", () => {
-    let state: GameState = { ...createGame(), cash: 1e24 };
+  it("follow one another, and end with the last", () => {
+    let state = createGame();
     for (const next of ERAS.slice(1)) {
-      expect(closeEra({ ...state, cash: 0 })).toBeNull();
-      state = closeEra(advance(state, 60))!;
+      state = moveOn(advance(state, 60))!;
       expect(state.era).toBe(next.id);
     }
-    expect(closeEra(state)).toBeNull();
-    expect(state.eraStarts).toEqual([0, 60, 120, 180, 240, 300, 360]);
+    expect(moveOn(state)).toBeNull();
+    expect(state.eraStarts).toEqual([0, 60, 120, 180, 240, 300]);
   });
 
-  it("get more expensive, and open in order", () => {
-    const prices = ERAS.flatMap(({ signature }) => signature?.price ?? []);
-    expect(prices).toEqual(prices.toSorted((a, b) => a - b));
-    expect(prices).toHaveLength(ERAS.length - 1);
-    expect(era("golden-age").signature).toBeNull();
+  it("open in order", () => {
     expect(reached("casinos", "trust-fund-kid")).toBe(true);
     expect(reached("casinos", "apprentice")).toBe(false);
   });
@@ -184,7 +168,7 @@ test("a purchase tells the mechanics what was bought", () => {
       },
     }),
   );
-  closeEra(buyProperty({ ...createGame(), cash: 1e6 }, "tenement")!);
+  moveOn(buy({ ...createGame(), cash: 1e6 }, thingOf("shore-haven"))!);
   uninstall();
   expect(heard).toEqual(["buy", "era"]);
 });

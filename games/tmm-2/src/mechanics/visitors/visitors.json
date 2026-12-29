@@ -158,7 +158,7 @@
   {
     "id": "windmill",
     "name": "A Windmill",
-    "eras": ["apprentice", "first-term", "exile", "second-term", "golden-age"],
+    "eras": ["apprentice", "first-term", "exile", "second-term"],
     "fact": "You fought a wind farm in sight of your Scottish golf course, lost, and paid 225,000 pounds in costs.",
     "happened": "2019-11-12",
     "sources": [
@@ -255,7 +255,7 @@
   {
     "id": "golf-ball",
     "name": "The Golf Ball",
-    "eras": ["apprentice", "first-term", "exile", "second-term", "golden-age"],
+    "eras": ["apprentice", "first-term", "exile", "second-term"],
     "fact": "In 2025 you said you had won 38 club championships. One of them is dated 1999, at a course that had not opened.",
     "happened": "2025-11-27",
     "sources": [
@@ -355,7 +355,7 @@
   {
     "id": "diet-coke",
     "name": "The Diet Coke Button",
-    "eras": ["first-term", "second-term", "golden-age"],
+    "eras": ["first-term", "second-term"],
     "fact": "There is a button on the Oval Office desk and you use it to order Diet Coke. It came back with you in January 2025.",
     "happened": "2025-01-21",
     "sources": [
@@ -604,48 +604,9 @@
     ]
   },
   {
-    "id": "un-escalator",
-    "name": "The Other Escalator",
-    "eras": ["second-term", "golden-age"],
-    "fact": "At the United Nations on September 23, 2025 the escalator stopped as you stepped on. You called it sabotage. The UN said someone from your own party had run ahead and set off the stop mechanism.",
-    "happened": "2025-09-23",
-    "sources": [
-      "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
-      "https://truthsocial.com/@realDonaldTrump/115261466629181518",
-      "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
-      "https://www.bbc.com/news/articles/cn76kyxp6epo"
-    ],
-    "quotes": [
-      {
-        "text": "All I got from the United Nations was an escalator that, on the way up, stopped right in the middle.",
-        "said": "2025-09-23",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-80th-united-nations-general-assembly-september-23-2025/#17",
-        "second_source": "https://www.cbsnews.com/news/trump-un-escalator-teleprompter-united-nations-white-house/"
-      },
-      {
-        "text": "It stopped on a dime. It's amazing that Melania and I didn't fall forward onto the sharp edges of these steel steps, face first.",
-        "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
-        "second_source": "https://www.trumpstruth.org/statuses/33076"
-      },
-      {
-        "text": "The people that did it should be arrested!",
-        "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
-        "second_source": "https://www.trumpstruth.org/statuses/33076"
-      },
-      {
-        "text": "All security tapes at the escalator should be saved, especially the emergency stop button.",
-        "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
-        "second_source": "https://www.trumpstruth.org/statuses/33076"
-      }
-    ]
-  },
-  {
     "id": "autopen",
     "name": "The Autopen",
-    "eras": ["second-term", "golden-age"],
+    "eras": ["second-term"],
     "fact": "You hung a portrait of every president at the White House. Joe Biden's is a photograph of a signing machine.",
     "happened": "2025-09-24",
     "sources": [
@@ -662,54 +623,9 @@
     ]
   },
   {
-    "id": "peace-prize",
-    "name": "The Peace Prizes",
-    "eras": ["second-term", "golden-age"],
-    "fact": "FIFA invented a peace prize and gave it to you.",
-    "happened": "2025-12-05",
-    "sources": [
-      "https://truthsocial.com/@realDonaldTrump/115670459480108739",
-      "https://www.bbc.com/sport/football/articles/cy5gw0wv5zqo",
-      "https://apnews.com/article/trump-world-cup-fifa-peace-prize-e14f95b8adaa197c869cad407b6ef604"
-    ],
-    "quotes": [
-      {
-        "text": "They gave me their first peace prize. They gave me a peace prize. I think they saw that I got screwed by Norway and they said, let's give him a peace prize.",
-        "said": "2026-02-19",
-        "url": "https://rollcall.com/factbase/trump/transcript/doanld-trump-speech-board-of-peace-february-19-2026/#106",
-        "second_source": "https://www.nj.com/politics/2026/02/trump-wont-stop-talking-about-a-nobel-peace-prize-i-got-screwed.html"
-      }
-    ]
-  },
-  {
-    "id": "penguins",
-    "name": "The Penguins",
-    "eras": ["second-term"],
-    "fact": "Your tariffs of April 2, 2025 included 10% on the Heard and McDonald Islands, population: penguins.",
-    "happened": "2025-04-02",
-    "sources": [
-      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/",
-      "https://www.wired.com/story/trump-tariffs-antarctic-islands-heard-mcdonald/",
-      "https://www.npr.org/2025/04/03/nx-s1-5350897/trump-tariffs-heard-mcdonald-remote-islands"
-    ],
-    "quotes": []
-  },
-  {
-    "id": "fifty-five",
-    "name": "Fifty-Five Posts",
-    "eras": ["golden-age", "second-term"],
-    "fact": "You posted 55 times in three hours on the night of May 11, 2026.",
-    "happened": "2026-05-11",
-    "sources": [
-      "https://www.snopes.com/fact-check/trump-55-posts-3-hours/",
-      "https://www.trumpstruth.org/"
-    ],
-    "quotes": []
-  },
-  {
     "id": "jesus",
     "name": "The Doctor",
-    "eras": ["second-term", "golden-age"],
+    "eras": ["second-term"],
     "fact": "You posted an image of yourself as Jesus on April 12, 2026, and took it down the next day. You said you had thought it was a doctor.",
     "happened": "2026-04-13",
     "sources": [
@@ -734,7 +650,7 @@
   {
     "id": "shoes",
     "name": "The Shoes",
-    "eras": ["second-term", "golden-age"],
+    "eras": ["second-term"],
     "fact": "You guess visitors' shoe sizes and have $145 dress shoes sent to them. Marco Rubio was photographed in shoes that looked too big.",
     "happened": "2026-03-10",
     "sources": [
@@ -748,34 +664,6 @@
         "said": "2025-12",
         "url": "https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes",
         "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/jd-vance-trump-shoe-size-b2880222.html"
-      }
-    ]
-  },
-  {
-    "id": "statue",
-    "name": "The Gold Statue",
-    "eras": ["golden-age"],
-    "fact": "A gold statue of you, 15 feet tall, stands at your golf resort at Doral.",
-    "happened": "2026-05-15",
-    "sources": [
-      "https://truthsocial.com/@realDonaldTrump/116577975964537452",
-      "https://www.theatlantic.com/ideas/2026/12/trump-gold-statue-g20/689793/",
-      "https://www.independent.co.uk/news/world/americas/us-politics/trump-gold-statue-golf-course-pastor-b2972303.html",
-      "https://nymag.com/intelligencer/article/gold-trump-statue-doral-false-idol.html",
-      "https://thehill.com/policy/international/6279260-trump-gold-statue-g20-summit/"
-    ],
-    "quotes": [
-      {
-        "text": "With time, it will become a Landmark! President DJT",
-        "said": "2026-05-15",
-        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452",
-        "second_source": "https://www.trumpstruth.org/statuses/38457"
-      },
-      {
-        "text": "commissioned by a large group of political supporters who just wanted a statue of yours truly.",
-        "said": "2026-05-15",
-        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452",
-        "second_source": "https://www.trumpstruth.org/statuses/38457"
       }
     ]
   }

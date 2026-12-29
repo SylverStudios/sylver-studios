@@ -59,18 +59,23 @@
     ]
   },
   {
-    "id": "cannon",
-    "text": "The judge in your documents case, whom you had appointed, threw the case out.",
-    "date": "2024-07-15",
+    "id": "own-dollar",
+    "text": "A $1 coin with your face on it costs up to $2.44.",
+    "date": "2026-09-02",
     "sources": [
-      "https://www.reuters.com/legal/judge-tosses-trump-documents-case-ruling-prosecutor-unlawfully-appointed-2024-07-15/",
-      "https://www.npr.org/2024/07/15/g-s1-10379/trump-documents-case-dismissed"
+      "https://www.cbsnews.com/news/trump-1-dollar-coins-us-mint-sale/",
+      "https://apnews.com/article/trump-coin-america-250-gold-817c62abfcec862b8c1ec622e5809ab4"
     ]
   },
   {
-    "id": "carried",
-    "text": "You carried 31 states in 2024.",
-    "date": "2024-11-05",
-    "sources": ["https://www.archives.gov/electoral-college/2024"]
+    "id": "escalator",
+    "text": "At the United Nations on September 23, 2025 the escalator stopped as you stepped on. You called it sabotage. The UN said someone from your own party had run ahead and set off the stop mechanism.",
+    "date": "2025-09-23",
+    "sources": [
+      "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
+      "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+      "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+      "https://www.bbc.com/news/articles/cn76kyxp6epo"
+    ]
   }
 ]

@@ -1,8 +1,7 @@
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
-import { isPlaytest } from "../../playtest.ts";
-import { heat } from "../heat/model.ts";
+import { isPlaytest } from "../../playtest/playtest.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 import { achievements } from "./slot.ts";
 import { TRIGGERS } from "./triggers.ts";
@@ -71,34 +70,10 @@ export const read = (state: GameState, id: string): GameState =>
     unopened: achievements.of(state).unopened.filter((each) => each !== id),
   });
 
-/** Notes what a later achievement will ask about. */
-function note(state: GameState, event: GameEvent): GameState {
-  const { seconds } = state;
-  if (event.type === "buy" && event.property === "casino") {
-    return achievements.put(state, { casinoAt: seconds });
-  }
-  const booked = event.type === "mechanic" && event.from === "heat" && event.what === "landed";
-  return booked && heat.of(state).tried.at(-1) === "georgia-mugshot"
-    ? achievements.put(state, { bookedAt: seconds })
-    : state;
-}
-
-/** The first look at a game: whatever an older save shows it has done, it gets without a fuss. */
-function backdate(state: GameState): GameState {
-  const ids = due(state);
-  return achievements.put(state, { earned: add({}, ids), backdated: ids.length });
-}
-
 /** They pay nothing, so that nobody has to earn them to keep up. */
 export default defineMechanic(achievements, {
   unlock: "trust-fund-kid",
-  react: (state, event) => (event.type === "click" ? state : grant(note(state, event), event)),
-  advance: (state) => (achievements.id in state.mechanics ? grant(state) : backdate(state)),
-  keep: ({ earned, fresh, unopened, backdated }) => ({
-    ...achievements.initial,
-    earned,
-    fresh,
-    unopened,
-    backdated,
-  }),
+  react: (state, event) => (event.type === "click" ? state : grant(state, event)),
+  advance: (state) => grant(state),
+  keep: (shelf) => shelf,
 });

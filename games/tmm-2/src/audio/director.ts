@@ -4,7 +4,7 @@ import type { Rank, Utterance, VoiceMoment } from "./voice.ts";
 import { Hearing, SOON_MS } from "./hearing.ts";
 import { loudness } from "./loudness.ts";
 import { Recordings } from "./recordings.ts";
-import { loadedAssets } from "../mechanics/assets.ts";
+import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
 import { ERAS } from "../economy/eras.ts";
 import { Band } from "./band.ts";
@@ -71,7 +71,7 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
 /** Everything that is neither music nor him. */
 const EFFECTS = new Set<string>();
 
-/** These outlive a bankruptcy, so a new run neither repeats the last one nor fetches it again. */
+/** These outlive a run, so a new one neither repeats the last one nor fetches it again. */
 const VOICE = new Voice();
 const RECORDINGS = new Recordings();
 
@@ -137,7 +137,7 @@ export class AudioDirector {
   }
 
   static preload(scene: Phaser.Scene): void {
-    const own = loadedAssets().flatMap(({ sounds = [] }) => sounds);
+    const own = MECHANIC_ASSETS.flatMap(({ sounds = [] }) => sounds);
     for (const key of [...SOUNDS, ...own]) {
       EFFECTS.add(key);
       scene.load.audio(key, `audio/${key}.mp3`);

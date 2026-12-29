@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { EraId } from "../economy/eras.ts";
 import { ERAS, reached } from "../economy/eras.ts";
-import { loadedAssets } from "../mechanics/assets.ts";
+import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import { ALL_LINES, poolOf } from "./voice.ts";
 
 /** Few enough at a time to leave room for the music. */
@@ -12,7 +12,7 @@ const fileOf = (clip: string): string => `audio/voice/${clip}.mp3`;
 
 /** Whether anything in this game can make him say it: a moment of the game itself, or of something it loads. */
 const comesUp = (moment: string): boolean =>
-  !moment.includes("/") || loadedAssets().some(({ voice = {} }) => moment in voice);
+  !moment.includes("/") || MECHANIC_ASSETS.some(({ voice = {} }) => moment in voice);
 
 /**
  * His recordings, kept as the small files they arrive as. Decoded, they would take ten times the

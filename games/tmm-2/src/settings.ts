@@ -16,8 +16,6 @@ import type { InferOutput } from "valibot";
 import { keep, recall } from "./store.ts";
 
 const SETTINGS_KEY = "tmm2.settings";
-/** Two on and off switches, from before there were volumes. */
-const OLD_AUDIO_KEY = "tmm2.audio";
 
 const volume = (initial: number) =>
   optional(fallback(pipe(number(), minValue(0), maxValue(1)), initial), initial);
@@ -42,17 +40,8 @@ export type SwitchKey = "soundOn" | "musicOn" | "shake" | "reducedMotion";
 const jsonObject = fallback(pipe(string(), parseJson(), looseObject({})), {});
 
 /** Reads saved settings. Anything missing or out of range gets its default. */
-export function readSettings(
-  saved: string | null,
-  oldAudio: string | null = null,
-  prefersCalm = false,
-): Settings {
-  const old = parse(jsonObject, oldAudio);
-  const before = {
-    ...("sound" in old && { soundOn: old.sound }),
-    ...("music" in old && { musicOn: old.music }),
-  };
-  return parse(settingsSchema(prefersCalm), { ...before, ...parse(jsonObject, saved) });
+export function readSettings(saved: string | null, prefersCalm = false): Settings {
+  return parse(settingsSchema(prefersCalm), parse(jsonObject, saved));
 }
 
 /** The player's preferences. They belong to the browser, not to the save. */
@@ -62,7 +51,6 @@ export class SettingsStore {
   constructor() {
     this.now = readSettings(
       recall(SETTINGS_KEY),
-      recall(OLD_AUDIO_KEY),
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   }

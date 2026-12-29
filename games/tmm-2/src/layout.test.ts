@@ -16,7 +16,7 @@ const SCREENS = {
 } as const;
 
 /** Regions that hold something to press or read, so none may cover another. */
-const APART = ["cash", "era", "heat", "shop", "dock", "ticker"] as const satisfies ReadonlyArray<
+const APART = ["cash", "era", "shop", "dock", "ticker"] as const satisfies ReadonlyArray<
   keyof Layout
 >;
 

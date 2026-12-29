@@ -5,7 +5,7 @@ import type { EraId } from "../../economy/eras.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { install } from "../../economy/mechanics.ts";
-import { works } from "../../away/model.ts";
+import { works } from "../works/model.ts";
 import { object } from "valibot";
 import {
   FRENZY,
@@ -95,10 +95,10 @@ describe("a post", () => {
     post(during("apprentice", FULL), NOON);
     post(during("first-term", FULL + PER_MARK), NOON);
     uninstall();
-    expect(heard).toEqual([{ type: "mechanic", from: "posting", what: "posted", amount: 2 }]);
+    expect(heard).toEqual([{ type: "mechanic", from: "posting", what: "posted" }]);
   });
 
-  it("keeps the tally through bankruptcy, but not the draft", () => {
+  it("keeps the tally when he starts over, but not the draft", () => {
     const after = click(advance(post(during("apprentice", FULL), LATE)!, FRENZY.seconds));
     expect(posting.of(restart(after))).toMatchObject({ typed: 0, posts: 1, nightPosts: 1 });
   });

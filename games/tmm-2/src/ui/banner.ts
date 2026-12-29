@@ -17,10 +17,8 @@ export class Banner {
   private readonly stripe: Phaser.GameObjects.Rectangle;
   private readonly edge: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
-  private readonly note: Phaser.GameObjects.BitmapText;
   private foot = 0;
   private tall = TALL;
-  private under = 0;
   private leftMs = 0;
   private age = 0;
   private waits = false;
@@ -30,9 +28,8 @@ export class Banner {
     this.edge = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold);
     this.stripe = scene.add.rectangle(0, 0, 10, 10, 0x9c_11_1c);
     this.title = scene.add.bitmapText(0, -8, "cash", "").setOrigin(0.5);
-    this.note = scene.add.bitmapText(0, 11, "label", "").setOrigin(0.5, 0).setCenterAlign();
     this.root = scene.add
-      .container(0, 0, [this.edge, this.stripe, this.title, this.note])
+      .container(0, 0, [this.edge, this.stripe, this.title])
       .setDepth(DEPTH.shout)
       .setVisible(false);
   }
@@ -49,8 +46,8 @@ export class Banner {
   }
 
   private stripeAt(): Rect {
-    const height = this.tall + this.under;
-    return { x: 0, y: this.foot - height, width: this.scene.scale.width, height };
+    const { foot, tall } = this;
+    return { x: 0, y: foot - tall, width: this.scene.scale.width, height: tall };
   }
 
   /** `reading` is whatever is open to be read. */
@@ -67,29 +64,24 @@ export class Banner {
     }
   }
 
-  /** `note` is for a mechanic that is not in the game yet, and has nowhere better to say it. */
-  show(title: string, note = ""): void {
-    this.unroll(title, note);
+  show(title: string): void {
+    this.unroll(title);
     this.leftMs = STAY_MS;
     this.age = 0;
     this.waits = false;
   }
 
-  private unroll(title: string, note: string): void {
+  private unroll(title: string): void {
     const { width } = this.scene.scale;
     this.scene.tweens.killTweensOf([this.root, this.title]);
     this.title.setFont("cash", FONT_SIZE.cash).setText(title);
     if (this.title.width > width - 12) {
       this.title.setFont("title", FONT_SIZE.title);
     }
-    this.note.setText(note).setMaxWidth(width - 16);
-    const under = note === "" ? 0 : Math.round(this.note.height) + 14;
-    this.under = under;
-    const middle = under / 2 - 8;
-    this.edge.setSize(width + 40, this.tall + under).setPosition(0, middle);
-    this.stripe.setSize(width + 40, this.tall - 6 + under).setPosition(0, middle);
+    this.edge.setSize(width + 40, this.tall).setPosition(0, -8);
+    this.stripe.setSize(width + 40, this.tall - 6).setPosition(0, -8);
     this.root
-      .setPosition(width / 2, Math.round(this.foot - this.tall / 2 + 8 - under))
+      .setPosition(width / 2, Math.round(this.foot - this.tall / 2 + 8))
       .setScale(1, 0)
       .setAlpha(1)
       .setVisible(true);

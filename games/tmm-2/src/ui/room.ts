@@ -1,6 +1,4 @@
 import type Phaser from "phaser";
-import { roomKey } from "../art/art.ts";
-import { wallpaper } from "../art/drawn.ts";
 import { look, tableKey } from "../art/looks.ts";
 import { CEILING, floorLine, hang, isThere, partKey, settle } from "../art/rooms.ts";
 import type { Parts, Piece } from "../art/rooms.ts";
@@ -10,18 +8,14 @@ import type { Point } from "../juice/juice.ts";
 import type { Layout, Rect } from "../layout.ts";
 import { middleOf, TABLE } from "./tilt.ts";
 
-/** Half as wide as the picture of a room. */
-const HALF = 160;
 /** It reaches past the screen, which shakes. */
 const BLEED = 20;
 
 type Backdrop = Phaser.GameObjects.TileSprite | Phaser.GameObjects.Image;
 
 /**
- * The room he is in, and the table in it. What lies on the table looks after itself. A room is
- * built from parts (`src/art/rooms.ts`), or is still one picture that repeats. The middle of a
- * picture is behind the table, so that what it is known by shows on both sides of it. On a phone
- * the table is under him, and the picture starts again behind it.
+ * The room he is in, built from parts (`src/art/rooms.ts`), and the table in it. What lies on the
+ * table looks after itself.
  */
 export class Room {
   private readonly scene: Phaser.Scene;
@@ -57,8 +51,7 @@ export class Room {
       return [];
     }
     this.has = has;
-    const { room } = look(this.dressed);
-    if (!spots || !("parts" in room)) {
+    if (!spots) {
       return [];
     }
     this.fresh = watched ? fresh : new Set();
@@ -77,11 +70,7 @@ export class Room {
     }
     this.backdrop = [];
     const { room } = look(this.dressed);
-    if ("parts" in room) {
-      this.build(room.parts, spots);
-    } else {
-      this.paper(room, spots);
-    }
+    this.build(room.parts, spots);
     this.backdrop.forEach((part, i) => {
       part
         .setOrigin(0)
@@ -152,18 +141,6 @@ export class Room {
       if (at) {
         this.stand(parts, piece, at);
       }
-    }
-  }
-
-  private paper({ top, low }: { top: number; low: number }, { map, era }: Layout): void {
-    const { width, height } = this.scene.scale;
-    const upright = height > width;
-    const middle = Math.round(upright ? width / 2 : map.x + map.width / 2);
-    const key = wallpaper(roomKey(this.dressed));
-    const left = middle - HALF;
-    this.cover(key, -BLEED, -BLEED, height + BLEED * 2, { x: left, y: upright ? 0 : -top });
-    if (upright) {
-      this.cover(key, -BLEED, era.y, height + BLEED - era.y, { x: left, y: era.y - low });
     }
   }
 }
