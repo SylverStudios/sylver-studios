@@ -16,20 +16,19 @@ import {
   UNPAID,
 } from "./cronies.ts";
 import {
+  addEffect,
   advance,
   boost,
   candidates,
-  closeEra,
   createGame,
   cronyOf,
-  estate,
   fire,
   hire,
+  discount,
   dismiss,
   flipCost,
-  nextUpgrade,
+  moveOn,
   personPrice,
-  propertyPrice,
   raise,
   raisePrice,
   rates,
@@ -41,19 +40,21 @@ import {
   staysAwake,
 } from "./economy.ts";
 import type { GameState } from "./economy.ts";
-import { era, ERAS } from "./eras.ts";
+import { ERAS } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import { defineMechanic, defineSlot } from "./mechanic.ts";
 import { install } from "./mechanics.ts";
 import { deserialize, serialize } from "./save.ts";
-import { heat } from "../mechanics/heat/model.ts";
+import { works } from "../mechanics/works/model.ts";
+import { thingsOf } from "../mechanics/works/things.ts";
+
+const BUILT = thingsOf("trust-fund-kid").map(({ id }) => id);
 
 /** A game in this era with these people at work, for so many seconds. */
 const office = (now: EraId, people: Readonly<Record<string, number>> = {}): GameState => ({
-  ...createGame(),
+  ...works.put(createGame(), { done: BUILT }),
   era: now,
   cash: 1000,
-  properties: estate({ tenement: 100 }),
   cronies: Object.fromEntries(
     Object.entries(people).map(([id, served]) => [id, { ...cronyOf(createGame(), id), served }]),
   ),
@@ -110,8 +111,6 @@ describe("the roster", () => {
 });
 
 describe("what people do", () => {
-  const nobody = office("apprentice");
-
   it("multiplies income, clicks or everything", () => {
     const with_ = (id: string) => rates(office("casinos", { [id]: 0 }));
     const plain = rates(office("casinos"));
@@ -126,15 +125,10 @@ describe("what people do", () => {
     );
   });
 
-  it("cuts prices for property, or for everything", () => {
+  it("cuts prices", () => {
     const allen = office("apprentice", { "allen-weisselberg": 0 });
-    const elon = office("second-term", { "elon-musk": 0 });
-    const off = boost(allen, person("allen-weisselberg"));
-    expect(propertyPrice(allen, "tenement")).toBeCloseTo(propertyPrice(nobody, "tenement") / off);
-    expect(nextUpgrade(allen, "tenement")!.price).toBe(nextUpgrade(nobody, "tenement")!.price);
-    expect(nextUpgrade(elon, "tenement")!.price).toBeLessThan(
-      nextUpgrade(nobody, "tenement")!.price,
-    );
+    expect(discount(allen)).toBe(boost(allen, person("allen-weisselberg")));
+    expect(discount(allen)).toBeGreaterThan(discount(office("apprentice")));
   });
 
   it("has Mike Lindell put him to sleep sooner, and Walt Nauta keep him awake", () => {
@@ -145,7 +139,7 @@ describe("what people do", () => {
 
   it("goes the same way in one step as in many", () => {
     const people = { "jd-vance": 0, "mike-lindell": 0, "pete-hegseth": 0 };
-    const start = heat.put(office("golden-age", people), { heat: 50, news: 1e6 });
+    const start = office("second-term", people);
     let often = start;
     for (let i = 0; i < 280; i++) {
       often = advance(often, 0.1);
@@ -196,7 +190,12 @@ describe("hiring", () => {
   it("costs the same again, and grows only with what he makes", () => {
     const fired = fire(office("casinos", { "roy-cohn": 9 }), "roy-cohn")!;
     expect(personPrice(fired, "roy-cohn")).toBe(personPrice(NOBODY_YET, "roy-cohn"));
-    const bigger = { ...NOBODY_YET, properties: estate({ tenement: 1000 }) };
+    const bigger = addEffect(NOBODY_YET, {
+      id: "bigger",
+      target: "all",
+      multiplier: 10,
+      secondsLeft: null,
+    });
     expect(personPrice(bigger, "roy-cohn") / personPrice(NOBODY_YET, "roy-cohn")).toBeCloseTo(
       10,
       0,
@@ -295,7 +294,7 @@ describe("loyalty", () => {
     const state = advance(office("first-term", { "the-children": 0, "mike-pence": 0 }), 5000);
     expect(state.working).toEqual(["the-children", "mike-pence"]);
     expect(fire(state, "mike-pence")).toBeNull();
-    const after = closeEra({ ...state, cash: era("first-term").signature!.price })!;
+    const after = moveOn(state)!;
     expect(after.working).toEqual(["the-children"]);
   });
 
@@ -386,65 +385,14 @@ it("keeps whoever is still around in a new era, and pays off those it leaves beh
   const state: GameState = {
     ...office("casinos", { "fred-trump": 9, "allen-weisselberg": 90 }),
     gone: [{ id: "ivana-trump", how: "fired" }],
-    cash: era("casinos").signature!.price,
+    cash: 0,
   };
   const { cronies } = state;
   const owed = { ...cronies, "fred-trump": { ...cronies["fred-trump"]!, earned: 100 } };
-  const after = closeEra({ ...state, cronies: owed })!;
+  const after = moveOn({ ...state, cronies: owed })!;
   expect(after).toMatchObject({ working: ["allen-weisselberg"], gone: [], cash: 25 });
   expect(cronyOf(after, "allen-weisselberg").served).toBe(90);
   expect(standing(after, "fred-trump")).toBe("gone");
-});
-
-const heatAfter = (now: EraId, id: string, seconds: number): number =>
-  heat.of(advance(heat.put(office(now, { [id]: 0 }), { heat: 50, news: 1e6 }), seconds)).heat;
-
-it("makes a habit of Heat: Cohen hushes it up, Powell stokes it", () => {
-  expect(heatAfter("first-term", "michael-cohen", 41)).toBe(40);
-  expect(heatAfter("exile", "sidney-powell", 61)).toBe(62);
-});
-
-it("carries over an old save: whoever had a seat still works, whoever was away has left", () => {
-  const { state } = deserialize(
-    JSON.stringify({
-      version: 4,
-      state: {
-        era: "first-term",
-        cabinet: {
-          "roy-cohn": { level: 9 },
-          "mike-pence": { level: 7, earned: 5, served: 40, away: 0 },
-          "rudy-giuliani": { level: 2, served: 100, unpaid: 12 },
-          "steve-bannon": { level: 3, away: 40 },
-          omarosa: { level: 1, away: 0 },
-        },
-        seats: ["mike-pence", null, "rudy-giuliani", "roy-cohn"],
-      },
-    }),
-  )!;
-  expect(state.working).toEqual(["mike-pence", "rudy-giuliani"]);
-  expect(state.gone).toEqual([{ id: "steve-bannon", how: "left" }]);
-  expect(standing(state, "rudy-giuliani")).toBe("loyal");
-  expect(standing(state, "omarosa")).toBe("available");
-});
-
-it("starts a save from the three chairs over with everybody loyal, and no more of them than fit", () => {
-  const old = {
-    era: "first-term",
-    cronies: Object.fromEntries(
-      ["steve-bannon", "sean-spicer", "omarosa", "michael-cohen", "mike-pence"].map((id) => [
-        id,
-        { served: 500 },
-      ]),
-    ),
-    working: ["steve-bannon", "sean-spicer", "omarosa", "michael-cohen", "mike-pence"],
-    gone: [{ id: "rex-tillerson", how: "fired" }],
-    line: { turns: { omarosa: 2 }, seconds: 4 },
-  };
-  const { state } = deserialize(JSON.stringify({ version: 6, state: old }))!;
-  expect(state.working).toEqual(["steve-bannon", "sean-spicer", "omarosa", "mike-pence"]);
-  expect(state.working.map((id) => standing(state, id))).toEqual(Array(4).fill("loyal"));
-  expect(standing(state, "michael-cohen")).toBe("gone");
-  expect(standing(state, "rex-tillerson")).toBe("available");
 });
 
 it("remembers everything about them", () => {

@@ -1,7 +1,7 @@
 import type { Tip } from "../../content/tips.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { clock, factor, tightMoney } from "../../economy/format.ts";
-import { crossing, RESTART } from "./model.ts";
+import { crossing } from "./model.ts";
 import { factsOf } from "./visitors.ts";
 import type { Quote } from "./visitors.ts";
 import { burgers, RULES } from "./rules.ts";
@@ -42,17 +42,12 @@ const LABELS_BY_ID = {
   fries: ["WORK A SHIFT", "Half an hour at minimum wage, paid at once."],
   "garbage-truck": ["GRAB THE TRASH", "Every click pays, until it is gone."],
   hannibal: ["DINNER?", "He would like to have you over for dinner. Think about it."],
-  "un-escalator": ["START IT AGAIN", "Everything stops for 3 seconds. Then it all runs at X3."],
   autopen: ["TURN IT ON", "It clicks for you, 8 times a second, for 10 seconds."],
-  "peace-prize": ["ACCEPT?", "Somebody else won it. Everything pays 2% more, for good."],
-  penguins: ["TARIFF THEM", "10% from each penguin. More if none gets away."],
-  "fifty-five": ["55 POSTS", "20 clicks at once. 55 between midnight and 5 a.m."],
   jesus: [
     "IT IS A DOCTOR",
     "Makes people better. All of your cronies start again from the day you hired them.",
   ],
   shoes: ["A GIFT", "One of your cronies gets the shoes, and stays longer."],
-  statue: ["UNVEIL IT", "Turns Florida gold. If it is gold, it pays all the same."],
 } satisfies Record<string, Label>;
 const LABELS: ReadonlyMap<string, Label> = new Map<string, Label>(Object.entries(LABELS_BY_ID));
 
@@ -125,12 +120,9 @@ export function notices(state: GameState): Array<Notice> {
   for (const { id, target, multiplier, secondsLeft } of state.effects) {
     if (id.startsWith("visitors-") && secondsLeft !== null) {
       const kind = KINDS.get(target) ?? target.toUpperCase();
-      const body =
-        multiplier === 0
-          ? `It stopped right in the middle. Then everything pays ${factor(RESTART.multiplier)}.`
-          : `${kind === "EVERYTHING" ? "Everything pays" : `${kind.charAt(0)}${kind.slice(1).toLowerCase()} pay`.replace("Property pay", "Property pays")} ${factor(multiplier)} until the clock runs out.`;
-      const text = multiplier === 0 ? "STOPPED" : `${kind} ${factor(multiplier)}`;
-      add(id.slice("visitors-".length), `${text} ${clock(secondsLeft)}`, multiplier >= 1, body);
+      const body = `${kind === "EVERYTHING" ? "Everything pays" : `${kind.charAt(0)}${kind.slice(1).toLowerCase()} pay`.replace("Property pay", "Property pays")} ${factor(multiplier)} until the clock runs out.`;
+      const text = `${kind} ${factor(multiplier)} ${clock(secondsLeft)}`;
+      add(id.slice("visitors-".length), text, multiplier >= 1, body);
     }
   }
   if (pen > 0) {
@@ -154,7 +146,7 @@ export function notices(state: GameState): Array<Notice> {
     );
   }
   if (wall > 0) {
-    const body = `${wall} of ${WALL.most} up. Each one makes everything pay 2% more until you go bankrupt.`;
+    const body = `${wall} of ${WALL.most} up. Each one makes everything pay 2% more, for good.`;
     add("time-cover", `ON THE WALL ${factor(1 + wall * WALL.each)}`, true, body);
   }
   return list;

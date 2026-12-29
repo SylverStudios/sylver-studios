@@ -6,7 +6,7 @@ const count = optional(pipe(number(), finite(), minValue(0)), 0);
 
 export const posting = defineSlot(
   "posting",
-  { typed: 0, posts: 0, nightPosts: 0, seen: [], hushed: 0, pays: 1, left: 0 },
+  { typed: 0, posts: 0, nightPosts: 0, seen: [], pays: 1, left: 0 },
   object({
     /** Letters typed toward the next post. */
     typed: optional(pipe(number(), integer(), minValue(0)), 0),
@@ -14,8 +14,6 @@ export const posting = defineSlot(
     nightPosts: count,
     /** Links of the posts already shown, so none repeats until all of its era's have run. */
     seen: optional(array(string()), []),
-    /** Seconds until he is allowed to post again. */
-    hushed: count,
     /** What the last post multiplies everything by, and for how many seconds more. */
     pays: optional(pipe(number(), finite(), minValue(1)), 1),
     left: count,

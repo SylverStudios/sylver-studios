@@ -91,7 +91,6 @@ const SPANS: Readonly<Record<EraId, readonly [from: string, until: string]>> = {
   "first-term": ["2016", "2021-01-20"],
   exile: ["2021-01-20", "2025"],
   "second-term": ["2025", "9999"],
-  "golden-age": ["2025", "9999"],
 };
 
 /** Whether he said it in that era. It goes by the date alone, because an item's own `era` is a looser tag. */
@@ -113,7 +112,7 @@ export function trumpQuotes(bank: ReadonlyArray<NewsItem>, era?: EraId): Array<s
     .flatMap((item) => headline(item) ?? []);
 }
 
-/** Lines from the 2019 game that are not in the bank, checked against their sources. */
+/** Lines that are not in the bank, checked against their sources. */
 export const CLASSICS: ReadonlyArray<NewsItem> = [
   {
     type: "quote",

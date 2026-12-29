@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { look } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
-import { TIPS } from "../content/tips.ts";
+import { eraTip } from "../mechanics/works/words.ts";
 import type { GameState } from "../economy/economy.ts";
 import { era } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -29,7 +29,7 @@ export class EraBar {
       scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5).setTint(tint).setDepth(DEPTH.hud);
     this.name = text(PALETTE.gold);
     this.years = text(PALETTE.dim);
-    tips.add({ bounds: () => this.name.getBounds(), tip: () => TIPS.era(this.state) });
+    tips.add({ bounds: () => this.name.getBounds(), tip: () => eraTip(this.state) });
   }
 
   dress(id: EraId): void {

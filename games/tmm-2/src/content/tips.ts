@@ -31,8 +31,6 @@ import {
   worth,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { era } from "../economy/eras.ts";
-import type { EraId } from "../economy/eras.ts";
 import { clock, factor, rate, shortMoney } from "../economy/format.ts";
 
 export interface Tip {
@@ -357,22 +355,6 @@ export const TIPS = {
       title: "WHO ELSE IS THERE",
       body: `${count} ${count === 1 ? "person wants" : "people want"} this place. This shows you the next one, and costs nothing.`,
     };
-  },
-
-  era: (state: GameState): Tip => {
-    const { name, years, signature } = era(state.era);
-    const time = `You are ${clock(state.seconds)} into the run.`;
-    return {
-      title: `${name}, ${years}`,
-      body: signature
-        ? `Buy ${signature.name} for ${shortMoney(signature.price)} to move on to the next part of your life. ${time}`
-        : `Turn all 50 states gold. ${time}`,
-    };
-  },
-
-  locked: (opens: EraId): Tip => {
-    const { name, years } = era(opens);
-    return { title: "NOT YET", body: `This opens later in your life: ${name}, ${years}.` };
   },
 
   hotkey: (what: string, key: string): Tip => {

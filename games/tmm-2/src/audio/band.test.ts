@@ -99,7 +99,7 @@ test("the calm loop never stops, and clicking adds the parts to it in step", () 
 test("a part that loads late joins where the calm loop is", () => {
   const { band, files, run, last } = studio();
   const { calm, parts } = MUSIC.casinos;
-  const { file, bars } = parts!.drums;
+  const { file, bars } = parts.drums;
   band.follow("casinos");
   files.delete(file);
   band.start();
@@ -150,29 +150,29 @@ test("a part whose start the clock ticked through is started again", () => {
       configurable: true,
     });
   });
-  expect(last(parts!.drums.file)!.gone).toBe(true);
+  expect(last(parts.drums.file)!.gone).toBe(true);
   Object.defineProperty(last(calm)!, "seek", { value: 1, writable: true });
   run(0.05);
-  expect(last(parts!.drums.file)!.gone).toBe(false);
+  expect(last(parts.drums.file)!.gone).toBe(false);
   expect(heard()).toEqual([calm]);
 });
 
 test("a layer joins on the bar line at the era's tempo, and leaves", () => {
   const { band, run, heard, last } = studio();
-  band.follow("golden-age");
+  band.follow("casinos");
   band.start();
   run(1);
-  last(MUSIC["golden-age"].calm)!.seek = 0.95;
+  last(MUSIC.casinos.calm)!.seek = 0.95;
   band.setLayer("frenzy", 1);
   run(4);
   const { config } = last(LAYERS.frenzy.file)!;
-  expect(config.rate).toBeCloseTo(TEMPO["golden-age"].bpm / LAYERS.frenzy.bpm);
+  expect(config.rate).toBeCloseTo(TEMPO.casinos.bpm / LAYERS.frenzy.bpm);
   const strikes = 1 + config.delay! + LAYERS.frenzy.late / config.rate!;
-  expect(strikes).toBeCloseTo(240 / TEMPO["golden-age"].bpm + TEMPO["golden-age"].late);
+  expect(strikes).toBeCloseTo(240 / TEMPO.casinos.bpm + TEMPO.casinos.late);
   expect(heard()).toContain(LAYERS.frenzy.file);
   band.setLayer("frenzy", 0);
   run(6);
-  expect(heard()).toEqual([MUSIC["golden-age"].calm]);
+  expect(heard()).toEqual([MUSIC.casinos.calm]);
 });
 
 test("the volume setting silences the loop, its parts and layers", () => {

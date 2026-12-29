@@ -10,7 +10,6 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     leaves: "exile",
     hotkey: "y",
     job: { kind: "boost", target: "all", times: 3, label: "ALL" },
-    habit: { what: "heated", every: 30, amount: 6 },
     shelfLife: 80,
     hired: ["RELEASE THE KRAKEN!", "THE DONATIONS ARE POURING IN. SO ARE THE SUBPOENAS."],
     turned: ["SIDNEY IS BEING SUED", "HER DEFENSE: NOBODY REASONABLE WOULD BELIEVE HER. FIRE HER!"],
@@ -134,11 +133,6 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
       label: "ALL",
     },
     wakes: 2,
-    habit: {
-      what: "hushed",
-      every: 20,
-      amount: 4,
-    },
     shelfLife: 135,
     hired: ["HE BRINGS THE DIET COKE", "AND HE MOVES THE BOXES. YOU STAY AWAKE TWICE AS LONG."],
     turned: [
@@ -185,11 +179,6 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
       target: "click",
       times: 1.3,
       label: "CLICKS",
-    },
-    habit: {
-      what: "heated",
-      every: 30,
-      amount: 4,
     },
     shelfLife: 130,
     hired: ["YOUR NEW LAWYER", "YOU MET HER THROUGH YOUR GOLF CLUB. SHE TALKS AS LOUD AS YOU DO."],

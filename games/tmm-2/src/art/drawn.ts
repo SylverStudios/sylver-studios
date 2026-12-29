@@ -1,6 +1,5 @@
 import type Phaser from "phaser";
-import type { EraId } from "../economy/eras.ts";
-import { roomKey } from "./art.ts";
+import { ERAS } from "../economy/eras.ts";
 import {
   CARD_CORNER,
   cardKey,
@@ -218,23 +217,12 @@ const sweat: Draw = (ctx) => {
   box(ctx, "#ffffff", [1, 2, 1, 2]);
 };
 
-/** Gilt leaves in the corners of a card. */
-const LEAVES = [
-  [0, 0, 9, 2],
-  [0, 0, 2, 9],
-  [3, 3, 5, 1],
-  [3, 3, 1, 5],
-  [8, 2, 2, 2],
-  [2, 8, 2, 2],
-  [5, 5, 2, 2],
-];
-
 /**
  * The rim of a card, with a colored band along its foot: ready, pointed at, too expensive. The
  * middle stays clear for what it is made of.
  */
 function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look): void {
-  const { rim, thick, band, scrolls, rubies } = made;
+  const { rim, thick, band } = made;
   const size = CARD_CORNER * 2 + 4;
   const { light, middle, dark } =
     frame === 2 ? { light: "#c9b9a0", middle: "#9a8668", dark: "#5a4a40" } : rim;
@@ -257,46 +245,6 @@ function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look
   if (frame === 1) {
     edge(Math.min(1, thick), "#ffffff", "#ffffff");
   }
-  if (scrolls) {
-    for (const [across, down] of [
-      [1, 1],
-      [-1, 1],
-      [1, -1],
-      [-1, -1],
-    ] as const) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, frame * size, 0);
-      ctx.translate(across < 0 ? size : 0, down < 0 ? size : 0);
-      ctx.scale(across, down);
-      box(ctx, dark, ...LEAVES.map(([x = 0, y = 0, w = 0, h = 0]) => [x + 3, y + 3, w, h]));
-      box(ctx, light, ...LEAVES.map(([x = 0, y = 0, w = 0, h = 0]) => [x + 2, y + 2, w, h]));
-      ctx.restore();
-    }
-  }
-  if (rubies) {
-    const far = size - 7;
-    for (const [x, y] of [
-      [6, 6],
-      [far, 6],
-      [6, far],
-      [far, far],
-    ] as const) {
-      ruby(ctx, x, y);
-    }
-  }
-}
-
-/** A cut stone in a gold setting. */
-function ruby(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  for (let down = -3; down <= 3; down++) {
-    const half = 3 - Math.abs(down);
-    box(ctx, "#8a5310", [x - half, y + down, half * 2 + 1, 1]);
-    if (half > 0) {
-      const red = down < 0 ? "#f0405a" : "#b0101e";
-      box(ctx, red, [x - half + 1, y + down, half * 2 - 1, 1]);
-    }
-  }
-  box(ctx, "#ffd0d8", [x - 1, y - 1, 1, 1]);
 }
 
 /** The same scatter every time. */
@@ -341,17 +289,6 @@ function fill(ctx: CanvasRenderingContext2D, stuff: Stuff, marble: CanvasImageSo
       }
       flecks([stuff.dark, stuff.light], 0.012, 14);
       break;
-    case "gilt":
-      box(ctx, stuff.base, [0, 0, width, height]);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x += 2) {
-          const wave = Math.sin(((x + y * 2) / 80) * Math.PI * 2);
-          if (Math.abs(wave) > 0.55 + ((x / 2 + y) % 2) * 0.25) {
-            box(ctx, wave > 0 ? stuff.gleam : stuff.shade, [x, y, 2, 1]);
-          }
-        }
-      }
-      break;
     case "marble":
       ctx.drawImage(marble, 0, 0);
       ctx.globalAlpha = stuff.share;
@@ -383,7 +320,7 @@ function reprint(scene: Phaser.Scene, key: string, ramp: ReadonlyArray<string>):
 }
 
 /** The panels of each era, plain at first and gaudier every time. */
-export function drawLooks(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
+export function drawLooks(scene: Phaser.Scene): void {
   const marble = scene.textures.get("marble").getSourceImage();
   if (!("nodeName" in marble)) {
     return;
@@ -405,7 +342,7 @@ export function drawLooks(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void
     texture.refresh();
   };
   const side = CARD_CORNER * 2 + 4;
-  for (const id of eras) {
+  for (const { id } of ERAS) {
     const made = look(id);
     const tile = (stuff: Stuff): [number, number] =>
       stuff.kind === "marble" ? [marble.width, marble.height] : [160, 120];
@@ -448,45 +385,5 @@ export function drawInterface(scene: Phaser.Scene): void {
       texture.add(frame, 0, frame * width, 0, width, height);
     }
     texture.refresh();
-  }
-}
-
-/** The room as a tile that meets its own reflection, so it covers any screen without a seam. */
-export const wallpaper = (room: string): string => `${room}-tile`;
-
-/** Pictures put together from other pictures. */
-export function composeArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
-  const canvas = (
-    key: string,
-    from: string,
-    paint: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void,
-    scale = 1,
-  ): void => {
-    const source = scene.textures.get(from).getSourceImage();
-    if (scene.textures.exists(key) || !("nodeName" in source)) {
-      return;
-    }
-    const texture = scene.textures.createCanvas(key, source.width * scale, source.height * scale)!;
-    paint(texture.context, source);
-    texture.refresh();
-  };
-  for (const id of eras.filter((era) => !("parts" in look(era).room))) {
-    canvas(
-      wallpaper(roomKey(id)),
-      roomKey(id),
-      (ctx, source) => {
-        const { width, height } = ctx.canvas;
-        for (const [x, y] of [
-          [1, 1],
-          [-1, 1],
-          [1, -1],
-          [-1, -1],
-        ] as const) {
-          ctx.setTransform(x, 0, 0, y, x < 0 ? width : 0, y < 0 ? height : 0);
-          ctx.drawImage(source, 0, 0);
-        }
-      },
-      2,
-    );
   }
 }

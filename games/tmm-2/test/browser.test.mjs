@@ -8,7 +8,7 @@ import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
-import { MOMENT_KINDS } from "../src/away/moment-kinds.ts";
+import { MOMENT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
 
 /** "2/3" runs the second of every three tests, so that three jobs can share them. */
 const [GROUP, GROUPS] = (process.env.TEST_GROUP || "1/1").split("/").map(Number);
@@ -70,7 +70,7 @@ afterEach(() => {
 const savedState = (page) =>
   page.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));
-    return JSON.parse(localStorage.getItem("tmm2.away.save")).state;
+    return JSON.parse(localStorage.getItem("tmm2.game")).state;
   });
 
 /**
@@ -99,8 +99,8 @@ async function open(viewport, save, { scale = 1, ...options } = {}) {
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   if (save) {
     await page.addInitScript((raw) => {
-      if (!localStorage.getItem("tmm2.away.save")) {
-        localStorage.setItem("tmm2.away.save", raw);
+      if (!localStorage.getItem("tmm2.game")) {
+        localStorage.setItem("tmm2.game", raw);
       }
     }, JSON.stringify(save));
   }
@@ -247,12 +247,12 @@ const dock = (page, id) =>
     return { at: [x * zoom, y * zoom], unread: Number(unread) };
   }, id);
 
-/** What tells a save of this game from one of the game before it. */
+/** A game that has drawn its luck. */
 const begun = { works: { seed: 7 } };
 
 /** Father has done this many of the 120 seconds before he turns. */
 const fredAt = (served, more = {}) => ({
-  version: 7,
+  version: 1,
   savedAt: Date.now(),
   state: {
     cash: 500,
@@ -393,7 +393,7 @@ test("somebody left too long flips, and takes it all back", { timeout: 90_000 },
 
 test("a card says who turns up with something he buys, and goes by itself", async () => {
   const things = JSON.parse(
-    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
   );
   const early = things.filter(({ era }) => era === "trust-fund-kid").map(({ id }) => id);
   const works = { seed: 7, done: early.slice(0, early.indexOf("bonwit-teller")) };
@@ -428,7 +428,7 @@ test("a card says who turns up with something he buys, and goes by itself", asyn
 
 test("that card waits for him when he falls asleep", { timeout: 90_000 }, async () => {
   const things = JSON.parse(
-    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
   );
   const early = things.filter(({ era }) => era === "trust-fund-kid").map(({ id }) => id);
   const works = { seed: 7, done: early.slice(0, early.indexOf("rail-yards")) };
@@ -468,7 +468,7 @@ async function hold(page, x, y, ms = 700) {
 
 test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_000 }, async () => {
   const save = {
-    version: 2,
+    version: 1,
     savedAt: Date.now(),
     state: { cash: 5000, lifetimeEarned: 5000, mechanics: begun },
   };
@@ -524,7 +524,7 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
 test("settings stay put, and a save can be carried over by hand", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await openStill(
     { width: 1280, height: 720 },
-    { version: 3, savedAt: Date.now(), state: { cash: 5, era: "casinos", mechanics: begun } },
+    { version: 1, savedAt: Date.now(), state: { cash: 5, era: "casinos", mechanics: begun } },
   );
   const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem("tmm2.settings")));
   await page.keyboard.press("Enter");
@@ -555,7 +555,7 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
   assert.match(await page.locator(".save-box output").innerText(), /not a save/);
 
   const other = {
-    version: 3,
+    version: 1,
     savedAt: Date.now(),
     state: { cash: 777, era: "trust-fund-kid", mechanics: begun },
   };
@@ -576,18 +576,15 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
 
 test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async () => {
   const save = {
-    version: 4,
+    version: 1,
     savedAt: Date.now(),
-    state: { cash: 500, era: "casinos", cabinet: { "roy-cohn": { level: 1 } }, mechanics: begun },
+    state: { cash: 500, era: "casinos", cronies: { "roy-cohn": {} }, mechanics: begun },
   };
   const { page, errors, context } = await openStill({ width: 390, height: 760 }, save, {
     hasTouch: true,
   });
   await page.touchscreen.tap(195, 380);
-  const told = await until(page, ({ mechanics }) => mechanics.achievements.backdated === 0);
-  const { earned, fresh } = told.mechanics.achievements;
-  assert.ok("countersue" in earned, "an old save is given what it shows it has done");
-  assert.deepEqual(fresh, [], "in one notice, not one each");
+  await play(page, 1);
 
   await page.touchscreen.tap(...(await dock(page, "statistics")).at);
   await play(page, 6);
@@ -610,7 +607,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
 
 test("a finger sends a post once it is written, and not before", { timeout: 90_000 }, async () => {
   const save = {
-    version: 7,
+    version: 1,
     savedAt: Date.now() + 60_000,
     state: { era: "apprentice", mechanics: { ...begun, posting: { typed: 138 } } },
   };
@@ -635,7 +632,7 @@ test("a finger sends a post once it is written, and not before", { timeout: 90_0
 });
 
 const withMoney = {
-  version: 3,
+  version: 1,
   savedAt: Date.now(),
   state: { cash: 500, lifetimeEarned: 500, mechanics: begun },
 };
@@ -739,7 +736,7 @@ const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
 const story = (page) => page.evaluate(() => document.body.dataset.open);
 /** Everything is for sale, and he can pay for all of it. */
 const spree = (era, things, state = {}) => ({
-  version: 6,
+  version: 1,
   savedAt: Date.now(),
   state: {
     era,
@@ -758,7 +755,9 @@ const boughtMore = ({ mechanics }) =>
   Object.values(mechanics.works.more ?? {}).reduce((sum, each) => sum + each, 0);
 
 test("a finger moves the list for sale, and buys nothing by it", { timeout: 90_000 }, async () => {
-  const things = JSON.parse(await readFile(new URL("../src/away/things.json", import.meta.url)));
+  const things = JSON.parse(
+    await readFile(new URL("../src/mechanics/works/things.json", import.meta.url)),
+  );
   const has = things.filter(({ era }) => era === "second-term").slice(0, 25);
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },
@@ -814,7 +813,7 @@ test(
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
       {
-        version: 4,
+        version: 1,
         savedAt: Date.now(),
         state: {
           era: "casinos",
@@ -967,12 +966,12 @@ const steady = () => ({
 
 test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
-    await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+    await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
   );
   const seen = new Map();
   for (const { state, kinds, steps } of momentMakers(things)) {
     // Saved a little later than now, so that nothing happens before the screen is there to show it.
-    const save = { version: 7, savedAt: Date.now() + 60_000, state };
+    const save = { version: 1, savedAt: Date.now() + 60_000, state };
     const { page, errors, context } = await openStill({ width: 1280, height: 720 }, save, steady());
     await page.keyboard.press("Enter");
     for (const step of steps) {
@@ -1040,7 +1039,7 @@ const unopened = () => {
   const done = ["shore-haven", "beach-haven"];
   const unread = [...done.map((id) => `thing/${id}`), "hired/fred-trump"];
   return {
-    version: 7,
+    version: 1,
     savedAt: Date.now() + 60_000,
     state: {
       cash: 5000,
@@ -1291,7 +1290,7 @@ test("he is asleep when a game is opened again, with nobody over his head", asyn
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },
     {
-      version: 7,
+      version: 1,
       savedAt: Date.now() - 3_600_000,
       state: { cash: 0, clicks: 5, mechanics: begun },
     },
@@ -1362,12 +1361,12 @@ test(
   { timeout: 90_000 },
   async () => {
     const things = JSON.parse(
-      await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+      await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
     );
     const { page, errors, context } = await open(
       { width: 1280, height: 720 },
       {
-        version: 7,
+        version: 1,
         savedAt: Date.now(),
         state: {
           era: "casinos",
@@ -1437,12 +1436,12 @@ test(
   { timeout: 90_000 },
   async () => {
     const things = JSON.parse(
-      await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+      await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
     );
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
       {
-        version: 4,
+        version: 1,
         savedAt: Date.now(),
         state: {
           era: "first-term",
@@ -1479,7 +1478,7 @@ test(
 
 /** Enough money for something that asks for a decision. */
 const deciding = {
-  version: 4,
+  version: 1,
   state: {
     era: "trust-fund-kid",
     cash: 5000,
@@ -1503,8 +1502,6 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  const older = JSON.stringify({ version: 4, state: { era: "exile", cash: 5, clicks: 9 } });
-  await context.addInitScript((raw) => localStorage.setItem("tmm2.save", raw), older);
   await page.goto(url);
   await reopened(page);
   await page.keyboard.press("Enter");
@@ -1522,8 +1519,6 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   const paid = await savedState(page);
   assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
   assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
-  const kept = await page.evaluate(() => localStorage.getItem("tmm2.save"));
-  assert.equal(kept, older, "a save of the game before this one is left alone");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -1544,9 +1539,12 @@ for (const { viewport, corner, save } of SCREENS) {
     `a playtester starts any era, plays on from it and gets his own game back at ${size}`,
     { timeout: 180_000 },
     async () => {
+      const earned = { "self-made": 5 };
+      const { state } = deciding;
       const { page, errors, context } = await openStill(viewport, {
         ...deciding,
         savedAt: Date.now(),
+        state: { ...state, mechanics: { ...state.mechanics, achievements: { earned } } },
       });
       await page.keyboard.press("Enter");
       await play(page, 1);
@@ -1583,14 +1581,14 @@ for (const { viewport, corner, save } of SCREENS) {
       await page.keyboard.press("Escape");
       await play(page, 0.1);
       const things = JSON.parse(
-        await readFile(new URL("../src/away/things.json", import.meta.url), "utf8"),
+        await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
       );
       const [first, second] = ids;
       const bought = things.filter(({ era, kind }) => era === first && kind !== "finale");
       const rich = await savedState(page);
       rich.cash = 1e6;
       rich.mechanics.works.done = bought.map(({ id }) => id);
-      const code = JSON.stringify({ version: 7, savedAt: Date.now(), state: rich });
+      const code = JSON.stringify({ version: 1, savedAt: Date.now(), state: rich });
       await page.mouse.click(...(await dock(page, "settings")).at);
       await play(page, 0.5);
       await page.mouse.click(...save);
@@ -1606,15 +1604,15 @@ for (const { viewport, corner, save } of SCREENS) {
       assert.equal((await savedState(page)).clicks, rich.clicks + 1, "the curtain is open again");
 
       await settings();
-      const aside = () => page.evaluate(() => localStorage.getItem("tmm2.away.save.own"));
-      const { cash, mechanics } = JSON.parse(await aside()).state;
+      const aside = () => page.evaluate(() => localStorage.getItem("tmm2.game.own"));
+      const { cash } = JSON.parse(await aside()).state;
       await page.click("[data-do=back]");
       await play(page, 1.5);
       const back = await savedState(page);
       assert.equal(await aside(), null);
       assert.ok(back.cash >= cash && back.cash < cash + 60, `${back.cash}, and ${cash} before`);
       assert.deepEqual(back.mechanics.works.done, deciding.state.mechanics.works.done);
-      assert.deepEqual(back.mechanics.achievements.earned, mechanics.achievements.earned);
+      assert.deepEqual(back.mechanics.achievements.earned, earned);
       assert.deepEqual(errors, []);
       await context.close();
     },

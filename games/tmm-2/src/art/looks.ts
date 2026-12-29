@@ -19,35 +19,17 @@ export type Stuff =
   | { kind: "paper"; base: string; flecks: ReadonlyArray<string> }
   | { kind: "stripes"; base: string; stripe: string }
   | { kind: "wood"; base: string; dark: string; light: string }
-  | { kind: "gilt"; base: string; gleam: string; shade: string }
   | { kind: "marble"; veil: string; share: number };
 
 /** Everything that changes about the room and the interface from one era to the next. */
 export interface Look {
-  room: { tint: number } & (
-    | { parts: Parts }
-    | {
-        /** The row of the room at the top of the screen, so that what it is known by shows over the table. */
-        top: number;
-        /** The row where the room starts again behind the table on a phone. */
-        low: number;
-      }
-  );
-  land: {
-    /** What a state is before it is gold, dark to light. */
-    ramp: ReadonlyArray<string>;
-    border: string;
-    /** How thick the land is, seen from the front. */
-    side: string;
-  };
+  room: { parts: Parts; tint: number };
   /** Shop buttons and the cash, on better and better stock. */
   card: {
     stock: Stuff;
     rim: Metal;
     thick: number;
     band: string;
-    scrolls?: boolean;
-    rubies?: boolean;
   };
   inks: { title: number; price: number; good: number };
   /** Name plates and other small signs. */
@@ -70,11 +52,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** Fred's back office: typed cards, enamel paint and a blueprint. */
   "trust-fund-kid": {
     room: { parts: FREDS_OFFICE, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#86a4c8", "#aac4e0", "#cfe0f0", "#f2f8ff"],
-      border: "#1f477c",
-      side: "#17355c",
-    },
     card: {
       stock: { kind: "paper", base: "#f3ecd8", flecks: ["#ebe3cc", "#f9f4e6"] },
       rim: PAINT,
@@ -97,11 +74,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** Atlantic City: pink neon, brass and felt. */
   casinos: {
     room: { parts: CASINO_FLOOR, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#caa868", "#e2c890", "#f2e2b8", "#fff4d8"],
-      border: "#7a1838",
-      side: "#5a1028",
-    },
     card: {
       stock: { kind: "paper", base: "#fff2dc", flecks: ["#fbe8cc", "#fffaf0"] },
       rim: NEON,
@@ -124,11 +96,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** The boardroom after dark: mahogany, steel and blue glass. */
   apprentice: {
     room: { parts: BOARDROOM, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#a8683c", "#d09a5c", "#ecc890", "#ffecc4"],
-      border: "#2a0e08",
-      side: "#1c0804",
-    },
     card: {
       stock: { kind: "paper", base: "#e8eef4", flecks: ["#dde6ee", "#f2f6fa"] },
       rim: STEEL,
@@ -151,11 +118,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** The Oval Office as he found it: cream, navy and a little gold. */
   "first-term": {
     room: { parts: OVAL_OFFICE, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#4a7a4a", "#74a068", "#a8c890", "#dcebc4"],
-      border: "#14203e",
-      side: "#101a34",
-    },
     card: {
       stock: { kind: "stripes", base: "#fffaf0", stripe: "#f8efdb" },
       rim: GOLD,
@@ -177,11 +139,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** Mar-a-Lago: pink marble, held up by boxes of papers. */
   exile: {
     room: { parts: MAR_A_LAGO, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#5a7a58", "#86a078", "#b4c49c", "#dce4c4"],
-      border: "#5a3a1a",
-      side: "#4a2c14",
-    },
     card: {
       stock: { kind: "marble", veil: "#ffe4e4", share: 0.3 },
       rim: GOLD,
@@ -203,11 +160,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
   /** The same office gilded. The panels are white marble and crimson, to stand off from the gold. */
   "second-term": {
     room: { parts: GOLD_OFFICE, tint: 0xff_ff_ff },
-    land: {
-      ramp: ["#2c5a3a", "#468a54", "#74b070", "#b0d49a"],
-      border: "#ffe27a",
-      side: "#8a5310",
-    },
     card: {
       stock: { kind: "marble", veil: "#fffaf4", share: 0.45 },
       rim: GOLD,
@@ -225,34 +177,6 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
     },
     ticker: { bar: 0x3a_06_10, trim: 0xff_d5_4a, flag: [0xc4_14_1f, 0xe8_32_3a] },
     dock: "#ffd54a",
-  },
-  /** The throne room: gold on gold, with rubies, and a sea of lapis. */
-  "golden-age": {
-    room: { top: 132, low: 135, tint: 0xd8_cc_c8 },
-    land: {
-      ramp: ["#2c5a3a", "#468a54", "#74b070", "#b0d49a"],
-      border: "#ffe27a",
-      side: "#a8690f",
-    },
-    card: {
-      stock: { kind: "gilt", base: "#fbdc72", gleam: "#fff0b0", shade: "#f2c854" },
-      rim: GOLD,
-      thick: 5,
-      band: "#8a0a18",
-      scrolls: true,
-      rubies: true,
-    },
-    inks: { title: 0x5a_0a_10, price: 0xa0_08_18, good: 0x0e_50_24 },
-    plate: { fill: 0x8a_0a_18, trim: 0xff_e2_7a, text: 0xff_e8_8a, dim: 0xff_c8_b0 },
-    tab: { fill: 0x8a_0a_18, open: 0xe0_1c_2c, text: 0xff_e8_8a },
-    counter: {
-      stuff: { kind: "gilt", base: "#f0bc3a", gleam: "#ffe490", shade: "#d89a28" },
-      lip: GOLD,
-      ink: 0x4a_0a_10,
-      alarm: 0xa0_08_18,
-    },
-    ticker: { bar: 0x4a_04_10, trim: 0xff_f3_b0, flag: [0xc4_14_1f, 0xe8_32_3a] },
-    dock: "#ffe27a",
   },
 };
 

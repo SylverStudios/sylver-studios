@@ -1,28 +1,8 @@
-import { PROPERTIES } from "../economy/balance.ts";
-import type { PropertyId } from "../economy/balance.ts";
 import type { Lines } from "./voice.ts";
 
 const BARK = { rank: "bark" } as const;
 const MOMENT = { quietMs: 0, rank: "moment" } as const;
 const CURTAIN = { quietMs: 0, rank: "showpiece" } as const;
-
-/** What suits each property. Nothing says these now: they are kept for the eras to come, and not loaded. */
-const PITCHES = {
-  tenement: ["buildings-all-over", "largest-developer", "father-happy-with-me"],
-  "grand-hyatt": ["great-deals", "own-this-town", "making-deals-young"],
-  casino: ["great-job-for-my-company", "hell-of-a-lot", "king-of-debt-b"],
-  shuttle: ["airline-i-sold", "took-over-airports", "beautiful-thing"],
-  golf: ["best-courses", "nk-golf", "grass", "grass-any-human"],
-  licensed: ["my-name-is-on-it", "building-like-this", "let-them-talk"],
-  chicago: ["largest-developer", "big-ego", "massive-huge"],
-  "dc-hotel": ["under-budget", "nk-debt", "beautiful-thing"],
-  wall: ["build-great-wall", "mexico-pay", "wall-ten-feet-higher"],
-  rally: ["turn-the-cameras", "few-means-three", "poorly-educated"],
-  "mar-a-lago": ["chocolate-cake", "modest-person", "nice-person"],
-  "truth-social": ["nk-facebook", "let-them-talk", "nobody-ever-seen"],
-  "gold-card": ["this-is-a-gold-card", "very-very-profitable", "trillion-lot-of-money"],
-  ballroom: ["beautiful-sound", "music-to-my-ears", "sound-of-money"],
-} satisfies Record<PropertyId, ReadonlyArray<string>>;
 
 /** What Trump says and when. Every line is a real recording of him. */
 export const VOICE_LINES = {
@@ -90,7 +70,6 @@ export const VOICE_LINES = {
         "drip-drip-drip",
         "manifest-destiny",
       ],
-      "golden-age": ["very-beautiful-face", "trillion-lot-of-money"],
     },
     quietMs: 20_000,
     chance: 0.08,
@@ -159,12 +138,6 @@ export const VOICE_LINES = {
     ...MOMENT,
     inOrder: true,
   },
-  "own-face": {
-    clips: ["very-beautiful-face", "trillion-lot-of-money"],
-    from: "golden-age",
-    ...MOMENT,
-    inOrder: true,
-  },
   hire: { clips: ["best-people", "unbelievable-job", "fantastic-job"], quietMs: 0 },
   father: {
     clips: [
@@ -202,14 +175,5 @@ export const VOICE_LINES = {
   "era-first-term": { clips: ["wow-group-of-people"], from: "first-term", ...CURTAIN },
   "era-exile": { clips: ["back-in-some-form", "frankly-we-won"], from: "exile", ...CURTAIN },
   "era-second-term": { clips: ["golden-age"], from: "second-term", ...CURTAIN },
-  "era-golden-age": { clips: ["golden-age-rally"], from: "golden-age", ...CURTAIN },
   "farewell-dad": { clips: ["own-money", "great-negotiator-dad"], ...MOMENT },
 } satisfies Record<string, Lines>;
-
-/** The same, as "property/<id>". */
-export const PROPERTY_LINES: ReadonlyArray<[string, Lines]> = Object.values(PROPERTIES).map(
-  ({ id, opens }) => [
-    `property/${id}`,
-    { clips: PITCHES[id], from: opens, ...MOMENT, inOrder: true },
-  ],
-);

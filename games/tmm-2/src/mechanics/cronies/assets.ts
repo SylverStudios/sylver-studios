@@ -76,8 +76,8 @@ const assets: MechanicAssets = {
     "cronies/meet-noem": says("second-term", "noem-good-job"),
     "cronies/noem": says("second-term", "noem-good-job", "unbelievable-job"),
     "cronies/meet-vance": says("exile", "jd-kissing-my-ass"),
-    "cronies/vance": says("golden-age", "jd-kissing-my-ass", "fantastic-job"),
-    "cronies/vance-out": says("golden-age", "no-but-hes-capable", "unbelievable-job"),
+    "cronies/vance": says("exile", "jd-kissing-my-ass", "fantastic-job"),
+    "cronies/vance-out": says("exile", "no-but-hes-capable", "unbelievable-job"),
     "cronies/thanks": says("second-term", "unbelievable-job", "fantastic-job"),
   },
 };

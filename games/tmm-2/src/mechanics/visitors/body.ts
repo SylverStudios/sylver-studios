@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
-import { CARDS, PENGUINS } from "./rules.ts";
+import { CARDS } from "./rules.ts";
 import { chance } from "./slot.ts";
 
 type Piece = Phaser.GameObjects.Image | Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText;
@@ -18,7 +18,6 @@ export interface Body {
 
 const INK = 0x26_0e_14;
 const CARD = { width: 46, height: 58 };
-const STEP = 37;
 
 function print(
   scene: Phaser.Scene,
@@ -73,38 +72,6 @@ function word(scene: Phaser.Scene): Body {
     width: text.width,
     height: text.height,
     move: (_, __, turn) => text.setAlpha(0.75 + Math.sin(turn * 3) * 0.25),
-  };
-}
-
-/** Notifications, on top of notifications. */
-function storm(scene: Phaser.Scene): Body {
-  const cards = Array.from({ length: 6 }, (_, i) => {
-    const x = (i % 2) * 26 - 78;
-    const y = i * 13 - 46;
-    const card = scene.add.graphics();
-    card
-      .fillStyle(INK)
-      .fillRect(x, y, 130, 22)
-      .fillStyle(0xff_ff_ff)
-      .fillRect(x + 1, y + 1, 128, 20)
-      .fillStyle(0x7a_4d_ff)
-      .fillRect(x + 4, y + 4, 14, 14);
-    return [
-      card,
-      print(scene, x + 22, y + 3, "TRUTH SOCIAL", 0x7a_4d_ff),
-      print(scene, x + 22, y + 12, `NEW POST ${50 + i} OF 55`, INK),
-    ];
-  });
-  return {
-    pieces: cards.flat(),
-    width: 160,
-    height: 92,
-    move(_, __, turn) {
-      cards.forEach((pieces, i) => {
-        const shown = turn === 0 || (turn * 5 + i) % 9 > 1;
-        pieces.forEach((piece) => piece.setVisible(shown));
-      });
-    },
   };
 }
 
@@ -258,25 +225,6 @@ function cards(scene: Phaser.Scene, room: number, seed: number): Body {
   };
 }
 
-function penguins(scene: Phaser.Scene): Body {
-  const targets = Array.from({ length: PENGUINS }, (_, i) => {
-    const x = (i - (PENGUINS - 1) / 2) * STEP;
-    return { x, y: 0, pieces: [scene.add.image(x, 0, "visitors/penguins")] };
-  });
-  return {
-    pieces: targets.flatMap(({ pieces }) => pieces),
-    targets,
-    width: STEP * PENGUINS,
-    height: 50,
-    move(_, __, turn) {
-      targets.forEach(({ pieces }, i) => {
-        const waddle = Math.sin(turn * 9 + i);
-        pieces[0]!.setAngle(waddle * 8).setY(-Math.abs(waddle) * 3);
-      });
-    },
-  };
-}
-
 function orb(scene: Phaser.Scene): Body {
   const body = picture(scene, "orb");
   const glow = scene.add.graphics();
@@ -309,8 +257,6 @@ export function makeBody(scene: Phaser.Scene, id: string, room: number, seed: nu
       return check(scene);
     case "covfefe":
       return word(scene);
-    case "fifty-five":
-      return storm(scene);
     case "golf-ball":
       return golf(scene);
     case "eclipse":
@@ -319,8 +265,6 @@ export function makeBody(scene: Phaser.Scene, id: string, room: number, seed: nu
       return windmill(scene);
     case "five-words":
       return cards(scene, room, seed);
-    case "penguins":
-      return penguins(scene);
     case "orb":
       return orb(scene);
     case "john-barron":

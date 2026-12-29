@@ -6,7 +6,7 @@ export interface EraMusic {
   /** Always plays. */
   calm: string;
   /** What clicking adds to it, and how many bars each lasts. A whole number of them fits in `calm`. */
-  parts: Readonly<Record<PartName, { file: string; bars: number }>> | null;
+  parts: Readonly<Record<PartName, { file: string; bars: number }>>;
 }
 
 const score = (era: string, drums: number, bass: number, tune: number): EraMusic => ({
@@ -26,8 +26,6 @@ export const MUSIC: Readonly<Record<EraId, EraMusic>> = {
   "first-term": score("first-term", 4, 20, 20),
   exile: score("exile", 4, 20, 20),
   "second-term": score("second-term", 4, 4, 20),
-  // Nobody gets to it yet, and it has only its calm loop.
-  "golden-age": { calm: "music-golden-age-idle", parts: null },
 };
 
 export interface Tempo {
@@ -47,7 +45,6 @@ export const TEMPO: Readonly<Record<EraId, Tempo>> = {
   "first-term": { bpm: 120.1099, key: 3, bars: 20, late: 0.002 },
   exile: { bpm: 89.0899, key: -2, bars: 20, late: 0.031 },
   "second-term": { bpm: 132.002, key: 3, bars: 20, late: 0.045 },
-  "golden-age": { bpm: 139.8512, key: 4, bars: 24, late: 0.013 },
 };
 
 /**
@@ -72,7 +69,7 @@ export const barSeconds = (bpm: number): number => 240 / bpm;
 
 export function tracksOf(era: EraId): ReadonlyArray<string> {
   const { calm, parts } = MUSIC[era];
-  return [calm, ...(parts ? PARTS.map((name) => parts[name].file) : [])];
+  return [calm, ...PARTS.map((name) => parts[name].file)];
 }
 
 /** How long to wait so that something starts on the next bar line. */

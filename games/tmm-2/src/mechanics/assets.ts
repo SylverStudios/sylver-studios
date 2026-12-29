@@ -1,4 +1,10 @@
 import type { Lines } from "../audio/voice.ts";
+import achievements from "./achievements/assets.ts";
+import cronies from "./cronies/assets.ts";
+import posting from "./posting/assets.ts";
+import secondTerm from "./second-term/assets.ts";
+import visitors from "./visitors/assets.ts";
+import works from "./works/assets.ts";
 
 /** Files a mechanic brings. Every key starts with "<mechanic>/", which is also its folder. */
 export interface MechanicAssets {
@@ -8,23 +14,16 @@ export interface MechanicAssets {
   sheets?: Readonly<Record<`${string}/${string}`, { frameWidth: number; frameHeight: number }>>;
   /** `public/audio/<key>.mp3` */
   sounds?: ReadonlyArray<`${string}/${string}`>;
-  /** More for him to say. The clips are in `public/audio/voice`, with a `sources-<mechanic>.json`. */
+  /** More for him to say. The clips are in `public/audio/voice`, and the sources files there say where each is from. */
   voice?: Readonly<Record<`${string}/${string}`, Lines>>;
 }
 
-const modules = import.meta.glob<{ default: MechanicAssets }>("./*/assets.ts", { eager: true });
-
-/** What every mechanic brings, in the game or not. */
-export const MECHANIC_ASSETS: ReadonlyArray<MechanicAssets> = Object.values(modules).map(
-  (module) => module.default,
-);
-
-let loaded: ReadonlyArray<MechanicAssets> = MECHANIC_ASSETS;
-
-/** Loads these and no others, for a game that does not use them all. Call it before anything else. */
-export function loadOnly(...chosen: ReadonlyArray<MechanicAssets>): void {
-  loaded = chosen;
-}
-
-/** What the game being played needs. */
-export const loadedAssets = (): ReadonlyArray<MechanicAssets> => loaded;
+/** What every mechanic brings. */
+export const MECHANIC_ASSETS: ReadonlyArray<MechanicAssets> = [
+  cronies,
+  visitors,
+  posting,
+  achievements,
+  secondTerm,
+  works,
+];

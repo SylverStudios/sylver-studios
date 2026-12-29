@@ -68,7 +68,6 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     hotkey: "c",
     job: { kind: "boost", target: "property", times: 1.5, label: "INCOME" },
-    habit: { what: "hushed", every: 20, amount: 5 },
     shelfLife: 160,
     hired: [
       "HE'D TAKE A BULLET FOR YOU",
@@ -536,11 +535,6 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       target: "property",
       times: 1.25,
       label: "INCOME",
-    },
-    habit: {
-      what: "heated",
-      every: 30,
-      amount: 4,
     },
     shelfLife: 105,
     hired: ["YOUR SENIOR ADVISOR", "IT SAYS SO ON HIS CARD. HE HAS AN OFFICE ON YOUR FLOOR."],

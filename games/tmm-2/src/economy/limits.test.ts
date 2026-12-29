@@ -1,27 +1,20 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ALL_THE_MONEY } from "./balance.ts";
-import {
-  advance,
-  buyProperty,
-  canAfford,
-  click,
-  createGame,
-  estate,
-  propertyPrice,
-  rates,
-} from "./economy.ts";
+import { advance, canAfford, click, createGame, rates } from "./economy.ts";
+import type { GameState } from "./economy.ts";
 import { money, split, tightMoney } from "./format.ts";
-import { catchUp, deserialize, serialize } from "./save.ts";
+import { catchUp, deserialize, SAVE_VERSION, serialize } from "./save.ts";
 
-const tycoon = {
+const tycoon: GameState = {
   ...createGame(),
-  era: "golden-age",
+  era: "second-term",
   cash: ALL_THE_MONEY,
   lifetimeEarned: ALL_THE_MONEY,
-  properties: estate({ ballroom: 400, "gold-card": 400, tenement: 400 }),
-} as const;
+  effects: [{ id: "windfall", target: "all", multiplier: 1e60, secondsLeft: null }],
+};
 
-const absurd = (state: string) => deserialize(`{"version":3,"state":${state}}`)?.state;
+const absurd = (state: string) =>
+  deserialize(`{"version":${SAVE_VERSION},"state":${state}}`)?.state;
 
 describe("money without end", () => {
   it("has a name for every amount there can be", () => {
@@ -45,10 +38,7 @@ describe("money without end", () => {
   });
 
   it("never sells what costs more than that", () => {
-    const greedy = { ...tycoon, properties: estate({ tenement: 1e6 }) };
-    expect(propertyPrice(greedy, "tenement")).toBe(Infinity);
-    expect(canAfford(greedy, Infinity)).toBe(false);
-    expect(buyProperty(greedy, "tenement")).toBeNull();
+    expect(canAfford(tycoon, Infinity)).toBe(false);
   });
 
   it("reads absurd numbers in a save as all the money, or not at all", () => {
@@ -63,8 +53,9 @@ describe("money without end", () => {
       secondsLeft: null,
     }));
     expect(absurd(JSON.stringify({ effects }))).toBeUndefined();
-    expect(
-      rates(absurd('{"mechanics":{"bankruptcy":{"stiffed":1e300}}}')!).perClick,
-    ).toBeGreaterThan(0);
+    const { perClick } = rates(
+      absurd('{"mechanics":{"works":{"done":["shore-haven"],"more":{"shore-haven":1e300}}}}')!,
+    );
+    expect(perClick).toBeGreaterThan(0);
   });
 });

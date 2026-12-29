@@ -1,8 +1,7 @@
 import type { EraId } from "../economy/eras.ts";
 import { ERAS } from "../economy/eras.ts";
-import { MOMENTS } from "../away/spoken.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
-import { PROPERTY_LINES, VOICE_LINES } from "./lines.ts";
+import { VOICE_LINES } from "./lines.ts";
 
 /** What gives way to what, quietest first. A line only cuts off one that matters less. */
 const RANKS = ["bark", "remark", "moment", "showpiece"] as const;
@@ -36,8 +35,6 @@ export type VoiceMoment = keyof typeof VOICE_LINES | `${string}/${string}`;
 
 export const ALL_LINES: ReadonlyMap<string, Lines> = new Map<string, Lines>([
   ...Object.entries(VOICE_LINES),
-  ...PROPERTY_LINES,
-  ...Object.entries(MOMENTS),
   ...MECHANIC_ASSETS.flatMap(({ voice }) => Object.entries(voice ?? {})),
 ]);
 

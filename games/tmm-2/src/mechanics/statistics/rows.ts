@@ -1,11 +1,9 @@
 import type { GameState } from "../../economy/economy.ts";
 import { clock, dated, duration, money, tightMoney } from "../../economy/format.ts";
-import { gildedCount } from "../../economy/territory.ts";
 import { ACHIEVEMENTS, achievement } from "../achievements/list.ts";
-import { achievements } from "../achievements/slot.ts";
-import { bankruptcy, HIS_FILINGS } from "../bankruptcy/model.ts";
+import { earnedCount } from "../achievements/model.ts";
 import facts from "./facts.json";
-import { allTime, bestTimes, faced, mostGilded, thisRun } from "./model.ts";
+import { allTime, thisRun } from "./model.ts";
 import type { Tally } from "./model.ts";
 
 /** Something true to hold his numbers up against. */
@@ -25,7 +23,7 @@ export interface Row {
   fact: Fact;
 }
 
-export const TABS = ["MONEY", "PEOPLE", "COURTS", "HUSTLE", "LEGACY"] as const;
+export const TABS = ["MONEY", "PEOPLE", "HUSTLE"] as const;
 export type Tab = (typeof TABS)[number];
 
 const FATHER = 413e6;
@@ -33,11 +31,8 @@ const CLAIMS_A_DAY = 30_573 / 1461;
 const SCARAMUCCI_SECONDS = 10 * 24 * 3600;
 const TRIPLEX = 30_000 / 10_996;
 const TURNOVER = 0.92;
-const LAWSUITS = 4000;
 const TWEETS = 25_000;
 const BEST_DAY = 200;
-const CARRIED = 31;
-const PODIUM = ["FASTEST GOLDEN AMERICA", "SECOND FASTEST", "THIRD FASTEST"];
 
 const own = (id: string): Fact => {
   const found = facts.find((fact) => fact.id === id);
@@ -102,16 +97,10 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           own("triplex"),
         ),
         count(
-          "IMPROVEMENTS",
-          "upgraded",
-          "Father would have done it cheaper.",
-          known("reduce-reuse-re-nail"),
-        ),
-        count(
           "NEW MONEY MINTED",
           "minted",
           "You would have put your face on all of them.",
-          known("two-dollars-and-forty-four-cents"),
+          own("own-dollar"),
         ),
       ];
     case "PEOPLE":
@@ -131,43 +120,8 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
         ),
         count("JAILED FOR YOU", "jailed", "Very loyal. Very legal.", known("fall-guy")),
       ];
-    case "COURTS":
-      return [
-        {
-          label: "CASES FACED",
-          run: whole(faced(run)),
-          ever: whole(faced(ever)),
-          remark:
-            faced(ever) < LAWSUITS
-              ? `${whole(LAWSUITS - faced(ever))} more and you have caught up with yourself.`
-              : "You have caught up with yourself. Nobody thought it could be done.",
-          fact: known("four-thousand-lawsuits"),
-        },
-        count("LOST", "landed", "Very unfair, all of them.", known("thirty-four")),
-        count("SETTLED", "settled", "You never settle.", known("graduate")),
-        count("SHOUTED DOWN", "buried", "Not guilty, by volume.", known("total-exoneration")),
-        count(
-          "GONE WHEN YOU WON",
-          "dropped",
-          "The voters are a kind of jury.",
-          known("ten-days-before"),
-        ),
-        count("DELAYS", "delays", "Later is a kind of innocent.", own("cannon")),
-      ];
     case "HUSTLE":
       return [
-        count(
-          "GRIFTS LAUNCHED",
-          "launched",
-          "Each of them the best of its kind.",
-          known("printed-in-hangzhou"),
-        ),
-        count(
-          "GRIFTS COLLAPSED",
-          "collapsed",
-          "You got out in time. That was the product.",
-          known("sold-at-the-top"),
-        ),
         count(
           "POSTS",
           "posts",
@@ -184,64 +138,16 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           fact: own("two-hundred"),
         },
         count("OPPORTUNITIES TAKEN", "caught", "You cash every check.", known("thirteen-cents")),
-        count(
-          "OPPORTUNITIES MISSED",
-          "missed",
-          "They came by. You were busy.",
-          known("stupid-escalator"),
-        ),
+        count("OPPORTUNITIES MISSED", "missed", "They came by. You were busy.", own("escalator")),
+        {
+          label: "ACHIEVEMENTS",
+          run: null,
+          ever: `${whole(earnedCount(state))} OF ${ACHIEVEMENTS.length}`,
+          remark: "For the record, you were first in your class. You say.",
+          fact: known("first-in-his-class"),
+        },
       ];
-    case "LEGACY":
-      return legacy(state);
   }
-}
-
-function legacy(state: GameState): ReadonlyArray<Row> {
-  const { filings } = bankruptcy.of(state);
-  const gold = gildedCount(state.gilded);
-  const best = bestTimes(state);
-  const earned = Object.keys(achievements.of(state).earned).length;
-  return [
-    {
-      label: "BANKRUPTCIES",
-      run: null,
-      ever: whole(filings),
-      remark:
-        filings < HIS_FILINGS
-          ? `${whole(HIS_FILINGS - filings)} more and you have matched your own record.`
-          : filings === HIS_FILINGS
-            ? "Your personal best, equaled."
-            : "You have outdone yourself.",
-      fact: known("six-times"),
-    },
-    {
-      label: "STATES TURNED GOLD",
-      run: whole(gold),
-      ever: whole(mostGilded(state)),
-      remark:
-        gold > CARRIED
-          ? `You have ${whole(gold)}. That is ${whole(gold - CARRIED)} more than you carried in 2024.`
-          : `You have ${whole(gold)}. You would say 50.`,
-      fact: own("carried"),
-    },
-    ...PODIUM.slice(0, Math.max(1, best.length)).map((label, i) => ({
-      label,
-      run: null,
-      ever: best[i] === undefined ? "NOT YET" : clock(best[i]),
-      remark:
-        best[i] === undefined
-          ? "All fifty states, start to finish. Nobody has done it. Yet."
-          : `All fifty states in ${duration(best[i])}. And you may go again.`,
-      fact: known("again"),
-    })),
-    {
-      label: "ACHIEVEMENTS",
-      run: null,
-      ever: `${whole(earned)} OF ${ACHIEVEMENTS.length}`,
-      remark: "For the record, you were first in your class. You say.",
-      fact: known("first-in-his-class"),
-    },
-  ];
 }
 
 export const rows = (tab: Tab, state: GameState): ReadonlyArray<Row> =>

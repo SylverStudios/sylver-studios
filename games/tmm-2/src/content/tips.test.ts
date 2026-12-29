@@ -1,23 +1,15 @@
 import { expect, test } from "vite-plus/test";
 import { ERAS } from "../economy/eras.ts";
 import { around, PEOPLE, person } from "../economy/cronies.ts";
-import {
-  boost,
-  createGame,
-  cronyOf,
-  estate,
-  isBurst,
-  raise,
-  strengthOf,
-} from "../economy/economy.ts";
+import { boost, createGame, cronyOf, isBurst, raise, strengthOf } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { works } from "../mechanics/works/model.ts";
 import { pitch, TIPS } from "./tips.ts";
 
 const base: GameState = {
-  ...createGame(),
+  ...works.put(createGame(), { done: ["shore-haven"] }),
   era: "casinos",
   mintTier: 4,
-  properties: { ...estate(), tenement: { owned: 10, revenue: 55.5, upgrades: 0 } },
 };
 const office = (id: string, served = 0, from = base): GameState => ({
   ...from,
@@ -27,7 +19,7 @@ const office = (id: string, served = 0, from = base): GameState => ({
 
 test("the row says what somebody brings, what firing them pays and what comes of waiting", () => {
   const stay = person("roy-cohn").shelfLife;
-  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +50%: $0.15 a second");
+  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +50%: $0.027 a second");
   expect(TIPS.loyalty(office("roy-cohn", stay + 10), "roy-cohn").body).toContain(
     "In 0:20 he flips",
   );

@@ -1,18 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createGame, DOZE, estate, isAsleep, rates } from "./economy/economy.ts";
+import { createGame, DOZE, isAsleep, rates } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { deserialize, pack, serialize } from "./economy/save.ts";
-import { declare } from "./mechanics/bankruptcy/model.ts";
+import { works } from "./mechanics/works/model.ts";
 import { Session } from "./session.ts";
 
-const SAVE = "tmm2.save";
+const SAVE = "tmm2.game";
 const rich = {
-  ...createGame(),
+  ...works.put(createGame(), { done: ["shore-haven"] }),
   cash: 1e6,
   lifetimeEarned: 1e7,
   era: "casinos",
   eraStarts: [0, 0],
-  properties: estate({ tenement: 10 }),
 } as const;
 
 const AWAKE = { watching: true, dozes: true };
@@ -21,7 +20,7 @@ let kept: Map<string, string>;
 let full: boolean;
 
 function open(): Session {
-  const session = new Session("tmm2");
+  const session = new Session();
   session.load();
   return session;
 }
@@ -70,11 +69,10 @@ describe("a browser that will not save", () => {
     expect(session.unsaved).toBe(false);
   });
 
-  it("does not undo a bankruptcy that it could not save", () => {
+  it("does not undo starting over when it could not save that", () => {
     kept.set(SAVE, serialize(rich, Date.now()));
     const session = open();
     full = true;
-    session.act(declare);
     session.restart();
     session.load();
     expect(session.returning).toBe(false);
@@ -106,7 +104,7 @@ describe("a save that cannot be read", () => {
   it("is put aside, and the game starts over", () => {
     kept.set(SAVE, '{"version":99}');
     expect(open().state).toEqual(createGame());
-    expect(kept.get("tmm2.save.unreadable")).toBe('{"version":99}');
+    expect(kept.get("tmm2.game.unreadable")).toBe('{"version":99}');
   });
 
   it("changes nothing when it is pasted in", () => {

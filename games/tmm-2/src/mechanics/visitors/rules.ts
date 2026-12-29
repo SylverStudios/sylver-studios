@@ -1,8 +1,6 @@
 import { addEffect, click, cronyOf } from "../../economy/economy.ts";
 import type { EffectTarget, GameState } from "../../economy/economy.ts";
 import type { Modifier } from "../../economy/mechanic.ts";
-import { emit } from "../../economy/mechanics.ts";
-import { gild } from "../../economy/territory.ts";
 import { visitors, WALL } from "./slot.ts";
 
 export interface Press {
@@ -10,7 +8,6 @@ export interface Press {
   /** Counting this one. */
   hits: number;
   choice: number;
-  hour: number;
   /** How far across it is, from 0 to 1. */
   progress: number;
   /** From 0 to 1, the same for as long as this one is on screen. */
@@ -57,10 +54,6 @@ const boost = (
   secondsLeft: number,
 ): GameState => addEffect(state, { id: `visitors-${id}`, target, multiplier, secondsLeft });
 
-/** For Heat, which listens for "cooled" and "heated". */
-const heat = (state: GameState, what: "cooled" | "heated", amount: number): GameState =>
-  emit(state, { type: "mechanic", from: "visitors", what, amount });
-
 const clicks = (state: GameState, times: number): GameState => {
   let clicked = state;
   for (let i = 0; i < times; i++) {
@@ -96,8 +89,6 @@ const BLADES = 4;
 const SWATS = 3;
 const HELD = 16;
 export const CARDS = ["PERSON", "WOMAN", "MAN", "CAMERA", "TV"];
-export const PENGUINS = 5;
-const NIGHT_ENDS = 5;
 
 /** Taken out of what you have, so it never wipes anyone out. */
 const bite = ({ state, takings }: Pick<Press, "state" | "takings">, seconds: number): number =>
@@ -170,12 +161,9 @@ const RULES_BY_ID = {
   },
   served: {
     seconds: 13,
-    press: ({ state, hits, takings }) =>
-      hits < SWATS
-        ? { words: "", more: true }
-        : { state: heat(state, "cooled", 1), words: "NOT SERVED!", pay: takings(60) },
+    press: ({ hits, takings }) =>
+      hits < SWATS ? { words: "", more: true } : { words: "NOT SERVED!", pay: takings(60) },
     miss: (missed) => ({
-      state: heat(missed.state, "heated", 1),
       words: "YOU HAVE BEEN SERVED",
       pay: bite(missed, 30),
       good: false,
@@ -229,12 +217,11 @@ const RULES_BY_ID = {
   },
   toilet: {
     seconds: 15,
-    press: ({ state, hits, takings }) => {
+    press: ({ hits, takings }) => {
       if (hits < FLUSHES) {
         return { words: hits === 1 ? "1 TIME" : `${hits} TIMES`, pay: takings(2), more: true };
       }
       return {
-        state: heat(state, "cooled", 2),
         words: "15 TIMES! NO DOCUMENTS HERE",
         pay: takings(50),
       };
@@ -301,40 +288,12 @@ const RULES_BY_ID = {
         ? { words: "YOU LIVE TO CAMPAIGN AGAIN", pay: pressed.takings(75) }
         : { words: "YOU WERE DINNER", pay: bite(pressed, 40), good: false },
   },
-  "un-escalator": {
-    seconds: 14,
-    press: ({ state }) => ({
-      state: visitors.put(boost(state, "un-escalator", "all", 0, 3), { stalled: 3 }),
-      words: "EVERYTHING HAS STOPPED",
-    }),
-  },
   autopen: {
     seconds: 11,
     press: ({ state }) => ({
       state: visitors.put(state, { pen: 10, ink: 0 }),
       words: "IT CLICKS FOR YOU",
     }),
-  },
-  "peace-prize": {
-    seconds: 13,
-    options: ["ACCEPT", "ACCEPT"],
-    press: (pressed) => hang(pressed, "NOT YOURS. YOURS NOW."),
-  },
-  penguins: {
-    seconds: 14,
-    targets: PENGUINS,
-    press: ({ hits, takings }) => ({
-      words: hits < PENGUINS ? "10%!" : "THE PENGUINS HAVE PAID",
-      pay: takings(hits < PENGUINS ? 12 : 45),
-      more: hits < PENGUINS,
-    }),
-  },
-  "fifty-five": {
-    seconds: 11,
-    press: ({ state, hour }) =>
-      hour < NIGHT_ENDS
-        ? { state: clicks(state, 55), words: "55 CLICKS! GO TO BED" }
-        : { state: clicks(state, 20), words: "20 CLICKS. IT IS 55 AFTER MIDNIGHT" },
   },
   jesus: {
     seconds: 12,
@@ -343,7 +302,7 @@ const RULES_BY_ID = {
         state.working.map((id) => [id, { ...cronyOf(state, id), served: 0 }]),
       );
       return {
-        state: heat({ ...state, cronies: { ...state.cronies, ...healed } }, "cooled", 3),
+        state: { ...state, cronies: { ...state.cronies, ...healed } },
         words: "YOUR CRONIES ARE HEALED. THEY STAY LONGER",
       };
     },
@@ -361,14 +320,6 @@ const RULES_BY_ID = {
         words: "TWO SIZES TOO BIG. WORN ANYWAY",
       };
     },
-  },
-  statue: {
-    seconds: 12,
-    press: ({ state, takings }) => ({
-      state: gild(state, "Florida"),
-      words: state.gilded.includes("Florida") ? "FLORIDA, GILDED TWICE" : "FLORIDA IS GOLD",
-      pay: takings(90),
-    }),
   },
 } satisfies Record<string, Rule>;
 export const RULES: ReadonlyMap<string, Rule> = new Map(Object.entries(RULES_BY_ID));

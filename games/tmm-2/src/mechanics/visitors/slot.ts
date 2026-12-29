@@ -52,8 +52,6 @@ type Visitors = {
   leaked: boolean;
   /** Things with his face or his name on them, hung on the wall. */
   wall: number;
-  /** Seconds until everything starts again. */
-  stalled: number;
   /** Seconds the autopen has left, and the part of a click it is in the middle of. */
   pen: number;
   ink: number;
@@ -81,7 +79,6 @@ export const visitors = defineSlot<Visitors>(
     seen: [],
     leaked: false,
     wall: 0,
-    stalled: 0,
     pen: 0,
     ink: 0,
     debt: 0,
@@ -101,7 +98,6 @@ export const visitors = defineSlot<Visitors>(
     seen: optional(array(string()), []),
     leaked: optional(boolean(), false),
     wall: whole,
-    stalled: amount,
     pen: amount,
     ink: amount,
     debt: amount,

@@ -25,7 +25,7 @@ export type Job =
       burst?: true;
       label: string;
     }
-  /** Divides prices in the shop: property alone, or its upgrades too. */
+  /** Divides prices in the shop. */
   | { kind: "cuts"; target: "property" | "all"; times: number; label: string }
   /** Multiplies what firing anybody else pays. */
   | { kind: "bursts"; times: number; label: string };
@@ -113,8 +113,6 @@ export interface PersonDef extends Parting {
   shelfLife: number;
   /** Seconds they sweat before they flip. `SWEAT_SECONDS`, unless given. */
   sweats?: number;
-  /** Something they keep doing, which adds Heat or takes it off. */
-  habit?: { what: "heated" | "leaked" | "hushed"; every: number; amount: number };
   /** What they really did for you, in order. */
   deeds?: ReadonlyArray<Deed>;
   /** `{times}` stands for what they multiply by on the first day, and `{more}` for that as a percent. */
@@ -156,7 +154,6 @@ const PLACES: Readonly<Record<EraId, number>> = {
   "first-term": 4,
   exile: 4,
   "second-term": 4,
-  "golden-age": 4,
 };
 
 export const placesIn = (era: EraId): number => PLACES[era];

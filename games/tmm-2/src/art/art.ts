@@ -1,19 +1,10 @@
 import type Phaser from "phaser";
-import { isAround, PEOPLE } from "../economy/cronies.ts";
-import type { EraId } from "../economy/eras.ts";
+import { PEOPLE } from "../economy/cronies.ts";
+import { ERAS } from "../economy/eras.ts";
 import { ACHIEVEMENTS } from "../mechanics/achievements/list.ts";
-import { loadedAssets } from "../mechanics/assets.ts";
+import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import { look, tableKey } from "./looks.ts";
 import { partKeys } from "./rooms.ts";
-
-/** The room behind Trump while it is one picture. */
-export const roomKey = (era: EraId): string => `room-${era}`;
-
-/** The pictures an era's room is made of. */
-export function roomKeys(era: EraId): ReadonlyArray<string> {
-  const { room } = look(era);
-  return "parts" in room ? partKeys(room.parts) : [roomKey(era)];
-}
 
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
 const IMAGES = ["marble", "frame", "logo", "logo-small"];
@@ -60,7 +51,7 @@ export type Nap = (typeof NAPS)[number];
 export const napSheet = (nap: Nap, near: boolean): string =>
   `doze/${nap}/trump-doze${near ? "-near" : ""}`;
 
-/** In the order they are in on their sheets. He no longer catches himself, so nothing shows `catch`. */
+/** In the order they are in on their sheets. Nothing shows `catch`. */
 export const DOZE_FRAMES = [
   "droop",
   "low",
@@ -108,37 +99,30 @@ export const PALETTE = {
   forest: 0x1c_6b_2a,
   faded: 0x4e_3a_36,
   velvet: 0x3a_0d_16,
-  sea: 0x0f_2c_53,
-  /** The gold a bought state turns, dark to light, and its border. */
-  gilding: ["#5a2c08", "#a8690f", "#e8a724", "#ffd766", "#fff6c8"],
-  gildedBorder: "#6b3a08",
 };
 
-/** Loads what these eras need, and every picture in the gallery, which shows them all from the start. */
-export function preloadArt(scene: Phaser.Scene, eras: ReadonlyArray<EraId>): void {
+/** Loads the pictures, those in the gallery among them, which shows them all from the start. */
+export function preloadArt(scene: Phaser.Scene): void {
   const gallery = new Set(ACHIEVEMENTS.map(({ art }) => art));
   const people = new Set(PEOPLE.map(({ id }) => personSheet(id)));
   const images = new Set([
     ...IMAGES,
-    ...eras.flatMap((id) => [...roomKeys(id), tableKey(id)]),
-    ...loadedAssets().flatMap(({ images: own = [] }) => own),
+    ...ERAS.flatMap(({ id }) => [...partKeys(look(id).room.parts), tableKey(id)]),
+    ...MECHANIC_ASSETS.flatMap(({ images: own = [] }) => own),
     ...[...gallery].filter((art) => !people.has(art)),
   ]);
   for (const key of images) {
     scene.load.image(key, `art/${key}.png`);
   }
-  const sheets = loadedAssets().flatMap(({ sheets: own = {} }) => Object.entries(own));
+  const sheets = MECHANIC_ASSETS.flatMap(({ sheets: own = {} }) => Object.entries(own));
   for (const [key, size] of [...Object.entries(SHEETS), ...sheets]) {
     scene.load.spritesheet(key, `art/${key}.png`, size);
   }
   for (const key of NAPS.flatMap((nap) => [napSheet(nap, false), napSheet(nap, true)])) {
     scene.load.spritesheet(key, `art/${key}.png`, SHEETS.trump);
   }
-  for (const def of PEOPLE) {
-    const key = personSheet(def.id);
-    if (gallery.has(key) || eras.some((id) => isAround(def, id))) {
-      scene.load.spritesheet(key, `art/${key}.png`, { frameWidth: 72, frameHeight: 72 });
-    }
+  for (const key of people) {
+    scene.load.spritesheet(key, `art/${key}.png`, { frameWidth: 72, frameHeight: 72 });
   }
   for (const font of Object.keys(FONT_SIZE)) {
     scene.load.bitmapFont(font, `fonts/${font}.png`, `fonts/${font}.xml`);

@@ -1,26 +1,25 @@
 import type Phaser from "phaser";
 import type { GameState } from "../../economy/economy.ts";
 import { DEPTH } from "../../juice/juice.ts";
-import type { Juice, Point } from "../../juice/juice.ts";
-import type { TableMap } from "../../stage/stage.ts";
+import type { Point } from "../../juice/juice.ts";
+import type { EraMap } from "../../map/map.ts";
 
-/** The middles of two states, in the map's own pixels. */
+/** Its middle, in the map's own pixels. */
 const ALABAMA = { x: 183, y: 108 };
-const FLORIDA = { x: 210, y: 130 };
 const DRAW_MS = 1000;
 const POINTS = 40;
 
-/** What he does to the map with a marker, and with a statue. */
+/** What he does to the map with a marker. */
 export class MapMarks {
   private readonly scene: Phaser.Scene;
-  private readonly map: TableMap;
+  private readonly map: EraMap;
   private readonly calm: () => boolean;
   private readonly ink: Phaser.GameObjects.Graphics;
   private readonly pen: Phaser.GameObjects.Image;
   /** How much of the loop has been drawn, from 0 to 1. */
   private drawn = { share: 1 };
 
-  constructor(scene: Phaser.Scene, map: TableMap, calm: () => boolean) {
+  constructor(scene: Phaser.Scene, map: EraMap, calm: () => boolean) {
     this.scene = scene;
     this.map = map;
     this.calm = calm;
@@ -52,13 +51,6 @@ export class MapMarks {
       },
       onComplete: () => this.pen.setVisible(false),
     });
-  }
-
-  /** Light off a new statue. */
-  shine(juice: Juice, frame: number): void {
-    const { x, y } = this.map.locate(FLORIDA);
-    juice.ring(x, y, 60);
-    juice.burst(x, y, { frame, count: 16, power: 0.8, spread: 2.4 });
   }
 
   /** The loop lasts as long as the forecast does. */
