@@ -1,11 +1,20 @@
 import * as T from "three";
 import type { Face } from "./face.ts";
+const coverage = `
+float over(float d,float w){return clamp(d/w+.5,0.,1.);}
+float grade(float d){return max(length(vec2(dFdx(d),dFdy(d))),1e-5);}
+`;
 const vertexShader = `
 varying vec2 v;
 varying vec3 eye;
+uniform float pixel;
 void main(){
- v=uv;
- vec4 p=modelViewMatrix*vec4(position,1.);
+ vec2 n=normalize(position.xy-clamp(position.xy,vec2(-178,-263),vec2(178,263)));
+ vec3 view=(modelViewMatrix*vec4(position,1.)).xyz*mat3(modelViewMatrix);
+ float tilt=dot(view.xy,n)/max(abs(view.z),.001);
+ vec2 pad=cameraPosition.z<0.?vec2(0.):n*pixel*min(8.,length(vec2(1.,tilt)));
+ v=uv+pad/vec2(400.,570.);
+ vec4 p=modelViewMatrix*vec4(position+vec3(pad,0.),1.);
  eye=normalize(-p.xyz)*mat3(modelViewMatrix);
  gl_Position=projectionMatrix*p;
 }`;
@@ -26,8 +35,7 @@ vec4 sampleLayer(sampler2D tex,vec2 p){
  return textureLod(tex,p,0.);
 }
 // How much of a pixel lies where d is above zero, for a d that changes by w from one pixel to the next.
-float over(float d,float w){return clamp(d/w+.5,0.,1.);}
-float grade(float d){return max(length(vec2(dFdx(d),dFdy(d))),1e-5);}
+${coverage}
 vec3 spectrum(float l){
  vec3 t=(l-vec3(625.,535.,455.))/vec3(72.,57.,62.);
  return exp(-t*t);
@@ -136,7 +144,7 @@ void main(){
  // a click reaches. Pressed, the card is pushed toward the silver and out of that light.
  col+=lit*(1.-.75*press)*(.62*over(corner+9.,wc)*(1.-col)+.03);
  col*=1.-.16*press;
- gl_FragColor=vec4(col,shown);
+ gl_FragColor=vec4(col,shown*(cameraPosition.z<0.?1.:over(-corner,wc)));
 }`;
 const INK = "#121122";
 const TITLE = '"Barlow Condensed",Impact,sans-serif';
@@ -498,12 +506,61 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
     bevelThickness: 1.5,
   });
   body.translate(0, 0, -2);
-  const edge = new T.MeshPhongMaterial({ color: 11713233, shininess: 90, specular: 16777215 });
-  group.add(new T.Mesh(body, edge));
+  const edge = new T.MeshPhongMaterial({
+    color: 11713233,
+    shininess: 90,
+    specular: 16777215,
+    transparent: true,
+    depthWrite: false,
+  });
+  const pixel = { value: 1 };
+  edge.onBeforeCompile = (shader) => {
+    shader.uniforms.pixel = pixel;
+    const shared = `
+      uniform float pixel;
+      varying vec3 point,ray;
+      vec3 offset(vec3 p){
+        vec2 q=p.xy-clamp(p.xy,vec2(-178,-263),vec2(178,263));
+        return vec3(q*max(0.,1.-22./max(length(q),.001)),p.z-clamp(p.z,-2.,2.));
+      }
+    `;
+    shader.vertexShader =
+      shared +
+      shader.vertexShader
+        .replace("#include <beginnormal_vertex>", "vec3 objectNormal=normalize(offset(position));")
+        .replace(
+          "#include <project_vertex>",
+          `point=position+(cameraPosition.z<0.?0.:pixel)*objectNormal;
+       transformed=point;
+       #include <project_vertex>
+       ray=mvPosition.xyz*mat3(modelViewMatrix);`,
+        );
+    shader.fragmentShader =
+      shared +
+      coverage +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `vec3 dir=normalize(ray);
+       float d=0.;
+       float lo=0.,hi=720.;
+       vec2 middle=point.xy-dir.xy*point.z/(abs(dir.z)<1e-5?1e-5:dir.z);
+       if(cameraPosition.z>0.&&(abs(middle.x)>178.||abs(middle.y)>263.)){
+         for(int i=0;i<12;i++){
+           float t=(lo+hi)*.5;
+           if(dot(offset(point+dir*t),dir)<0.)lo=t;
+           else hi=t;
+         }
+         d=length(offset(point+dir*hi));
+       }
+       diffuseColor.a*=over(1.5-d,grade(d));
+       #include <opaque_fragment>`,
+      );
+  };
+  const rim = new T.Mesh(body, edge);
+  rim.renderOrder = -1;
+  group.add(rim);
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
-  // A face has the card's own outline. Cut from a rectangle inside the shader, its round corners
-  // were stepped: the renderer smooths the edges of shapes, not what a shader throws away.
   const sheet = new T.ShapeGeometry(shape);
   const spots = sheet.getAttribute("position"),
     uv = sheet.getAttribute("uv");
@@ -525,10 +582,12 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
     lettering = [{ value: blank as T.Texture }, { value: blank as T.Texture }];
   const faces = lettering.map((side, i) => {
     const material = new T.ShaderMaterial({
+      transparent: true,
       vertexShader,
       fragmentShader,
       uniforms: {
         ...u,
+        pixel,
         lit,
         press,
         shown,
@@ -554,6 +613,7 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
   const picture = (address: string | undefined) => (address ? pictures.texture(address) : blank);
   return {
     group,
+    pixel,
     faces,
     /** Makes it the card of a game, whose facts the page writes from the game's game.json. */
     dress(card: Face) {
@@ -573,12 +633,9 @@ function object3d(u: Record<string, T.IUniform>, pictures: Album) {
     box,
     lit,
     press,
-    /** Shows the whole card this strongly, from 0 to 1. Only a card that is partly shown is blended. */
+    /** Shows the whole card this strongly, from 0 to 1. */
     fade(amount: number) {
       shown.value = edge.opacity = amount;
-      for (const material of [edge, ...faces.map((mesh) => mesh.material)]) {
-        material.transparent = amount < 1;
-      }
     },
     // The pictures and what is drawn from them stay in the album for the next card that wants them.
     dispose() {
