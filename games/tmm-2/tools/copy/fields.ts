@@ -281,6 +281,9 @@ export const REAL: ReadonlyArray<readonly [name: string, lock: string]> = [
   ["code/mechanics/reading/readings/readingOf/note#2", LOCKS.name],
 ];
 
+/** Names in the code that the game also prints, though they do not look it, by the beginning of theirs. */
+export const NAMED: ReadonlyArray<string> = ["code/mechanics/works/things/GROUPS"];
+
 /** What the code says that is no copy, by the beginning of its name, and why. */
 export const NOT_COPY: Reasons = {
   "code/audio/": "names of sounds",

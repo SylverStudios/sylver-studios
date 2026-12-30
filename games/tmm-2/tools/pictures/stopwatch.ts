@@ -13,6 +13,8 @@ export interface Stopwatch {
   run: (ms: number) => Promise<void>;
   /** Runs one more frame, and draws it. */
   draw: () => Promise<void>;
+  /** The addresses of pictures that never came. The game goes on without them. */
+  readonly lost: ReadonlyArray<string>;
 }
 
 const FRAME = 1000 / 60;
@@ -179,9 +181,30 @@ window.XMLHttpRequest = class extends XMLHttpRequest {
 };
 around(URL, "createObjectURL", (was) => (blob) => pictures.get(blob) ?? was.call(URL, blob));
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+/** How often a picture is asked for before the game is told that it cannot be had. The game's own loader asks as often. */
+const TRIES = 6;
+const lost: Array<string> = [];
+/** The browser gives up on a picture the first time that it does not come, and the game with it. */
+function insist(image: HTMLImageElement, to: string): void {
+  let tries = 1;
+  const again = (event: Event): void => {
+    if (tries < TRIES) {
+      event.stopImmediatePropagation();
+      later(() => src?.set?.call(image, to), 200 * tries);
+      tries += 1;
+    } else {
+      lost.push(to);
+    }
+  };
+  image.addEventListener("error", again, { capture: true });
+  image.addEventListener("load", () => image.removeEventListener("error", again, true), {
+    once: true,
+  });
+}
 Object.defineProperty(HTMLImageElement.prototype, "src", {
   ...src,
   set(this: HTMLImageElement, to: string) {
+    insist(this, to);
     arrived(this, "load", "error");
     src?.set?.call(this, to);
   },
@@ -262,6 +285,7 @@ async function step(): Promise<void> {
 }
 
 window.stopwatch = {
+  lost,
   async ready() {
     while (!isReady()) {
       await breath();

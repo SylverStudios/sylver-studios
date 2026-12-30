@@ -10,7 +10,7 @@ import {
   fromHtml,
 } from "./reader.ts";
 import type { Found, Node } from "./reader.ts";
-import { LOCKS, NOT_COPY, REAL } from "./fields.ts";
+import { LOCKS, NAMED, NOT_COPY, REAL } from "./fields.ts";
 
 /** What is asked for by name, and never read by anybody. */
 const CALLS =
@@ -145,8 +145,11 @@ export function readCode(file: string, source: string): Array<Found> {
             ...quote,
           });
         }
-      } else if (looksSaid(text, inSentence)) {
-        const why = known.has(text) ? LOCKS.key : REAL.find(([name]) => id.startsWith(name))?.[1];
+      } else if (looksSaid(text, inSentence) || NAMED.some((name) => id.startsWith(name))) {
+        const why =
+          known.has(text) || NAMED.some((name) => id.startsWith(name))
+            ? LOCKS.key
+            : REAL.find(([name]) => id.startsWith(name))?.[1];
         const lock = why === undefined ? {} : { lock: why };
         const form = node.type === "Literal" ? "string" : "template";
         const { start, end } = node;
