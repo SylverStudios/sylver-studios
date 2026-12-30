@@ -82,7 +82,7 @@ const view: MakeView = (stage) => {
     }
   };
 
-  const sheet = new Card(scene, stage.floor, stage.tips, () => stage.bubble.clear, press);
+  const sheet = new Card(stage, press);
   const tray = new Tray(scene, stage.tips, () => stage.state);
 
   const veil = scene.add
@@ -269,6 +269,9 @@ const view: MakeView = (stage) => {
       const table = onTheTable(stage.state);
       if (!table || key === " " || key === "?") {
         return false;
+      }
+      if (sheet.key(key)) {
+        return true;
       }
       if (table.said) {
         if (key === "enter" && !repeat) {

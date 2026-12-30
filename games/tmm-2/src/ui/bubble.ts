@@ -100,21 +100,17 @@ export class Bubble {
     return this.set?.bounds ?? null;
   }
 
-  /** Where a card never covers his words, from the best place down. On a phone that leaves his money and the bar in sight, if it can. */
-  get clear(): ReadonlyArray<Rect> {
+  /** Where a card never covers his words. On a phone that leaves his money and the bar in sight. */
+  get clear(): Rect {
     const { width, height } = this.scene.scale;
     const { x, y, width: wide } = this.room;
-    if (width >= height) {
-      const left = x + wide + RIM * 2;
-      return [{ x: left, y: EDGE, width: width - EDGE - left, height: height - EDGE * 2 }];
-    }
+    const upright = height > width;
     const { era } = this.spots!;
-    return [era.y + era.height + RIM, EDGE].map((top) => ({
-      x: EDGE,
-      y: top,
-      width: width - EDGE * 2,
-      height: y - TAIL - RIM - top,
-    }));
+    const left = upright ? EDGE : x + wide + RIM * 2;
+    // Its frame lies on the edge of the bar. That pixel spares some cards from scrolling.
+    const top = upright ? era.y + era.height + RIM - 1 : EDGE;
+    const foot = upright ? y - TAIL - RIM : height - EDGE;
+    return { x: left, y: top, width: width - EDGE - left, height: Math.ceil(foot - top) };
   }
 
   update(deltaMs: number, audio: AudioDirector, around: Around): void {

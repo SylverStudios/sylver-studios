@@ -21,8 +21,8 @@ interface Size {
   time: number;
 }
 /** On a card, beside him, and beside him where there is less room or there are more of them. */
-export const CARD: Size = { sheet: "buffs", side: 34, step: 0, time: 0 };
-export const LARGE: Size = { sheet: "buffs-small", side: 28, step: 36, time: 13 };
+const CARD: Size = { sheet: "buffs", side: 34, step: 0, time: 0 };
+const LARGE: Size = { sheet: "buffs-small", side: 28, step: 36, time: 13 };
 const SMALL: Size = { sheet: "buffs-tiny", side: 18, step: 28, time: 13 };
 /** The seconds are over the foot of each. */
 const TIGHT: Size = { sheet: "buffs-tiny", side: 18, step: 21, time: 7 };
