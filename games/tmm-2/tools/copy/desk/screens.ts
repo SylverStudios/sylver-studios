@@ -195,7 +195,7 @@ class Screen {
     const wasFull = before?.fills ? Math.round(before.fills * 100) : full;
     this.say(
       { text: `${lines} ${lines === 1 ? "line" : "lines"}.${was}` },
-      ...(cut ? [{ text: "Some of it is past the edge of the screen.", wrong: true }] : []),
+      ...(cut ? [{ text: "Some of it is cut off.", wrong: true }] : []),
       ...(scrolls
         ? [{ text: "The card is full, so he has to scroll for the rest.", wrong: true }]
         : full !== null

@@ -147,8 +147,11 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
     "mechanics/reading/readings/said/by",
     ["The story of the firing", "story/fired/roy-cohn/trust-fund-kid"],
   ],
-  ["mechanics/visitors/words/LABELS_BY_ID/escalator#1", ["As it goes by", "visitor/escalator"]],
-  ["mechanics/visitors/words/LABELS_BY_ID/pizza#1", ["As it goes by", "visitor/pizza"]],
+  ["mechanics/reading/readings/REALLY", ["Its story", "story/thing/commodore"]],
+  ["mechanics/visitors/words/KINDS#2", ["While it lasts", "seek/notes/click"]],
+  ["mechanics/visitors/words/KINDS#3", ["While it lasts", "seek/notes/property"]],
+  ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
+  ["scene/VERB#1", ["Before the first click", "seek/first/0"]],
   ["mechanics/visitors/words/byline", ["Its story", "story/clipping/pizza/0"]],
   ["mechanics/works/words/offers#1", ["Just bought", "moment/thing/trump-the-game"]],
   ["playtest/switch-eras/openEras/waiting#2", ["Eras", "seek/eras/here"]],
@@ -171,6 +174,10 @@ function knownPlace(id: string): Place | null {
   }
   if (id.startsWith("code/loading/EXCUSES")) {
     return at("Before the game", "loading");
+  }
+  const label = /^code\/mechanics\/visitors\/words\/LABELS_BY_ID\/([\w-]+)/.exec(id);
+  if (label && unseen(id) === undefined) {
+    return at("As it goes by", `visitor/${label[1]}`);
   }
   if (id.startsWith("code/mechanics/visitors/rules/hang/words#2")) {
     return at("What comes of pressing it", "visitor/time-cover/press");

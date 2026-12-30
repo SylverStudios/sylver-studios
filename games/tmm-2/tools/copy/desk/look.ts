@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { lingerOf } from "../../../src/audio/linger.ts";
+import { layout } from "../../../src/layout.ts";
 import type { Rect } from "../../../src/layout.ts";
 import type { GameScene } from "../../../src/scene.ts";
 import { Roll } from "../../../src/mechanics/works/roll.ts";
@@ -117,6 +118,13 @@ const past = ({ x, y, width: wide, height: tall }: Rect, box: Rect): boolean =>
   x + wide > box.x + box.width + 1 ||
   y + tall > box.y + box.height + 1;
 
+/** What cuts off words that stand here: the shop's list, or else the screen. */
+function frameOf({ x, y }: Rect, { scale: { width, height } }: GameScene): Rect {
+  const { shop } = layout(width, height);
+  const inShop = x >= shop.x && x < shop.x + shop.width && y >= shop.y && y < shop.y + shop.height;
+  return inShop ? { ...shop, y: 0, height } : { x: 0, y: 0, width, height };
+}
+
 export function look(scene: GameScene, { text }: Asked, staysMs: number | null): Seen {
   const { width, height } = scene.scale;
   const { canvas } = scene.game;
@@ -154,7 +162,7 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
     width,
     height,
     lines: Math.max(0, ...found.map(({ lines }) => lines)),
-    cut: found.length > 0 && !floor && found.every(({ rect }) => past(rect, screen)),
+    cut: found.length > 0 && !floor && found.every(({ rect }) => past(rect, frameOf(rect, scene))),
     scrolls: floor !== null && rolls > 0,
     fills: card ? Math.min(1, card.height / most) : null,
     staysMs,
