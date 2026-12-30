@@ -25,6 +25,8 @@ const RIM = 3;
 /** How long it takes to come out of his mouth, and to go back in. */
 const COMES_MS = 120;
 const GOES_MS = 150;
+/** How long the tail takes to go in once he has said it. */
+const HUSH_MS = 110;
 /** The least there is of it on the way. */
 const BUD = 9;
 
@@ -71,12 +73,15 @@ export class Bubble {
   private spots: Layout | null = null;
   private set: Set | null = null;
   /** What it looks like, and still does on its way back in. */
-  private shape = { width: 0, height: 0, mouth: 0, aloud: false };
+  private shape = { width: 0, height: 0, mouth: 0 };
   /** How much of it is out of his mouth, from 0 to 1. */
-  private out = { share: 0 };
+  private readonly out = { share: 0 };
+  /** And how much of its tail. That is there only while he talks, so it leaves without one. */
+  private readonly tail = { share: 0 };
   /** What the picture was drawn for. */
   private drawn = "";
   private words = "";
+  private aloud = false;
 
   constructor(scene: Phaser.Scene, trump: Trump) {
     this.scene = scene;
@@ -186,37 +191,48 @@ export class Bubble {
     this.root.setPosition(bounds.x, bounds.y);
     this.text.setPosition(text.x, text.y);
     const { width, height } = bounds;
-    this.shape = { width, height, mouth: Math.round(chin.x) - bounds.x, aloud };
-    this.show();
+    this.shape = { width, height, mouth: Math.round(chin.x) - bounds.x };
     if (words !== this.words) {
       this.words = words;
       this.come(calm);
+    } else if (aloud !== this.aloud) {
+      this.move(this.tail, aloud ? 1 : 0, calm ? 0 : HUSH_MS, "Linear");
     }
+    this.aloud = aloud;
+    this.show();
   }
 
   /** Whatever was there before, even on its way back, makes way at once. */
   private come(calm: boolean): void {
+    this.scene.tweens.killTweensOf(this.tail);
+    this.tail.share = 1;
     this.out.share = 0;
-    this.show();
     this.root.setVisible(true);
-    this.move(1, calm ? 0 : COMES_MS, "Quad.easeOut");
+    this.move(this.out, 1, calm ? 0 : COMES_MS, "Quad.easeOut");
   }
 
   private go(calm: boolean): void {
-    this.move(0, calm ? 0 : GOES_MS, "Quad.easeIn", () => this.root.setVisible(false));
+    this.move(this.tail, 0, calm ? 0 : HUSH_MS, "Linear");
+    this.move(this.out, 0, calm ? 0 : GOES_MS, "Quad.easeIn", () => this.root.setVisible(false));
   }
 
-  private move(share: number, duration: number, ease: string, onComplete?: () => void): void {
-    const { scene, out } = this;
-    scene.tweens.killTweensOf(out);
+  private move(
+    what: { share: number },
+    share: number,
+    duration: number,
+    ease: string,
+    onComplete?: () => void,
+  ): void {
+    const { scene } = this;
+    scene.tweens.killTweensOf(what);
     if (duration === 0) {
-      out.share = share;
+      what.share = share;
       this.show();
       onComplete?.();
       return;
     }
     scene.tweens.add({
-      targets: out,
+      targets: what,
       share,
       duration,
       ease,
@@ -228,19 +244,20 @@ export class Bubble {
   /** On its way it is a smaller bubble, drawn anew so that its edges stay sharp, and its words are on it only at its full size. */
   private show(): void {
     const { share } = this.out;
-    const { width, height, mouth, aloud } = this.shape;
+    const { width, height, mouth } = this.shape;
     const size = (most: number): number => Math.max(BUD, Math.round(most * share));
     const [wide, tall] = [size(width), size(height)];
     const x = Math.round((mouth * wide) / width);
     this.text.setVisible(wide === width && tall === height);
     this.paper.setX(mouth - x);
-    this.outline(wide, tall, aloud, share === 1 && !aloud ? null : x);
+    this.outline(wide, tall, x);
   }
 
   /** `mouth` is where along it the tail goes. */
-  private outline(width: number, height: number, aloud: boolean, mouth: number | null): void {
+  private outline(width: number, height: number, mouth: number): void {
     const g = this.paper.clear();
-    const rim = aloud ? PALETTE.gold : PALETTE.goldDark;
+    const { share } = this.tail;
+    const rim = share > 0 ? PALETTE.gold : PALETTE.goldDark;
     const round = (color: number, by: number): void => {
       const [wide, tall] = [width - by * 2, height - by * 2];
       g.fillStyle(color)
@@ -251,14 +268,13 @@ export class Bubble {
     round(PALETTE.ink, 0);
     round(rim, 1);
     round(PAPER, 2);
-    if (mouth === null) {
-      return;
-    }
     const tall = DROP + 5;
     const x = mouth - 3;
-    for (let i = 0; i < tall; i++) {
+    // It goes in at its foot, so its tip is the last of it.
+    const left = Math.round(tall * share);
+    for (let i = 0; left > 2 && i < left; i++) {
       const wide = Math.ceil(((i + 1) / tall) * 6);
-      const y = i + 2 - tall;
+      const y = i + 2 - left;
       g.fillStyle(PALETTE.ink)
         .fillRect(x - 1, y, wide + 3, 1)
         .fillStyle(rim)
