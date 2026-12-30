@@ -1,0 +1,663 @@
+{
+  "cash": 2775088.247298166,
+  "lifetimeEarned": 124898120.4872981,
+  "clicks": 1640,
+  "mintTier": 9,
+  "cronies": {
+    "john-barron": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 33
+    },
+    "matthew-calamari": {
+      "served": 15,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "fred-trump": {
+      "served": 43,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "louise-sunshine": {
+      "served": 183,
+      "earned": 0,
+      "raises": 0,
+      "away": 32.5
+    },
+    "roy-cohn": {
+      "served": 142,
+      "earned": 0,
+      "raises": 0,
+      "away": 42
+    },
+    "ivana-trump": {
+      "served": 5,
+      "earned": 13055096.029645057,
+      "raises": 2,
+      "away": 0
+    },
+    "allen-weisselberg": {
+      "served": 5,
+      "earned": 2389374.9999999977,
+      "raises": 0,
+      "away": 0
+    },
+    "barbara-res": {
+      "served": 3,
+      "earned": 1758126.740457157,
+      "raises": 2,
+      "away": 0
+    }
+  },
+  "working": ["ivana-trump", "allen-weisselberg", "barbara-res"],
+  "gone": [
+    {
+      "id": "john-barron",
+      "how": "fired"
+    },
+    {
+      "id": "ivana-trump",
+      "how": "fired"
+    },
+    {
+      "id": "matthew-calamari",
+      "how": "fired"
+    },
+    {
+      "id": "louise-sunshine",
+      "how": "fired"
+    },
+    {
+      "id": "roy-cohn",
+      "how": "fired"
+    }
+  ],
+  "effects": [],
+  "era": "casinos",
+  "seconds": 663,
+  "idle": 0,
+  "eraStarts": [0, 459.5],
+  "mechanics": {
+    "visitors": {
+      "seed": 7,
+      "wait": 1000000,
+      "now": null,
+      "left": 0,
+      "behind": false,
+      "hits": 0,
+      "said": "",
+      "taken": 0,
+      "seen": [],
+      "leaked": false,
+      "wall": 0,
+      "pen": 0,
+      "ink": 0,
+      "debt": 0,
+      "due": 0,
+      "caught": {},
+      "told": null
+    },
+    "works": {
+      "seed": 1,
+      "done": [
+        "shore-haven",
+        "grymes-hill",
+        "beach-haven",
+        "trump-village",
+        "sunnyside-towers",
+        "patio-gardens",
+        "wilshire-hall",
+        "commodore",
+        "convention-center",
+        "rail-yards",
+        "kendall-hall",
+        "westminster-hall",
+        "bonwit-teller",
+        "park-briar",
+        "nautilus-hall",
+        "demolition",
+        "grand-hyatt",
+        "tysens-park-3",
+        "central-park-south",
+        "trump-tower",
+        "harrahs-trump-plaza",
+        "mar-a-lago",
+        "wollman-rink",
+        "tyson-spinks",
+        "trump-the-game",
+        "trumps-castle",
+        "full-page",
+        "tour-de-trump",
+        "nj-generals",
+        "plaza-hotel",
+        "trump-princess",
+        "penthouse-site",
+        "trump-air"
+      ],
+      "runs": {
+        "trump-the-game": 37.5,
+        "tour-de-trump": 6.5
+      },
+      "more": {
+        "shore-haven": 5,
+        "grymes-hill": 5,
+        "trump-village": 7,
+        "commodore": 7,
+        "wilshire-hall": 4,
+        "westminster-hall": 1,
+        "park-briar": 3,
+        "harrahs-trump-plaza": 6,
+        "mar-a-lago": 6,
+        "wollman-rink": 6
+      },
+      "upgraded": [
+        "shore-haven",
+        "grymes-hill",
+        "trump-village",
+        "commodore",
+        "wilshire-hall",
+        "park-briar",
+        "harrahs-trump-plaza",
+        "mar-a-lago",
+        "wollman-rink"
+      ],
+      "shares": {
+        "trump-village": 1.4,
+        "trumps-castle": 0.5,
+        "nj-generals": 0
+      },
+      "waiting": [],
+      "open": null,
+      "quiet": 1000000,
+      "answers": [
+        {
+          "thing": "trump-village",
+          "answer": 1,
+          "outcome": 0,
+          "red": 69
+        },
+        {
+          "thing": "wilshire-hall",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "commodore",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "convention-center",
+          "answer": 1,
+          "outcome": 1
+        },
+        {
+          "thing": "bonwit-teller",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "park-briar",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "demolition",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "grand-hyatt",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "central-park-south",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "harrahs-trump-plaza",
+          "answer": 1,
+          "outcome": 1,
+          "red": 1400000
+        },
+        {
+          "thing": "trumps-castle",
+          "answer": 2,
+          "outcome": 0
+        },
+        {
+          "thing": "full-page",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "nj-generals",
+          "answer": 1,
+          "outcome": 0
+        }
+      ],
+      "bankruptcies": 1,
+      "ending": null,
+      "count": null,
+      "returned": null,
+      "left": false,
+      "news": [],
+      "told": 93,
+      "won": null,
+      "best": null
+    },
+    "statistics": {
+      "clicks": 1640,
+      "minted": 9,
+      "bought": 33,
+      "hired": 16,
+      "fired": 13,
+      "jailed": 0,
+      "flipped": 0,
+      "missed": 0,
+      "frenzied": 0,
+      "before": {}
+    },
+    "reading": {
+      "book": [
+        {
+          "id": "hired/john-barron",
+          "paid": 0
+        },
+        {
+          "id": "hired/matthew-calamari",
+          "paid": 0
+        },
+        {
+          "id": "thing/shore-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/grymes-hill",
+          "paid": 0
+        },
+        {
+          "id": "thing/beach-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-village",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-village/1/0",
+          "paid": 69
+        },
+        {
+          "id": "fired/john-barron/trust-fund-kid",
+          "paid": 5.1749999999999945
+        },
+        {
+          "id": "hired/fred-trump",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/trust-fund-kid",
+          "paid": 0.6580999999999991
+        },
+        {
+          "id": "hired/louise-sunshine",
+          "paid": 0
+        },
+        {
+          "id": "fired/fred-trump/trust-fund-kid",
+          "paid": 0.2912109374999997
+        },
+        {
+          "id": "thing/sunnyside-towers",
+          "paid": 0
+        },
+        {
+          "id": "hired/roy-cohn",
+          "paid": 0
+        },
+        {
+          "id": "thing/patio-gardens",
+          "paid": 0
+        },
+        {
+          "id": "thing/wilshire-hall",
+          "paid": 0
+        },
+        {
+          "id": "decision/wilshire-hall/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/commodore",
+          "paid": 0
+        },
+        {
+          "id": "decision/commodore/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/convention-center",
+          "paid": 0
+        },
+        {
+          "id": "thing/rail-yards",
+          "paid": 0
+        },
+        {
+          "id": "decision/convention-center/1/1",
+          "paid": 0
+        },
+        {
+          "id": "thing/kendall-hall",
+          "paid": 0
+        },
+        {
+          "id": "thing/westminster-hall",
+          "paid": 0
+        },
+        {
+          "id": "thing/bonwit-teller",
+          "paid": 0
+        },
+        {
+          "id": "thing/park-briar",
+          "paid": 0
+        },
+        {
+          "id": "thing/nautilus-hall",
+          "paid": 0
+        },
+        {
+          "id": "decision/bonwit-teller/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/demolition",
+          "paid": 0
+        },
+        {
+          "id": "decision/park-briar/1/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/demolition/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/louise-sunshine/trust-fund-kid",
+          "paid": 12647.11071911255
+        },
+        {
+          "id": "hired/ivana-trump",
+          "paid": 0
+        },
+        {
+          "id": "thing/grand-hyatt",
+          "paid": 0
+        },
+        {
+          "id": "decision/grand-hyatt/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/tysens-park-3",
+          "paid": 0
+        },
+        {
+          "id": "fired/roy-cohn/trust-fund-kid",
+          "paid": 53278.26512745729
+        },
+        {
+          "id": "thing/central-park-south",
+          "paid": 0
+        },
+        {
+          "id": "decision/central-park-south/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-tower",
+          "paid": 0
+        },
+        {
+          "id": "fired/john-barron/casinos",
+          "paid": 871.3057566988223
+        },
+        {
+          "id": "thing/harrahs-trump-plaza",
+          "paid": 0
+        },
+        {
+          "id": "decision/harrahs-trump-plaza/1/1",
+          "paid": 1400000
+        },
+        {
+          "id": "clipping/john-barron/0",
+          "paid": 0
+        },
+        {
+          "id": "clipping/pizza/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/mar-a-lago",
+          "paid": 0
+        },
+        {
+          "id": "fired/ivana-trump/casinos",
+          "paid": 372467.7836445178
+        },
+        {
+          "id": "thing/wollman-rink",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/casinos",
+          "paid": 1914.718432288387
+        },
+        {
+          "id": "thing/tyson-spinks",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-the-game",
+          "paid": 0
+        },
+        {
+          "id": "thing/trumps-castle",
+          "paid": 0
+        },
+        {
+          "id": "decision/trumps-castle/2/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/full-page",
+          "paid": 0
+        },
+        {
+          "id": "decision/full-page/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/louise-sunshine/casinos",
+          "paid": 10313128.600323444
+        },
+        {
+          "id": "thing/tour-de-trump",
+          "paid": 0
+        },
+        {
+          "id": "hired/allen-weisselberg",
+          "paid": 0
+        },
+        {
+          "id": "thing/nj-generals",
+          "paid": 0
+        },
+        {
+          "id": "thing/plaza-hotel",
+          "paid": 0
+        },
+        {
+          "id": "clipping/sixty-eight",
+          "paid": 0
+        },
+        {
+          "id": "fired/roy-cohn/casinos",
+          "paid": 4378644.116115207
+        },
+        {
+          "id": "hired/barbara-res",
+          "paid": 0
+        },
+        {
+          "id": "decision/nj-generals/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-princess",
+          "paid": 0
+        },
+        {
+          "id": "thing/penthouse-site",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-air",
+          "paid": 0
+        }
+      ],
+      "unread": [],
+      "seen": [
+        "first-cent",
+        "hired/john-barron",
+        "hired/matthew-calamari",
+        "thing/shore-haven",
+        "thing/grymes-hill",
+        "thing/beach-haven",
+        "thing/trump-village",
+        "fired/john-barron/trust-fund-kid",
+        "hired/fred-trump",
+        "fired/matthew-calamari/trust-fund-kid",
+        "hired/louise-sunshine",
+        "fired/fred-trump/trust-fund-kid",
+        "thing/sunnyside-towers",
+        "hired/roy-cohn",
+        "thing/patio-gardens",
+        "thing/wilshire-hall",
+        "thing/commodore",
+        "thing/convention-center",
+        "thing/rail-yards",
+        "thing/kendall-hall",
+        "thing/westminster-hall",
+        "thing/bonwit-teller",
+        "thing/park-briar",
+        "thing/nautilus-hall",
+        "thing/demolition",
+        "fired/louise-sunshine/trust-fund-kid",
+        "hired/ivana-trump",
+        "thing/grand-hyatt",
+        "thing/tysens-park-3",
+        "fired/roy-cohn/trust-fund-kid",
+        "thing/central-park-south",
+        "thing/trump-tower",
+        "fired/john-barron/casinos",
+        "thing/harrahs-trump-plaza",
+        "clipping/john-barron/0",
+        "clipping/pizza/0",
+        "thing/mar-a-lago",
+        "fired/ivana-trump/casinos",
+        "thing/wollman-rink",
+        "fired/matthew-calamari/casinos",
+        "thing/tyson-spinks",
+        "thing/trump-the-game",
+        "thing/trumps-castle",
+        "thing/full-page",
+        "fired/louise-sunshine/casinos",
+        "thing/tour-de-trump",
+        "hired/allen-weisselberg",
+        "thing/nj-generals",
+        "thing/plaza-hotel",
+        "clipping/sixty-eight",
+        "fired/roy-cohn/casinos",
+        "hired/barbara-res",
+        "thing/trump-princess",
+        "thing/penthouse-site",
+        "thing/trump-air"
+      ],
+      "decided": 13,
+      "crossed": 3,
+      "news": [],
+      "told": 0,
+      "held": true
+    },
+    "achievements": {
+      "earned": {
+        "self-made": 1,
+        "first-in-his-class": 1,
+        "countersue": 1,
+        "a-small-loan": 1,
+        "john-barron": 1,
+        "cheese-sandwiches": 1,
+        "artistic-merit": 1,
+        "millionaire-at-eight": 1,
+        "thirteen-cents": 1,
+        "musty-carpet": 1,
+        "not-an-orangutan": 1,
+        "with-a-squeegee": 1,
+        "covfefe": 1,
+        "learned-it-from-a-tweet": 1,
+        "one-scaramucci": 1,
+        "hamberders": 1,
+        "fall-guy": 1,
+        "in-the-mail": 1,
+        "landscaped": 1,
+        "petfinder": 1,
+        "beautiful-blue-eyes": 1,
+        "shark-or-battery": 1,
+        "one-more-than-we-have": 1,
+        "half-a-scaramucci": 1,
+        "no-such-job": 1,
+        "claims": 1,
+        "smallest-of-its-kind": 1
+      },
+      "fresh": [],
+      "unopened": []
+    },
+    "posting": {
+      "typed": 0,
+      "posts": 0,
+      "nightPosts": 0,
+      "seen": [],
+      "pays": 1,
+      "left": 0
+    },
+    "second-term": {
+      "fights": [],
+      "taken": [],
+      "missed": [],
+      "now": null,
+      "left": 0,
+      "checks": 0,
+      "paid": 0,
+      "wait": 1000000,
+      "judges": {
+        "ballroom": 1000000,
+        "arch": 1000000,
+        "china": 1000000,
+        "kennedy-center": 1000000,
+        "golf": 1000000
+      },
+      "news": [],
+      "told": 0
+    }
+  }
+}

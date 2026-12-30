@@ -1,6 +1,6 @@
 {
   "name": "tmm-2",
-  "version": "0.22.2",
+  "version": "0.22.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,8 @@
     "preview": "vp preview",
     "check": "tsc --noEmit",
     "test": "vp test run",
+    "pictures": "node tools/pictures/cli.ts",
+    "simulate": "node tools/simulate/cli.ts",
     "test:browser": "vp build && node --test test/browser.test.mjs"
   },
   "dependencies": {

@@ -1,0 +1,323 @@
+{
+  "cash": 231.01863883386798,
+  "lifetimeEarned": 6038.268638833872,
+  "clicks": 638,
+  "mintTier": 5,
+  "cronies": {
+    "john-barron": {
+      "served": 22,
+      "earned": 0,
+      "raises": 0,
+      "away": 24.5
+    },
+    "matthew-calamari": {
+      "served": 122,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "fred-trump": {
+      "served": 43,
+      "earned": 0,
+      "raises": 0,
+      "away": 2.5
+    },
+    "louise-sunshine": {
+      "served": 5,
+      "earned": 1030.9447325504966,
+      "raises": 0,
+      "away": 0
+    },
+    "roy-cohn": {
+      "served": 5,
+      "earned": 1191.8418648911118,
+      "raises": 0,
+      "away": 0
+    }
+  },
+  "working": ["louise-sunshine", "roy-cohn"],
+  "gone": [
+    {
+      "id": "john-barron",
+      "how": "fired"
+    },
+    {
+      "id": "matthew-calamari",
+      "how": "fired"
+    },
+    {
+      "id": "fred-trump",
+      "how": "fired"
+    }
+  ],
+  "effects": [],
+  "era": "trust-fund-kid",
+  "seconds": 233.5,
+  "idle": 0,
+  "eraStarts": [0],
+  "mechanics": {
+    "visitors": {
+      "seed": 7,
+      "wait": 1000000,
+      "now": null,
+      "left": 0,
+      "behind": false,
+      "hits": 0,
+      "said": "",
+      "taken": 0,
+      "seen": [],
+      "leaked": false,
+      "wall": 0,
+      "pen": 0,
+      "ink": 0,
+      "debt": 0,
+      "due": 0,
+      "caught": {},
+      "told": null
+    },
+    "works": {
+      "seed": 1,
+      "done": [
+        "shore-haven",
+        "grymes-hill",
+        "beach-haven",
+        "trump-village",
+        "sunnyside-towers",
+        "patio-gardens",
+        "wilshire-hall",
+        "commodore",
+        "convention-center",
+        "rail-yards"
+      ],
+      "runs": {},
+      "more": {
+        "shore-haven": 5,
+        "grymes-hill": 5,
+        "trump-village": 7,
+        "commodore": 4,
+        "wilshire-hall": 2
+      },
+      "upgraded": ["shore-haven", "grymes-hill", "trump-village", "commodore"],
+      "shares": {
+        "trump-village": 1.4
+      },
+      "waiting": [],
+      "open": null,
+      "quiet": 1000000,
+      "answers": [
+        {
+          "thing": "trump-village",
+          "answer": 1,
+          "outcome": 0,
+          "red": 69
+        },
+        {
+          "thing": "wilshire-hall",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "commodore",
+          "answer": 1,
+          "outcome": 0
+        }
+      ],
+      "bankruptcies": 0,
+      "ending": null,
+      "count": null,
+      "returned": null,
+      "left": false,
+      "news": [],
+      "told": 37,
+      "won": null,
+      "best": null
+    },
+    "statistics": {
+      "clicks": 638,
+      "minted": 5,
+      "bought": 10,
+      "hired": 6,
+      "fired": 4,
+      "jailed": 0,
+      "flipped": 0,
+      "missed": 0,
+      "frenzied": 0,
+      "before": {}
+    },
+    "reading": {
+      "book": [
+        {
+          "id": "hired/john-barron",
+          "paid": 0
+        },
+        {
+          "id": "hired/matthew-calamari",
+          "paid": 0
+        },
+        {
+          "id": "thing/shore-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/grymes-hill",
+          "paid": 0
+        },
+        {
+          "id": "thing/beach-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-village",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-village/1/0",
+          "paid": 69
+        },
+        {
+          "id": "fired/john-barron/trust-fund-kid",
+          "paid": 5.1749999999999945
+        },
+        {
+          "id": "hired/fred-trump",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/trust-fund-kid",
+          "paid": 0.6580999999999991
+        },
+        {
+          "id": "hired/louise-sunshine",
+          "paid": 0
+        },
+        {
+          "id": "fired/fred-trump/trust-fund-kid",
+          "paid": 0.2912109374999997
+        },
+        {
+          "id": "thing/sunnyside-towers",
+          "paid": 0
+        },
+        {
+          "id": "hired/roy-cohn",
+          "paid": 0
+        },
+        {
+          "id": "thing/patio-gardens",
+          "paid": 0
+        },
+        {
+          "id": "thing/wilshire-hall",
+          "paid": 0
+        },
+        {
+          "id": "decision/wilshire-hall/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/commodore",
+          "paid": 0
+        },
+        {
+          "id": "decision/commodore/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/convention-center",
+          "paid": 0
+        },
+        {
+          "id": "thing/rail-yards",
+          "paid": 0
+        }
+      ],
+      "unread": [],
+      "seen": [
+        "first-cent",
+        "hired/john-barron",
+        "hired/matthew-calamari",
+        "thing/shore-haven",
+        "thing/grymes-hill",
+        "thing/beach-haven",
+        "thing/trump-village",
+        "fired/john-barron/trust-fund-kid",
+        "hired/fred-trump",
+        "fired/matthew-calamari/trust-fund-kid",
+        "hired/louise-sunshine",
+        "fired/fred-trump/trust-fund-kid",
+        "thing/sunnyside-towers",
+        "hired/roy-cohn",
+        "thing/patio-gardens",
+        "thing/wilshire-hall",
+        "thing/commodore",
+        "thing/convention-center",
+        "thing/rail-yards"
+      ],
+      "decided": 3,
+      "crossed": 0,
+      "news": [],
+      "told": 0,
+      "held": true
+    },
+    "achievements": {
+      "earned": {
+        "self-made": 1,
+        "first-in-his-class": 1,
+        "countersue": 1,
+        "a-small-loan": 1,
+        "john-barron": 1,
+        "cheese-sandwiches": 1,
+        "artistic-merit": 1,
+        "millionaire-at-eight": 1,
+        "thirteen-cents": 1,
+        "musty-carpet": 1,
+        "not-an-orangutan": 1,
+        "with-a-squeegee": 1,
+        "covfefe": 1,
+        "learned-it-from-a-tweet": 1,
+        "one-scaramucci": 1,
+        "hamberders": 1,
+        "fall-guy": 1,
+        "in-the-mail": 1,
+        "landscaped": 1,
+        "petfinder": 1,
+        "beautiful-blue-eyes": 1,
+        "shark-or-battery": 1,
+        "one-more-than-we-have": 1,
+        "half-a-scaramucci": 1,
+        "no-such-job": 1,
+        "claims": 1,
+        "smallest-of-its-kind": 1
+      },
+      "fresh": [],
+      "unopened": []
+    },
+    "posting": {
+      "typed": 0,
+      "posts": 0,
+      "nightPosts": 0,
+      "seen": [],
+      "pays": 1,
+      "left": 0
+    },
+    "second-term": {
+      "fights": [],
+      "taken": [],
+      "missed": [],
+      "now": null,
+      "left": 0,
+      "checks": 0,
+      "paid": 0,
+      "wait": 1000000,
+      "judges": {
+        "ballroom": 1000000,
+        "arch": 1000000,
+        "china": 1000000,
+        "kennedy-center": 1000000,
+        "golf": 1000000
+      },
+      "news": [],
+      "told": 0
+    }
+  }
+}

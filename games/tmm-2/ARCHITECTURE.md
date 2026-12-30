@@ -125,7 +125,7 @@ Name it in `eras.ts` first, and the compiler lists what else it needs: its look,
 
 The last page, the end of the game, the loading of pictures and the tests follow `PLAYED`.
 
-`player.test.ts` fails if an era takes under 4 minutes or over 12, or if there is ever more than 75 seconds with nothing to buy, decide or press. Tune it with `run` in `player.ts`, which plays all of it in a second.
+`player.test.ts` fails if a sensible player's era takes under 2.5 minutes or over 15, or if there are ever 150 seconds with nothing to buy, decide or press. Tune it with `pnpm simulate`.
 
 ## Adding a mechanic
 
@@ -158,7 +158,7 @@ export default defineMechanic(cans, {
 - **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what })`. That is how RECEIPTS hears that he has posted.
 - **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
 - **Starting over.** `keep` returns what survives `restart`. Without it, nothing does. The last page starts over, and so does START OVER on the settings page, which asks first (`src/ui/again-page.ts`).
-- **Pacing.** `src/playtest/player.ts` plays the whole game in a second. If a sensible player would use your mechanic, have him do it there.
+- **Pacing.** `src/playtest/player.ts` plays the whole game in a few seconds. If a sensible player would use your mechanic, have him do it there.
 
 Nothing here runs before the `unlock` era.
 
@@ -296,6 +296,15 @@ A hidden page has no frames, and `Session` makes up for the gap in one tick. `se
 `src/economy/save.ts` reads and checks the save. A new field in the core state needs a default in the schema. It is in the browser under `tmm2.game`. There is one format. If a saved field changes meaning, raise `SAVE_VERSION`: a save with any other number is not read, is put aside under `tmm2.game.unreadable`, and the game starts over.
 
 Settings belong to the browser and are in `src/settings.ts`.
+
+## Tools
+
+Two commands do what every change to the look or the balance needs. `tools/README.md` has an example of each and says how they work.
+
+- **`pnpm pictures`** brings the game to named scenes at four sizes and lays the pictures out on sheets. With `--against main` it shows before and after, and counts the pixels that differ. A new scene is a few lines in `tools/pictures/scenes.ts`. For one look at one place a browser is enough.
+- **`pnpm simulate`** plays whole games as thirteen different players, with today's numbers or a file of changed ones, and prints how long each era takes and what every habit is worth. `player.test.ts` plays with it too.
+
+The scenes read what the game writes on `document.body.dataset`, and so do the browser tests. The players use the functions of `src/playtest/player.ts`. What only they need there is behind `SIMULATED`, which is false in the game, so the build drops it.
 
 ## Before a pull request
 
