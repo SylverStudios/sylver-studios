@@ -86,7 +86,8 @@ function graded(id: string): number {
   for (const letter of id) {
     name = (Math.imul(name, 31) + letter.charCodeAt(0)) >>> 0;
   }
-  return Math.exp(SPREAD.by * (((name >>> 4) % 5) / 2 - 1));
+  const grade = Math.exp(SPREAD.by * (((name >>> 4) % 5) / 2 - 1));
+  return SPREAD.never.includes(id) ? Math.max(1, grade) : grade;
 }
 
 /** Everything there is to have, era by era, from the cheapest to what ends it. The list has it in that order. */

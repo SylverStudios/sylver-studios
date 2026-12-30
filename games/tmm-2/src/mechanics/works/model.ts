@@ -417,7 +417,22 @@ export const unitsIn = (state: GameState, thing: Thing): number =>
 
 /** What it costs to put more into something he has. */
 export const moreOf = (state: GameState, thing: Thing): number =>
-  now(state, round(thing.price * MORE.first * MORE.grows ** (stakeIn(state, thing) - 1)));
+  now(
+    state,
+    round(
+      thing.price *
+        MORE.first *
+        MORE.grows ** (stakeIn(state, thing) - 1) *
+        (MORE.crowds === 1 ? 1 : MORE.crowds ** putInto(state)),
+    ),
+  );
+
+/** How often he has put more into anything of this era. */
+const putInto = (state: GameState): number =>
+  Object.entries(works.of(state).more).reduce(
+    (sum, [id, times]) => sum + (thingOf(id).era === state.era ? times : 0),
+    0,
+  );
 
 export const upgradePrice = (state: GameState, { price }: Thing): number =>
   now(state, round(price * UPGRADE.price));

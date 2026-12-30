@@ -33,7 +33,6 @@ import { upgradeFor } from "../src/mechanics/works/upgrades.ts";
 import type { Answer, Effects, Outcome } from "../src/mechanics/works/dilemmas.ts";
 import {
   answer,
-  costOf,
   dollarsFor,
   fameOf,
   forSale,
@@ -128,6 +127,8 @@ export interface Habits {
   /** Whether he posts as soon as he has typed enough. */
   posts: boolean;
   /** How he pays his people: when it pays, never, or whenever he can. */
+  /** Seconds he stands still to read and compare before each thing he buys in the shop. */
+  ponders?: number;
   raises?: "careful" | "never" | "always";
   /** False if he never takes anybody back. */
   rehires?: boolean;
@@ -308,9 +309,14 @@ function thinks(state: GameState, habits: Habits): GameState {
     if (!after) break;
     watchers.bought?.(now, after, best);
     now = after;
+    if (habits.ponders && best.offer) {
+      pondered = true;
+      break;
+    }
   }
   return now;
 }
+let pondered = false;
 
 /** Everything that has a price on it now and that he could pay for. */
 export function payable(now: GameState): Array<{ price: number; buy: (s: GameState) => GameState | null; offer?: Offer; who?: string; what: string }> {
@@ -401,7 +407,7 @@ export function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
         const made = room(from);
         return made && !isFull(made) ? hire(made, id) : null;
       };
-      return net > 0 ? [{ price, back, buy }] : [];
+      return net > 0 ? [{ price, back, buy, who: id, kind: "hire" } as Wish] : [];
     });
 }
 
@@ -412,7 +418,7 @@ export const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
     const after = raise({ ...state, cash: Infinity }, id);
     const gain = after ? incomeOf(after, habits) - incomeOf(state, habits) : 0;
     return price !== null && gain > 0 && (habits.raises === "always" || price / gain < secondsLeft(state, id))
-      ? [{ price, back: habits.raises === "always" ? 0 : price / gain, buy: (from: GameState) => raise(from, id) }]
+      ? [{ price, back: habits.raises === "always" ? 0 : price / gain, buy: (from: GameState) => raise(from, id), who: id, kind: "raise" } as Wish]
       : [];
   });
 
@@ -435,7 +441,6 @@ export function decide(state: GameState, mind: Mind): GameState {
   const { answers } = dilemmaOf(card.thing)!;
   const best = answers
     .map((each, i) => ({ i, each, likes: mind(state, each) }))
-    .filter(({ each }) => has(state, costOf(state, each)))
     .toSorted((a, b) => b.likes - a.likes)[0];
   return (best && answer(state, best.i)) ?? state;
 }
@@ -494,6 +499,11 @@ export function carryOn(sim: Sim, mind: Mind, habits: Habits, eyes: Eyes = {}): 
       sim.shopped = sim.seconds;
       eyes.shops?.(sim);
       sim.state = shop(sim.state, habits);
+      if (pondered) {
+        pondered = false;
+        sim.away = sim.seconds + (habits.ponders ?? 0);
+        sim.shopped = -Infinity;
+      }
     }
   }
   return sim;

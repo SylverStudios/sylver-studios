@@ -80,9 +80,9 @@ export const ONCE = {
 export const DEALS = { good: 1.7, poor: 0.6 };
 
 /** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
-export const MORE = { first: 2, grows: 1.5, adds: 1 };
+export const MORE = { first: 2, grows: 1.5, adds: 1, crowds: 1 };
 /** For the pacing lab: how far apart things are in what they pay for their price. */
-export const SPREAD = { by: 0 };
+export const SPREAD = { by: 0, never: [] as ReadonlyArray<string> };
 /** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
 export const UPGRADE = { needs: 3, price: 12, times: 4 };
 

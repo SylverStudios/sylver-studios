@@ -19,17 +19,22 @@ export async function setup(name: string, given?: Variant) {
   Object.assign(W.DEALS, v.deals);
   Object.assign(W.MORE, v.more);
   W.SPREAD.by = v.spread ?? 0;
+  W.PLAYED.forEach((era: any, i: number) => (era.prices[2] *= v.finale?.[i] ?? 1));
   Object.assign(W.UPGRADE, v.upgrade);
   Object.assign(W.ONCE.product, v.product);
   Object.assign(W.ONCE.stunt, v.stunt);
   const C: any = await import("../src/economy/cronies.ts");
   for (const def of C.PEOPLE) if (def.id !== "anthony-scaramucci") def.shelfLife *= v.loyalty ?? 1;
+  if (v.bringers) W.SPREAD.never = C.PEOPLE.flatMap((def: any) => Object.values(def.comes ?? {}));
   Object.assign(C.AWAY_SECONDS, v.away);
   Object.assign(C.ASKS, v.asks);
   Object.assign(C.RAISE, v.raise);
   const S: any = await import("../src/mechanics/posting/slot.ts");
   Object.assign(S.FRENZY, v.frenzy);
   const D: any = await import("../src/mechanics/works/dilemmas.ts");
+  if (v.cards)
+    for (const card of [...D.DILEMMAS, ...D.CASES])
+      for (const a of card.answers) for (const o of a.outcomes) if (o.effects.money) o.effects.money *= v.cards;
   if (v.buffs)
     for (const card of [...D.DILEMMAS, ...D.CASES])
       for (const a of card.answers) for (const o of a.outcomes) if (o.effects.buff) o.effects.buff.seconds = Math.round(o.effects.buff.seconds * v.buffs);
