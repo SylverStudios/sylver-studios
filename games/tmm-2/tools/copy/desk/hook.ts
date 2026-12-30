@@ -40,6 +40,9 @@ export const hook: Hook = {
 };
 window.copy = hook;
 
+// The game takes the keyboard as it starts and with every press, which would stop whoever is typing.
+window.focus = () => {};
+
 /** Does something each time before one of the game's own methods. */
 export function before<
   N extends string,
