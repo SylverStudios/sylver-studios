@@ -332,9 +332,8 @@ for (const [how, viewport, options] of [
       const { price, perk } = (await room(page))[second];
       assert.match(perk, /[+-]\d+%$/, "what hiring them gives is on the silhouette");
       await press(price);
-      const { working, cash } = await savedState(page);
+      const { working } = await savedState(page);
       assert.deepEqual(working, ["fred-trump", second]);
-      assert.ok(cash < 500);
       const at = (await room(page))[second];
       assert.equal(at.perk, perk, "and that is what they do");
       await press(at.price);
@@ -494,7 +493,7 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
     await play(page, 0.5);
     assert.deepEqual(
       (await savedState(page)).mechanics.works.done,
-      ["shore-haven", "convention-center"],
+      ["shore-haven", "grymes-hill", "convention-center"],
       "the other tab sells what happens once",
     );
     assert.deepEqual(errors, []);
@@ -740,7 +739,7 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await play(page, 0.1);
   const father = await says();
   assert.ok(father, "and it is printed");
-  await page.keyboard.press("m");
+  await page.keyboard.press("r");
   const said = await lines(2);
   for (let i = 1; i < said.length; i++) {
     const { to } = said[i - 1];

@@ -1,81 +1,63 @@
 {
-  "cash": 2441115.5865966636,
-  "lifetimeEarned": 237575806.64759603,
-  "clicks": 3732,
+  "cash": 1020520.3276128332,
+  "lifetimeEarned": 226033519.19761273,
+  "clicks": 2912,
   "cronies": {
-    "john-barron": {
-      "served": 146.5,
+    "fred-trump": {
+      "served": 212.5,
       "earned": 0,
-      "raises": 0,
+      "raises": 3,
       "away": 0
     },
-    "matthew-calamari": {
-      "served": 6,
+    "john-barron": {
+      "served": 34,
       "earned": 0,
-      "raises": 0,
+      "raises": 2,
       "away": 0
     },
     "roy-cohn": {
-      "served": 277.5,
-      "earned": 0,
-      "raises": 0,
-      "away": 6
-    },
-    "louise-sunshine": {
       "served": 5,
-      "earned": 8618280.358937966,
-      "raises": 2,
-      "away": 0
-    },
-    "ivana-trump": {
-      "served": 5,
-      "earned": 11801070.30364623,
-      "raises": 2,
-      "away": 0
-    },
-    "andy-warhol": {
-      "served": 108.5,
-      "earned": 43110.61082080753,
+      "earned": 30778724.742432356,
       "raises": 5,
       "away": 0
     },
-    "stanley-friedman": {
-      "served": 3,
+    "louise-sunshine": {
+      "served": 335,
       "earned": 0,
-      "raises": 0,
+      "raises": 2,
+      "away": 17.5
+    },
+    "ivana-trump": {
+      "served": 5,
+      "earned": 17102637.140802134,
+      "raises": 5,
       "away": 0
     },
     "allen-weisselberg": {
-      "served": 33,
-      "earned": 0,
-      "raises": 0,
-      "away": 0
-    },
-    "tony-schwartz": {
-      "served": 50.5,
+      "served": 19,
       "earned": 0,
       "raises": 0,
       "away": 0
     },
     "barbara-res": {
       "served": 5,
-      "earned": 8371098.321533717,
+      "earned": 7548884.942063283,
       "raises": 5,
       "away": 0
     }
   },
-  "working": ["ivana-trump", "barbara-res", "louise-sunshine"],
+  "working": ["ivana-trump", "roy-cohn", "barbara-res"],
   "gone": [
-    {
-      "id": "matthew-calamari",
-      "how": "fired"
-    },
     {
       "id": "john-barron",
       "how": "fired"
     },
     {
-      "id": "stanley-friedman",
+      "id": "roy-cohn",
+      "how": "fired"
+    },
+    {
+      "id": "fred-trump",
       "how": "fired"
     },
     {
@@ -85,21 +67,13 @@
     {
       "id": "louise-sunshine",
       "how": "fired"
-    },
-    {
-      "id": "tony-schwartz",
-      "how": "fired"
-    },
-    {
-      "id": "roy-cohn",
-      "how": "fired"
     }
   ],
   "effects": [],
   "era": "casinos",
-  "seconds": 1325,
+  "seconds": 1070.5,
   "idle": 0,
-  "eraStarts": [0, 899],
+  "eraStarts": [0, 676],
   "mechanics": {
     "visitors": {
       "seed": 7,
@@ -157,13 +131,14 @@
         "penthouse-site"
       ],
       "runs": {
-        "trump-the-game": 63
+        "trump-the-game": 84.5,
+        "tour-de-trump": 4
       },
       "more": {
         "beach-haven": 6,
         "trump-village": 1,
-        "commodore": 6,
         "sunnyside-towers": 1,
+        "commodore": 6,
         "park-briar": 1,
         "mar-a-lago": 8,
         "wollman-rink": 5
@@ -183,7 +158,7 @@
           "thing": "trump-village",
           "answer": 1,
           "outcome": 0,
-          "red": 52
+          "red": 62
         },
         {
           "thing": "wilshire-hall",
@@ -214,7 +189,7 @@
           "thing": "demolition",
           "answer": 0,
           "outcome": 0,
-          "red": 43000
+          "red": 53000
         },
         {
           "thing": "grand-hyatt",
@@ -230,7 +205,7 @@
           "thing": "harrahs-trump-plaza",
           "answer": 1,
           "outcome": 1,
-          "red": 900000
+          "red": 870000
         },
         {
           "thing": "trumps-castle",
@@ -259,16 +234,16 @@
       "returned": null,
       "left": false,
       "news": [],
-      "told": 66,
+      "told": 65,
       "won": null,
       "best": null,
       "pace": 1
     },
     "statistics": {
-      "clicks": 3732,
+      "clicks": 2912,
       "bought": 32,
-      "hired": 20,
-      "fired": 16,
+      "hired": 14,
+      "fired": 11,
       "jailed": 0,
       "flipped": 0,
       "missed": 0,
@@ -278,11 +253,11 @@
     "reading": {
       "book": [
         {
-          "id": "hired/john-barron",
+          "id": "hired/fred-trump",
           "paid": 0
         },
         {
-          "id": "hired/matthew-calamari",
+          "id": "hired/john-barron",
           "paid": 0
         },
         {
@@ -298,28 +273,28 @@
           "paid": 0
         },
         {
-          "id": "thing/trump-village",
-          "paid": 0
-        },
-        {
-          "id": "decision/trump-village/1/0",
-          "paid": 52
-        },
-        {
-          "id": "fired/matthew-calamari/trust-fund-kid",
-          "paid": 0.11989999999999966
+          "id": "fired/john-barron/trust-fund-kid",
+          "paid": 0.05767565699193426
         },
         {
           "id": "hired/roy-cohn",
           "paid": 0
         },
         {
+          "id": "thing/trump-village",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-village/1/0",
+          "paid": 62
+        },
+        {
           "id": "thing/sunnyside-towers",
           "paid": 0
         },
         {
-          "id": "fired/john-barron/trust-fund-kid",
-          "paid": 0.41039999999999766
+          "id": "fired/fred-trump/trust-fund-kid",
+          "paid": 3.0401773349749055
         },
         {
           "id": "hired/louise-sunshine",
@@ -362,31 +337,27 @@
           "paid": 0
         },
         {
-          "id": "thing/kendall-hall",
-          "paid": 0
-        },
-        {
           "id": "decision/bonwit-teller/1/0",
           "paid": 0
         },
         {
-          "id": "fired/roy-cohn/trust-fund-kid",
-          "paid": 351.82527488396994
+          "id": "thing/kendall-hall",
+          "paid": 0
         },
         {
           "id": "thing/westminster-hall",
           "paid": 0
         },
         {
-          "id": "hired/ivana-trump",
+          "id": "thing/park-briar",
           "paid": 0
         },
         {
-          "id": "fired/ivana-trump/trust-fund-kid",
-          "paid": 268.2521283149688
+          "id": "fired/roy-cohn/trust-fund-kid",
+          "paid": 2697.319888955711
         },
         {
-          "id": "thing/park-briar",
+          "id": "hired/ivana-trump",
           "paid": 0
         },
         {
@@ -398,10 +369,6 @@
           "paid": 0
         },
         {
-          "id": "fired/louise-sunshine/trust-fund-kid",
-          "paid": 4252.133638416073
-        },
-        {
           "id": "thing/tysens-park-3",
           "paid": 0
         },
@@ -411,7 +378,11 @@
         },
         {
           "id": "decision/demolition/0/0",
-          "paid": 43000
+          "paid": 53000
+        },
+        {
+          "id": "fired/louise-sunshine/trust-fund-kid",
+          "paid": 9739.548312611932
         },
         {
           "id": "thing/grand-hyatt",
@@ -419,10 +390,6 @@
         },
         {
           "id": "decision/grand-hyatt/1/0",
-          "paid": 0
-        },
-        {
-          "id": "hired/andy-warhol",
           "paid": 0
         },
         {
@@ -434,16 +401,16 @@
           "paid": 0
         },
         {
+          "id": "fired/ivana-trump/trust-fund-kid",
+          "paid": 23091.94873481905
+        },
+        {
           "id": "thing/trump-tower",
           "paid": 0
         },
         {
-          "id": "goodbye/andy-warhol/casinos",
-          "paid": 10777.652705201883
-        },
-        {
-          "id": "fired/matthew-calamari/casinos",
-          "paid": 22.234871839862837
+          "id": "fired/john-barron/casinos",
+          "paid": 0
         },
         {
           "id": "clipping/john-barron/0",
@@ -459,7 +426,7 @@
         },
         {
           "id": "decision/harrahs-trump-plaza/1/1",
-          "paid": 900000
+          "paid": 870000
         },
         {
           "id": "thing/mar-a-lago",
@@ -470,20 +437,8 @@
           "paid": 0
         },
         {
-          "id": "fired/john-barron/casinos",
-          "paid": 3453.020543632901
-        },
-        {
-          "id": "hired/stanley-friedman",
-          "paid": 0
-        },
-        {
-          "id": "fired/stanley-friedman/casinos",
-          "paid": 0
-        },
-        {
-          "id": "hired/allen-weisselberg",
-          "paid": 0
+          "id": "fired/roy-cohn/casinos",
+          "paid": 493743.8222063237
         },
         {
           "id": "thing/tyson-spinks",
@@ -498,15 +453,11 @@
           "paid": 0
         },
         {
-          "id": "fired/allen-weisselberg/casinos",
-          "paid": 14350.000000000015
+          "id": "fired/fred-trump/casinos",
+          "paid": 75207.14563900998
         },
         {
-          "id": "fired/louise-sunshine/casinos",
-          "paid": 773642.6647934393
-        },
-        {
-          "id": "hired/tony-schwartz",
+          "id": "hired/allen-weisselberg",
           "paid": 0
         },
         {
@@ -518,6 +469,10 @@
           "paid": 0
         },
         {
+          "id": "fired/allen-weisselberg/casinos",
+          "paid": 52500.00000000006
+        },
+        {
           "id": "thing/nj-generals",
           "paid": 0
         },
@@ -526,19 +481,19 @@
           "paid": 0
         },
         {
-          "id": "fired/tony-schwartz/casinos",
-          "paid": 5707.098531805529
-        },
-        {
           "id": "thing/plaza-hotel",
           "paid": 0
         },
         {
-          "id": "hired/barbara-res",
+          "id": "decision/plaza-hotel/1/0",
           "paid": 0
         },
         {
-          "id": "decision/plaza-hotel/1/0",
+          "id": "fired/louise-sunshine/casinos",
+          "paid": 1031503.9917805427
+        },
+        {
+          "id": "hired/barbara-res",
           "paid": 0
         },
         {
@@ -548,10 +503,6 @@
         {
           "id": "decision/full-page/0/0",
           "paid": 0
-        },
-        {
-          "id": "fired/roy-cohn/casinos",
-          "paid": 2403231.4404472443
         },
         {
           "id": "thing/tour-de-trump",
@@ -569,16 +520,16 @@
       "unread": [],
       "seen": [
         "first-cent",
+        "hired/fred-trump",
         "hired/john-barron",
-        "hired/matthew-calamari",
         "thing/shore-haven",
         "thing/beach-haven",
         "thing/grymes-hill",
-        "thing/trump-village",
-        "fired/matthew-calamari/trust-fund-kid",
-        "hired/roy-cohn",
-        "thing/sunnyside-towers",
         "fired/john-barron/trust-fund-kid",
+        "hired/roy-cohn",
+        "thing/trump-village",
+        "thing/sunnyside-towers",
+        "fired/fred-trump/trust-fund-kid",
         "hired/louise-sunshine",
         "thing/rail-yards",
         "thing/wilshire-hall",
@@ -587,43 +538,37 @@
         "thing/convention-center",
         "thing/bonwit-teller",
         "thing/kendall-hall",
-        "fired/roy-cohn/trust-fund-kid",
         "thing/westminster-hall",
-        "hired/ivana-trump",
-        "fired/ivana-trump/trust-fund-kid",
         "thing/park-briar",
+        "fired/roy-cohn/trust-fund-kid",
+        "hired/ivana-trump",
         "thing/nautilus-hall",
-        "fired/louise-sunshine/trust-fund-kid",
         "thing/tysens-park-3",
         "thing/demolition",
+        "fired/louise-sunshine/trust-fund-kid",
         "thing/grand-hyatt",
-        "hired/andy-warhol",
         "thing/central-park-south",
+        "fired/ivana-trump/trust-fund-kid",
         "thing/trump-tower",
-        "goodbye/andy-warhol/casinos",
-        "fired/matthew-calamari/casinos",
+        "fired/john-barron/casinos",
         "clipping/john-barron/0",
         "clipping/pizza/0",
         "thing/harrahs-trump-plaza",
         "thing/mar-a-lago",
         "thing/wollman-rink",
-        "fired/john-barron/casinos",
-        "hired/stanley-friedman",
-        "fired/stanley-friedman/casinos",
-        "hired/allen-weisselberg",
+        "fired/roy-cohn/casinos",
         "thing/tyson-spinks",
         "thing/trumps-castle",
-        "fired/allen-weisselberg/casinos",
-        "fired/louise-sunshine/casinos",
-        "hired/tony-schwartz",
+        "fired/fred-trump/casinos",
+        "hired/allen-weisselberg",
         "clipping/sixty-eight",
         "thing/trump-the-game",
+        "fired/allen-weisselberg/casinos",
         "thing/nj-generals",
-        "fired/tony-schwartz/casinos",
         "thing/plaza-hotel",
+        "fired/louise-sunshine/casinos",
         "hired/barbara-res",
         "thing/full-page",
-        "fired/roy-cohn/casinos",
         "thing/tour-de-trump",
         "thing/trump-princess",
         "thing/penthouse-site"

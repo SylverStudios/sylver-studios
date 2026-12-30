@@ -57,7 +57,9 @@ const withoutReturns = (state: GameState): GameState => ({
 const everyRaise = (state: GameState): ReadonlyArray<Wish> =>
   state.working.flatMap((id) => {
     const price = raisePrice(state, id);
-    return price === null ? [] : [{ price, back: 0, buy: (from: GameState) => raise(from, id) }];
+    return price === null || !canAfford(state, price)
+      ? []
+      : [{ price, back: 0, buy: (from: GameState) => raise(from, id) }];
   });
 
 /** Everything he could want now, with how soon it earns its price back. */

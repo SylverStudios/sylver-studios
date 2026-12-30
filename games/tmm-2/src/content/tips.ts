@@ -167,7 +167,7 @@ export const TIPS = {
     const had =
       raises === 0
         ? "No raise yet"
-        : `${raises} ${raises === 1 ? "raise" : "raises"} of ${RAISE.most} this time`;
+        : `${raises} ${raises === 1 ? "raise" : "raises"} of ${RAISE.most} in this era`;
     return { title: def.name, body: `${had}.\n\n${deedOf(state, def) ?? truth}` };
   },
 
@@ -313,7 +313,7 @@ export const TIPS = {
           }
         : {
             title: `RAISE ${raises + 1} OF ${RAISE.most}`,
-            body: `${shortMoney(price)}. ${raised(state, id)} It lasts until ${PRONOUNS[def.they].they} leave${PRONOUNS[def.they].s}.`,
+            body: `${shortMoney(price)}. ${raised(state, id)} ${They} keep${PRONOUNS[def.they].s} it all era, even after leaving.`,
           };
     }
     if (place === "turned" || place === "unpaid") {
@@ -327,7 +327,7 @@ export const TIPS = {
     }
     return {
       title: def.name,
-      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.${def.intro ? ` ${def.intro.text}` : ""}`,
+      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}.${def.intro ? ` ${def.intro.text}` : ""}`,
     };
   },
 

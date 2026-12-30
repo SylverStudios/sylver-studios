@@ -273,7 +273,7 @@ function worthOfCrony(state: GameState, id: string, habits: Habits): number {
   // Whoever makes things cheaper saves him that much of all that he spends, which is all that he makes.
   const adds =
     job.kind === "cuts"
-      ? plain * (strengthOf(def) - 1)
+      ? plain * (strengthOf(def, cronyOf(state, id).raises) - 1)
       : job.kind === "bursts"
         ? plain * FIRINGS * START.share
         : incomeOf(hired, habits) - plain;
@@ -312,13 +312,13 @@ export function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
     });
 }
 
-/** Raises that pay for themselves while that person is still here. */
+/** Raises that pay for themselves in about the time that person stays, and is gone, and stays again. */
 export const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
   state.working.flatMap((id) => {
     const price = raisePrice(state, id);
     const after = raise({ ...state, cash: Infinity }, id);
     const gain = after ? incomeOf(after, habits) - incomeOf(state, habits) : 0;
-    return price !== null && gain > 0 && price / gain < secondsLeft(state, id)
+    return price !== null && gain > 0 && price / gain < LONG * 2
       ? [{ price, back: price / gain, buy: (from: GameState) => raise(from, id) }]
       : [];
   });

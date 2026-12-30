@@ -544,6 +544,7 @@ export class GameScene extends Phaser.Scene {
         return cash.point;
       },
       act: (change) => session.act(change),
+      reads: (change) => session.reads(change),
       note: (change) => session.note(change),
       poke: ({ x, y }) => this.withdraw(x, y),
       restart: () => this.startOver(),
@@ -1060,7 +1061,7 @@ export class GameScene extends Phaser.Scene {
       } else {
         this.audio.speak(bark);
       }
-      this.celebrate(hiredLine(person(id)));
+      this.celebrate(hiredLine(person(id), cronyOf(before, id).raises));
     }
     return true;
   }

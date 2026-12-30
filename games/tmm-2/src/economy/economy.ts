@@ -1,7 +1,7 @@
 import { ALL_THE_MONEY, CLICK, DENOMINATIONS } from "./balance.ts";
+import { ASKS } from "./asks.ts";
 import {
   around,
-  ASKS,
   AWAY_SECONDS,
   canGo,
   exitOf,
@@ -17,7 +17,6 @@ import {
   sweatFor,
   TRANSITION,
   UNPAID,
-  UNSEEN,
 } from "./cronies.ts";
 import type { Job, PersonDef } from "./cronies.ts";
 import { ERAS, eraIndex, FIRST_ERA } from "./eras.ts";
@@ -240,9 +239,9 @@ export const strengthOf = ({ job }: PersonDef, raises = 0, aged = 1): number => 
 };
 
 /** What it says when they are hired. */
-export const hiredLine = (def: PersonDef): readonly [title: string, note: string] => {
+export const hiredLine = (def: PersonDef, raises = 0): readonly [title: string, note: string] => {
   const [title, note] = def.hired;
-  const strength = strengthOf(def);
+  const strength = strengthOf(def, raises);
   return [
     title,
     note.replace("{times}", String(strength)).replace("{more}", `${percentOf(def.job, strength)}%`),
@@ -382,7 +381,7 @@ export function worth(
 /** What hiring somebody would add to your income this minute. */
 export function wouldAdd(state: GameState, id: string): Pick<Rates, "perSecond" | "perClick"> {
   const without = withoutThem(state, id);
-  const { away: _, ...fresh } = NEW;
+  const { away: _, raises: __, ...fresh } = NEW;
   const hired = withCrony({ ...without, working: [...without.working, id] }, id, {
     ...fresh,
     unpaid: undefined,
@@ -390,63 +389,20 @@ export function wouldAdd(state: GameState, id: string): Pick<Rates, "perSecond" 
   return worth(hired, id);
 }
 
-/** The clicks in a second that count as money he is making, when somebody asks for a share of it. */
-const CLICKS = 3;
-
-/** What he makes in a second. Whatever only lasts a while is left out, and everybody is taken halfway through their stay, so that a price follows what he has built and not the moment. */
-function takings(state: GameState): number {
-  const { perSecond, perClick } = rates({
-    ...state,
-    effects: state.effects.filter(({ secondsLeft: left }) => left === null),
-    cronies: Object.fromEntries(
-      state.working.map((id) => [
-        id,
-        {
-          ...cronyOf(state, id),
-          served: canGo(person(id)) ? person(id).shelfLife / 2 : 0,
-          unpaid: undefined,
-        },
-      ]),
-    ),
-  });
-  return Math.max(0, perSecond) + perClick * CLICKS;
-}
-
-/** What somebody adds to everything he makes, as a share of it. */
-function adds(state: GameState, def: PersonDef, plain: number): number {
-  const { job, id } = def;
-  if (job.kind === "cuts") {
-    return (strengthOf(def) - 1) * UNSEEN.cuts;
-  }
-  if (job.kind === "bursts") {
-    return UNSEEN.bursts * START.share;
-  }
-  const withThem = {
-    ...state,
-    working: [...state.working, id],
-    cronies: { ...state.cronies, [id]: NEW },
-  };
-  return plain > 0 ? Math.max(0, takings(withThem) / plain - 1) : 0;
-}
-
-const twoFigures = (amount: number): number => Math.max(0.01, Number(amount.toPrecision(2)));
-
-/** The price to hire someone now, for the first time or again: a share of what they will add while they stay. */
-export function personPrice(state: GameState, id: string): number {
-  const def = person(id);
-  const all = takings(state);
-  const without = state.working.includes(id) ? withoutThem(state, id) : state;
-  const plain = without === state ? all : takings(without);
-  const stay = canGo(def) ? def.shelfLife : ASKS.forever;
-  const seconds = Math.min(ASKS.most, adds(without, def, plain) * stay * ASKS.share);
-  return twoFigures(all * seconds);
-}
+/** What hiring somebody costs, for the first time or again. It is the same all through an era. */
+export const personPrice = (state: GameState, id: string): number =>
+  ASKS[state.era][id]?.[0] ?? Infinity;
 
 /** What the next raise costs. Null for those who have had them all, or who are in no position to ask. */
-export const raisePrice = (state: GameState, id: string): number | null =>
-  standing(state, id) === "loyal" && cronyOf(state, id).raises < RAISE.most
-    ? twoFigures(personPrice(state, id) * RAISE.price)
-    : null;
+export function raisePrice(state: GameState, id: string): number | null {
+  const { raises } = cronyOf(state, id);
+  const asks = ASKS[state.era][id];
+  if (!asks || standing(state, id) !== "loyal" || raises >= RAISE.most) {
+    return null;
+  }
+  const [, first, last] = asks;
+  return Number((first * (last / first) ** (raises / (RAISE.most - 1))).toPrecision(2));
+}
 
 /** What everybody else at work multiplies a firing by. */
 function applause(state: GameState, id: string): number {
@@ -571,14 +527,20 @@ export function hire(state: GameState, id: string): GameState | null {
   const paid = spend(state, personPrice(state, id));
   return (
     paid &&
-    emit(withCrony({ ...paid, working: [...paid.working, id] }, id, NEW), {
-      type: "hire",
-      person: id,
-    })
+    emit(
+      withCrony({ ...paid, working: [...paid.working, id] }, id, {
+        ...NEW,
+        raises: cronyOf(state, id).raises,
+      }),
+      {
+        type: "hire",
+        person: id,
+      },
+    )
   );
 }
 
-/** Makes somebody at work better at it, for as long as they stay. Null when they have had enough, or the check would bounce. */
+/** Makes somebody at work better at it for the rest of the era, and they keep it if they leave and come back. Null when they have had enough, or the check would bounce. */
 export function raise(state: GameState, id: string): GameState | null {
   const price = raisePrice(state, id);
   const paid = price === null ? null : spend(state, price);
@@ -596,7 +558,7 @@ const leave = (state: GameState, id: string, how: Gone["how"]): GameState =>
       gone: state.gone.some((each) => each.id === id) ? state.gone : [...state.gone, { id, how }],
     },
     id,
-    { earned: 0, raises: 0, away: AWAY_SECONDS.left, unpaid: undefined },
+    { earned: 0, away: AWAY_SECONDS.left, unpaid: undefined },
   );
 
 /** Somebody else fires them: they are gone as soon as the clock moves again. It costs him nothing. */
@@ -643,7 +605,10 @@ export function moveOn(state: GameState): GameState | null {
   if (!next) {
     return null;
   }
-  const moved = { ...state, era: next.id, eraStarts: [...state.eraStarts, state.seconds] };
+  const cronies = Object.fromEntries(
+    Object.entries(state.cronies).map(([id, crony]) => [id, { ...crony, raises: 0 }]),
+  );
+  const moved = { ...state, cronies, era: next.id, eraStarts: [...state.eraStarts, state.seconds] };
   return emit(retire(moved), { type: "era", era: next.id });
 }
 

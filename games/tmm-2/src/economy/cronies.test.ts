@@ -1,11 +1,10 @@
+import { ASKS } from "./asks.ts";
 import { array, object, string } from "valibot";
 import { describe, expect, it } from "vite-plus/test";
 import {
   around,
-  ASKS,
   AWAY_SECONDS,
   canGo,
-  exitOf,
   leavingOf,
   PEOPLE,
   person,
@@ -169,54 +168,50 @@ describe("hiring", () => {
     expect(hire(state, "omarosa")).toBeNull();
   });
 
-  it("asks a share of what they will add, and never more than a minute of all he makes", () => {
+  it("has a set price for everybody who is around, and some are out of reach when an era opens", () => {
     for (const { id: now } of ERAS) {
-      for (const { id } of around(now)) {
-        const plain = rates(office(now));
-        const makes = plain.perSecond + plain.perClick * 3;
-        const price = personPrice(office(now), id);
-        expect(price, id).toBeLessThanOrEqual(makes * ASKS.most * 1.05);
-        // Whoever multiplies what he makes is always worth it, the first time and the fiftieth.
-        const { perSecond, perClick } = rates(office(now, { [id]: 0 }));
-        const gain = perSecond + perClick * 3 - makes;
-        const { job } = person(id);
-        if (job.kind === "boost" && !job.over && exitOf(person(id)) !== "fades") {
-          expect(gain * Math.min(last(id), 1000), id).toBeGreaterThan(price * 3);
-        }
-      }
+      const prices = ASKS[now];
+      expect(Object.keys(prices).toSorted()).toEqual(
+        around(now)
+          .map(({ id }) => id)
+          .toSorted(),
+      );
+      const all = Object.values(prices).map(([price]) => price);
+      expect(Math.max(...all) / Math.min(...all), now).toBeGreaterThan(100);
     }
   });
 
-  it("costs the same again, and grows only with what he makes", () => {
+  it("costs the same again, whatever he makes by then", () => {
     const fired = fire(office("casinos", { "roy-cohn": 9 }), "roy-cohn")!;
-    expect(personPrice(fired, "roy-cohn")).toBe(personPrice(NOBODY_YET, "roy-cohn"));
-    const bigger = addEffect(NOBODY_YET, {
+    const richer = addEffect(fired, {
       id: "bigger",
       target: "all",
       multiplier: 10,
       secondsLeft: null,
     });
-    expect(personPrice(bigger, "roy-cohn") / personPrice(NOBODY_YET, "roy-cohn")).toBeCloseTo(
-      10,
-      0,
-    );
+    expect(personPrice(richer, "roy-cohn")).toBe(personPrice(NOBODY_YET, "roy-cohn"));
   });
 });
 
 describe("a raise", () => {
   const roy = rich(office("casinos", { "roy-cohn": 9 }));
 
-  it("costs half as much as hiring them, and makes them better for as long as they stay", () => {
-    expect(raisePrice(roy, "roy-cohn")! / personPrice(roy, "roy-cohn")).toBeCloseTo(RAISE.price, 1);
-    // It follows what he makes with him there.
-    expect(personPrice(roy, "roy-cohn") / personPrice(NOBODY_YET, "roy-cohn")).toBeCloseTo(
-      strengthOf(person("roy-cohn")),
-      1,
+  it("costs more each time, and makes them better until the era is over, wherever they go meanwhile", () => {
+    let state = roy;
+    const prices = Array.from({ length: RAISE.most }, () => {
+      const price = raisePrice(state, "roy-cohn")!;
+      state = raise(rich(state), "roy-cohn")!;
+      return price;
+    });
+    expect([personPrice(roy, "roy-cohn"), prices[0], prices.at(-1)]).toEqual(
+      ASKS.casinos["roy-cohn"],
     );
+    expect(prices).toEqual(prices.toSorted((a, b) => a - b));
     const raised = raise(roy, "roy-cohn")!;
     expect(boost(raised, person("roy-cohn"))).toBeGreaterThan(boost(roy, person("roy-cohn")));
     const again = hire(advance(rich(fire(raised, "roy-cohn")!), AWAY_SECONDS.left), "roy-cohn")!;
-    expect(cronyOf(again, "roy-cohn").raises).toBe(0);
+    expect(cronyOf(again, "roy-cohn").raises).toBe(1);
+    expect(cronyOf(moveOn({ ...again, era: "trust-fund-kid" })!, "roy-cohn").raises).toBe(0);
   });
 
   it("adds a share of what they were hired for, and less each time", () => {

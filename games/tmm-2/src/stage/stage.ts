@@ -65,7 +65,9 @@ export interface Stage {
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
   act: (change: (state: GameState) => GameState | null) => boolean;
-  /** Writes down something that the player did not do, or only read, which does not keep Trump awake. */
+  /** For opening a story or turning its page. It keeps him awake, but does not wake him. */
+  reads: (change: (state: GameState) => GameState) => boolean;
+  /** Writes down something that the player did not do, which does not keep Trump awake. */
   note: (change: (state: GameState) => GameState | null) => boolean;
   /** Clicks him, wherever the press was. */
   poke: (at: Point) => void;
