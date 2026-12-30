@@ -3,8 +3,8 @@ export const lingerOf = (words: string): number => 3000 + words.length * 40;
 
 export interface Said {
   words: string;
-  /** What is left of the time it stays once he has said it, from 1 to 0. Null while he is still talking. */
-  left: number | null;
+  /** Whether he is still saying it. */
+  aloud: boolean;
 }
 
 /** His last line, from when it can be heard until there has been time to read it again. */
@@ -14,8 +14,8 @@ export class Linger {
   private leftMs = 0;
 
   get said(): Said | null {
-    const { words, clip, leftMs } = this;
-    return words === "" ? null : { words, left: clip === null ? leftMs / lingerOf(words) : null };
+    const { words, clip } = this;
+    return words === "" ? null : { words, aloud: clip !== null };
   }
 
   /** `clip` is what he is saying now, and `words` what that is. While it is `held` its time stands still. */

@@ -11,7 +11,6 @@ import type { Layout, Rect } from "../layout.ts";
 import type { Trump } from "./trump.ts";
 
 const PAPER = 0xf6_f1_e4;
-const SPENT = 0xd8_cf_bb;
 /** The narrowest it gets. */
 const LEAST = 44;
 /** On a wide screen: where the counter begins over the news, and half of a decision card with its frame. */
@@ -22,6 +21,12 @@ const DROP = 5;
 /** How far the tail goes over his chin, and the frame of a card. */
 const TAIL = 4;
 const RIM = 3;
+
+/** How long it takes to come out of his mouth, and to go back in. */
+const COMES_MS = 120;
+const GOES_MS = 150;
+/** The least there is of it on the way. */
+const BUD = 9;
 
 interface Fit {
   font: FontKey;
@@ -60,12 +65,15 @@ export class Bubble {
   private readonly scene: Phaser.Scene;
   private readonly trump: Trump;
   private readonly paper: Phaser.GameObjects.Graphics;
-  private readonly foot: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.BitmapText;
   private readonly root: Phaser.GameObjects.Container;
   private readonly line = new Linger();
   private spots: Layout | null = null;
   private set: Set | null = null;
+  /** What it looks like, and still does on its way back in. */
+  private shape = { width: 0, height: 0, mouth: 0, aloud: false };
+  /** How much of it is out of his mouth, from 0 to 1. */
+  private out = { share: 0 };
   /** What the picture was drawn for. */
   private drawn = "";
   private words = "";
@@ -74,10 +82,9 @@ export class Bubble {
     this.scene = scene;
     this.trump = trump;
     this.paper = scene.add.graphics();
-    this.foot = scene.add.graphics();
     this.text = scene.add.bitmapText(0, 0, "body", "").setTint(PALETTE.ink).setCenterAlign();
     this.root = scene.add
-      .container(0, 0, [this.paper, this.foot, this.text])
+      .container(0, 0, [this.paper, this.text])
       .setDepth(DEPTH.shout - 1)
       .setVisible(false);
     fetchTranscripts();
@@ -88,9 +95,9 @@ export class Bubble {
     this.drawn = "";
   }
 
-  /** Where it is, or null when nobody can see it. */
+  /** Where it is, or null when there is nothing in it to read. */
   get bounds(): Rect | null {
-    return this.root.visible && this.set ? this.set.bounds : null;
+    return this.set?.bounds ?? null;
   }
 
   /** Where a card never covers his words, from the best place down. On a phone that leaves his money and the bar in sight, if it can. */
@@ -121,13 +128,13 @@ export class Bubble {
     const { said } = line;
     if (said) {
       this.draw(said, calm);
-    } else {
+    } else if (this.set) {
       this.set = null;
       this.words = "";
       this.drawn = "";
+      this.go(calm);
     }
-    this.root.setVisible(said !== null);
-    document.body.dataset.says = this.root.visible ? this.words : "";
+    document.body.dataset.says = this.words;
   }
 
   /** Under his chin, down to the news or the counter. On a wide screen it stops short of a decision card. */
@@ -171,64 +178,94 @@ export class Bubble {
     };
   }
 
-  private draw({ words, left }: Said, calm: boolean): void {
+  private draw({ words, aloud }: Said, calm: boolean): void {
     const { chin } = this.trump;
-    const drawn = `${words} ${left === null} ${chin.y}`;
-    if (drawn !== this.drawn) {
-      this.set = this.lay(words);
-      this.drawn = drawn;
-      const { x, y, width, height } = this.set.bounds;
-      this.root.setPosition(x, y);
-      this.text.setPosition(this.set.text.x, this.set.text.y);
-      this.outline(width, height, left === null ? { x: chin.x - x, y: chin.y - y } : null);
-      if (words !== this.words) {
-        this.words = words;
-        this.pop(calm);
-      }
+    const drawn = `${words} ${aloud} ${chin.y}`;
+    if (drawn === this.drawn) {
+      return;
     }
-    this.foot.clear();
-    if (left !== null) {
-      const { width, height } = this.set!.bounds;
-      this.foot
-        .fillStyle(SPENT)
-        .fillRect(2, height - 2, width - 4, 2)
-        .fillStyle(PALETTE.crimson)
-        .fillRect(2, height - 2, Math.ceil((width - 4) * left), 2);
+    this.drawn = drawn;
+    this.set = this.lay(words);
+    const { bounds, text } = this.set;
+    this.root.setPosition(bounds.x, bounds.y);
+    this.text.setPosition(text.x, text.y);
+    const { width, height } = bounds;
+    this.shape = { width, height, mouth: Math.round(chin.x) - bounds.x, aloud };
+    this.show();
+    if (words !== this.words) {
+      this.words = words;
+      this.come(calm);
     }
   }
 
-  /** Out of his mouth. */
-  private pop(calm: boolean): void {
-    this.scene.tweens.killTweensOf(this.root);
-    this.root.setAlpha(calm ? 1 : 0.3);
-    this.scene.tweens.add({ targets: this.root, alpha: 1, duration: calm ? 1 : 90 });
+  /** Whatever was there before, even on its way back, makes way at once. */
+  private come(calm: boolean): void {
+    this.out.share = 0;
+    this.show();
+    this.root.setVisible(true);
+    this.move(1, calm ? 0 : COMES_MS, "Quad.easeOut");
   }
 
-  /** `mouth` is where the tail goes. */
-  private outline(width: number, height: number, mouth: Point | null): void {
+  private go(calm: boolean): void {
+    this.move(0, calm ? 0 : GOES_MS, "Quad.easeIn", () => this.root.setVisible(false));
+  }
+
+  private move(share: number, duration: number, ease: string, onComplete?: () => void): void {
+    const { scene, out } = this;
+    scene.tweens.killTweensOf(out);
+    if (duration === 0) {
+      out.share = share;
+      this.show();
+      onComplete?.();
+      return;
+    }
+    scene.tweens.add({
+      targets: out,
+      share,
+      duration,
+      ease,
+      onUpdate: () => this.show(),
+      onComplete,
+    });
+  }
+
+  /** On its way it is a smaller bubble, drawn anew so that its edges stay sharp, and its words are on it only at its full size. */
+  private show(): void {
+    const { share } = this.out;
+    const { width, height, mouth, aloud } = this.shape;
+    const size = (most: number): number => Math.max(BUD, Math.round(most * share));
+    const [wide, tall] = [size(width), size(height)];
+    const x = Math.round((mouth * wide) / width);
+    this.text.setVisible(wide === width && tall === height);
+    this.paper.setX(mouth - x);
+    this.outline(wide, tall, aloud, share === 1 && !aloud ? null : x);
+  }
+
+  /** `mouth` is where along it the tail goes. */
+  private outline(width: number, height: number, aloud: boolean, mouth: number | null): void {
     const g = this.paper.clear();
-    const round = (color: number, by: number, alpha = 1, drop = 0): void => {
-      const at = by + drop;
+    const rim = aloud ? PALETTE.gold : PALETTE.goldDark;
+    const round = (color: number, by: number): void => {
       const [wide, tall] = [width - by * 2, height - by * 2];
-      g.fillStyle(color, alpha)
-        .fillRect(at + 2, at, wide - 4, tall)
-        .fillRect(at, at + 2, wide, tall - 4)
-        .fillRect(at + 1, at + 1, wide - 2, tall - 2);
+      g.fillStyle(color)
+        .fillRect(by + 2, by, wide - 4, tall)
+        .fillRect(by, by + 2, wide, tall - 4)
+        .fillRect(by + 1, by + 1, wide - 2, tall - 2);
     };
     round(PALETTE.ink, 0);
-    round(mouth ? PALETTE.gold : PALETTE.goldDark, 1);
+    round(rim, 1);
     round(PAPER, 2);
-    if (!mouth) {
+    if (mouth === null) {
       return;
     }
     const tall = DROP + 5;
-    const x = Math.round(mouth.x) - 3;
+    const x = mouth - 3;
     for (let i = 0; i < tall; i++) {
       const wide = Math.ceil(((i + 1) / tall) * 6);
       const y = i + 2 - tall;
       g.fillStyle(PALETTE.ink)
         .fillRect(x - 1, y, wide + 3, 1)
-        .fillStyle(PALETTE.gold)
+        .fillStyle(rim)
         .fillRect(x, y, wide + 1, 1);
       if (i > 1) {
         g.fillStyle(PAPER).fillRect(x + 1, y, wide - 1, 1);
