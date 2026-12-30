@@ -11,6 +11,7 @@ export const PACK = "/pictures.json";
 const TYPES = new Map([
   [".html", "text/html"],
   [".js", "text/javascript"],
+  [".css", "text/css"],
   [".png", "image/png"],
   [".xml", "text/xml"],
   [".json", "application/json"],

@@ -166,7 +166,10 @@ window.XMLHttpRequest = class extends XMLHttpRequest {
       readyState: { value: XMLHttpRequest.DONE },
       response: { value: response },
     });
-    pack ??= fetched("/pictures.json").then((r) => r.json());
+    // Only browser.ts serves them all in one. Anywhere else each comes from its own address.
+    pack ??= fetched("/pictures.json")
+      .then((r) => r.json())
+      .catch(() => ({}));
     void pack.then((all) => {
       pictures.set(response, all[new URL(this.url, location.href).pathname] ?? this.url);
       this.dispatchEvent(new ProgressEvent("load"));

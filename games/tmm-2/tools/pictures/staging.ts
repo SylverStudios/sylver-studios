@@ -1,4 +1,4 @@
-import type { GameState } from "../../src/economy/economy.ts";
+import type { Crony, GameState } from "../../src/economy/economy.ts";
 import type { EraId } from "../../src/economy/eras.ts";
 import apprentice from "./saves/apprentice.json" with { type: "json" };
 import casinos from "./saves/casinos.json" with { type: "json" };
@@ -17,7 +17,7 @@ interface Parts {
 /** What a scene starts from. The game fills in whatever is left out, as it does for any save. */
 export type Save = Partial<Omit<GameState, "cronies" | "gone" | "mechanics">> & {
   gone?: ReadonlyArray<{ id: string; how: string }>;
-  cronies?: Readonly<Record<string, { served: number }>>;
+  cronies?: Readonly<Record<string, { served: number } & Partial<Crony>>>;
   mechanics?: Readonly<Record<string, Readonly<Record<string, Part>>>>;
 };
 

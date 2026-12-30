@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>TMM 2 copy desk</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/desk.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Copy desk</h1>
+      <div id="progress"><i></i><span></span></div>
+      <span id="saved" role="status"></span>
+      <button id="export" class="main">Export</button>
+      <button id="import">Import</button>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+    </header>
+    <main>
+      <nav aria-label="Everything there is to read">
+        <div id="filters">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search words, names, notes"
+            aria-label="Search"
+          />
+          <select id="kind" aria-label="Kind"></select>
+          <select id="era" aria-label="Era"></select>
+          <select id="status" aria-label="Status"></select>
+        </div>
+        <p id="count"></p>
+        <div id="list" tabindex="0"><div id="rows"></div></div>
+      </nav>
+      <section id="entry" aria-label="What is being edited"></section>
+      <aside id="previews" aria-label="As the game draws it"></aside>
+    </main>
+    <script type="module" src="/desk.ts"></script>
+  </body>
+</html>
