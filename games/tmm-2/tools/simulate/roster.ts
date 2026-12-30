@@ -1,0 +1,21 @@
+import { idsOf } from "../command.ts";
+
+/** Everybody who can play, and what they do. All of them click four times a second, but for the one who is fast. */
+export const PLAYERS = {
+  good: "The game's own good player, who buys by what pays back soonest. The pacing test plays him",
+  thinks: "Reads every figure and decides at once",
+  ponders: "The same, but stands still for ten seconds for each thing he buys",
+  grabs: "Buys any thing he can pay for. Good with his cronies",
+  careless: "Buys anything at all, cronies and raises too",
+  "no-raises": "Thinks, and never gives a raise",
+  "all-raises": "Thinks, and gives every raise he can pay for",
+  "no-rehires": "Thinks, and never takes anybody back",
+  fast: "Thinks, and clicks ten times a second",
+  "in-order": "Buys the first row of the shop he can pay for",
+  "only-new": "Never uses UPGRADE",
+  "as-he-did": "Buys well, and answers every card as Trump really did",
+  hopeless: "Buys well, gives the worst answers and fires nobody",
+} as const;
+
+export type PlayerId = keyof typeof PLAYERS;
+export const PLAYER_IDS = idsOf(PLAYERS);

@@ -9,6 +9,8 @@
     "preview": "vp preview",
     "check": "tsc --noEmit",
     "test": "vp test run",
+    "pictures": "node tools/pictures/cli.ts",
+    "simulate": "node tools/simulate/cli.ts",
     "test:browser": "vp build && node --test test/browser.test.mjs"
   },
   "dependencies": {

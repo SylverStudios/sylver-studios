@@ -1,0 +1,321 @@
+import type { EraId } from "../../src/economy/eras.ts";
+import type { Game, Seen } from "./game.ts";
+import { bought, halfway } from "./staging.ts";
+import type { Save } from "./staging.ts";
+
+export interface Scene {
+  /** What there is to see, for `--list` and for whoever reads that it did not come up. */
+  about: string;
+  /** What he starts from. Null is somebody who has never played. */
+  save: Save | null;
+  /** From the opening card to the moment itself. Unless given, he presses it away and looks around for a second. */
+  steps?: (game: Game) => Promise<void>;
+  /** Whether that is really what came up. The era is looked at anyway. */
+  shows: (seen: Seen) => boolean;
+}
+
+/** Puts the opening card away, and waits until everything has come to rest. */
+const start = async (game: Game, seconds = 2): Promise<void> => {
+  await game.press("Enter");
+  await game.play(seconds);
+};
+const nothingUp = ({ card, story, moments }: Seen): boolean =>
+  !card && story === "" && moments.length === 0;
+
+const rests = (era: EraId, about: string): Scene => ({
+  about: `${about}, halfway through and at rest`,
+  save: halfway(era),
+  shows: nothingUp,
+});
+
+/** What he makes in a second, halfway through. It is what the answers on a card cost. */
+const MAKES: Readonly<Record<EraId, number>> = {
+  "trust-fund-kid": 200,
+  casinos: 1.5e6,
+  apprentice: 1.2e9,
+  "first-term": 3e12,
+  exile: 1.9e16,
+  "second-term": 1e21,
+};
+/** A card with a decision about something he has, and what came of it if he has answered. */
+const card = (
+  era: EraId,
+  thing: string,
+  about: string,
+  said: { answer: number; outcome: number; cash: number; gain: number } | null = null,
+  more: Save = {},
+): Scene => ({
+  about,
+  save: halfway(era, {
+    ...more,
+    mechanics: { works: { done: bought(thing), open: { thing, rate: MAKES[era], said } } },
+  }),
+  shows: (seen) => seen.card,
+});
+/** The same with a case, which is about nothing he has bought. */
+const served = (era: EraId, thing: string, about: string): Scene => ({
+  about,
+  save: halfway(era, { mechanics: { works: { open: { thing, rate: MAKES[era], said: null } } } }),
+  shows: (seen) => seen.card,
+});
+
+const barPage = (id: Parameters<Game["open"]>[0], about: string): Scene => ({
+  about,
+  save: halfway("second-term"),
+  async steps(game) {
+    await start(game);
+    await game.open(id);
+  },
+  shows: nothingUp,
+});
+
+/** Every scene there is, by its name. `--list` prints them, and the README says how to add one. */
+export const SCENES = {
+  "era-kid": rests("trust-fund-kid", "Trust-Fund Kid"),
+  "era-casinos": rests("casinos", "Casinos"),
+  "era-apprentice": rests("apprentice", "The Apprentice"),
+  "era-first-term": rests("first-term", "First Term"),
+  "era-exile": rests("exile", "Exile"),
+  "era-second-term": rests("second-term", "Second Term"),
+
+  welcome: {
+    about: "The opening card of a new game, before the curtain",
+    save: null,
+    steps: (game) => game.play(1.5),
+    shows: ({ state }) => state.lifetimeEarned === 0,
+  },
+  "welcome-back": {
+    about: "The opening card of a game that goes on",
+    save: halfway("casinos"),
+    steps: (game) => game.play(1.5),
+    shows: nothingUp,
+  },
+  "first-minute": {
+    about: "A new game after five clicks",
+    save: null,
+    async steps(game) {
+      await start(game, 4);
+      await game.press("Space", 5);
+      await game.play(4);
+    },
+    shows: ({ state }) => state.clicks === 5,
+  },
+  curtain: {
+    about: "The curtain between two eras",
+    save: halfway("casinos", { mechanics: { works: { done: bought("casinos"), ending: 0.5 } } }),
+    async steps(game) {
+      await game.press("Enter");
+      await game.until(({ state }) => state.era === "apprentice");
+      await game.play(1.6);
+    },
+    shows: ({ state }) => state.era === "apprentice",
+  },
+  "last-page": {
+    about: "The page at the end of the game",
+    save: halfway("second-term", {
+      mechanics: { works: { done: bought("second-term"), won: 3000, best: 2900 } },
+    }),
+    shows: ({ state }) => state.mechanics["works"]?.["won"] === 3000,
+  },
+
+  asleep: {
+    about: "He has fallen asleep",
+    save: halfway("second-term", { idle: 25 }),
+    steps: (game) => start(game, 12),
+    // Awake he would have counted on.
+    shows: ({ state }) => state.idle < 35,
+  },
+  "in-the-red": {
+    about: "He owes money",
+    save: halfway("casinos", { cash: -4e8 }),
+    shows: ({ state }) => state.cash < 0,
+  },
+  clicking: {
+    about: "Forty clicks in a row, with money everywhere",
+    save: halfway("first-term"),
+    async steps(game) {
+      await start(game);
+      await game.press("Space", 40);
+    },
+    shows: ({ state }) => state.idle < 1,
+  },
+  frenzy: {
+    about: "A post has just been sent, and the frenzy runs",
+    save: halfway("second-term", { mechanics: { posting: { typed: 140 } } }),
+    async steps(game) {
+      await start(game);
+      await game.press("p");
+      await game.play(1.5);
+    },
+    shows: ({ state }) => Number(state.mechanics["posting"]?.["left"]) > 0,
+  },
+
+  question: card("apprentice", "chicago", "A card with a question"),
+  "question-tallest": card("casinos", "taj-mahal", "The question that takes the most room"),
+  outcome: card("casinos", "taj-mahal", "A card with what came of an answer", {
+    answer: 1,
+    outcome: 0,
+    cash: -2.4e7,
+    gain: 1.8e5,
+  }),
+  "outcome-tallest": card(
+    "first-term",
+    "the-jacket",
+    "The outcome that takes the most room",
+    { answer: 1, outcome: 1, cash: -4.5e13, gain: -2.9e11 },
+    { cash: -1.2e13 },
+  ),
+  case: served("exile", "case-boxes", "A card with a case that is served on him"),
+
+  moment: {
+    about: "He has just bought something, and the map says so",
+    save: halfway("casinos", { cash: 1e12 }),
+    async steps(game) {
+      await start(game);
+      await game.press("2");
+      await game.until(({ moments }) => moments.length > 0);
+      await game.play(1);
+    },
+    shows: ({ moments }) => moments.some((id) => id.startsWith("thing/")),
+  },
+  moments: {
+    about: "Three things have happened at once",
+    save: halfway("second-term", { cash: 1e30 }),
+    async steps(game) {
+      await start(game);
+      for (const key of ["1", "2", "3"]) {
+        await game.press(key);
+        await game.play(0.7);
+      }
+      await game.play(1);
+    },
+    shows: ({ moments }) => moments.length >= 2,
+  },
+  story: {
+    about: "MORE on a moment has opened its story",
+    save: halfway("casinos", { cash: 1e12 }),
+    async steps(game) {
+      await start(game);
+      await game.press("2");
+      await game.until(({ moments }) => moments.length > 0);
+      await game.play(1);
+      const [moment = ""] = (await game.seen()).moments;
+      await game.more(moment);
+    },
+    shows: ({ story }) => story.startsWith("thing/"),
+  },
+
+  "cronies-none": {
+    about: "Nobody works for him",
+    save: halfway("casinos", { working: [] }),
+    shows: ({ room, state }) => state.working.length === 0 && room.length > 0,
+  },
+  "cronies-full": {
+    about: "Every chair is taken, by somebody about to turn, somebody halfway and somebody new",
+    save: halfway("casinos", {
+      cronies: {
+        "ivana-trump": { served: 118 },
+        "allen-weisselberg": { served: 70 },
+        "barbara-res": { served: 5 },
+      },
+    }),
+    shows: ({ room }) => room.length === 3 && room.every((each) => each.endsWith("/loyal")),
+  },
+  "crony-turned": {
+    about: "Somebody has turned, and will talk",
+    save: halfway("casinos", {
+      cronies: { "roy-cohn": { served: 152 } },
+      working: ["roy-cohn"],
+    }),
+    shows: ({ room }) => room.includes("roy-cohn/turned"),
+  },
+  "crony-arrives": {
+    about: "The card that says who has turned up",
+    save: halfway("trust-fund-kid", {
+      cash: 1e6,
+      cronies: {},
+      gone: [],
+      working: [],
+      mechanics: { works: { done: bought("bonwit-teller", 1), quiet: 0 } },
+    }),
+    async steps(game) {
+      await start(game);
+      await game.press("1");
+      for (let i = 0; i < 120 && !(await game.seen()).arrived; i++) {
+        await game.play(0.5);
+        if ((await game.seen()).card) {
+          await game.press("1");
+          await game.press("Enter");
+        }
+      }
+      await game.play(1);
+    },
+    shows: ({ arrived }) => arrived !== "",
+  },
+
+  visitor: {
+    about: "Somebody crosses the map",
+    save: halfway("casinos", { mechanics: { visitors: { wait: 0.5 } } }),
+    async steps(game) {
+      await start(game, 1);
+      await game.play(4);
+    },
+    shows: ({ state }) => typeof state.mechanics["visitors"]?.["now"] === "string",
+  },
+  tribute: {
+    about: "Somebody brings him a present",
+    save: halfway("second-term", { mechanics: { "second-term": { wait: 0.5 } } }),
+    async steps(game) {
+      await start(game, 1);
+      await game.play(3);
+    },
+    shows: ({ state }) => typeof state.mechanics["second-term"]?.["now"] === "string",
+  },
+  count: {
+    about: "The votes are counted, and a state peels away",
+    save: halfway("first-term", {
+      mechanics: {
+        works: {
+          done: bought("first-term"),
+          count: { rate: 10, seconds: 9, peeled: { Arizona: 4 }, held: {}, after: 0 },
+        },
+      },
+    }),
+    shows: ({ state }) => state.mechanics["works"]?.["count"] !== null,
+  },
+
+  "shop-scrolled": {
+    about: "The list of what he has, scrolled down",
+    save: halfway("second-term"),
+    async steps(game) {
+      await start(game);
+      const { x, y, width, height } = game.spots.shop;
+      await game.scroll({ x, y: y + height * 0.6, width, height: height * 0.3 }, 120);
+    },
+    shows: nothingUp,
+  },
+  "shop-tip": {
+    about: "What a row of the shop has to say, under the mouse or a finger",
+    save: halfway("casinos"),
+    async steps(game) {
+      await start(game);
+      const { x, y, width } = game.spots.shop;
+      await game.ask({ x, y: y + 44, width, height: 20 });
+    },
+    shows: nothingUp,
+  },
+  finale: {
+    about: "What ends the era is for sale, and he is shown where",
+    save: halfway("casinos", { cash: 1e12, mechanics: { works: { done: bought("casinos", 1) } } }),
+    steps: (game) => start(game, 6),
+    shows: ({ state }) => state.era === "casinos",
+  },
+
+  "page-receipts": barPage("receipts", "RECEIPTS, the first page of the bar"),
+  "page-achievements": barPage("achievements", "The achievements"),
+  "page-statistics": barPage("statistics", "The statistics"),
+  "page-settings": barPage("settings", "The settings"),
+  "page-changelog": barPage("changelog", "What's new"),
+} satisfies Record<string, Scene>;
+
+export type SceneId = keyof typeof SCENES;
