@@ -10,6 +10,8 @@ const SIZES = [
 const PHONE = "@phone";
 /** How long he has to stop typing for before the game draws it again, in milliseconds. */
 const PAUSE = 180;
+/** After so many pictures a preview loads again, because each one leaves a little behind in memory. */
+const MOST = 150;
 
 interface Wanted {
   line: Line;
@@ -29,6 +31,7 @@ class Screen {
   private readonly edits: () => Record<string, string>;
   private wanted: Wanted | null = null;
   private busy = false;
+  private drawn = 0;
   /** What the frame was given as it loaded, of which some is never asked for again. */
   private loadedWith: Record<string, string> = {};
   /** How it came out before he touched it, by place and piece. */
@@ -138,6 +141,7 @@ class Screen {
   }
 
   private async load(): Promise<Window["stage"] & {}> {
+    this.drawn = 0;
     this.loadedWith = this.edits();
     const loaded = new Promise((resolve) => {
       this.frame.addEventListener("load", resolve, { once: true });
@@ -157,7 +161,9 @@ class Screen {
   }
 
   private async draw({ line, text, shot }: Wanted): Promise<void> {
-    let stage = this.frame.contentWindow?.stage ?? (await this.load());
+    const ready = this.drawn < MOST ? this.frame.contentWindow?.stage : undefined;
+    let stage = ready ?? (await this.load());
+    this.drawn += 1;
     const edits = this.edits();
     const { [line.id]: mine, ...others } = edits;
     const key = `${shot} ${line.id}`;
