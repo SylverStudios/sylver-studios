@@ -24,6 +24,8 @@ export interface Stage {
   survey: (shot: string) => Promise<ReadonlyArray<string>>;
   /** Says where other words are on what it showed last. */
   still: (asked: Asked) => Promise<Seen>;
+  /** Gives back the memory of the graphics card, before the page goes. The browser would keep it for a long time. */
+  leave: () => void;
   /** Everything that is printed there now. */
   words: () => Promise<ReadonlyArray<string>>;
 }
@@ -47,6 +49,12 @@ const actor = new Actor(await first);
 
 let last: Promise<unknown> = Promise.resolve();
 window.stage = {
+  leave() {
+    const { canvas } = actor.scene.game;
+    canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+    actor.scene.game.destroy(true);
+    void window.stopwatch.run(20);
+  },
   async survey(shot) {
     hook.said.clear();
     await act(actor, { shot, id: "", text: "" });

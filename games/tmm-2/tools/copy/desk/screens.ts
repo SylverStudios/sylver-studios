@@ -1,5 +1,7 @@
 import type { Line } from "../entries.ts";
+import type { Edits } from "./hook.ts";
 import type { Seen } from "./look.ts";
+import type { Asked, Stage } from "./stage.ts";
 
 /** The three sizes that every piece is looked at in. */
 const SIZES = [
@@ -140,7 +142,13 @@ class Screen {
     this.root.classList.remove("busy");
   }
 
-  private async load(): Promise<Window["stage"] & {}> {
+  /** A copy of what the preview says. The preview's own would keep all of it in memory after it loads again. */
+  private async see(stage: Stage, asked: Asked, edits: Edits): Promise<Seen> {
+    return structuredClone(await stage.show(asked, edits));
+  }
+
+  private async load(): Promise<Stage> {
+    this.frame.contentWindow?.stage?.leave();
     this.drawn = 0;
     this.loadedWith = this.edits();
     const loaded = new Promise((resolve) => {
@@ -169,13 +177,13 @@ class Screen {
     const key = `${shot} ${line.id}`;
     const isOnce = (): boolean => this.frame.contentWindow?.copy.atLoad.has(line.id) ?? false;
     if (!this.before.has(key) && mine !== undefined && !isOnce()) {
-      this.before.set(key, await stage.show({ shot, id: line.id, text: line.text }, others));
+      this.before.set(key, await this.see(stage, { shot, id: line.id, text: line.text }, others));
     }
     // What the game reads once as it loads is only read again if it loads again.
     if (isOnce() && this.loadedWith[line.id] !== mine) {
       stage = await this.load();
     }
-    const seen = await stage.show({ shot, id: line.id, text }, edits);
+    const seen = await this.see(stage, { shot, id: line.id, text }, edits);
     if (this.wanted) {
       return;
     }
