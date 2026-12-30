@@ -1,29 +1,29 @@
 {
-  "cash": 38.819021958053156,
-  "lifetimeEarned": 3074.8890219580676,
-  "clicks": 664,
+  "cash": 163.04048646429283,
+  "lifetimeEarned": 5114.440486464281,
+  "clicks": 744,
   "cronies": {
     "fred-trump": {
-      "served": 137.5,
+      "served": 131.5,
       "earned": 0,
       "raises": 1,
-      "away": 24.5
+      "away": 0
     },
     "john-barron": {
-      "served": 49.5,
+      "served": 43.5,
       "earned": 0,
-      "raises": 0,
+      "raises": 1,
       "away": 0
     },
     "roy-cohn": {
       "served": 5,
-      "earned": 628.9397048215727,
+      "earned": 1065.3571473485326,
       "raises": 3,
       "away": 0
     },
     "louise-sunshine": {
       "served": 5,
-      "earned": 295.4546988991908,
+      "earned": 558.2868612595096,
       "raises": 2,
       "away": 0
     }
@@ -41,7 +41,7 @@
   ],
   "effects": [],
   "era": "trust-fund-kid",
-  "seconds": 241,
+  "seconds": 265.5,
   "idle": 0,
   "eraStarts": [0],
   "mechanics": {
@@ -81,11 +81,10 @@
       "runs": {},
       "more": {
         "beach-haven": 6,
-        "trump-village": 1,
-        "sunnyside-towers": 1,
-        "commodore": 1
+        "trump-village": 4,
+        "commodore": 2
       },
-      "upgraded": ["beach-haven"],
+      "upgraded": ["beach-haven", "trump-village"],
       "shares": {
         "trump-village": 1.4
       },
@@ -97,7 +96,7 @@
           "thing": "trump-village",
           "answer": 1,
           "outcome": 0,
-          "red": 62
+          "red": 77
         },
         {
           "thing": "wilshire-hall",
@@ -116,13 +115,13 @@
       "returned": null,
       "left": false,
       "news": [],
-      "told": 20,
+      "told": 24,
       "won": null,
       "best": null,
       "pace": 1
     },
     "statistics": {
-      "clicks": 664,
+      "clicks": 744,
       "bought": 10,
       "hired": 4,
       "fired": 2,
@@ -151,15 +150,15 @@
           "paid": 0
         },
         {
-          "id": "thing/grymes-hill",
-          "paid": 0
-        },
-        {
           "id": "fired/john-barron/trust-fund-kid",
-          "paid": 0.05767565699193426
+          "paid": 0.04840345011265323
         },
         {
           "id": "hired/roy-cohn",
+          "paid": 0
+        },
+        {
+          "id": "thing/grymes-hill",
           "paid": 0
         },
         {
@@ -168,7 +167,7 @@
         },
         {
           "id": "decision/trump-village/1/0",
-          "paid": 62
+          "paid": 77
         },
         {
           "id": "thing/sunnyside-towers",
@@ -176,7 +175,7 @@
         },
         {
           "id": "fired/fred-trump/trust-fund-kid",
-          "paid": 3.0401773349749055
+          "paid": 2.523446580661946
         },
         {
           "id": "hired/louise-sunshine",
@@ -218,9 +217,9 @@
         "hired/john-barron",
         "thing/shore-haven",
         "thing/beach-haven",
-        "thing/grymes-hill",
         "fired/john-barron/trust-fund-kid",
         "hired/roy-cohn",
+        "thing/grymes-hill",
         "thing/trump-village",
         "thing/sunnyside-towers",
         "fired/fred-trump/trust-fund-kid",

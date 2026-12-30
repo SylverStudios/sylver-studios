@@ -250,8 +250,36 @@ function ponderer(): Player {
 /** Clicks as fast as anybody until he owns something, and not once after that. */
 const PATIENT: Partial<Habits> = { clicksPerSecond: 0, begins: HAND.clicksPerSecond };
 
-function patientReader(longer?: number): Player {
-  return [SHREWD, { ...PATIENT, ...readerOf(longer) }];
+/** Seconds that somebody who does one thing at a time takes to buy what he wants. */
+const BUYS = 2;
+
+/** The share of a game in which nothing is left to read or to buy. */
+const GAPS = 0.33;
+
+/** Does one thing at a time: he reads, or he buys, or he clicks this often because there is nothing else to do. */
+function single(
+  pace = 0,
+  { skips = false, longer = 1, like }: { skips?: boolean; longer?: number; like?: Player } = {},
+): Player {
+  let until = -Infinity;
+  const buys = like?.[1].shops ?? shop;
+  const story = skips ? null : readerOf(longer);
+  return [
+    SHREWD,
+    {
+      ...like?.[1],
+      clicksPerSecond: pace * (skips ? 1 : GAPS),
+      pace,
+      begins: pace || 3,
+      ...story,
+      looks: (seconds) => seconds < until,
+      shops(state, habits, seconds) {
+        const after = buys(state, habits, seconds);
+        until = after === state ? until : seconds + BUYS;
+        return after;
+      },
+    },
+  ];
 }
 
 /** Who plays. Somebody who remembers or rolls dice starts afresh in every game. */
@@ -280,11 +308,19 @@ const MAKE: Readonly<Record<PlayerId, (seed: number) => Player>> = {
   "gives-no-raise": () => [SHREWD, { raises: false }],
   "lets-them-flip": () => [SHREWD, { fires: false }],
   fast: () => thinker({}, { clicksPerSecond: 10 }),
-  "clicks-once": () => [SHREWD, { clicksPerSecond: 1 }],
-  "clicks-ten": () => [SHREWD, { clicksPerSecond: 10 }],
   "never-clicks": () => [SHREWD, PATIENT],
-  reads: () => patientReader(),
-  "reads-more": () => patientReader(1.5),
+  reads: () => single(),
+  "reads-more": () => single(0, { longer: 1.5 }),
+  "reads-clicks-two": () => single(2),
+  "reads-clicks-three": () => single(3),
+  "reads-clicks-four": () => single(4),
+  "skips-clicks-three": () => single(3, { skips: true }),
+  "reads-grabs": (seed) => single(0, { like: MAKE.grabs(seed) }),
+  "reads-careless": (seed) => single(0, { like: MAKE.careless(seed) }),
+  "reads-all-raises": (seed) => single(0, { like: MAKE["all-raises"](seed) }),
+  "reads-no-raises": (seed) => single(0, { like: MAKE["gives-no-raise"](seed) }),
+  "reads-neglects": (seed) => single(0, { like: MAKE.neglects(seed) }),
+  "reads-ignores": (seed) => single(0, { like: MAKE.ignores(seed) }),
   "in-order": () => [SHREWD, { buys: "order" }],
   "only-new": () => [SHREWD, { buys: "new" }],
   "as-he-did": () => [AS_HE_DID, {}],

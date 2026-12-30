@@ -1,4 +1,4 @@
-import { ALL_THE_MONEY, CLICK, DENOMINATIONS } from "./balance.ts";
+import { ALL_THE_MONEY, CLICK, MONEY } from "./balance.ts";
 import { ASKS } from "./asks.ts";
 import {
   around,
@@ -355,11 +355,9 @@ export function rates(state: GameState): Rates {
   };
 }
 
-/** Which money flies about: the largest there is that a click of his pays. It is its place in `DENOMINATIONS`. */
-export function billOf(state: GameState): number {
-  const { perClick } = rates(state);
-  return Math.max(0, DENOMINATIONS.filter((value) => value <= perClick * 1.001).length - 1);
-}
+/** Which money flies about now, by its place in `MONEY`. */
+export const billOf = ({ lifetimeEarned }: GameState): number =>
+  MONEY.findLastIndex(({ from }) => lifetimeEarned >= from);
 
 function withoutThem(state: GameState, id: string): GameState {
   return { ...state, working: state.working.filter((each) => each !== id) };

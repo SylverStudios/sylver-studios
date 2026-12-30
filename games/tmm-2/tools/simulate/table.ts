@@ -105,6 +105,40 @@ export function report(games: ReadonlyArray<Game>): string {
       byEra(games, (era) => era.purchases),
     ),
     lay(
+      "PURCHASES A MINUTE by thirds of each era",
+      COLUMNS.pace,
+      seen(games).map((id) => [
+        id,
+        ...ERAS.map((_, i) =>
+          [0, 1, 2]
+            .map((third) =>
+              figure(
+                games.flatMap(({ player, eras }) =>
+                  player === id && eras[i] ? [eras[i].thirds[third]!] : [],
+                ),
+              ).mean.toFixed(1),
+            )
+            .join(" "),
+        ),
+      ]),
+    ),
+    lay(
+      "WHAT HE DOES",
+      ["Player", "Clicks before the first thing", "Clicks in all", "% of it clicking", "% reading"],
+      seen(games).map((id) => {
+        const his = games.filter(({ player }) => player === id);
+        const share = (of: (game: Game) => number): string =>
+          text(figure(his.map((game) => (100 * of(game)) / never(game.minutes))));
+        return [
+          id,
+          text(figure(his.map(({ opening }) => opening))),
+          text(figure(his.map(({ clicks }) => clicks))),
+          share(({ clicking }) => clicking),
+          share(({ read }) => read),
+        ];
+      }),
+    ),
+    lay(
       "SECONDS UNTIL HE CAN PAY FOR THE NEXT THING, after a purchase, the median",
       COLUMNS.pace,
       byEra(games, (era) => era.wait),

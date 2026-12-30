@@ -11,10 +11,13 @@ const game = (player: PlayerId, seed: number, minutes: number): Game => ({
   minutes: minutes * 6,
   dull: 20,
   clicks: 100,
+  opening: 50,
+  clicking: 1,
   read: 0,
   eras: Array.from({ length: 6 }, () => ({
     minutes,
     purchases: 9,
+    thirds: [9, 9, 9],
     wait: 1.5,
     price: 3,
     clicked: 0.5,
@@ -34,7 +37,7 @@ test("the table has every column it promises, and the spread between seeds", () 
     lines.filter((line) =>
       new RegExp(`^Player +${eras}( +Whole game +Longest wait, s)?$`).test(line),
     ),
-  ).toHaveLength(5);
+  ).toHaveLength(6);
   for (const title of [
     "MINUTES",
     "PURCHASES A MINUTE",

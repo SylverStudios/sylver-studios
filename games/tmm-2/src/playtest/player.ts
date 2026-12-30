@@ -131,6 +131,8 @@ export interface Habits {
   /** Seconds of reading that have come up, during which he does nothing else, and how long each card takes him. */
   reader?: (state: GameState) => number;
   readsCard?: (state: GameState) => number;
+  /** For somebody who only clicks now and then: how often he does while he is at it. `clicksPerSecond` is what that comes to all in all. */
+  pace?: number;
   /** How fast he clicks until he owns something, if that is not how fast he goes on. */
   begins?: number;
   /** False if he never gives a raise. */
@@ -393,8 +395,8 @@ export function run(
       owed += more;
       read += more;
     }
-    // Somebody who never clicks still moves about, so he does not fall asleep.
-    if (SIMULATED && clicksPerSecond === 0 && state.idle > 0) {
+    // Somebody who never clicks still moves about, and opening a story counts, so he does not fall asleep.
+    if (SIMULATED && (clicksPerSecond === 0 || habits.reader) && state.idle > 0) {
       state = rouse(state);
     }
     if (SIMULATED && owed > 0) {
@@ -408,7 +410,8 @@ export function run(
       continue;
     }
     const owns = works.of(state).done.length > 0;
-    const pace = SIMULATED && !owns ? (habits.begins ?? clicksPerSecond) : clicksPerSecond;
+    const pace =
+      SIMULATED && !owns ? (habits.begins ?? clicksPerSecond) : (habits.pace ?? clicksPerSecond);
     for (clicks += pace * STEP; clicks >= 1; clicks--) {
       state = click(state);
     }
