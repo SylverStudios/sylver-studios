@@ -1,7 +1,8 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import type { FontKey } from "../../art/art.ts";
-import { fetchTranscripts, transcriptOf } from "../../audio/transcripts.ts";
+import type { VoiceMoment } from "../../audio/voice.ts";
+import { person } from "../../economy/cronies.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import { centerOf, dockButton, grown, overlap } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
@@ -27,14 +28,10 @@ const BAR = { tall: 3, row: 13, more: 26 };
 const TOP = 5;
 /** Room above a moment for its point, too. */
 const HEAD = 9;
-/** So that a line of his can be read to the end of it. */
-const AFTER_WORDS_MS = 2500;
 /** A finger down for longer than this was keeping it there, not pressing it. */
 const REST_MS = 380;
 /** The least a finger can press, in pixels of the real screen. */
 const THUMB = 44;
-/** A quote is printed whole or not at all. */
-const MOST_WORDS = 120;
 const CROSS = 15;
 /** The frame round a moment, a story, and any other card. */
 const RIM = { mine: 2, card: 3 };
@@ -55,8 +52,6 @@ interface Live {
   bounds: Rect;
   /** Where the timer runs. */
   track: Rect;
-  /** His words, while he says them. */
-  caption: string;
   leftMs: number;
   totalMs: number;
   /** The finger that is on it. */
@@ -133,8 +128,7 @@ export function moments(stage: Stage, find: Find): Moments {
   /** The press that closed one does not open it again. */
   let closed = { id: "", at: 0 };
   let shown = reading.of(stage.state).told;
-  let saying: typeof audio.saying = null;
-  fetchTranscripts();
+  let parting: VoiceMoment | undefined;
 
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
@@ -375,7 +369,7 @@ export function moments(stage: Stage, find: Find): Moments {
     one: Omit<Live, "root" | "frame" | "bar" | "more" | "zone" | "bounds" | "track">,
     again: boolean,
   ): Live => {
-    const { moment, item, caption } = one;
+    const { moment, item } = one;
     const area = areaOf(layout!);
     const widest = Math.min(WIDEST.moment, area.width) - PAD * 2;
     const text = (font: FontKey, tint: number, words: string, most: number) =>
@@ -387,15 +381,14 @@ export function moments(stage: Stage, find: Find): Moments {
         .setText(words);
     const name = text("label-plain", PALETTE.crimson, moment.name.toUpperCase(), widest);
     const words = text("label-plain", PALETTE.ink, moment.words, widest);
-    const quote = text("body-small", PALETTE.ink, caption === "" ? "" : `“${caption}”`, widest);
     const more =
       opens(item) || moment.at === "trophy"
         ? text("label-plain", PALETTE.crimson, "MORE", 0)
         : null;
-    const widths = [name, words, quote].map((each) => (each.text === "" ? 0 : each.width));
+    const widths = [name, words].map((each) => (each.text === "" ? 0 : each.width));
     const width = Math.max(84, Math.ceil(Math.max(...widths)) + PAD * 2);
     let y = 4;
-    for (const each of [name, words, quote]) {
+    for (const each of [name, words]) {
       each.setY(y);
       y += each.text === "" ? 0 : Math.ceil(each.height) + 2;
     }
@@ -417,15 +410,7 @@ export function moments(stage: Stage, find: Find): Moments {
       .setOrigin(0)
       .setInteractive({ useHandCursor: true });
     const root = scene.add
-      .container(bounds.x, bounds.y, [
-        frame,
-        name,
-        words,
-        quote,
-        bar,
-        ...(more ? [more] : []),
-        zone,
-      ])
+      .container(bounds.x, bounds.y, [frame, name, words, bar, ...(more ? [more] : []), zone])
       .setDepth(LAYER.moment);
     const made: Live = { ...one, root, frame, bar, more, zone, bounds, track };
     zone
@@ -497,7 +482,6 @@ export function moments(stage: Stage, find: Find): Moments {
     const fresh = {
       item,
       moment,
-      caption: "",
       leftMs: totalMs,
       totalMs,
       finger: null,
@@ -529,31 +513,16 @@ export function moments(stage: Stage, find: Find): Moments {
     const [first] = gone;
     if (first) {
       audio.play("cronies/sendoff", 0.9);
-      const { speaks } = momentOf(stage.state, first) ?? {};
-      if (speaks) {
-        audio.speak(speaks);
-      }
+      parting = person(first.id.split("/")[1] ?? "").farewell;
     }
   };
 
-  /** What he is saying now goes on the moment it is about. */
-  const caption = (): void => {
-    const now = audio.saying;
-    if (now === saying) {
-      return;
+  /** What he says about whoever left with the last era, once he has said what there is to say about this one. */
+  const sayGoodbye = (): void => {
+    if (parting && !audio.talking) {
+      audio.speak(parting);
+      parting = undefined;
     }
-    saying = now;
-    const words = now && transcriptOf(now.clip);
-    const about = live.findLast(
-      (each) => each.moment.speaks === now?.moment && each.caption === "",
-    );
-    if (!words || words.length > MOST_WORDS || !about) {
-      return;
-    }
-    about.caption = words;
-    about.leftMs = Math.max(about.leftMs, AFTER_WORDS_MS + words.length * 55);
-    about.totalMs = Math.max(about.totalMs, about.leftMs);
-    renew(about);
   };
 
   scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -646,7 +615,7 @@ export function moments(stage: Stage, find: Find): Moments {
         shown = reading.of(state).told;
       }
       popAll();
-      caption();
+      sayGoodbye();
       for (const one of live) {
         if (one.asked === "open") {
           openUp(one);

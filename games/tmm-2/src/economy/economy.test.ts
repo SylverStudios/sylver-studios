@@ -93,10 +93,12 @@ describe("passive income", () => {
   });
 });
 
-test("every era after the first opens with his own words", () => {
-  for (const { source, quote, fact } of Object.values(TRANSITIONS)) {
-    expect(source).toMatch(/^https:/);
+test("every era after the first opens with a fact, and anything he wrote has its source", () => {
+  for (const { post, fact } of Object.values(TRANSITIONS)) {
     expect(fact.source).toMatch(/^https:/);
-    expect(quote.length).toBeLessThan(80);
+    if (post) {
+      expect(post.source).toMatch(/^https:/);
+      expect(post.quote.length).toBeLessThan(80);
+    }
   }
 });

@@ -1,4 +1,3 @@
-import type { VoiceMoment } from "../../audio/voice.ts";
 import { exitOf, leavingOf, partingOf, person } from "../../economy/cronies.ts";
 import type { Exit } from "../../economy/cronies.ts";
 import { eraNamed } from "../../economy/eras.ts";
@@ -12,7 +11,6 @@ import { thingOf } from "../works/things.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
 import type { Item } from "./readings.ts";
 import { fightWith, judgeOf, tributeOf } from "../second-term/facts.ts";
-import { spokenOn } from "../works/spoken.ts";
 import { gave, offers } from "../works/words.ts";
 
 /** What a moment points at. */
@@ -27,8 +25,6 @@ export interface Moment {
   /** Which thing or crony that is. */
   which: string;
   seconds: number;
-  /** What he may say about it out loud. His words are then printed on it. */
-  speaks?: VoiceMoment;
 }
 
 const LEFT: Partial<Record<Exit, string>> = {
@@ -50,22 +46,21 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
     case "thing": {
       const thing = thingOf(which);
       const words = thing.kind === "finale" ? "" : offers(state, thing);
-      return { name: thing.name, words, at: "thing", which, seconds: SHORT, speaks: spokenOn(id) };
+      return { name: thing.name, words, at: "thing", which, seconds: SHORT };
     }
     case "hired": {
-      const { name, bark } = person(which);
+      const { name } = person(which);
       return {
         name,
         words: hiredLine(person(which))[1],
         at: "crony",
         which,
         seconds: LONG,
-        speaks: bark,
       };
     }
     case "fired": {
       const def = person(which);
-      const { name, farewell } = def;
+      const { name } = def;
       const { fired = "", promotion } = partingOf(def, eraNamed(era) ?? state.era);
       return {
         name,
@@ -73,7 +68,6 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         at: "crony",
         which,
         seconds: LONG,
-        speaks: farewell,
       };
     }
     case "left": {
@@ -85,18 +79,16 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         at: "crony",
         which,
         seconds: LONG,
-        speaks: def.farewell,
       };
     }
     case "goodbye": {
-      const { first, farewell } = person(which);
+      const { first } = person(which);
       const name = `Goodbye, ${first}`;
-      return { name, words: "", at: "map", which, seconds: LONG, speaks: farewell };
+      return { name, words: "", at: "map", which, seconds: LONG };
     }
     case "clipping": {
       const { name, happened } = VISITORS.find((each) => each.id === which)!;
-      const speaks = `visitors/${which}` as const;
-      return { name, words: dateline(happened), at: "crossing", which, seconds: SHORT, speaks };
+      return { name, words: dateline(happened), at: "crossing", which, seconds: SHORT };
     }
     case "tribute":
       return {
@@ -105,7 +97,6 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         at: "crossing",
         which,
         seconds: LONG,
-        speaks: spokenOn(id),
       };
     case "fight": {
       const { name } = fightWith(which)!;
@@ -140,7 +131,6 @@ export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
         at: "till",
         which,
         seconds: SHORT,
-        speaks: "woken",
       };
     case "unsaved":
       return {

@@ -4,13 +4,14 @@ import { cashKey, RED_CASH, stockKey } from "../../art/looks.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
+import type { Rect } from "../../layout.ts";
 import type { Floor } from "../../ui/floor.ts";
 import type { Tips } from "../../ui/tips.ts";
 import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "../reading/portrait.ts";
 import type { Picture } from "../reading/readings.ts";
-import { medallion } from "./buff-tray.ts";
+import { CARD, LARGE, medallion } from "./buff-tray.ts";
 import { figureOf } from "./words.ts";
 import type { Change } from "./words.ts";
 
@@ -22,7 +23,10 @@ const PAPER = 0xf6_f1_e4;
 const NEWSPRINT = 0xe6_e0_cf;
 const TEAR = [2, 4, 3, 5, 2, 3, 5, 4, 1, 3];
 /** What came of it, on green or on red. */
-const ROW = { good: 0xcd_eb_c0, bad: 0xf6_cb_c0, tall: 50, icon: 46 };
+const ROW = { good: 0xcd_eb_c0, bad: 0xf6_cb_c0 };
+/** With the words over the figure, and beside it where a card has to be shorter. */
+const TALL = { row: 50, icon: 46, figure: 9 };
+const LOW = { row: 31, icon: 36, figure: -7 };
 const GRAY = 0x6a_60_5a;
 /** At most this many answers, in the colors of the buttons on a case. */
 const COLORS = [PALETTE.crimson, PALETTE.forest, 0x9a_5a_0a];
@@ -60,9 +64,19 @@ const offered = ({ offers }: Asked): string => JSON.stringify(offers.map(({ line
 const WIDEST = 300;
 /** Where that would be taller than the screen and there is room beside it. */
 const WIDER = 560;
-const MARGIN = 5;
+/** From the roomiest to the tightest, which has a smaller picture and lower rows. */
+const WAYS = [
+  { wide: WIDEST, small: false },
+  { wide: WIDER, small: false },
+  { wide: WIDEST, small: true },
+  { wide: WIDER, small: true },
+];
 /** A press that was already on its way when a card came up does not answer it. */
 const DEAF_MS = 600;
+
+/** The middle of something of this size, as near to a place as there is room for between two edges. */
+const within = (middle: number, size: number, from: number, most: number): number =>
+  Math.round(Math.max(from + size / 2, Math.min(from + most - size / 2, middle)));
 
 /** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
 export class Card {
@@ -96,9 +110,19 @@ export class Card {
   /** How long the question has been up. */
   private askedMs = 0;
 
-  constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
+  /** Where there is room for it, clear of what he says, from the best place down. */
+  private readonly clear: () => ReadonlyArray<Rect>;
+
+  constructor(
+    scene: Phaser.Scene,
+    floor: Floor,
+    tips: Tips,
+    clear: () => ReadonlyArray<Rect>,
+    press: (which: number) => void,
+  ) {
     this.scene = scene;
     this.floor = floor;
+    this.clear = clear;
     const print = (font: "title-plain" | "body" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
@@ -236,17 +260,14 @@ export class Card {
       return;
     }
     const { width: across, height: tall } = this.scene.scale;
-    const room = across - MARGIN * 2;
-    let height = Infinity;
-    for (const [wide, small] of [
-      [WIDEST, false],
-      [WIDER, false],
-      [WIDEST, true],
-      [WIDER, true],
-    ] as const) {
-      this.width = Math.min(wide, room);
-      height = this.lay(asked, small);
-      if (height <= tall - MARGIN * 2) {
+    const rooms = this.clear();
+    const ways = rooms.flatMap((room) => WAYS.map((way) => ({ room, ...way })));
+    let [room, height] = [rooms[0]!, Infinity];
+    for (const way of ways) {
+      ({ room } = way);
+      this.width = Math.min(way.wide, room.width);
+      height = this.lay(asked, way.small);
+      if (height <= room.height) {
         break;
       }
     }
@@ -265,7 +286,11 @@ export class Card {
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
     this.divide(asked.era, width, height);
-    this.root.setPosition(Math.round(across / 2), Math.round(tall / 2));
+    // In the middle of the screen, or as near to that as there is room for.
+    this.root.setPosition(
+      within(across / 2, width, room.x, room.width),
+      within(tall / 2, height, room.y, room.height),
+    );
     this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
   }
 
@@ -293,10 +318,10 @@ export class Card {
   }
 
   /** What changed for him, one row each, in the lettering of his money. Says how tall it came out. */
-  private print({ changes }: Told, era: EraId, y: number, room: number): number {
+  private print({ changes }: Told, era: EraId, y: number, room: number, low: boolean): number {
     const { scene, outcome } = this;
     outcome.removeAll(true).setPosition(PAD, y);
-    const { tall, icon: from } = ROW;
+    const { row: tall, icon: from, figure: above } = low ? LOW : TALL;
     const columns = room > WIDEST ? 2 : 1;
     const width = Math.floor((room - GAP * (columns - 1)) / columns);
     changes.forEach((each, i) => {
@@ -313,24 +338,32 @@ export class Card {
         .fillRect(3, 3, width - 6, tall - 6);
       const picture =
         typeof icon === "number"
-          ? medallion(scene, icon, good).root
-          : scene.add.image(0, 0, icon).setScale(2);
+          ? medallion(scene, icon, good, low ? LARGE : CARD).root
+          : scene.add.image(0, 0, icon).setScale(low ? 1.5 : 2);
       picture.setPosition(from / 2, tall / 2);
       const print = (x: number, y: number, words: string, tint: number) =>
         scene.add
           .bitmapText(x, y, "label-plain", words, FONT_SIZE["label-plain"])
           .setTint(tint)
           .setLineSpacing(1);
-      const says = print(from, 7, what, PALETTE.ink);
       const sum = scene.add.bitmapText(
         from - 1,
-        9,
+        above,
         red ? RED_CASH : cashKey(era),
         figure,
         FONT_SIZE.cash,
       );
-      const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
-      of.setY(tall - 8 - Math.ceil(of.height));
+      const beside = from + Math.ceil(sum.width) + 5;
+      const says = print(low ? beside : from, 7, what, PALETTE.ink);
+      const of = print(beside, 0, unit.join(low ? " " : "\n"), ink);
+      if (low) {
+        says.setLineSpacing(-2).setMaxWidth(width - beside - 4);
+        const both = Math.ceil(says.height) + Math.ceil(of.height) - 2;
+        says.setY(Math.round((tall - both) / 2) - 1);
+        of.setY(says.y + Math.ceil(says.height) - 2);
+      } else {
+        of.setY(tall - 8 - Math.ceil(of.height));
+      }
       const [x, y] = [(i % columns) * (width + GAP), Math.floor(i / columns) * (tall + GAP)];
       outcome.add(scene.add.container(x, y, [plate, picture, sum, of, says]));
     });
@@ -353,7 +386,7 @@ export class Card {
       part.setVisible(told !== null);
     }
     this.heading.setVisible(told === null);
-    let y = told ? this.layTold(asked, told) : this.layAsked(asked, tight);
+    let y = told ? this.layTold(asked, told, tight) : this.layAsked(asked, tight);
     const offers = told ? [told.onward] : asked.offers;
     this.choices.forEach((choice, i) => {
       const offer = offers[i];
@@ -383,7 +416,7 @@ export class Card {
   }
 
   /** What came of it comes first, and what really happened under that. */
-  private layTold(asked: Asked, told: Told): number {
+  private layTold(asked: Asked, told: Told, tight: boolean): number {
     const room = this.width - PAD * 2;
     const top = STRIP + 5;
     const frame = this.portrait.show(asked.picture, PAD, top, true);
@@ -399,7 +432,7 @@ export class Card {
       .setText(told.result)
       .setPosition(PAD, under + 2);
     let y = Math.ceil(this.text.y + this.text.height) + 4;
-    y += this.print(told, asked.era, y, room);
+    y += this.print(told, asked.era, y, room, tight);
     this.edge = y + 6;
     this.head.setPosition(PAD, this.edge + 4);
     this.after

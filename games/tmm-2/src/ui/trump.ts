@@ -77,6 +77,8 @@ const NODDED: Record<"wide" | "near", Partial<Record<Doze | Head, Lean>>> = {
     "head-back": [11, -1, -5],
   },
 };
+/** How much lower his chin comes as he nods off and sleeps. */
+const DROOPS = { near: 1, "head-back": 6, "chin-down": 12 };
 /** How much lower his head is as he breathes out. */
 const SINKS = { wide: 2, near: 1 };
 /** From his mark to where his laced or crossed arms end, as they are drawn for a phone. */
@@ -110,6 +112,8 @@ const WAKE: Record<Nap, { right: number; up: number }> = {
 };
 /** On a phone it goes under his arms, and needs this much there. Where there is less, the words stand beside him. */
 const WAKE_NEAR = { under: 61, needs: 47, beside: { x: 19, up: 129 } };
+
+const SHOULDER = { right: 78, up: 74 };
 
 type Pose = keyof typeof TRUMP_FRAMES;
 type Sheet = "trump" | "trump-near";
@@ -236,6 +240,12 @@ export class Trump {
     return { x: this.feet.x, y: this.feet.y - FACE.to };
   }
 
+  /** Right under the lowest his chin goes, which is lower from when he starts to nod. */
+  get chin(): Point {
+    const { x, y } = this.tie;
+    return { x, y: y + (this.drowsy ? DROOPS[this.near ? "near" : headOf(this.nap)] : 0) };
+  }
+
   /** His face, and his hands, which nothing may cover. */
   get face(): Rect {
     const { x, y } = this.feet;
@@ -258,17 +268,29 @@ export class Trump {
     return { x: this.feet.x, y: this.feet.y - LAMP };
   }
 
-  /** Where to point to have him woken, clear of his face, his hands and the news at `floor`. */
-  wakeSpot(floor: number): Spot {
+  /** Where to point to have him woken, clear of his face, his hands and the news at `floor`, and of his words where he has some. */
+  wakeSpot(floor: number, speaks: boolean): Spot {
+    if (speaks) {
+      return this.shoulder;
+    }
     const { x, y } = this.feet;
     if (!this.near) {
       const { right, up } = WAKE[this.nap];
       return { x: x + right, y: y - up, way: "up" };
     }
-    const { under, needs, beside } = WAKE_NEAR;
+    const { under, needs } = WAKE_NEAR;
     return y - under + needs <= floor && !this.folded
       ? { x, y: y - under, way: "up" }
-      : { x: this.side + beside.x, y: y - beside.up, way: "up", alone: true };
+      : this.shoulder;
+  }
+
+  /** Beside his chin, for a few words that stand alone. */
+  get shoulder(): Spot {
+    const { x, y } = this.feet;
+    const { beside } = WAKE_NEAR;
+    return this.near
+      ? { x: this.side + beside.x, y: y - beside.up, way: "up", alone: true }
+      : { x: x + SHOULDER.right, y: y - SHOULDER.up, way: "up", alone: true };
   }
 
   /** The top of his hair, where a crown goes. */

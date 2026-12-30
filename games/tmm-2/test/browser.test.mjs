@@ -755,12 +755,18 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   });
   await page.keyboard.press("f");
   assert.equal((await lines(1))[0].to, 0, "he has something to say about his father");
+  const says = () => page.evaluate(() => document.body.dataset.says);
+  await play(page, 0.1);
+  const father = await says();
+  assert.ok(father, "and it is printed");
   await page.keyboard.press("m");
   const said = await lines(2);
   for (let i = 1; i < said.length; i++) {
     const { to } = said[i - 1];
     assert.ok(to > 0 && to <= said[i].from + 5, `line ${i} waited for the one before`);
   }
+  await play(page, 0.1);
+  assert.notEqual(await says(), father, "the next line takes its place");
   assert.ok(fetched.size > 20 && fetched.size < 200, `${fetched.size} recordings fetched`);
 
   const turns = (state) =>
