@@ -14,7 +14,6 @@ export type GameEvent =
   | { type: "asleep" | "awake" }
   /** He is about to start over. The state is still that of the run that ends. */
   | { type: "restart" }
-  | { type: "mint" }
   | { type: "buy"; thing: string }
   | { type: "hire" | "fire" | "flip"; person: string }
   | { type: "era"; era: EraId }

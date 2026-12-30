@@ -2,7 +2,6 @@
   "cash": 3.7080204727919646e22,
   "lifetimeEarned": 1.8389319797045358e23,
   "clicks": 14639,
-  "mintTier": 9,
   "cronies": {
     "john-barron": {
       "served": 146.5,
@@ -871,7 +870,6 @@
     },
     "statistics": {
       "clicks": 14639,
-      "minted": 9,
       "bought": 160,
       "hired": 95,
       "fired": 83,

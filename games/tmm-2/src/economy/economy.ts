@@ -1,5 +1,4 @@
-import { ALL_THE_MONEY, CLICK_SHARE, DENOMINATIONS } from "./balance.ts";
-import type { Denomination } from "./balance.ts";
+import { ALL_THE_MONEY, CLICK, DENOMINATIONS } from "./balance.ts";
 import {
   around,
   ASKS,
@@ -12,6 +11,7 @@ import {
   placesIn,
   RAISE,
   START,
+  CLICKS_PER_WITHDRAWAL,
   SECONDS_PER_WITHDRAWAL,
   SEVERANCE,
   sweatFor,
@@ -70,7 +70,6 @@ export interface GameState {
   cash: number;
   lifetimeEarned: number;
   clicks: number;
-  mintTier: number;
   /** By person id. Someone you never hired may be missing. */
   cronies: Readonly<Record<string, Crony>>;
   /** Who works for him now, by person id, in the order they were hired. */
@@ -103,7 +102,6 @@ export function createGame(): GameState {
     cash: 0,
     lifetimeEarned: 0,
     clicks: 0,
-    mintTier: 0,
     cronies: {},
     working: [],
     gone: [],
@@ -123,14 +121,6 @@ export function restart(state: GameState): GameState {
     (fresh, mechanic) => mechanic.slot.put(fresh, mechanic.keep?.(mechanic.slot.of(over)) ?? {}),
     createGame(),
   );
-}
-
-export function denomination(state: GameState): Denomination {
-  return DENOMINATIONS[state.mintTier]!;
-}
-
-export function nextDenomination(state: GameState): Denomination | null {
-  return DENOMINATIONS[state.mintTier + 1] ?? null;
 }
 
 const NEW: Crony = { served: 0, earned: 0, raises: 0, away: 0 };
@@ -335,13 +325,7 @@ const product = (
     1,
   );
 
-/** How much of a second's income each click brings in on top of the bill. */
-export function clickShare(state: GameState): number {
-  return CLICK_SHARE * eraIndex(state.era);
-}
-
 export function rates(state: GameState): Rates {
-  const face = denomination(state).value;
   const active = multipliers(state);
   const hands = workingCronies(state)
     .filter(({ job }) => job.kind === "withdraw")
@@ -349,7 +333,6 @@ export function rates(state: GameState): Rates {
       const strength = strengthOf(def, cronyOf(state, def.id).raises);
       return sum + (standing(state, def.id) === "turned" ? -strength : strength);
     }, 0);
-  const withdrawal = hands * face * multiplier(active, "withdrawal");
   const own = Object.fromEntries(
     openMechanics(state).flatMap((mechanic) => {
       const { id } = mechanic.slot;
@@ -358,18 +341,25 @@ export function rates(state: GameState): Rates {
       return income === 0 ? [] : [[id, income * multiplier(active, ...kinds)]];
     }),
   );
-  const perSecond = Object.values(own).reduce(
-    (sum, income) => sum + income,
-    withdrawal / SECONDS_PER_WITHDRAWAL,
-  );
+  const earned = Object.values(own).reduce((sum, income) => sum + income, 0);
+  /** One click of somebody's, before whatever is good for him alone. What multiplies everything is in the income already. */
+  const clicked = (whose: "click" | "withdrawal", income: number): number =>
+    CLICK.cent * multiplier(active, whose) +
+    CLICK.share * Math.max(0, income) * product(active, (target) => target === whose);
+  const withdrawal = hands * CLICKS_PER_WITHDRAWAL * clicked("withdrawal", earned);
+  const perSecond = earned + withdrawal / SECONDS_PER_WITHDRAWAL;
   return {
-    perClick:
-      face * multiplier(active, "click") +
-      clickShare(state) * Math.max(0, perSecond) * product(active, (target) => target === "click"),
+    perClick: clicked("click", perSecond),
     withdrawal,
     mechanics: own,
     perSecond,
   };
+}
+
+/** Which money flies about: the largest there is that a click of his pays. It is its place in `DENOMINATIONS`. */
+export function billOf(state: GameState): number {
+  const { perClick } = rates(state);
+  return Math.max(0, DENOMINATIONS.filter((value) => value <= perClick * 1.001).length - 1);
 }
 
 function withoutThem(state: GameState, id: string): GameState {
@@ -645,12 +635,6 @@ export function fire(state: GameState, id: string): GameState | null {
     return announce(emit(moved, fired), id, "promoted", { paid });
   }
   return announce(emit(leave(earn(clapped, paid), id, "fired"), fired), id, "fired", { paid });
-}
-
-export function upgradeMint(state: GameState): GameState | null {
-  const next = nextDenomination(state);
-  const paid = next && spend(state, next.price);
-  return paid && emit({ ...paid, mintTier: paid.mintTier + 1 }, { type: "mint" });
 }
 
 /** Starts the next era. Null in the last one. */

@@ -19,7 +19,7 @@ import {
   transform,
 } from "valibot";
 import type { InferOutput } from "valibot";
-import { ALL_THE_MONEY, DENOMINATIONS } from "./balance.ts";
+import { ALL_THE_MONEY } from "./balance.ts";
 import { canGo, isAround, PEOPLE, person, placesIn, RAISE } from "./cronies.ts";
 import { advance, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
@@ -131,7 +131,6 @@ const saveSchema = object({
       cash: optional(balance, 0),
       lifetimeEarned: optional(amount, 0),
       clicks: optional(count, 0),
-      mintTier: optional(count, 0),
       cronies: optional(fallback(croniesSchema, {}), {}),
       working: optional(fallback(array(string()), []), []),
       gone: optional(fallback(goneSchema, []), []),
@@ -146,7 +145,6 @@ const saveSchema = object({
       ...state,
       // Before his money could go below zero, what he owed came out of what he made.
       effects: state.effects.filter(({ id }) => !/^works-short$|\/debt\//.test(id)),
-      mintTier: Math.min(state.mintTier, DENOMINATIONS.length - 1),
       working: workingIn(state.era, state.cronies, state.working),
       gone: state.gone.filter(({ id }) => PEOPLE.some((def) => def.id === id)),
       eraStarts: startsFor(state.era, state.eraStarts, state.seconds),

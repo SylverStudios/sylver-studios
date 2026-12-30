@@ -78,6 +78,10 @@ export function stock(
       return false;
     }
     audio.play("buy-property", 0.6);
+    if (offer.how === "upgrade") {
+      audio.play("mint-upgrade", 0.6);
+      audio.speak("golden");
+    }
     if (offer.how === "new") {
       audio.play("whoosh", 0.35);
       const line = spokenOn(`thing/${offer.thing.id}`);

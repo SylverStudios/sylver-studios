@@ -1,14 +1,6 @@
 import { person } from "../../economy/cronies.ts";
 import { describe, expect, it, test } from "vite-plus/test";
-import {
-  advance,
-  click,
-  createGame,
-  fire,
-  hire,
-  restart,
-  upgradeMint,
-} from "../../economy/economy.ts";
+import { advance, click, createGame, fire, hire, restart } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { emit } from "../../economy/mechanics.ts";
@@ -21,14 +13,12 @@ import { cite, rows, TABS } from "./rows.ts";
 
 test("counts everything he does", () => {
   let state = click(click({ ...createGame(), cash: 1000 }));
-  state = upgradeMint(state)!;
   state = buy(state, thingOf("shore-haven"))!;
   state = advance(hire(state, "fred-trump")!, person("fred-trump").shelfLife);
   state = fire(state, "fred-trump")!;
   const counted = {
     ...statistics.initial,
     clicks: 2,
-    minted: 1,
     bought: 1,
     hired: 1,
     fired: 1,
@@ -44,7 +34,7 @@ const inEra = (era: EraId): GameState => ({
 });
 
 describe("starting over", () => {
-  const played = advance(click(click(upgradeMint(inEra("first-term"))!)), 100);
+  const played = advance(click(click(inEra("first-term"))), 100);
   const after = restart(played);
 
   it("starts this run over and forgets nothing", () => {
@@ -76,7 +66,7 @@ test("hears that something got away", () => {
 
 test("puts something true, with a source, next to every number", () => {
   const all = TABS.flatMap((tab) => rows(tab, createGame()));
-  expect(all.length).toBe(14);
+  expect(all.length).toBe(13);
   for (const { label, remark, fact } of all) {
     expect(remark, label).not.toMatch(/NaN|Infinity|undefined/);
     expect(cite(fact), label).toMatch(/\d{4}, [A-Z0-9.-]+$/);

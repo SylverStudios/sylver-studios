@@ -96,12 +96,6 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           `You own up to ${whole(ever.bought)}. Measured your way, it is ${whole(ever.bought * TRIPLEX)}.`,
           own("triplex"),
         ),
-        count(
-          "NEW MONEY MINTED",
-          "minted",
-          "You would have put your face on all of them.",
-          own("own-dollar"),
-        ),
       ];
     case "PEOPLE":
       return [

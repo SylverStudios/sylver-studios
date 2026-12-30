@@ -30,7 +30,6 @@ export function keyList(era: EraId): KeyList {
       [run("build"), "Build, or answer a card"],
       [run("more"), "Upgrade"],
       [run("once"), "Entertain"],
-      ["M", "Bigger money"],
       ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],
       ["ARROWS", "Pick left or right"],

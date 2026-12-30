@@ -120,8 +120,8 @@ describe("what people do", () => {
     expect(with_("louise-sunshine").perSecond).toBeCloseTo(
       plain.perSecond * strengthOf(person("louise-sunshine")),
     );
-    expect(rates({ ...office("trust-fund-kid", { "john-barron": 0 }) }).perClick).toBeCloseTo(
-      0.01 * strengthOf(person("john-barron")),
+    expect(with_("john-barron").perClick).toBeCloseTo(
+      plain.perClick * strengthOf(person("john-barron")),
     );
   });
 

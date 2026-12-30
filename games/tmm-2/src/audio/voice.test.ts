@@ -45,8 +45,8 @@ test("a line only cuts off one that matters less", () => {
   const voice = new Voice(() => 0);
   expect(voice.pick("frenzy", { ...quiet(), talking: "bark" })).not.toBeNull();
   expect(voice.pick("click", { ...quiet(), talking: "bark" })).toBeNull();
-  expect(voice.pick("mint", { ...quiet(), talking: "remark" })).not.toBeNull();
-  expect(voice.pick("mint", { ...quiet(), talking: "moment" })).toBeNull();
+  expect(voice.pick("golden", { ...quiet(), talking: "remark" })).not.toBeNull();
+  expect(voice.pick("golden", { ...quiet(), talking: "moment" })).toBeNull();
   expect(voice.pick("fire", { ...quiet(), talking: "showpiece" })).toBeNull();
 });
 
@@ -122,11 +122,11 @@ test("he has more to say as the eras go by", () => {
 test("after a run of lines he gives the chatter a rest, but not the big moments", () => {
   const voice = new Voice(() => 0);
   for (let i = 0; i < CHATTER.lines; i++) {
-    expect(voice.pick("mint", quiet(i * 1000))).not.toBeNull();
+    expect(voice.pick("golden", quiet(i * 1000))).not.toBeNull();
     voice.finished(i * 1000);
   }
   expect(voice.pick("click", quiet(60_000))).toBeNull();
-  expect(voice.pick("mint", quiet(60_000))).not.toBeNull();
+  expect(voice.pick("golden", quiet(60_000))).not.toBeNull();
   voice.finished(61_000);
   expect(voice.pick("click", quiet(200_000))).not.toBeNull();
 });

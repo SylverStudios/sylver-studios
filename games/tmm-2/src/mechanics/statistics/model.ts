@@ -21,7 +21,6 @@ const count = optional(amount, 0);
 /** What nobody else counts. */
 const COUNTS = {
   clicks: 0,
-  minted: 0,
   bought: 0,
   hired: 0,
   fired: 0,
@@ -47,7 +46,6 @@ export const statistics = defineSlot<Book>(
   { ...COUNTS, before: {} },
   object({
     clicks: count,
-    minted: count,
     bought: count,
     hired: count,
     fired: count,
@@ -79,7 +77,6 @@ export function thisRun(state: GameState): Tally {
   const since = (key: keyof Tally): number => Math.max(0, now[key] - (before[key] ?? 0));
   return {
     clicks: since("clicks"),
-    minted: since("minted"),
     bought: since("bought"),
     hired: since("hired"),
     fired: since("fired"),
@@ -105,7 +102,6 @@ const NEWS = new Map<string, Counted>(
 
 const COUNTED = {
   click: "clicks",
-  mint: "minted",
   buy: "bought",
   hire: "hired",
   fire: "fired",

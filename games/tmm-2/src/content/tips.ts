@@ -17,10 +17,8 @@ import {
   boost,
   raise,
   candidates,
-  clickShare,
   cronyOf,
   flipCost,
-  nextDenomination,
   personPrice,
   raisePrice,
   rates,
@@ -143,22 +141,6 @@ function deedOf(state: GameState, { id, deeds = [], ...def }: PersonDef): string
 }
 
 export const TIPS = {
-  clickPays: (state: GameState): Tip => {
-    const next = nextDenomination(state);
-    const { perClick } = rates(state);
-    const now = `Clicking yourself pays ${shortMoney(perClick)} now`;
-    const then = next
-      ? `, and ${shortMoney(rates({ ...state, mintTier: state.mintTier + 1 }).perClick)} once you mint this.`
-      : ".";
-    const share = clickShare(state);
-    const fame =
-      share > 0 ? ` That includes ${Math.round(share * 100)}% of a second's income.` : "";
-    return {
-      title: "WHAT A CLICK PAYS",
-      body: `${now}${then}${fame} Dad withdraws the same bills.`,
-    };
-  },
-
   places: (state: GameState): Tip => {
     const open = placesIn(state.era) - state.working.length;
     const waiting = candidates(state).filter(({ id }) => standing(state, id) === "available");

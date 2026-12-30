@@ -8,7 +8,6 @@ import {
   raise,
   restart,
   rouse,
-  upgradeMint,
 } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
@@ -207,9 +206,5 @@ export class Session {
 
   fire(id: string): boolean {
     return this.act((state) => fire(state, id));
-  }
-
-  upgradeMint(): boolean {
-    return this.act(upgradeMint);
   }
 }

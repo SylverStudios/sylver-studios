@@ -471,17 +471,21 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
       await hold(page, ...spot);
       await play(page, 0.3);
     }
-    const { mintTier, mechanics } = await savedState(page);
-    assert.deepEqual([mintTier, mechanics.works.done ?? []], [0, []], "a hold only asks");
+    const { mechanics } = await savedState(page);
+    assert.deepEqual(mechanics.works.done ?? [], [], "a hold only asks");
     assert.equal(mechanics.reading.held, true, "and need not be taught again");
     await page.touchscreen.tap(...label);
-    await play(page, 0.5);
-    assert.equal((await savedState(page)).mintTier, 1, "a tap buys, label or not");
-    await page.touchscreen.tap(...middle);
     await play(page, 0.5);
     assert.deepEqual(
       (await savedState(page)).mechanics.works.done,
       ["shore-haven"],
+      "a tap buys, label or not",
+    );
+    await page.touchscreen.tap(...middle);
+    await play(page, 0.5);
+    assert.deepEqual(
+      (await savedState(page)).mechanics.works.done,
+      ["shore-haven", "grymes-hill"],
       "and so does its middle",
     );
     await page.touchscreen.tap(...entertain);
@@ -1183,10 +1187,11 @@ test(
     await page.touchscreen.tap(...at);
     await play(page, 30);
     await page.keyboard.press("Escape");
-    await page.keyboard.press("m");
+    await page.keyboard.press("1");
     await play(page, 6);
     const later = await savedState(page);
-    assert.deepEqual([later.cash, later.mintTier], [asleep.cash, asleep.mintTier], "nothing moves");
+    const [now, then] = [later, asleep].map(({ cash, mechanics }) => [cash, mechanics.works.done]);
+    assert.deepEqual(now, then, "nothing moves");
     assert.equal(await momentAt(page, "woken"), null);
     await page.touchscreen.tap(285, 480);
     await play(page, 1);
@@ -1678,11 +1683,9 @@ test(
     await play(page, 1);
     const asked = await savedState(page);
     assert.equal(asked.mechanics.works.open.thing, "convention-center");
-    await page.keyboard.press("m");
     await page.keyboard.press("3");
     await page.keyboard.press("f");
     const held = await savedState(page);
-    assert.equal(held.mintTier, asked.mintTier);
     assert.deepEqual(held.cronies, asked.cronies);
     assert.deepEqual(held.mechanics.works.done, asked.mechanics.works.done);
     await play(page, 20);
@@ -1706,8 +1709,9 @@ test(
     await play(page, 1);
     assert.equal((await savedState(page)).mechanics.works.open, null);
     assert.notEqual(await cardUp(page), "dilemma");
-    await page.keyboard.press("m");
-    assert.equal((await savedState(page)).mintTier, asked.mintTier + 1, "the shop is open again");
+    await page.keyboard.press("1");
+    const { done } = (await savedState(page)).mechanics.works;
+    assert.ok(done.length > asked.mechanics.works.done.length, "the shop is open again");
     assert.deepEqual(errors, []);
     await context.close();
   },

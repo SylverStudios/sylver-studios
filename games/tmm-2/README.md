@@ -1,6 +1,6 @@
 # Trump Money Maker 2
 
-A clicker game made with Phaser. Click the trust fund, mint bigger money, hire (and fire) your cronies, build what he really built, live with what you decide about it, and buy your way from one era of his life to the next.
+A clicker game made with Phaser. Click the trust fund, hire (and fire) your cronies, build what he really built, live with what you decide about it, and buy your way from one era of his life to the next.
 
 There are six eras.
 
@@ -14,7 +14,7 @@ pnpm test          # rules, saves, facts and pacing
 pnpm test:browser  # builds the game and plays it in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `1` builds the next thing in the first row, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine, and fire them once the red button is up. Hold a button to keep buying. Hover over a label, or hold a finger on it, to have it explained.
+Keys: Space clicks, `1` builds the next thing in the first row, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine, and fire them once the red button is up. Hold a button to keep buying. Hover over a label, or hold a finger on it, to have it explained.
 
 ## Hosting it
 
@@ -55,6 +55,6 @@ The save is in the player's browser, under `tmm2.game`, and belongs to the addre
 ## Generated assets
 
 - `python3 tools/build-fonts.py` rebuilds the bitmap fonts from the OFL fonts in `tools/fonts`.
-- `public/art` was made with Retro Diffusion (`rd_core__painterly` for Trump, his cronies, the logo, the money, the frame and the maps), then cut out, shrunk and packed into sheets. Trump comes in two sizes: `trump` for wide screens and `trump-near` for phones, which `node tools/near-hands.mjs` makes with his hands held closer. Money is the real thing with a blond wig on the portrait and nothing else changed: the bills follow the green-and-black pre-1996 notes. `money` is what flies around, `mint` and `mint-small` are the shop icons, where bills are folded to fit. The favicon is drawn separately at 16 and 32 pixels, because his full face is too busy that small, and shows him mid-babble. Short shop buttons use the `-small` icons.
+- `public/art` was made with Retro Diffusion (`rd_core__painterly` for Trump, his cronies, the logo, the money, the frame and the maps), then cut out, shrunk and packed into sheets. Trump comes in two sizes: `trump` for wide screens and `trump-near` for phones, which `node tools/near-hands.mjs` makes with his hands held closer. Money is the real thing with a blond wig on the portrait and nothing else changed: the bills follow the green-and-black pre-1996 notes. `money` is what flies around. The favicon is drawn separately at 16 and 32 pixels, because his full face is too busy that small, and shows him mid-babble. Short shop buttons use the `-small` icons.
 - Sound effects (`eleven_text_to_sound_v3`) and music (`eleven_music_v2_5`) in `public/audio` were made with ElevenLabs, then trimmed and leveled. For the score, each take was cut into a loop, moved to its era's key and tempo, and given a chiptune lead that plays the motif from the first era's march.
 - `uv run tools/build-music-parts.py` makes the drums, bass and tune that clicking adds to each era's music. They are synthesized. It needs ffmpeg.

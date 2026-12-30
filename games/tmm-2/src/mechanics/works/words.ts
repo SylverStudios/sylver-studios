@@ -1,4 +1,5 @@
 import type { Tip } from "../../content/tips.ts";
+import { CLICK } from "../../economy/balance.ts";
 import { isAsleep, isStill, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { era } from "../../economy/eras.ts";
@@ -537,7 +538,7 @@ export function signTip(state: GameState): Tip {
 }
 
 export function rateTip(state: GameState): Tip {
-  const { perSecond: total, withdrawal, mechanics } = rates(state);
+  const { perSecond: total, perClick, withdrawal, mechanics } = rates(state);
   const rent = mechanics[works.id] ?? 0;
   const title = "Income without clicking";
   if (isStill(state)) {
@@ -551,7 +552,8 @@ export function rateTip(state: GameState): Tip {
     rent > 0 && `${perSecond(rent)} from what you own`,
     withdrawal !== 0 && `the rest from Father`,
   ].filter((part) => part !== false);
-  return { title, body: `${parts.join(", and ")}.` };
+  const click = `Each click on yourself pays ${shortMoney(perClick)}: a cent and ${Math.round(CLICK.share * 100)}% of a second's income.`;
+  return { title, body: `${parts.join(", and ")}. ${click}` };
 }
 
 /** How it all went, for the last page. */

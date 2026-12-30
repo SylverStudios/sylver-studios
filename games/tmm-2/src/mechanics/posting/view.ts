@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { works } from "../works/model.ts";
-import { isAsleep, rates } from "../../economy/economy.ts";
+import { billOf, isAsleep, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { shortMoney, tightMoney } from "../../economy/format.ts";
 import { centerOf, dockButton } from "../../layout.ts";
@@ -100,7 +100,7 @@ const view: MakeView = (stage) => {
       juice.shake(0.8 + loud * 0.07);
       juice.ring(x, y, 190, color);
       juice.burst(x, y, {
-        frame: state.mintTier,
+        frame: billOf(state),
         count: 46,
         power: 1.6,
         spread: 3,
