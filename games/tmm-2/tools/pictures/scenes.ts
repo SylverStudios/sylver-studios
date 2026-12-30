@@ -151,6 +151,18 @@ export const SCENES = {
     },
     shows: ({ state }) => Number(state.mechanics["posting"]?.["left"]) > 0,
   },
+  buffs: {
+    about: "As much as can be running at once from cards, good and bad",
+    save: halfway("casinos", {
+      effects: ["refunds", "credit", "oath", "backlash", "news", "donors"].map((id, i) => ({
+        id: `card/taj-mahal/${id}/60`,
+        target: "none",
+        multiplier: 1,
+        secondsLeft: 55 - i * 8,
+      })),
+    }),
+    shows: ({ state }) => state.effects.length === 6,
+  },
 
   question: card("apprentice", "chicago", "A card with a question"),
   "question-tallest": card("casinos", "taj-mahal", "The question that takes the most room"),
@@ -230,6 +242,18 @@ export const SCENES = {
       working: ["roy-cohn"],
     }),
     shows: ({ room }) => room.includes("roy-cohn/turned"),
+  },
+  "crony-tip": {
+    about: "What there is to know about somebody who works for him, under the mouse or a finger",
+    save: halfway("casinos", {
+      cronies: { "ivana-trump": { served: 70 } },
+      working: ["ivana-trump"],
+    }),
+    async steps(game) {
+      await start(game);
+      await game.askWho("ivana-trump/loyal");
+    },
+    shows: ({ room }) => room.includes("ivana-trump/loyal"),
   },
   "crony-arrives": {
     about: "The card that says who has turned up",

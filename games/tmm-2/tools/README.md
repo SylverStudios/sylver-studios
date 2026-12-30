@@ -15,7 +15,7 @@ This builds the game as it is in this folder and as it is on main, brings both t
 
 **When to use something else.** For one look at one place, open the game in a browser and take a screenshot, or record the screen if it is about movement. This command adds the staged games, the same frame every time, the check that a scene shows what it claims, all sizes at once, and before and after.
 
-It needs Chromium, by the name `chromium` or by `CHROMIUM_BIN`. A picture takes about five seconds. Expect a quarter of an hour for every scene at every size, so name the scenes you need.
+It needs Chromium, by the name `chromium` or by `CHROMIUM_BIN`. A picture takes about six seconds. Expect a quarter of an hour for every scene at every size, so name the scenes you need.
 
 ### Adding a scene
 

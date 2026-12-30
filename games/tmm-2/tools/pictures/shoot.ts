@@ -15,7 +15,7 @@ export interface Shot {
 export type Taken = Shot &
   ({ picture: Buffer; problem?: never } | { picture?: never; problem: string });
 
-/** One picture takes about five seconds. After this many something hangs. */
+/** One picture takes about six seconds. After this many something hangs. */
 const LIMIT = 90;
 
 async function take(

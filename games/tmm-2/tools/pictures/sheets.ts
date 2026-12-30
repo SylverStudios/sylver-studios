@@ -64,8 +64,8 @@ export function difference(before: PNG, after: PNG, { scale }: Size): Difference
   return { pixels, share: pixels / (width * height), box: pixels > 0 ? box : null, picture };
 }
 
-/** A sheet is no larger than this, so that anything can open it. What does not fit goes on the next. */
-const MOST = { width: 3200, height: 3400 };
+/** A sheet is no larger than this, so that anything can open it. Before, after and what differs fit side by side. */
+const MOST = { width: 3900, height: 2900 };
 const GAP = 12;
 const LABEL = 26;
 

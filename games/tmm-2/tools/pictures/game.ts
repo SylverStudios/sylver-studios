@@ -176,16 +176,26 @@ export class Game {
     await this.play(0.5);
   }
 
+  /** Where the game says that something is, by the name it has there. Each may give a second place. */
+  private async placeOf(list: "moments" | "room", name: string, second = false): Promise<Rect> {
+    const all = at(await this.page.evaluate((id) => document.body.dataset[id], list));
+    const [, ...places] = all.map((each) => each.split("@")).find(([id]) => id === name) ?? [];
+    const [x, y] = (places[second ? 1 : 0] ?? "").split(",").map(Number);
+    if (x === undefined || y === undefined) {
+      throw new Error(`There is no place given for ${name}. What is there is ${all.join(" ")}.`);
+    }
+    return { x, y, width: 0, height: 0 };
+  }
+
   /** Presses MORE on a moment. */
   async more(moment: string): Promise<void> {
-    const all = at(await this.page.evaluate(() => document.body.dataset["moments"]));
-    const [, , more = ""] = all.map((each) => each.split("@")).find(([id]) => id === moment) ?? [];
-    const [x, y] = more.split(",").map(Number);
-    if (x === undefined || y === undefined) {
-      throw new Error(`There is no MORE to press on ${moment}.`);
-    }
-    await this.tap({ x, y, width: 0, height: 0 });
+    await this.tap(await this.placeOf("moments", moment, true));
     await this.play(0.5);
+  }
+
+  /** Asks who somebody in the row is, as "roy-cohn/turned". */
+  async askWho(who: string): Promise<void> {
+    await this.ask(await this.placeOf("room", who));
   }
 
   /** Plays on until something is so, and says if it never is. */
