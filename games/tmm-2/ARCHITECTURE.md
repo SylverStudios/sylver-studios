@@ -301,10 +301,11 @@ Settings belong to the browser and are in `src/settings.ts`.
 
 ## Tools
 
-Two commands do what every change to the look or the balance needs. `tools/README.md` has an example of each and says how they work.
+Three commands do what every change to the look, the balance or the words needs. `tools/README.md` has an example of each and says how they work.
 
 - **`pnpm pictures`** brings the game to named scenes at four sizes and lays the pictures out on sheets. With `--against main` it shows before and after, and counts the pixels that differ. A new scene is a few lines in `tools/pictures/scenes.ts`. For one look at one place a browser is enough.
 - **`pnpm simulate`** plays whole games as thirteen different players, with today's numbers or a file of changed ones, and prints how long each era takes and what every habit is worth. `player.test.ts` plays with it too.
+- **`pnpm copy`** opens the copy desk, a page with every word in the game to read and rewrite, drawn by the game itself at three sizes as you type. `pnpm copy apply <file>` writes what the desk exported into the data and the code. A new field of copy in the data gets a line in `tools/copy/fields.ts`, and for a new string in the code run `pnpm copy find`. `copy.test.ts` fails until both are done.
 
 The scenes read what the game writes on `document.body.dataset`, and so do the browser tests. The players use the functions of `src/playtest/player.ts`. What only they need there is behind `SIMULATED`, which is false in the game, so the build drops it.
 
