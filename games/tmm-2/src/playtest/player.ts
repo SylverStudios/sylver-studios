@@ -167,10 +167,13 @@ const KEEN = 0.8;
 const STEP = 0.5;
 const NOON = 12;
 const TOO_LONG = 12 * 60 * 60;
-/** What the shop shows him, from the top. */
+/** Of what he has he looks at golden upgrades first, and then at whatever adds most. Every row says how much. */
+const byWorth = (a: Offer, b: Offer): number =>
+  Number(b.how === "upgrade") - Number(a.how === "upgrade") || b.gain - a.gain;
+/** What he looks at in the shop. */
 export const onShow = (state: GameState): ReadonlyArray<Offer> => [
   ...newOffers(state, "build").slice(0, SHOWN.build),
-  ...moreOffers(state).slice(0, SHOWN.more),
+  ...moreOffers(state).toSorted(byWorth).slice(0, SHOWN.more),
   ...newOffers(state, "once").slice(0, SHOWN.once),
 ];
 

@@ -62,7 +62,7 @@ export function phoneTip(state: GameState, hour: number): Tip {
   if (isBanned(state)) {
     return {
       title: "Your phone",
-      body: "Twitter closed your account on January 8, 2021. Build Truth Social, and you can post again.",
+      body: "Twitter closed your account on January 8, 2021. Buy Truth Social, and you can post again.",
     };
   }
   if (frenzy(state)) {

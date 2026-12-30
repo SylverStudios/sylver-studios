@@ -265,7 +265,7 @@ export class MapPlay {
       power: 1.1,
       target: till,
     });
-    const what = over.length > 1 ? "ENTERTAINMENT" : name.toUpperCase();
+    const what = over.length > 1 ? "ALL TOGETHER" : name.toUpperCase();
     const paid = over.reduce((sum, { lump }) => sum + lump, 0);
     this.announce(spot, `${what}: +${tightMoney(paid)}`, PALETTE.green);
   }

@@ -32,6 +32,8 @@ export interface Look {
     band: string;
   };
   inks: { title: number; price: number; good: number };
+  /** A golden upgrade for sale: what its row is printed on, the frame round it, and the stones in the corners. */
+  golden: { field: number; rim: Metal; stone: number };
   /** Name plates and other small signs. */
   plate: { fill: number; trim: number; text: number; dim: number };
   tab: { fill: number; open: number; text: number };
@@ -43,6 +45,8 @@ export interface Look {
 }
 
 const GOLD: Metal = { light: "#fff3b0", middle: "#e8b43a", dark: "#8a5310" };
+/** Brighter than the gold round every card of the last three eras. */
+const LEAF: Metal = { light: "#fff7c8", middle: "#ffcf3a", dark: "#9a5c08" };
 const BRASS: Metal = { light: "#f0cf86", middle: "#b98a3c", dark: "#6b4518" };
 const STEEL: Metal = { light: "#d5dbe2", middle: "#8b949e", dark: "#474e57" };
 const NEON: Metal = { light: "#ffd0ec", middle: "#e0308c", dark: "#7a1050" };
@@ -59,6 +63,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#8a8272",
     },
     inks: { title: 0x33_23_1a, price: 0xa8_12_1e, good: 0x1c_6b_2a },
+    golden: { field: 0x4a_30_1c, rim: BRASS, stone: 0xf0_cf_86 },
     plate: { fill: 0x4a_40_34, trim: 0xa7_9c_88, text: 0xef_e6_cf, dim: 0xc8_bd_a4 },
     tab: { fill: 0x3f_36_2c, open: 0x6f_66_56, text: 0xe4_da_c2 },
     counter: {
@@ -81,6 +86,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#c01c74",
     },
     inks: { title: 0x40_10_2a, price: 0xb0_10_58, good: 0x1c_6b_2a },
+    golden: { field: 0x3a_12_50, rim: LEAF, stone: 0xff_7a_c8 },
     plate: { fill: 0x3a_12_50, trim: 0xe0_30_8c, text: 0xff_d2_4a, dim: 0xe8_b0_dc },
     tab: { fill: 0x3a_12_50, open: 0xc0_1c_74, text: 0xff_c8_60 },
     counter: {
@@ -103,6 +109,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#8a1c1c",
     },
     inks: { title: 0x14_1c_2c, price: 0xa0_14_1c, good: 0x1c_60_2a },
+    golden: { field: 0x16_20_30, rim: LEAF, stone: 0x7c_c8_f4 },
     plate: { fill: 0x12_1a_26, trim: 0x5a_a6_d8, text: 0xbf_e6_ff, dim: 0x7f_b0_d0 },
     tab: { fill: 0x1a_22_30, open: 0x8a_1c_1c, text: 0x9c_d0_f0 },
     counter: {
@@ -125,6 +132,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#1c2c54",
     },
     inks: { title: 0x1c_2c_54, price: 0xa8_12_1e, good: 0x1c_6b_2a },
+    golden: { field: 0x1c_2c_54, rim: LEAF, stone: 0xff_ff_ff },
     plate: { fill: 0x1c_2c_54, trim: 0xe8_b4_3a, text: 0xff_e9_a8, dim: 0xc0_cb_e8 },
     tab: { fill: 0x1c_2c_54, open: 0xb0_14_1e, text: 0xff_e9_a8 },
     counter: {
@@ -146,6 +154,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#8a0f24",
     },
     inks: { title: 0x4a_1a_12, price: 0xa8_12_1e, good: 0x1c_60_2a },
+    golden: { field: 0x5a_0c_1c, rim: LEAF, stone: 0xff_b4_b8 },
     plate: { fill: 0x5a_0c_1c, trim: 0xe8_b4_3a, text: 0xff_d5_4a, dim: 0xf0_b8_b0 },
     tab: { fill: 0x5a_0c_1c, open: 0xc4_14_1f, text: 0xff_d5_4a },
     counter: {
@@ -167,6 +176,7 @@ const LOOKS: Readonly<Record<EraId, Look>> = {
       band: "#a8121e",
     },
     inks: { title: 0x4a_1a_12, price: 0xa8_12_1e, good: 0x14_60_2a },
+    golden: { field: 0x30_12_10, rim: LEAF, stone: 0xff_f7_c8 },
     plate: { fill: 0x5a_0c_1c, trim: 0xff_d5_4a, text: 0xff_e8_8a, dim: 0xff_c8_b0 },
     tab: { fill: 0x5a_0c_1c, open: 0xc4_14_1f, text: 0xff_e8_8a },
     counter: {
