@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { advance, click, createGame, fire, hire, restart } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { deserialize, serialize } from "../../economy/save.ts";
-import { PEOPLE, person, SWEAT_SECONDS } from "../../economy/cronies.ts";
+import { AWAY_SECONDS, PEOPLE, person, SWEAT_SECONDS } from "../../economy/cronies.ts";
 import { ACHIEVEMENTS } from "../achievements/list.ts";
 import { achievements } from "../achievements/slot.ts";
 import { VISITORS } from "../visitors/visitors.ts";
@@ -57,7 +57,7 @@ describe("receipts", () => {
   it("tells how somebody went the first time in an era, and not again", () => {
     const hired = hire(fresh, "roy-cohn")!;
     const fired = fire(hired, "roy-cohn")!;
-    const back = hire({ ...advance(fired, 60), cash: 1e6 }, "roy-cohn")!;
+    const back = hire({ ...advance(fired, AWAY_SECONDS.left), cash: 1e6 }, "roy-cohn")!;
     const flipped = advance(back, person("roy-cohn").shelfLife + SWEAT_SECONDS);
     expect(flipped.working).toEqual([]);
     expect(book(flipped)).toEqual(["hired/roy-cohn", "fired/roy-cohn/trust-fund-kid"]);

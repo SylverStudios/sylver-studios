@@ -18,9 +18,9 @@ describe("clicking", () => {
     expect(click({ ...state, mintTier: 9 }).cash).toBeCloseTo(100.01);
   });
 
-  it("lets 150 pennies buy a nickel despite float drift", () => {
+  it("lets 300 pennies buy a nickel despite float drift", () => {
     let state = createGame();
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 300; i++) {
       state = click(state);
     }
     const bought = upgradeMint(state);

@@ -4,7 +4,7 @@ import { DOZE } from "../economy/economy.ts";
 import { Naps, noddingAt } from "./naps.ts";
 
 test("he sinks into sleep a frame at a time, and never comes up again", () => {
-  const seen = Array.from({ length: 121 }, (_, i) => noddingAt(DOZE.shows + 1 - (i / 120) * 11));
+  const seen = Array.from({ length: 121 }, (_, i) => noddingAt((DOZE.shows + 1) * (1 - i / 120)));
   expect(seen.filter((frame, i) => frame !== seen[i - 1])).toEqual([
     null,
     "droop",

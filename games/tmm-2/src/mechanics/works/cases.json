@@ -81,7 +81,7 @@
               "infamy": 2,
               "buff": {
                 "id": "backlash",
-                "seconds": 45
+                "seconds": 68
               }
             },
             "really": true
@@ -133,7 +133,7 @@
               "money": -15,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -255,7 +255,7 @@
               "money": -15,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -320,7 +320,7 @@
               "money": -15,
               "buff": {
                 "id": "news",
-                "seconds": 48
+                "seconds": 72
               }
             },
             "really": true
@@ -384,7 +384,7 @@
               "money": -25,
               "buff": {
                 "id": "donors",
-                "seconds": 48
+                "seconds": 72
               }
             },
             "really": true
@@ -511,7 +511,7 @@
               "money": -30,
               "buff": {
                 "id": "credit",
-                "seconds": 45
+                "seconds": 68
               }
             },
             "really": true
@@ -578,7 +578,7 @@
               "money": -20,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -626,7 +626,7 @@
             "effects": {
               "buff": {
                 "id": "dip",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -639,7 +639,7 @@
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -657,7 +657,7 @@
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 40
+                "seconds": 60
               }
             }
           },
@@ -686,7 +686,7 @@
             "effects": {
               "buff": {
                 "id": "slump",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -721,7 +721,7 @@
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -734,7 +734,7 @@
             "effects": {
               "buff": {
                 "id": "oath",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -752,7 +752,7 @@
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 25
+                "seconds": 38
               }
             }
           }
@@ -799,7 +799,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 20
+                "seconds": 30
               }
             },
             "really": true
@@ -812,7 +812,7 @@
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -844,7 +844,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -881,7 +881,7 @@
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 30
+                "seconds": 45
               }
             },
             "really": true
@@ -894,7 +894,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 30
+                "seconds": 45
               }
             }
           }
@@ -912,7 +912,7 @@
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -974,7 +974,7 @@
               "money": 45,
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -993,7 +993,7 @@
               "money": 25,
               "buff": {
                 "id": "oath",
-                "seconds": 30
+                "seconds": 45
               }
             }
           }
@@ -1040,7 +1040,7 @@
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -1053,7 +1053,7 @@
             "effects": {
               "buff": {
                 "id": "oath",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -1116,7 +1116,7 @@
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             },
             "really": true
@@ -1130,7 +1130,7 @@
               "money": -15,
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -1148,7 +1148,7 @@
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 40
+                "seconds": 60
               }
             }
           }
@@ -1165,7 +1165,7 @@
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 60
+                "seconds": 90
               }
             }
           }
@@ -1201,7 +1201,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 25
+                "seconds": 38
               }
             },
             "really": true
@@ -1214,7 +1214,7 @@
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 25
+                "seconds": 38
               }
             }
           }
@@ -1280,7 +1280,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -1293,7 +1293,7 @@
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -1325,7 +1325,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }

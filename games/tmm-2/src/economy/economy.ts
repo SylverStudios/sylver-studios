@@ -485,7 +485,7 @@ export const has = (state: GameState, price: number): boolean =>
   price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
 
 /** How long he can be left alone before he is asleep, and how long before that it begins to show. */
-export const DOZE = { after: 30, shows: 10 };
+export const DOZE = { after: 120, shows: 20 };
 
 /** How long before he is asleep. Behind a card he does not fall asleep, but nothing waits for an answer longer than that. */
 export const staysAwake = (state: GameState): number =>

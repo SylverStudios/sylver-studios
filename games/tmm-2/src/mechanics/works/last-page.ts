@@ -4,7 +4,7 @@ import { clock } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import { isPlaytest } from "../../playtest/playtest.ts";
 import type { Stage } from "../../stage/stage.ts";
-import { PLAYED } from "./balance.ts";
+import { PACE, PLAYED } from "./balance.ts";
 import { works } from "./model.ts";
 import { reckoning } from "./words.ts";
 
@@ -30,7 +30,7 @@ export class LastPage {
     this.root?.destroy();
     const { scene, state } = this.stage;
     const { width: W, height: H } = scene.scale;
-    const { won, best } = works.of(state);
+    const { won, best, pace } = works.of(state);
     const seconds = won ?? state.seconds;
     const width = Math.min(380, W - 12);
     const height = Math.min(256, H - 12);
@@ -45,7 +45,9 @@ export class LastPage {
         ? "A PLAYTEST, SO IT DOES NOT COUNT"
         : best !== null && best < seconds
           ? `YOUR BEST IS ${clock(best)}`
-          : "THAT IS YOUR BEST TIME";
+          : pace === PACE
+            ? "THAT IS YOUR BEST TIME"
+            : "YOUR NEXT GAME IS A LONGER ONE";
     const record = add(time.y + time.height + 1, "label", closing, PALETTE.green);
     const rows = reckoning(state).flatMap(([label, value], i) => {
       const y = Math.round(record.y + 20) + i * ROW;

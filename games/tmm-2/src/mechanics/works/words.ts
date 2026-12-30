@@ -466,7 +466,7 @@ export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Ti
   if (how === "upgrade") {
     return {
       title: `${name}, ${thing.name}`,
-      body: `${text} ${thing.name} pays ${UPGRADE.times} times as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
+      body: `${text} ${thing.name} pays twice as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
     };
   }
   const has = stakeIn(state, thing);

@@ -20,7 +20,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     exit: "promoted",
     hotkey: "u",
-    job: { kind: "cuts", target: "all", times: 1.25, label: "PRICES" },
+    job: { kind: "cuts", target: "all", times: 1.1, label: "PRICES" },
     shelfLife: 130,
     deeds: [
       {
@@ -113,8 +113,8 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     exit: "promoted",
     hotkey: "n",
-    job: { kind: "boost", target: "property", times: 3, label: "INCOME" },
-    shelfLife: 140,
+    job: { kind: "boost", target: "property", times: 1.59, label: "INCOME" },
+    shelfLife: 280,
     hired: ["SHE'S IN THE AD", "$220 MILLION OF PUBLIC MONEY. SHE HAS A HORSE."],
     turned: [
       "KRISTI LOST HER BLANKET",
@@ -185,7 +185,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     exit: "promoted",
     hotkey: "h",
     job: { kind: "bursts", times: 1.5, label: "FIRINGS" },
-    shelfLife: 130,
+    shelfLife: 260,
     hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],
     turned: [
       "PETE TEXTED THE WAR PLANS",

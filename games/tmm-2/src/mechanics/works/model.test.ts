@@ -13,7 +13,7 @@ import {
   restart,
   upgradeMint,
 } from "../../economy/economy.ts";
-import { person } from "../../economy/cronies.ts";
+import { person, SWEAT_SECONDS } from "../../economy/cronies.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../../economy/save.ts";
@@ -285,7 +285,7 @@ describe("a dilemma", () => {
     const card = { ...asked("bonwit-teller"), cronies: served, working: ["fred-trump"] };
     const later = wait(card, 300);
     expect([later.cronies, later.gone]).toEqual([served, []]);
-    expect(wait(must(putAway(must(answer(later, 1)))), 31).gone).toHaveLength(1);
+    expect(wait(must(putAway(must(answer(later, 1)))), SWEAT_SECONDS + 1).gone).toHaveLength(1);
   });
 
   it("stays until it is answered, and no other opens meanwhile", () => {
@@ -615,6 +615,10 @@ describe("the last thing in an era", () => {
     const again = restart(over);
     expect(again.era).toBe("trust-fund-kid");
     expect(works.of(again)).toMatchObject({ done: [], won: null, best });
+    // One that was played by other prices, or saved before there was a pace, is no record.
+    const { pace: _, ...before } = works.of(second());
+    const save = { ...second(), mechanics: { works: { ...before, best: 60 } } };
+    expect(works.of(deserialize(serialize(save, 0))!.state).best).toBeNull();
   });
 
   it("comes in his second term with all 50 states gold, 19 of them from fights", () => {

@@ -48,7 +48,7 @@
     "seconds": 16,
     "buff": {
       "id": "jet",
-      "seconds": 60
+      "seconds": 90
     },
     "works": 5
   },
@@ -77,7 +77,7 @@
     "seconds": 15,
     "buff": {
       "id": "crown",
-      "seconds": 40
+      "seconds": 60
     }
   },
   {
@@ -117,7 +117,7 @@
     "seconds": 15,
     "buff": {
       "id": "applause",
-      "seconds": 40
+      "seconds": 60
     },
     "fame": 10
   },

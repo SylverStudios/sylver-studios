@@ -10,13 +10,17 @@ import list from "./things.json";
 const KINDS = ["building", "product", "stunt", "moment", "finale"] as const;
 export type Kind = (typeof KINDS)[number];
 
+/** From the best to the worst. Without one it is as good as most. */
+const GRADES = ["steal", "good", "poor", "dud"] as const;
+export type Deal = (typeof GRADES)[number];
+
 /** Something he really had, and one true line about it. */
 export interface Fact {
   id: string;
   era: string;
   kind: Kind;
-  /** Whether he did better or worse out of it than out of most. It decides what it pays for its price. */
-  deal?: "good" | "poor" | undefined;
+  /** How much better or worse he did out of it than out of most. It decides what it pays for its price. */
+  deal?: Deal | undefined;
   /** Short enough for a shop button. */
   name: string;
   place: string;
@@ -41,7 +45,7 @@ const thing = object({
   id: string(),
   era: string(),
   kind: picklist(KINDS),
-  deal: optional(picklist(["good", "poor"])),
+  deal: optional(picklist(GRADES)),
   name: string(),
   place: string(),
   year: string(),

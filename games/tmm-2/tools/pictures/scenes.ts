@@ -122,10 +122,10 @@ export const SCENES = {
 
   asleep: {
     about: "He has fallen asleep",
-    save: halfway("second-term", { idle: 25 }),
+    save: halfway("second-term", { idle: 115 }),
     steps: (game) => start(game, 12),
     // Awake he would have counted on.
-    shows: ({ state }) => state.idle < 35,
+    shows: ({ state }) => state.idle < 125,
   },
   "in-the-red": {
     about: "He owes money",

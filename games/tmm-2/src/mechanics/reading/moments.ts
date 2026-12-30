@@ -36,14 +36,27 @@ const LEFT: Partial<Record<Exit, string>> = {
   stiffed: "GAVE UP ON THE CHECK.",
 };
 
-/** Long enough for a few words, or for a sentence. */
+/** The least there is for a few words, and for a sentence. */
 const SHORT = 5;
 const LONG = 7;
 /** For the one thing that costs him something if he misses it. */
 const WARNING = 14;
 
-/** What the screen says when something happens. */
-export function momentOf(state: GameState, { id, paid }: Item): Moment | null {
+/** The longer it is, the longer it stays, at the pace of what he says. */
+const READS = { least: 3, letter: 0.04 };
+
+/** What the screen says when something happens, for as long as it takes to read. */
+export function momentOf(state: GameState, item: Item): Moment | null {
+  const moment = made(state, item);
+  if (!moment) {
+    return null;
+  }
+  const { name, words, seconds } = moment;
+  const reads = READS.least + (name.length + words.length) * READS.letter;
+  return { ...moment, seconds: Math.max(seconds, reads) };
+}
+
+function made(state: GameState, { id, paid }: Item): Moment | null {
   const [name = "", which = "", era] = id.split("/");
   const kind = MOMENT_KINDS.find((each) => each === name);
   switch (kind) {

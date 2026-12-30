@@ -6,7 +6,14 @@ import {
   upgradeMint,
 } from "../../src/economy/economy.ts";
 import type { GameState } from "../../src/economy/economy.ts";
-import { hire, candidates, isFull, personPrice, standing } from "../../src/economy/economy.ts";
+import {
+  hire,
+  candidates,
+  cronyOf,
+  isFull,
+  personPrice,
+  standing,
+} from "../../src/economy/economy.ts";
 import { isHeld, priceOf, works } from "../../src/mechanics/works/model.ts";
 import { moreOffers, newOffers, take } from "../../src/mechanics/works/offers.ts";
 import { thingsOf } from "../../src/mechanics/works/things.ts";
@@ -174,6 +181,58 @@ function luckFrom(seed: number): () => number {
   };
 }
 
+/** How somebody overlooks his people. All of it is in seconds but the share of them that he notices at all. */
+interface Neglect {
+  notices: number;
+  late: number;
+  again: number;
+}
+
+/** Buys well, and hires only those he has noticed and got round to. */
+function neglecter(seed: number, given: Partial<Neglect>, habits: Partial<Habits> = {}): Player {
+  const { notices, late, again }: Neglect = { notices: 1, late: 0, again: 0, ...given };
+  const luck = luckFrom(seed + 1000);
+  const up = new Map<string, number>();
+  return [
+    SHREWD,
+    {
+      ...habits,
+      shops(state, his, seconds) {
+        const free = candidates(state).filter(({ id }) => standing(state, id) === "available");
+        const ids = new Set(free.map(({ id }) => id));
+        for (const id of up.keys()) {
+          if (!ids.has(id)) {
+            up.delete(id);
+          }
+        }
+        for (const id of ids) {
+          if (!up.has(id)) {
+            const back = state.gone.some((each) => each.id === id);
+            up.set(id, back ? seconds + again : luck() < notices ? seconds + late : Infinity);
+          }
+        }
+        const unseen = [...ids].filter((id) => seconds < up.get(id)!);
+        const { cronies } = state;
+        const hidden = Object.fromEntries(
+          unseen.map((id) => [id, { ...cronyOf(state, id), away: Infinity }]),
+        );
+        const after = shop({ ...state, cronies: { ...cronies, ...hidden } }, his);
+        const shown = Object.entries(after.cronies).flatMap(([id, crony]) =>
+          id in hidden
+            ? id in cronies
+              ? [[id, cronies[id]!] as const]
+              : []
+            : [[id, crony] as const],
+        );
+        return { ...after, cronies: Object.fromEntries(shown) };
+      },
+    },
+  ];
+}
+
+/** A new player who has not understood how much they are worth. */
+const NEGLECT: Neglect = { notices: 0.5, late: 90, again: 270 };
+
 type Player = readonly [mind: Mind, habits: Partial<Habits>];
 
 const thinker = (boss: Partial<Boss> = {}, habits: Partial<Habits> = {}): Player => [
@@ -217,6 +276,13 @@ const MAKE: Readonly<Record<PlayerId, (seed: number) => Player>> = {
   "no-raises": () => thinker({ raises: "none" }),
   "all-raises": () => thinker({ raises: "all" }),
   "no-rehires": () => thinker({ rehires: false }),
+  neglects: (seed) => neglecter(seed, NEGLECT, { raises: false, firesAfter: 15 }),
+  ignores: (seed) => neglecter(seed, { notices: 0 }),
+  "late-hires": (seed) => neglecter(seed, { late: NEGLECT.late }),
+  "misses-half": (seed) => neglecter(seed, { notices: NEGLECT.notices }),
+  "slow-rehires": (seed) => neglecter(seed, { again: NEGLECT.again }),
+  "gives-no-raise": () => [SHREWD, { raises: false }],
+  "lets-them-flip": () => [SHREWD, { fires: false }],
   fast: () => thinker({}, { clicksPerSecond: 10 }),
   "in-order": () => [SHREWD, { buys: "order" }],
   "only-new": () => [SHREWD, { buys: "new" }],

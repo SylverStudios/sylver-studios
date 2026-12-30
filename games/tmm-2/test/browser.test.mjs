@@ -224,7 +224,7 @@ const dock = (page, id) =>
 /** A game that has drawn its luck. */
 const begun = { works: { seed: 7 } };
 
-/** Father has done this many of the 120 seconds before he turns. */
+/** Father has done this many of the 240 seconds before he turns. */
 const fredAt = (served, more = {}) => ({
   version: 1,
   savedAt: Date.now(),
@@ -276,7 +276,7 @@ const flying = (page) =>
   });
 
 const firesFred = async (reducedMotion) => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(121), {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(241), {
     reducedMotion,
   });
   await page.keyboard.press("Enter");
@@ -358,7 +358,7 @@ for (const [how, viewport, options] of [
 }
 
 test("somebody left too long flips, and takes it all back", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(147));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(282));
   await page.keyboard.press("Enter");
   const { cash, gone } = await until(page, (state) => state.working.length === 0);
   assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);
@@ -419,8 +419,8 @@ test("that card waits for him when he falls asleep", { timeout: 90_000 }, async 
   await play(page, 1);
   await page.keyboard.press("1");
   await page.mouse.move(...onIt);
-  await play(page, 40);
-  assert.ok((await savedState(page)).idle > 29.9, "a mouse that lies on it keeps nobody awake");
+  await play(page, 125);
+  assert.ok((await savedState(page)).idle > 119.9, "a mouse that lies on it keeps nobody awake");
   assert.equal(await arrived(), "abe-beame");
   await page.mouse.click(...onIt);
   await play(page, 15);
@@ -972,7 +972,7 @@ const momentMakers = (things) => {
       steps: [...Array(4).fill(""), CALIFORNIA],
     },
     {
-      state: { ...rich, idle: 29, mechanics: { ...begun, ...calm } },
+      state: { ...rich, idle: 119, mechanics: { ...begun, ...calm } },
       kinds: ["woken"],
       steps: ["", "Space"],
     },
@@ -1167,7 +1167,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await open(
       { width: 390, height: 664 },
-      { ...save, state: { ...save.state, idle: 28 } },
+      { ...save, state: { ...save.state, idle: 118 } },
       { hasTouch: true, isMobile: true },
     );
     await page.keyboard.press("Enter");
@@ -1199,7 +1199,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      { ...save, state: { ...save.state, idle: 25 } },
+      { ...save, state: { ...save.state, idle: 115 } },
     );
     const row = [1100, 130];
     const cursor = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
@@ -1244,8 +1244,8 @@ test(
       "the bar works",
     );
     const { idle, clicks } = await savedState(page);
-    // Waking would start it from zero. Asleep, rounding may leave it a hair under 30.
-    assert.ok(idle > 29.99, `and wakes nobody: ${idle}`);
+    // Waking would start it from zero. Asleep, rounding may leave it a hair under 120.
+    assert.ok(idle > 119.99, `and wakes nobody: ${idle}`);
     assert.equal(clicks, save.state.clicks);
     await page.mouse.move(...row);
     await page.keyboard.press("Space");
@@ -1263,7 +1263,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      { ...save, state: { ...save.state, idle: 25 } },
+      { ...save, state: { ...save.state, idle: 115 } },
     );
     const shown = () =>
       page.evaluate(() => ({

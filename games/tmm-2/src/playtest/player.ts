@@ -129,6 +129,8 @@ export interface Habits {
   /** For the players of `pnpm simulate` alone: how he shops instead, and whether he only looks at the moment. */
   shops?: (state: GameState, habits: Habits, seconds: number) => GameState;
   looks?: (seconds: number) => boolean;
+  /** False if he never gives a raise. */
+  raises?: boolean;
 }
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
@@ -208,7 +210,10 @@ export function shop(state: GameState, habits: Habits): GameState {
         return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
       },
     );
-    people.push(...likes(now, habits), ...raises(now, habits));
+    people.push(...likes(now, habits));
+    if (habits.raises !== false) {
+      people.push(...raises(now, habits));
+    }
     const rest = thingsOf(now.era)
       .filter(({ id }) => !works.of(now).done.includes(id))
       .reduce((sum, thing) => sum + priceOf(now, thing), 0);

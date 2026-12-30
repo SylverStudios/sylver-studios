@@ -1,4 +1,4 @@
-import { person } from "../../economy/cronies.ts";
+import { person, sweatFor } from "../../economy/cronies.ts";
 import { existsSync } from "node:fs";
 import { describe, expect, it, test } from "vite-plus/test";
 import {
@@ -6,6 +6,7 @@ import {
   click,
   createGame,
   cronyOf,
+  DOZE,
   fire,
   hire,
   moveOn,
@@ -47,7 +48,7 @@ const sweating = (id: string, era: EraId, past = 0, from = rich(era)): GameState
 });
 const served = (id: string, era: EraId, seconds: number): GameState =>
   sweating(id, era, seconds - person(id).shelfLife);
-const leaves = (id: string, era: EraId) => () => tick(sweating(id, era), 30);
+const leaves = (id: string, era: EraId) => () => tick(sweating(id, era), sweatFor(person(id)));
 const catches =
   (id: string, era: EraId, choice = 0) =>
   () =>
@@ -92,7 +93,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "in-the-mail": () => fire(sweating("rudy-giuliani", "first-term"), "rudy-giuliani"),
     landscaped: () => moveOn(rich("first-term")),
     petfinder: () => moveOn(rich("first-term")),
-    "beautiful-blue-eyes": () => tick(click(createGame()), 30),
+    "beautiful-blue-eyes": () => tick(click(createGame()), DOZE.after),
     "shark-or-battery": catches("shark", "exile", 1),
     "one-more-than-we-have": clicked(11_780),
     "half-a-scaramucci": () => fire(served("roy-cohn", "casinos", 4), "roy-cohn"),
@@ -127,7 +128,7 @@ describe("every achievement", () => {
 });
 
 test("nobody gets one for nothing", () => {
-  const quiet = tick(click(counting(createGame())), 29);
+  const quiet = tick(click(counting(createGame())), DOZE.after - 1);
   expect(earnedCount(quiet)).toBe(0);
   expect(earnedCount(tick(rich("second-term"), 1))).toBeLessThan(8);
 });
