@@ -5,13 +5,8 @@ import type { Look } from "../art/looks.ts";
 /** An arrow and the plate it is on. It says that there is more that way. */
 export const ARROW = { width: 20, height: 10 };
 
-/** The arrow alone, from the middle of its top. */
-export function drawArrow(
-  art: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  way: -1 | 1,
-): void {
+/** From the middle of its top. */
+function drawArrow(art: Phaser.GameObjects.Graphics, x: number, y: number, way: -1 | 1): void {
   for (const [color, rim] of [
     [PALETTE.ink, 1],
     [PALETTE.gold, 0],
@@ -24,7 +19,7 @@ export function drawArrow(
   }
 }
 
-/** With its plate, from its top left corner. */
+/** With its plate, from its top left corner. It stands on the news. */
 export function drawSign(
   art: Phaser.GameObjects.Graphics,
   x: number,
@@ -37,6 +32,6 @@ export function drawSign(
     .fillStyle(plate.trim)
     .fillRect(x - 1, y - 1, width + 2, height + 2)
     .fillStyle(tab.open)
-    .fillRect(x, y, width, height + (way > 0 ? 1 : 0));
-  drawArrow(art, x + width / 2, y + 3, way);
+    .fillRect(x, y, width, height + 1);
+  drawArrow(art, x + width / 2, y + (way > 0 ? 3 : 2), way);
 }

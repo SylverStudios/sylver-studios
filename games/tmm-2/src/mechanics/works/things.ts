@@ -10,6 +10,30 @@ import list from "./things.json";
 const KINDS = ["building", "product", "stunt", "moment", "finale"] as const;
 export type Kind = (typeof KINDS)[number];
 
+/** What it is sold under. */
+const GROUPS = [
+  "property",
+  "showbiz",
+  "brand",
+  "decrees",
+  "grifts",
+  "stunts",
+  "merch",
+  "campaign",
+] as const;
+export type Group = (typeof GROUPS)[number];
+
+/** The groups of each era, in the order of their tabs. An era with only one has no tabs. */
+const TABS: Readonly<Record<EraId, ReadonlyArray<Group>>> = {
+  "trust-fund-kid": ["property"],
+  casinos: ["property", "showbiz"],
+  apprentice: ["property", "brand"],
+  "first-term": ["decrees", "grifts", "stunts"],
+  exile: ["grifts", "merch", "campaign"],
+  "second-term": ["decrees", "grifts", "stunts"],
+};
+export const groupsOf = (era: EraId): ReadonlyArray<Group> => TABS[era];
+
 /** From the best to the worst. Without one it is as good as most. */
 const GRADES = ["steal", "good", "poor", "dud"] as const;
 export type Deal = (typeof GRADES)[number];
@@ -19,6 +43,7 @@ export interface Fact {
   id: string;
   era: string;
   kind: Kind;
+  group: Group;
   /** How much better or worse he did out of it than out of most. It decides what it pays for its price. */
   deal?: Deal | undefined;
   /** Short enough for a shop button. */
@@ -45,6 +70,7 @@ const thing = object({
   id: string(),
   era: string(),
   kind: picklist(KINDS),
+  group: picklist(GROUPS),
   deal: optional(picklist(GRADES)),
   name: string(),
   place: string(),

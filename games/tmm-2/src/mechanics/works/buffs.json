@@ -16,7 +16,7 @@
   {
     "id": "credit",
     "name": "BAD CREDIT",
-    "does": "Nobody lends to you cheaply. Buildings and entertainment cost 25% more.",
+    "does": "Nobody lends to you cheaply. New things and upgrades cost 25% more.",
     "target": "prices",
     "multiplier": 1.25
   },
@@ -58,7 +58,7 @@
   {
     "id": "pocket",
     "name": "SOMEBODY ELSE PAYS",
-    "does": "It does not come out of your pocket. Buildings and entertainment cost 25% less.",
+    "does": "It does not come out of your pocket. New things and upgrades cost 25% less.",
     "target": "prices",
     "multiplier": 0.75
   },

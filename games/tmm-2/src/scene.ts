@@ -65,7 +65,6 @@ import { Room } from "./ui/room.ts";
 import { openSaveBox } from "./ui/save-box.ts";
 import { settingsPage } from "./ui/settings-page.ts";
 import { Shop } from "./ui/shop.ts";
-import type { ListId } from "./ui/shop.ts";
 import { Ticker } from "./ui/ticker.ts";
 import { Tips } from "./ui/tips.ts";
 import { Trump } from "./ui/trump.ts";
@@ -88,23 +87,14 @@ import { secondTerm } from "./mechanics/second-term/slot.ts";
 import secondTermView from "./mechanics/second-term/view.ts";
 import statistics from "./mechanics/statistics/view.ts";
 import visitors from "./mechanics/visitors/view.ts";
-import { canBuy, forSale, hiddenOf, works } from "./mechanics/works/model.ts";
-import { lesson, moreOffers } from "./mechanics/works/offers.ts";
+import { forSale, hiddenOf, works } from "./mechanics/works/model.ts";
+import { lesson, rowsOf } from "./mechanics/works/offers.ts";
+import type { Mystery, Offer } from "./mechanics/works/offers.ts";
 import { preloadWorks } from "./mechanics/works/pictures.ts";
-import { stock } from "./mechanics/works/rows.ts";
+import { linesOf, stock } from "./mechanics/works/rows.ts";
+import { groupsOf } from "./mechanics/works/things.ts";
 import worksView from "./mechanics/works/view.ts";
-import {
-  BUILD,
-  fameLine,
-  fameTip,
-  mapTip,
-  MORE,
-  MORE_TIP,
-  ONCE,
-  ONCE_TIP,
-  rateTip,
-  signTip,
-} from "./mechanics/works/words.ts";
+import { fameLine, fameTip, groupTip, mapTip, rateTip, signTip } from "./mechanics/works/words.ts";
 import { openEras } from "./playtest/switch-eras.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
@@ -162,8 +152,6 @@ export class GameScene extends Phaser.Scene {
   private bar: ReadonlyArray<Rect> = [];
   private tips!: Tips;
   private mintButton!: ShopButton;
-  /** What he can build, cheapest first, and what he has, and can put more into. */
-  private rows!: Readonly<Record<ListId, ReadonlyArray<ShopButton>>>;
   /** What ends the era: still hidden, or for sale since a moment ago with nobody having seen it yet. */
   private last: "hidden" | "due" | null = null;
   private shop!: Shop;
@@ -334,19 +322,16 @@ export class GameScene extends Phaser.Scene {
 
   private makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      lists: {
-        build: { label: BUILD },
-        more: {
-          label: MORE,
-          tip: () => MORE_TIP,
-          count: (state) => moreOffers(state).length,
-        },
-        once: { label: ONCE, tip: () => ONCE_TIP },
-      },
+      tabs: (state) =>
+        groupsOf(state.era).map((group) => ({
+          label: group.toUpperCase(),
+          tip: groupTip(state.era, group),
+          rows: linesOf(state, group),
+        })),
       empty: "NONE FOR NOW",
       lesson: () => {
         const { state } = this.session;
-        return !HOVERS && !isHeld(state) && !reading.of(state).held;
+        return !HOVERS && !reading.of(state).held;
       },
     });
   }
@@ -391,46 +376,55 @@ export class GameScene extends Phaser.Scene {
     const speaks = this.bubble.bounds !== null;
     const him: Spot = speaks ? this.trump.shoulder : { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
-    const point = (button: ShopButton | undefined): Spot | null => {
-      const way = this.shop.way(button);
+    const point = (tab: number, what: number | ShopButton, has = false): Spot | null => {
+      const way = this.shop.way(tab, what);
       if (!way || !upright) {
-        return way && besideRow(way, this.lineup.crowd);
+        return way && besideRow(way.at, this.lineup.crowd);
       }
+      const spot = after(way.at, this.trump.tie);
       if (way.to === "tab") {
-        return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
+        return { ...spot, frame: way.at, silent: true };
       }
       // Beside what he has are his phone, his face and his hands, so nothing but the row lights up. The same goes for whatever he is saying.
-      const spot = after(way.at, this.trump.tie);
-      return way.under || speaks ? { ...spot, frame: way.at, silent: true } : spot;
+      return has || speaks ? { ...spot, frame: way.at, silent: true } : spot;
     };
-    const [lot] = this.rows.build;
-    const [next] = forSale(state, "build");
-    const ready = next !== undefined && canBuy(state, next);
+    const { tab: open } = this.shop;
+    const lists = groupsOf(state.era).map((group) => rowsOf(state, group));
+    const rows = lists[open]!;
+    const canPay = (row: Offer | Mystery): boolean =>
+      row.how !== "mystery" && canAfford(state, row.price);
+    const ready = rows.some((row) => row.how === "new" && canPay(row));
+    const ends = rows.some((row) => row.thing.kind === "finale" && canPay(row));
     const { done, more, told } = works.of(state);
-    const all = moreOffers(state);
-    const { first, sight } = this.shop;
-    // One that is in sight if any of those will do, or else the list moves. On the other tab it is the tab that lights up.
-    const near = sight && lesson(state, all.slice(sight.from, sight.to));
-    const row = near === null ? lesson(state, all) : sight!.from + near;
+    const sight = this.shop.sight(open);
+    // One that is in sight if any of those will do. If not the list moves, but never away from something new that he can pay for. If there is none on this tab, another lights up.
+    const near = sight && lesson(state, rows.slice(sight.from, sight.to));
+    const row = near !== null ? sight!.from + near : ready ? null : lesson(state, rows);
+    const tab =
+      row !== null || ready ? open : lists.findIndex((each) => lesson(state, each) !== null);
     const upgrade = (afterMs: number) => {
-      if (row === null) {
+      if (tab < 0 || (row === null && tab === open)) {
         return null;
       }
       // It waits all over again whenever he has spent something.
       const spent = [told, state.mintTier, Object.keys(state.cronies).length].join();
-      const button =
-        near !== null ? this.rows.more[row - first] : sight ? undefined : this.rows.more[0];
-      const { nudge, spot } = say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(button));
-      return { nudge: { ...nudge, bring: () => this.shop.bring("more", row) }, spot };
+      const { nudge, spot } = say(
+        `more ${spent}`,
+        "OR MORE OF THIS",
+        afterMs,
+        point(tab, row ?? 0, true),
+      );
+      return { nudge: { ...nudge, bring: () => this.shop.bring(tab, row ?? 0) }, spot };
     };
     if (state.era !== "trust-fund-kid") {
-      return ready && next.kind === "finale" ? null : upgrade(DITHERS);
+      return ends ? null : upgrade(DITHERS);
     }
     if (state.clicks < CLICKS) {
       return say("him", state.clicks === 0 ? `${VERB} YOURSELF` : "AGAIN", 700, him);
     }
     if (done.length === 0) {
-      return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
+      const cheapest = rows.findLastIndex(({ how }) => how === "new");
+      return ready ? say("tenement", "BUY IT", 600, point(0, cheapest)) : null;
     }
     if (Object.keys(state.cronies).length === 0 && canAfford(state, 1)) {
       const tag = this.lineup.offer("fred-trump");
@@ -448,11 +442,9 @@ export class GameScene extends Phaser.Scene {
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {
-      return say("mint", "BIGGER MONEY", 3500, point(this.mintButton));
+      return say("mint", "BIGGER MONEY", 3500, point(0, this.mintButton));
     }
-    return ready && next.kind === "finale"
-      ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
-      : upgrade(DITHERS);
+    return ends ? say("signature", "MOVE UP IN LIFE", 4000, point(0, 0)) : upgrade(DITHERS);
   }
 
   /** What ends the era has just come up for sale. It is shown once its row is in sight. */
@@ -462,8 +454,8 @@ export class GameScene extends Phaser.Scene {
       this.last = "hidden";
       return;
     }
-    const [lot] = this.rows.build;
-    if (this.last === null || !lot || forSale(state, "build")[0]?.kind !== "finale") {
+    const [last] = forSale(state, "build");
+    if (this.last === null || last?.kind !== "finale") {
       this.last = null;
       return;
     }
@@ -471,8 +463,10 @@ export class GameScene extends Phaser.Scene {
     if (this.covered) {
       return;
     }
-    if (this.shop.way(lot)?.to !== "button") {
-      this.shop.bring("build", 0);
+    const lot = this.shop.at(0);
+    const tab = groupsOf(state.era).indexOf(last.group);
+    if (!lot || this.shop.way(tab, 0)?.to !== "button") {
+      this.shop.bring(tab, 0);
       return;
     }
     this.last = null;
@@ -763,13 +757,12 @@ export class GameScene extends Phaser.Scene {
   private createButtons(): void {
     this.shop = this.makeShop();
     this.sellMint();
-    this.rows = stock(this.shop, this.session, this.audio);
+    stock(this.shop, this.session, this.audio);
   }
 
   private sellMint(): void {
     this.mintButton = this.shop.add({
-      list: "build",
-      order: 0,
+      fixed: true,
       icon: "mint",
       smallIcon: "mint-small",
       key: "M",

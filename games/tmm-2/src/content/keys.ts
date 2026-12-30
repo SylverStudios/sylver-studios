@@ -1,7 +1,7 @@
 import { isAround, PEOPLE } from "../economy/cronies.ts";
 import { reached } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
-import type { ListId } from "../ui/shop.ts";
+import { groupsOf } from "../mechanics/works/things.ts";
 
 /** One key, or several that do the same sort of thing, and what they do. */
 export type KeyRow = readonly [keys: string, does: string];
@@ -11,25 +11,16 @@ export interface KeyList {
   people: ReadonlyArray<KeyRow>;
 }
 
-/** The keys of what is new, of what he can put more into, and of what happens once. As many are ever on show. */
-export const SHOP_KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
-  build: ["1", "2", "3"],
-  more: ["4", "5", "6", "", "", "", "", "", "", ""],
-  once: ["7", "8", "9"],
-};
-const run = (list: ListId): string => {
-  const keys = SHOP_KEYS[list].filter((key) => key !== "");
-  return `${keys[0]} TO ${keys.at(-1)}`;
-};
+/** The keys of the rows of the shop that are in sight, from the top. */
+export const SHOP_KEYS: ReadonlyArray<string> = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 /** What the keyboard does. Somebody new is only told about the people they could hire. */
 export function keyList(era: EraId): KeyList {
   return {
     does: [
       ["SPACE", "Click yourself"],
-      [run("build"), "Build, or answer a card"],
-      [run("more"), "Upgrade"],
-      [run("once"), "Entertain"],
+      ["1 TO 9", "Buy that row, or answer a card"],
+      ...(groupsOf(era).length > 1 ? [["0", "Turn to the next tab"] as const] : []),
       ["M", "Bigger money"],
       ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],

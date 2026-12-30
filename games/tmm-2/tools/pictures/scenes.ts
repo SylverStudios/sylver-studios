@@ -60,6 +60,42 @@ const served = (era: EraId, thing: string, about: string): Scene => ({
   shows: (seen) => seen.card,
 });
 
+/** Everything of an era but its last thing is his. The first of these has had its golden upgrade, the next two have theirs on offer, and the last needs one more. He can pay for the third. What he has lost would only be in between. */
+const golden = (
+  era: EraId,
+  [had, dear, fair, next]: readonly [string, string, string, string],
+  cash: number,
+  more: Save = {},
+  lost = "",
+): Scene => ({
+  about: `Golden upgrades, before, on offer and after, in ${era}`,
+  save: halfway(era, {
+    cash,
+    ...more,
+    mechanics: {
+      works: {
+        done: bought(era, 1),
+        more: { [dear]: 2, [fair]: 2, [had]: 2, [next]: 1 },
+        upgraded: [had],
+        shares: lost ? { [lost]: 0 } : {},
+      },
+    },
+  }),
+  shows: nothingUp,
+});
+
+/** Halfway through an era, with another tab of the shop open. */
+const tab = (era: EraId, name: string, turns: number): Scene => ({
+  about: `The tab ${name} halfway through ${era}`,
+  save: halfway(era),
+  async steps(game) {
+    await start(game);
+    await game.press("0", turns);
+    await game.play(1);
+  },
+  shows: nothingUp,
+});
+
 const barPage = (id: Parameters<Game["open"]>[0], about: string): Scene => ({
   about,
   save: halfway("second-term"),
@@ -78,6 +114,15 @@ export const SCENES = {
   "era-first-term": rests("first-term", "First Term"),
   "era-exile": rests("exile", "Exile"),
   "era-second-term": rests("second-term", "Second Term"),
+
+  "tab-casinos-showbiz": tab("casinos", "SHOWBIZ", 1),
+  "tab-apprentice-brand": tab("apprentice", "BRAND", 1),
+  "tab-first-term-grifts": tab("first-term", "GRIFTS", 1),
+  "tab-first-term-stunts": tab("first-term", "STUNTS", 2),
+  "tab-exile-merch": tab("exile", "MERCH", 1),
+  "tab-exile-campaign": tab("exile", "CAMPAIGN", 2),
+  "tab-second-term-grifts": tab("second-term", "GRIFTS", 1),
+  "tab-second-term-stunts": tab("second-term", "STUNTS", 2),
 
   welcome: {
     about: "The opening card of a new game, before the curtain",
@@ -213,8 +258,8 @@ export const SCENES = {
     save: halfway("second-term", { cash: 1e30 }),
     async steps(game) {
       await start(game);
-      for (const key of ["1", "2", "3"]) {
-        await game.press(key);
+      for (let i = 0; i < 3; i++) {
+        await game.press("1");
         await game.play(0.7);
       }
       await game.play(1);
@@ -283,7 +328,7 @@ export const SCENES = {
     }),
     async steps(game) {
       await start(game);
-      await game.press("1");
+      await game.press("3");
       for (let i = 0; i < 120 && !(await game.seen()).arrived; i++) {
         await game.play(0.5);
         if ((await game.seen()).card) {
@@ -336,6 +381,44 @@ export const SCENES = {
       await game.scroll({ x, y: y + height * 0.6, width, height: height * 0.3 }, 120);
     },
     shows: nothingUp,
+  },
+  "golden-kid": golden(
+    "trust-fund-kid",
+    ["central-park-south", "grand-hyatt", "tysens-park-3", "park-briar"],
+    1.45e6,
+  ),
+  "golden-casinos": golden(
+    "casinos",
+    ["trump-world-tower", "gm-building", "miss-universe", "40-wall-street"],
+    4.8e9,
+    {},
+    "worlds-fair",
+  ),
+  "golden-apprentice": golden("apprentice", ["ferry-point", "doral", "jupiter", "winery"], 1.25e12),
+  "golden-first-term": golden(
+    "first-term",
+    ["private-wall", "yuma-wall", "farm-money", "sage-grouse"],
+    2.6e15,
+  ),
+  "golden-exile": golden("exile", ["front-door", "jeddah", "ticker", "the-party"], 9e18),
+  "golden-second-term": golden(
+    "second-term",
+    ["ballroom", "lake", "golf", "statue"],
+    2.7e25,
+    {},
+    "truth-api",
+  ),
+  "golden-asleep": {
+    ...golden(
+      "second-term",
+      ["ballroom", "lake", "golf", "statue"],
+      2.7e25,
+      { idle: 115 },
+      "truth-api",
+    ),
+    about: "Golden upgrades while he is asleep",
+    steps: (game) => start(game, 12),
+    shows: ({ state }) => state.idle < 125,
   },
   "shop-tip": {
     about: "What a row of the shop has to say, under the mouse or a finger",

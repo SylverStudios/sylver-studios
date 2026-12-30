@@ -232,21 +232,10 @@ export const beside = ({ x, y, height }: Rect): Spot => ({
 /** How far an arrow with its words beside it reaches over and under its tip. */
 const HALF = 11;
 
-/**
- * Beside a row of the shop, clear of his cronies. A row that is level with them lights up, and the arrow is
- * at the name of its list instead, or nowhere if that is as low.
- */
-export function besideRow(
-  { at, under }: { at: Rect; under?: Rect | undefined },
-  cronies: Rect,
-): Spot {
-  const isClear = (spot: Spot): boolean => spot.y + HALF <= cronies.y;
+/** Beside a row of the shop. One that is level with his cronies only lights up, or the arrow would cover them. */
+export function besideRow(at: Rect, cronies: Rect): Spot {
   const spot = beside(at);
-  if (isClear(spot)) {
-    return spot;
-  }
-  const higher = beside(under ?? at);
-  return { ...higher, frame: at, silent: !isClear(higher) };
+  return spot.y + HALF <= cronies.y ? spot : { ...spot, frame: at, silent: true };
 }
 
 export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
