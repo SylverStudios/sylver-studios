@@ -39,6 +39,8 @@ export class Actor {
     const { canvas } = scene.game;
     canvas.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
     scene.input.mousePointer.isDown = false;
+    // Nobody has put a game of his own aside yet.
+    localStorage.removeItem("tmm2.game.own");
     const { session } = { session: scene["session"] };
     const raw = save && JSON.stringify({ version: 1, savedAt: NOW, state: save });
     const state = raw === null ? createGame() : deserialize(raw)?.state;

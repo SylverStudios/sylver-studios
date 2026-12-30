@@ -67,8 +67,9 @@ async function each<T>(
   const failed: Array<string> = [];
   const tries = new Map<T, number>();
   const queue = [...all];
+  let crashes = 0;
   while (queue.length > 0) {
-    await open(size, async (page) => {
+    const work = open(size, async (page) => {
       for (let i = 0; i < PAGE && queue[0] !== undefined; i++) {
         const [one] = queue;
         try {
@@ -83,6 +84,13 @@ async function each<T>(
           failed.push(`${name(one)}: ${why}`);
         }
         queue.shift();
+      }
+    });
+    // The browser itself may break before the game is there.
+    await work.catch((error: unknown) => {
+      crashes += 1;
+      if (crashes > 3) {
+        throw error;
       }
     });
   }
