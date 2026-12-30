@@ -324,7 +324,7 @@ export class GameScene extends Phaser.Scene {
           tip: groupTip(state.era, group),
           rows: linesOf(state, group),
         })),
-      empty: "NONE FOR NOW",
+      empty: "NOTHING LEFT",
       lesson: () => {
         const { state } = this.session;
         return !HOVERS && !reading.of(state).held;
