@@ -110,8 +110,8 @@ export const HOPELESS: Mind = (state, each) => -chances(state, each);
 /** Never gambles, if there is another way. */
 export const CAUTIOUS: Mind = (_, { outcomes }) => -outcomes.length;
 
-/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, or whatever is new and cheapest. */
-export type Buys = "best" | "order" | "new";
+/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, whatever is new and cheapest, or no thing at all, only people and bigger money. */
+export type Buys = "best" | "order" | "new" | "nothing";
 
 export interface Habits {
   clicksPerSecond: number;
@@ -126,6 +126,9 @@ export interface Habits {
   buys: Buys;
   /** Whether he posts as soon as he has typed enough. */
   posts: boolean;
+  /** For the players of `pnpm simulate` alone: how he shops instead, and whether he only looks at the moment. */
+  shops?: (state: GameState, habits: Habits, seconds: number) => GameState;
+  looks?: (seconds: number) => boolean;
 }
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
@@ -155,7 +158,7 @@ const STEP = 0.5;
 const NOON = 12;
 const TOO_LONG = 3 * 60 * 60;
 /** What the shop shows him, from the top. */
-const onShow = (state: GameState): ReadonlyArray<Offer> => [
+export const onShow = (state: GameState): ReadonlyArray<Offer> => [
   ...newOffers(state, "build").slice(0, SHOWN.build),
   ...moreOffers(state).slice(0, SHOWN.more),
   ...newOffers(state, "once").slice(0, SHOWN.once),
@@ -172,7 +175,7 @@ export const isBusy = (state: GameState): boolean =>
   PEOPLE.some(({ id }) => standing(state, id) === "turned" || hire(state, id) !== null);
 
 /** How soon more of a thing earns its price back, if its upgrade is what he is after. */
-function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
+export function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
   const { needs = 0 } = upgradeFor(thing.id) ?? {};
   const has = stakeIn(state, thing);
   if (how !== "more" || needs <= has) {
@@ -186,7 +189,7 @@ function foresees(state: GameState, { thing, how, gain, back }: Offer): number {
 }
 
 /** Buys what he likes best, and saves up for it if he must. His people and bigger money he buys for what they bring in, whatever else he does. */
-function shop(state: GameState, habits: Habits): GameState {
+export function shop(state: GameState, habits: Habits): GameState {
   const { buys } = habits;
   const income = (each: GameState): number => incomeOf(each, habits);
   let now = state;
@@ -212,11 +215,13 @@ function shop(state: GameState, habits: Habits): GameState {
     const seen = onShow(now).filter(({ how }) => buys !== "new" || how === "new");
     const first = seen.find(({ price }) => canAfford(now, price));
     const liked =
-      buys === "best"
-        ? seen.filter(({ how, back }) => how === "new" || back < (rest / was) * KEEN)
-        : buys === "order"
-          ? [first ?? seen[0]].filter((offer) => offer !== undefined)
-          : seen.toSorted((a, b) => a.price - b.price).slice(0, 1);
+      SIMULATED && buys === "nothing"
+        ? []
+        : buys === "best"
+          ? seen.filter(({ how, back }) => how === "new" || back < (rest / was) * KEEN)
+          : buys === "order"
+            ? [first ?? seen[0]].filter((offer) => offer !== undefined)
+            : seen.toSorted((a, b) => a.price - b.price).slice(0, 1);
     const things = liked.map((offer) => ({
       price: offer.price,
       buy: (from: GameState) => take(from, offer),
@@ -245,7 +250,7 @@ function shop(state: GameState, habits: Habits): GameState {
 }
 
 /** What he makes in a second, with his clicks. */
-function incomeOf(state: GameState, { clicksPerSecond }: Habits): number {
+export function incomeOf(state: GameState, { clicksPerSecond }: Habits): number {
   const { perClick, perSecond } = rates(state);
   return perClick * clicksPerSecond + perSecond;
 }
@@ -281,10 +286,10 @@ function worthOfCrony(state: GameState, id: string, habits: Habits): number {
   return adds * stay * (1 + share) + early - (has ? 0 : personPrice(state, id));
 }
 
-type Wish = { price: number; back: number; buy: (state: GameState) => GameState | null };
+export type Wish = { price: number; back: number; buy: (state: GameState) => GameState | null };
 
 /** Everybody who is worth it to him, as something to save up for. With no room left, somebody has to go for them. */
-function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
+export function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
   const [least] = isFull(state)
     ? workingCronies(state)
         .filter((def) => habits.fires && canGo(def) && standing(state, def.id) === "loyal")
@@ -310,7 +315,7 @@ function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
 }
 
 /** Raises that pay for themselves while that person is still here. */
-const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
+export const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
   state.working.flatMap((id) => {
     const price = raisePrice(state, id);
     const after = raise({ ...state, cash: Infinity }, id);
@@ -383,6 +388,9 @@ export function run(
       state = reading > 0 ? state : decide(state, mind);
       continue;
     }
+    if (SIMULATED && habits.looks?.(seconds)) {
+      continue;
+    }
     if (seconds % (reads.every + reads.seconds) >= reads.every) {
       continue;
     }
@@ -397,7 +405,8 @@ export function run(
     state = pickFight(state) ?? state;
     if (seconds - shopped >= shopsEvery) {
       shopped = seconds;
-      state = shop(state, habits);
+      state =
+        SIMULATED && habits.shops ? habits.shops(state, habits, seconds) : shop(state, habits);
     }
   }
   const { eraStarts, seconds } = state;

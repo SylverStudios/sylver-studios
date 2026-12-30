@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { once } from "node:events";
-import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
 import { MOMENT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
+import { launch, serve } from "../tools/pictures/browser.ts";
+import { SCENES } from "../tools/pictures/scenes.ts";
+import { shoot } from "../tools/pictures/shoot.ts";
+import { sizeOf } from "../tools/pictures/sizes.ts";
 
 /** "2/3" runs the second of every three tests, so that three jobs can share them. */
 const [GROUP, GROUPS] = (process.env.TEST_GROUP || "1/1").split("/").map(Number);
@@ -16,20 +15,11 @@ let declared = 0;
 function test(...args) {
   declared += 1;
   if (declared % GROUPS === GROUP % GROUPS) {
-    declare(...args);
+    void declare(...args);
   }
 }
 
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".png": "image/png",
-  ".xml": "text/xml",
-  ".json": "application/json",
-  ".mp3": "audio/mpeg",
-};
-
 let server;
 let browser;
 let url;
@@ -37,25 +27,9 @@ let url;
 let missing = null;
 
 before(async () => {
-  server = createServer(async (request, response) => {
-    const path = new URL(request.url, "http://localhost").pathname;
-    const file = join(DIST, path === "/" ? "index.html" : path);
-    try {
-      assert.ok(!missing?.test(path));
-      const body = await readFile(file);
-      response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain" }).end(body);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  await once(server.listen(0, "127.0.0.1"), "listening");
-  url = `http://127.0.0.1:${server.address().port}/`;
-  browser = await chromium.launch({
-    executablePath: execFileSync("which", [process.env.CHROMIUM_BIN || "chromium"], {
-      encoding: "utf8",
-    }).trim(),
-    args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
-  });
+  server = await serve(DIST, (path) => missing?.test(path) ?? false);
+  ({ url } = server);
+  browser = await launch();
 });
 
 after(async () => {
@@ -1747,4 +1721,16 @@ test("fills its window after a resize onto a zoom of exactly 1", { timeout: 90_0
   assert.deepEqual({ width, height }, { width: 369, height: 551 });
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+// Every job takes its share of these, so that none has to wait for all of them.
+void declare("every scene of pnpm pictures comes up", { timeout: 300_000 }, async () => {
+  const mine = Object.keys(SCENES).filter((_, i) => i % GROUPS === GROUP % GROUPS);
+  const size = sizeOf("390x664");
+  const shots = mine.map((scene) => ({ dist: DIST, scene, size }));
+  const failed = (await shoot(shots, { jobs: 2, looks: false })).filter(({ problem }) => problem);
+  assert.deepEqual(
+    failed.map(({ scene, problem }) => `${scene}: ${problem}`),
+    [],
+  );
 });

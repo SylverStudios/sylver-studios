@@ -1,0 +1,2089 @@
+{
+  "cash": 59555027367405740,
+  "lifetimeEarned": 850695432348029800,
+  "clicks": 4600,
+  "mintTier": 9,
+  "cronies": {
+    "john-barron": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "matthew-calamari": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "fred-trump": {
+      "served": 43,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "louise-sunshine": {
+      "served": 62,
+      "earned": 497057892.3697432,
+      "raises": 2,
+      "away": 0
+    },
+    "roy-cohn": {
+      "served": 51.5,
+      "earned": 660546928.6720446,
+      "raises": 1,
+      "away": 0
+    },
+    "ivana-trump": {
+      "served": 15,
+      "earned": 176287692.1162594,
+      "raises": 2,
+      "away": 0
+    },
+    "allen-weisselberg": {
+      "served": 46.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "barbara-res": {
+      "served": 84,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "robert-trump": {
+      "served": 33,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "mark-burnett": {
+      "served": 133.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "michael-cohen": {
+      "served": 8.5,
+      "earned": 508068874591036.7,
+      "raises": 2,
+      "away": 0
+    },
+    "keith-schiller": {
+      "served": 46.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "carolyn-kepcher": {
+      "served": 28.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "omarosa": {
+      "served": 57,
+      "earned": 5639232189201130,
+      "raises": 2,
+      "away": 0
+    },
+    "the-children": {
+      "served": 5,
+      "earned": 128532143531357100,
+      "raises": 5,
+      "away": 0
+    },
+    "dennis-rodman": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "felix-sater": {
+      "served": 73.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "bill-rancic": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "billy-bush": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "harold-bornstein": {
+      "served": 6,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "steve-bannon": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "anthony-scaramucci": {
+      "served": 0,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "sean-spicer": {
+      "served": 8,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "rex-tillerson": {
+      "served": 134,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "mike-pence": {
+      "served": 183,
+      "earned": 8458839358108429,
+      "raises": 5,
+      "away": 0
+    },
+    "rudy-giuliani": {
+      "served": 122,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "sidney-powell": {
+      "served": 5,
+      "earned": 221953702410671070,
+      "raises": 1,
+      "away": 0
+    },
+    "alina-habba": {
+      "served": 11,
+      "earned": 0,
+      "raises": 0,
+      "away": 0
+    },
+    "walt-nauta": {
+      "served": 64.5,
+      "earned": 0,
+      "raises": 0,
+      "away": 38.5
+    },
+    "mike-lindell": {
+      "served": 5,
+      "earned": 59322379226844296,
+      "raises": 1,
+      "away": 0
+    },
+    "bill-zanker": {
+      "served": 5,
+      "earned": 7933986635784770,
+      "raises": 2,
+      "away": 0
+    }
+  },
+  "working": ["the-children", "sidney-powell", "mike-lindell", "bill-zanker"],
+  "gone": [
+    {
+      "id": "alina-habba",
+      "how": "fired"
+    },
+    {
+      "id": "walt-nauta",
+      "how": "fired"
+    }
+  ],
+  "effects": [],
+  "era": "exile",
+  "seconds": 2048.5,
+  "idle": 0,
+  "eraStarts": [0, 459.5, 828, 1432.5, 1919.5],
+  "mechanics": {
+    "visitors": {
+      "seed": 7,
+      "wait": 1000000,
+      "now": null,
+      "left": 0,
+      "behind": false,
+      "hits": 0,
+      "said": "",
+      "taken": 0,
+      "seen": [],
+      "leaked": false,
+      "wall": 0,
+      "pen": 0,
+      "ink": 0,
+      "debt": 0,
+      "due": 0,
+      "caught": {},
+      "told": null
+    },
+    "works": {
+      "seed": 1,
+      "done": [
+        "shore-haven",
+        "grymes-hill",
+        "beach-haven",
+        "trump-village",
+        "sunnyside-towers",
+        "patio-gardens",
+        "wilshire-hall",
+        "commodore",
+        "convention-center",
+        "rail-yards",
+        "kendall-hall",
+        "westminster-hall",
+        "bonwit-teller",
+        "park-briar",
+        "nautilus-hall",
+        "demolition",
+        "grand-hyatt",
+        "tysens-park-3",
+        "central-park-south",
+        "trump-tower",
+        "harrahs-trump-plaza",
+        "mar-a-lago",
+        "wollman-rink",
+        "tyson-spinks",
+        "trump-the-game",
+        "trumps-castle",
+        "full-page",
+        "tour-de-trump",
+        "nj-generals",
+        "plaza-hotel",
+        "trump-princess",
+        "penthouse-site",
+        "trump-air",
+        "trump-regency",
+        "taj-mahal",
+        "trump-shuttle",
+        "empire-state",
+        "40-wall-street",
+        "miss-universe",
+        "worlds-fair",
+        "gm-building",
+        "trump-world-tower",
+        "the-727",
+        "the-apprentice",
+        "trump-university",
+        "maison",
+        "trump-tampa",
+        "trump-vodka",
+        "bedminster",
+        "walk-of-fame",
+        "trump-steaks",
+        "wrestlemania",
+        "las-vegas",
+        "trump-soho",
+        "waikiki",
+        "palos-verdes",
+        "baja",
+        "portrait",
+        "new-orleans",
+        "lowes-island",
+        "chicago",
+        "westchester",
+        "winery",
+        "jupiter",
+        "doral",
+        "ferry-point",
+        "the-757",
+        "escalator",
+        "oklahoma-city",
+        "dc-hotel",
+        "club-fee",
+        "mr-brexit",
+        "carrier",
+        "convention",
+        "the-tape",
+        "inauguration",
+        "charlottesville",
+        "eight-samples",
+        "cottage",
+        "huntington",
+        "keystone",
+        "tax-cut",
+        "stopover",
+        "erie",
+        "the-jacket",
+        "burgers",
+        "lexington",
+        "sharpie-map",
+        "battle-creek",
+        "sage-grouse",
+        "farm-money",
+        "foxconn",
+        "g7",
+        "the-briefings",
+        "yuma-wall",
+        "wilmington",
+        "rome",
+        "rushmore",
+        "private-wall",
+        "election-2020",
+        "offical-card",
+        "fund",
+        "saudi-golf",
+        "the-blog",
+        "photo-book",
+        "cullman",
+        "oman",
+        "history-tour",
+        "selma",
+        "greenwood",
+        "casper",
+        "anchorage",
+        "trading-cards",
+        "two-erics",
+        "truth-social",
+        "club-champion",
+        "rapid-city",
+        "the-suit",
+        "mason-city"
+      ],
+      "runs": {
+        "photo-book": 8,
+        "trading-cards": 37.5,
+        "rapid-city": 23.5,
+        "the-suit": 116.5,
+        "mason-city": 29.5
+      },
+      "more": {
+        "shore-haven": 5,
+        "grymes-hill": 5,
+        "trump-village": 7,
+        "commodore": 7,
+        "wilshire-hall": 4,
+        "westminster-hall": 1,
+        "park-briar": 3,
+        "harrahs-trump-plaza": 6,
+        "mar-a-lago": 6,
+        "wollman-rink": 7,
+        "trump-regency": 4,
+        "taj-mahal": 1,
+        "maison": 5,
+        "trump-tampa": 5,
+        "waikiki": 4,
+        "club-fee": 6,
+        "cottage": 3,
+        "tax-cut": 5,
+        "stopover": 4,
+        "farm-money": 3,
+        "fund": 6,
+        "saudi-golf": 4,
+        "oman": 4
+      },
+      "upgraded": [
+        "shore-haven",
+        "grymes-hill",
+        "trump-village",
+        "commodore",
+        "wilshire-hall",
+        "park-briar",
+        "harrahs-trump-plaza",
+        "mar-a-lago",
+        "wollman-rink",
+        "trump-regency",
+        "maison",
+        "trump-tampa",
+        "waikiki",
+        "club-fee",
+        "tax-cut",
+        "stopover",
+        "farm-money",
+        "fund",
+        "saudi-golf",
+        "oman"
+      ],
+      "shares": {
+        "trump-village": 1.4,
+        "trumps-castle": 0.5,
+        "nj-generals": 0,
+        "plaza-hotel": 0.5,
+        "trump-shuttle": 0,
+        "trump-world-tower": 1.4,
+        "trump-university": 0.5,
+        "palos-verdes": 1.3,
+        "lowes-island": 1.25,
+        "chicago": 1.3,
+        "winery": 1.4,
+        "dc-hotel": 0,
+        "convention": 1.35,
+        "the-tape": 1.35,
+        "cottage": 1.5,
+        "keystone": 1.4,
+        "tax-cut": 1.5,
+        "sharpie-map": 1.35,
+        "fund": 1.5,
+        "two-erics": 1.4
+      },
+      "waiting": [],
+      "open": null,
+      "quiet": 1000000,
+      "answers": [
+        {
+          "thing": "trump-village",
+          "answer": 1,
+          "outcome": 0,
+          "red": 69
+        },
+        {
+          "thing": "wilshire-hall",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "commodore",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "convention-center",
+          "answer": 1,
+          "outcome": 1
+        },
+        {
+          "thing": "bonwit-teller",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "park-briar",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "demolition",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "grand-hyatt",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "central-park-south",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "harrahs-trump-plaza",
+          "answer": 1,
+          "outcome": 1,
+          "red": 1400000
+        },
+        {
+          "thing": "trumps-castle",
+          "answer": 2,
+          "outcome": 0
+        },
+        {
+          "thing": "full-page",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "nj-generals",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "plaza-hotel",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "penthouse-site",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "taj-mahal",
+          "answer": 2,
+          "outcome": 1
+        },
+        {
+          "thing": "trump-shuttle",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "40-wall-street",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "trump-world-tower",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "trump-university",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "trump-soho",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "palos-verdes",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "baja",
+          "answer": 1,
+          "outcome": 0,
+          "red": 57000000000
+        },
+        {
+          "thing": "lowes-island",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "chicago",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "westchester",
+          "answer": 1,
+          "outcome": 0,
+          "red": 150000000000
+        },
+        {
+          "thing": "winery",
+          "answer": 1,
+          "outcome": 0,
+          "red": 82000000000
+        },
+        {
+          "thing": "jupiter",
+          "answer": 1,
+          "outcome": 1
+        },
+        {
+          "thing": "doral",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "dc-hotel",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "club-fee",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "convention",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "the-tape",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "inauguration",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "charlottesville",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "cottage",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "keystone",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "tax-cut",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "erie",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "the-jacket",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "sharpie-map",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "g7",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "the-briefings",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "private-wall",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "election-2020",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "case-georgia",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "case-187",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "fund",
+          "answer": 1,
+          "outcome": 0
+        },
+        {
+          "thing": "case-boxes",
+          "answer": 0,
+          "outcome": 0
+        },
+        {
+          "thing": "case-company",
+          "answer": 1,
+          "outcome": 1
+        },
+        {
+          "thing": "case-tuesday",
+          "answer": 1,
+          "outcome": 1
+        },
+        {
+          "thing": "two-erics",
+          "answer": 1,
+          "outcome": 0
+        }
+      ],
+      "bankruptcies": 2,
+      "ending": null,
+      "count": null,
+      "returned": null,
+      "left": true,
+      "news": [],
+      "told": 261,
+      "won": null,
+      "best": null
+    },
+    "statistics": {
+      "clicks": 4600,
+      "minted": 9,
+      "bought": 119,
+      "hired": 65,
+      "fired": 55,
+      "jailed": 0,
+      "flipped": 0,
+      "missed": 0,
+      "frenzied": 253.25,
+      "before": {}
+    },
+    "reading": {
+      "book": [
+        {
+          "id": "hired/john-barron",
+          "paid": 0
+        },
+        {
+          "id": "hired/matthew-calamari",
+          "paid": 0
+        },
+        {
+          "id": "thing/shore-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/grymes-hill",
+          "paid": 0
+        },
+        {
+          "id": "thing/beach-haven",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-village",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-village/1/0",
+          "paid": 69
+        },
+        {
+          "id": "fired/john-barron/trust-fund-kid",
+          "paid": 5.1749999999999945
+        },
+        {
+          "id": "hired/fred-trump",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/trust-fund-kid",
+          "paid": 0.6580999999999991
+        },
+        {
+          "id": "hired/louise-sunshine",
+          "paid": 0
+        },
+        {
+          "id": "fired/fred-trump/trust-fund-kid",
+          "paid": 0.2912109374999997
+        },
+        {
+          "id": "thing/sunnyside-towers",
+          "paid": 0
+        },
+        {
+          "id": "hired/roy-cohn",
+          "paid": 0
+        },
+        {
+          "id": "thing/patio-gardens",
+          "paid": 0
+        },
+        {
+          "id": "thing/wilshire-hall",
+          "paid": 0
+        },
+        {
+          "id": "decision/wilshire-hall/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/commodore",
+          "paid": 0
+        },
+        {
+          "id": "decision/commodore/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/convention-center",
+          "paid": 0
+        },
+        {
+          "id": "thing/rail-yards",
+          "paid": 0
+        },
+        {
+          "id": "decision/convention-center/1/1",
+          "paid": 0
+        },
+        {
+          "id": "thing/kendall-hall",
+          "paid": 0
+        },
+        {
+          "id": "thing/westminster-hall",
+          "paid": 0
+        },
+        {
+          "id": "thing/bonwit-teller",
+          "paid": 0
+        },
+        {
+          "id": "thing/park-briar",
+          "paid": 0
+        },
+        {
+          "id": "thing/nautilus-hall",
+          "paid": 0
+        },
+        {
+          "id": "decision/bonwit-teller/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/demolition",
+          "paid": 0
+        },
+        {
+          "id": "decision/park-briar/1/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/demolition/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/louise-sunshine/trust-fund-kid",
+          "paid": 12647.11071911255
+        },
+        {
+          "id": "hired/ivana-trump",
+          "paid": 0
+        },
+        {
+          "id": "thing/grand-hyatt",
+          "paid": 0
+        },
+        {
+          "id": "decision/grand-hyatt/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/tysens-park-3",
+          "paid": 0
+        },
+        {
+          "id": "fired/roy-cohn/trust-fund-kid",
+          "paid": 53278.26512745729
+        },
+        {
+          "id": "thing/central-park-south",
+          "paid": 0
+        },
+        {
+          "id": "decision/central-park-south/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-tower",
+          "paid": 0
+        },
+        {
+          "id": "fired/john-barron/casinos",
+          "paid": 871.3057566988223
+        },
+        {
+          "id": "thing/harrahs-trump-plaza",
+          "paid": 0
+        },
+        {
+          "id": "decision/harrahs-trump-plaza/1/1",
+          "paid": 1400000
+        },
+        {
+          "id": "clipping/john-barron/0",
+          "paid": 0
+        },
+        {
+          "id": "clipping/pizza/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/mar-a-lago",
+          "paid": 0
+        },
+        {
+          "id": "fired/ivana-trump/casinos",
+          "paid": 372467.7836445178
+        },
+        {
+          "id": "thing/wollman-rink",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/casinos",
+          "paid": 1914.718432288387
+        },
+        {
+          "id": "thing/tyson-spinks",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-the-game",
+          "paid": 0
+        },
+        {
+          "id": "thing/trumps-castle",
+          "paid": 0
+        },
+        {
+          "id": "decision/trumps-castle/2/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/full-page",
+          "paid": 0
+        },
+        {
+          "id": "decision/full-page/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/louise-sunshine/casinos",
+          "paid": 10313128.600323444
+        },
+        {
+          "id": "thing/tour-de-trump",
+          "paid": 0
+        },
+        {
+          "id": "hired/allen-weisselberg",
+          "paid": 0
+        },
+        {
+          "id": "thing/nj-generals",
+          "paid": 0
+        },
+        {
+          "id": "thing/plaza-hotel",
+          "paid": 0
+        },
+        {
+          "id": "clipping/sixty-eight",
+          "paid": 0
+        },
+        {
+          "id": "fired/roy-cohn/casinos",
+          "paid": 4378644.116115207
+        },
+        {
+          "id": "hired/barbara-res",
+          "paid": 0
+        },
+        {
+          "id": "decision/nj-generals/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-princess",
+          "paid": 0
+        },
+        {
+          "id": "thing/penthouse-site",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-air",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-regency",
+          "paid": 0
+        },
+        {
+          "id": "decision/plaza-hotel/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/taj-mahal",
+          "paid": 0
+        },
+        {
+          "id": "fired/allen-weisselberg/casinos",
+          "paid": 1197343.7499999986
+        },
+        {
+          "id": "hired/robert-trump",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-shuttle",
+          "paid": 0
+        },
+        {
+          "id": "decision/penthouse-site/0/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/taj-mahal/2/1",
+          "paid": 0
+        },
+        {
+          "id": "fired/robert-trump/casinos",
+          "paid": 7157525.460803875
+        },
+        {
+          "id": "decision/trump-shuttle/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/empire-state",
+          "paid": 0
+        },
+        {
+          "id": "thing/40-wall-street",
+          "paid": 0
+        },
+        {
+          "id": "decision/40-wall-street/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/miss-universe",
+          "paid": 0
+        },
+        {
+          "id": "thing/worlds-fair",
+          "paid": 0
+        },
+        {
+          "id": "thing/gm-building",
+          "paid": 0
+        },
+        {
+          "id": "fired/barbara-res/casinos",
+          "paid": 29199174.046055056
+        },
+        {
+          "id": "thing/trump-world-tower",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-727",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-world-tower/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-apprentice",
+          "paid": 0
+        },
+        {
+          "id": "goodbye/louise-sunshine/apprentice",
+          "paid": 124264473.0924358
+        },
+        {
+          "id": "goodbye/roy-cohn/apprentice",
+          "paid": 165136732.16801116
+        },
+        {
+          "id": "goodbye/ivana-trump/apprentice",
+          "paid": 44071923.02906485
+        },
+        {
+          "id": "hired/mark-burnett",
+          "paid": 0
+        },
+        {
+          "id": "hired/michael-cohen",
+          "paid": 0
+        },
+        {
+          "id": "fired/matthew-calamari/apprentice",
+          "paid": 0
+        },
+        {
+          "id": "clipping/orangutan/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-university",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-university/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/maison",
+          "paid": 0
+        },
+        {
+          "id": "post/313976195265986560",
+          "paid": 0
+        },
+        {
+          "id": "fired/allen-weisselberg/apprentice",
+          "paid": 21249999.999999978
+        },
+        {
+          "id": "hired/keith-schiller",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-tampa",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-vodka",
+          "paid": 0
+        },
+        {
+          "id": "post/516382177798680576",
+          "paid": 0
+        },
+        {
+          "id": "clipping/windmill/3",
+          "paid": 0
+        },
+        {
+          "id": "fired/keith-schiller/apprentice",
+          "paid": 0
+        },
+        {
+          "id": "thing/bedminster",
+          "paid": 0
+        },
+        {
+          "id": "fired/mark-burnett/apprentice",
+          "paid": 200419870.9741478
+        },
+        {
+          "id": "hired/carolyn-kepcher",
+          "paid": 0
+        },
+        {
+          "id": "post/402930918975086592",
+          "paid": 0
+        },
+        {
+          "id": "fired/michael-cohen/apprentice",
+          "paid": 3322291723.418169
+        },
+        {
+          "id": "clipping/short-fingers/0",
+          "paid": 0
+        },
+        {
+          "id": "post/415361711529787392",
+          "paid": 0
+        },
+        {
+          "id": "fired/carolyn-kepcher/apprentice",
+          "paid": 603066426.4573654
+        },
+        {
+          "id": "post/332308211321425920",
+          "paid": 0
+        },
+        {
+          "id": "thing/walk-of-fame",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-steaks",
+          "paid": 0
+        },
+        {
+          "id": "clipping/time-cover/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/wrestlemania",
+          "paid": 0
+        },
+        {
+          "id": "thing/las-vegas",
+          "paid": 0
+        },
+        {
+          "id": "post/462822885048860672",
+          "paid": 0
+        },
+        {
+          "id": "hired/omarosa",
+          "paid": 0
+        },
+        {
+          "id": "thing/trump-soho",
+          "paid": 0
+        },
+        {
+          "id": "thing/waikiki",
+          "paid": 0
+        },
+        {
+          "id": "thing/palos-verdes",
+          "paid": 0
+        },
+        {
+          "id": "decision/trump-soho/1/0",
+          "paid": 0
+        },
+        {
+          "id": "hired/the-children",
+          "paid": 0
+        },
+        {
+          "id": "decision/palos-verdes/1/0",
+          "paid": 0
+        },
+        {
+          "id": "post/380401743198056448",
+          "paid": 0
+        },
+        {
+          "id": "clipping/eagle/0",
+          "paid": 0
+        },
+        {
+          "id": "hired/dennis-rodman",
+          "paid": 0
+        },
+        {
+          "id": "fired/dennis-rodman/apprentice",
+          "paid": 0
+        },
+        {
+          "id": "hired/felix-sater",
+          "paid": 0
+        },
+        {
+          "id": "thing/baja",
+          "paid": 0
+        },
+        {
+          "id": "decision/baja/1/0",
+          "paid": 57000000000
+        },
+        {
+          "id": "thing/portrait",
+          "paid": 0
+        },
+        {
+          "id": "thing/new-orleans",
+          "paid": 0
+        },
+        {
+          "id": "post/333714410088566784",
+          "paid": 0
+        },
+        {
+          "id": "fired/omarosa/apprentice",
+          "paid": 81470258322.7824
+        },
+        {
+          "id": "hired/bill-rancic",
+          "paid": 0
+        },
+        {
+          "id": "fired/bill-rancic/apprentice",
+          "paid": 0
+        },
+        {
+          "id": "thing/lowes-island",
+          "paid": 0
+        },
+        {
+          "id": "thing/chicago",
+          "paid": 0
+        },
+        {
+          "id": "decision/lowes-island/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/westchester",
+          "paid": 0
+        },
+        {
+          "id": "thing/winery",
+          "paid": 0
+        },
+        {
+          "id": "thing/jupiter",
+          "paid": 0
+        },
+        {
+          "id": "decision/chicago/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/doral",
+          "paid": 0
+        },
+        {
+          "id": "thing/ferry-point",
+          "paid": 0
+        },
+        {
+          "id": "fired/felix-sater/apprentice",
+          "paid": 10652543461.483225
+        },
+        {
+          "id": "decision/westchester/1/0",
+          "paid": 150000000000
+        },
+        {
+          "id": "clipping/golf-ball/1",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-757",
+          "paid": 0
+        },
+        {
+          "id": "decision/winery/1/0",
+          "paid": 82000000000
+        },
+        {
+          "id": "decision/jupiter/1/1",
+          "paid": 0
+        },
+        {
+          "id": "decision/doral/0/0",
+          "paid": 0
+        },
+        {
+          "id": "post/347191326112112640",
+          "paid": 0
+        },
+        {
+          "id": "thing/escalator",
+          "paid": 0
+        },
+        {
+          "id": "hired/billy-bush",
+          "paid": 0
+        },
+        {
+          "id": "fired/billy-bush/first-term",
+          "paid": 0
+        },
+        {
+          "id": "hired/harold-bornstein",
+          "paid": 0
+        },
+        {
+          "id": "thing/oklahoma-city",
+          "paid": 0
+        },
+        {
+          "id": "thing/dc-hotel",
+          "paid": 0
+        },
+        {
+          "id": "decision/dc-hotel/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/club-fee",
+          "paid": 0
+        },
+        {
+          "id": "thing/mr-brexit",
+          "paid": 0
+        },
+        {
+          "id": "thing/carrier",
+          "paid": 0
+        },
+        {
+          "id": "thing/convention",
+          "paid": 0
+        },
+        {
+          "id": "decision/club-fee/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-tape",
+          "paid": 0
+        },
+        {
+          "id": "fired/harold-bornstein/first-term",
+          "paid": 64260797970.90652
+        },
+        {
+          "id": "hired/steve-bannon",
+          "paid": 0
+        },
+        {
+          "id": "thing/inauguration",
+          "paid": 0
+        },
+        {
+          "id": "fired/steve-bannon/first-term",
+          "paid": 6013291269.54916
+        },
+        {
+          "id": "hired/anthony-scaramucci",
+          "paid": 0
+        },
+        {
+          "id": "clipping/five-words/0",
+          "paid": 0
+        },
+        {
+          "id": "post/829836231802515457",
+          "paid": 0
+        },
+        {
+          "id": "decision/convention/1/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/anthony-scaramucci/first-term",
+          "paid": 4813006572320.032
+        },
+        {
+          "id": "hired/sean-spicer",
+          "paid": 0
+        },
+        {
+          "id": "thing/charlottesville",
+          "paid": 0
+        },
+        {
+          "id": "thing/eight-samples",
+          "paid": 0
+        },
+        {
+          "id": "thing/cottage",
+          "paid": 0
+        },
+        {
+          "id": "thing/huntington",
+          "paid": 0
+        },
+        {
+          "id": "thing/keystone",
+          "paid": 0
+        },
+        {
+          "id": "thing/tax-cut",
+          "paid": 0
+        },
+        {
+          "id": "thing/stopover",
+          "paid": 0
+        },
+        {
+          "id": "decision/the-tape/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/erie",
+          "paid": 0
+        },
+        {
+          "id": "fired/sean-spicer/first-term",
+          "paid": 472885154252.7595
+        },
+        {
+          "id": "hired/rex-tillerson",
+          "paid": 0
+        },
+        {
+          "id": "decision/inauguration/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-jacket",
+          "paid": 0
+        },
+        {
+          "id": "thing/burgers",
+          "paid": 0
+        },
+        {
+          "id": "thing/lexington",
+          "paid": 0
+        },
+        {
+          "id": "decision/charlottesville/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/sharpie-map",
+          "paid": 0
+        },
+        {
+          "id": "fired/omarosa/first-term",
+          "paid": 149024824218591.4
+        },
+        {
+          "id": "fired/michael-cohen/first-term",
+          "paid": 23138918253867.75
+        },
+        {
+          "id": "thing/battle-creek",
+          "paid": 0
+        },
+        {
+          "id": "decision/cottage/1/0",
+          "paid": 0
+        },
+        {
+          "id": "hired/mike-pence",
+          "paid": 0
+        },
+        {
+          "id": "hired/rudy-giuliani",
+          "paid": 0
+        },
+        {
+          "id": "post/1267227396341669889",
+          "paid": 0
+        },
+        {
+          "id": "thing/sage-grouse",
+          "paid": 0
+        },
+        {
+          "id": "decision/keystone/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/farm-money",
+          "paid": 0
+        },
+        {
+          "id": "thing/foxconn",
+          "paid": 0
+        },
+        {
+          "id": "decision/tax-cut/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/g7",
+          "paid": 0
+        },
+        {
+          "id": "decision/erie/1/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/the-jacket/0/0",
+          "paid": 0
+        },
+        {
+          "id": "clipping/sharpie-map/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/sharpie-map/1/0",
+          "paid": 0
+        },
+        {
+          "id": "post/1217909231946477575",
+          "paid": 0
+        },
+        {
+          "id": "decision/g7/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/rex-tillerson/first-term",
+          "paid": 1073483573596741.6
+        },
+        {
+          "id": "post/1266354084036194306",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-briefings",
+          "paid": 0
+        },
+        {
+          "id": "thing/yuma-wall",
+          "paid": 0
+        },
+        {
+          "id": "thing/wilmington",
+          "paid": 0
+        },
+        {
+          "id": "thing/rome",
+          "paid": 0
+        },
+        {
+          "id": "thing/rushmore",
+          "paid": 0
+        },
+        {
+          "id": "thing/private-wall",
+          "paid": 0
+        },
+        {
+          "id": "decision/the-briefings/0/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/rudy-giuliani/first-term",
+          "paid": 360838069734030.6
+        },
+        {
+          "id": "decision/private-wall/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/election-2020",
+          "paid": 0
+        },
+        {
+          "id": "decision/election-2020/0/0",
+          "paid": 0
+        },
+        {
+          "id": "clipping/toilet/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/case-georgia/0/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/case-187/0/0",
+          "paid": 0
+        },
+        {
+          "id": "post/1323863787825438720",
+          "paid": 0
+        },
+        {
+          "id": "goodbye/mike-pence/exile",
+          "paid": 0
+        },
+        {
+          "id": "goodbye/omarosa/exile",
+          "paid": 1409808047300282.5
+        },
+        {
+          "id": "goodbye/michael-cohen/exile",
+          "paid": 127017218647759.17
+        },
+        {
+          "id": "hired/sidney-powell",
+          "paid": 0
+        },
+        {
+          "id": "thing/offical-card",
+          "paid": 0
+        },
+        {
+          "id": "thing/fund",
+          "paid": 0
+        },
+        {
+          "id": "hired/alina-habba",
+          "paid": 0
+        },
+        {
+          "id": "thing/saudi-golf",
+          "paid": 0
+        },
+        {
+          "id": "hired/walt-nauta",
+          "paid": 0
+        },
+        {
+          "id": "decision/fund/1/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-blog",
+          "paid": 0
+        },
+        {
+          "id": "thing/photo-book",
+          "paid": 0
+        },
+        {
+          "id": "thing/cullman",
+          "paid": 0
+        },
+        {
+          "id": "fired/alina-habba/exile",
+          "paid": 50632811009957.766
+        },
+        {
+          "id": "hired/mike-lindell",
+          "paid": 0
+        },
+        {
+          "id": "decision/case-boxes/0/0",
+          "paid": 0
+        },
+        {
+          "id": "thing/oman",
+          "paid": 0
+        },
+        {
+          "id": "thing/history-tour",
+          "paid": 0
+        },
+        {
+          "id": "thing/selma",
+          "paid": 0
+        },
+        {
+          "id": "thing/greenwood",
+          "paid": 0
+        },
+        {
+          "id": "thing/casper",
+          "paid": 0
+        },
+        {
+          "id": "thing/anchorage",
+          "paid": 0
+        },
+        {
+          "id": "thing/trading-cards",
+          "paid": 0
+        },
+        {
+          "id": "clipping/served/0",
+          "paid": 0
+        },
+        {
+          "id": "decision/case-company/1/1",
+          "paid": 0
+        },
+        {
+          "id": "decision/case-tuesday/1/1",
+          "paid": 0
+        },
+        {
+          "id": "thing/two-erics",
+          "paid": 0
+        },
+        {
+          "id": "decision/two-erics/1/0",
+          "paid": 0
+        },
+        {
+          "id": "fired/walt-nauta/exile",
+          "paid": 5588385119642164
+        },
+        {
+          "id": "hired/bill-zanker",
+          "paid": 0
+        },
+        {
+          "id": "thing/truth-social",
+          "paid": 0
+        },
+        {
+          "id": "thing/club-champion",
+          "paid": 0
+        },
+        {
+          "id": "thing/rapid-city",
+          "paid": 0
+        },
+        {
+          "id": "thing/the-suit",
+          "paid": 0
+        },
+        {
+          "id": "thing/mason-city",
+          "paid": 0
+        }
+      ],
+      "unread": [],
+      "seen": [
+        "first-cent",
+        "hired/john-barron",
+        "hired/matthew-calamari",
+        "thing/shore-haven",
+        "thing/grymes-hill",
+        "thing/beach-haven",
+        "thing/trump-village",
+        "fired/john-barron/trust-fund-kid",
+        "hired/fred-trump",
+        "fired/matthew-calamari/trust-fund-kid",
+        "hired/louise-sunshine",
+        "fired/fred-trump/trust-fund-kid",
+        "thing/sunnyside-towers",
+        "hired/roy-cohn",
+        "thing/patio-gardens",
+        "thing/wilshire-hall",
+        "thing/commodore",
+        "thing/convention-center",
+        "thing/rail-yards",
+        "thing/kendall-hall",
+        "thing/westminster-hall",
+        "thing/bonwit-teller",
+        "thing/park-briar",
+        "thing/nautilus-hall",
+        "thing/demolition",
+        "fired/louise-sunshine/trust-fund-kid",
+        "hired/ivana-trump",
+        "thing/grand-hyatt",
+        "thing/tysens-park-3",
+        "fired/roy-cohn/trust-fund-kid",
+        "thing/central-park-south",
+        "thing/trump-tower",
+        "fired/john-barron/casinos",
+        "thing/harrahs-trump-plaza",
+        "clipping/john-barron/0",
+        "clipping/pizza/0",
+        "thing/mar-a-lago",
+        "fired/ivana-trump/casinos",
+        "thing/wollman-rink",
+        "fired/matthew-calamari/casinos",
+        "thing/tyson-spinks",
+        "thing/trump-the-game",
+        "thing/trumps-castle",
+        "thing/full-page",
+        "fired/louise-sunshine/casinos",
+        "thing/tour-de-trump",
+        "hired/allen-weisselberg",
+        "thing/nj-generals",
+        "thing/plaza-hotel",
+        "clipping/sixty-eight",
+        "fired/roy-cohn/casinos",
+        "hired/barbara-res",
+        "thing/trump-princess",
+        "thing/penthouse-site",
+        "thing/trump-air",
+        "thing/trump-regency",
+        "thing/taj-mahal",
+        "fired/allen-weisselberg/casinos",
+        "hired/robert-trump",
+        "thing/trump-shuttle",
+        "fired/robert-trump/casinos",
+        "thing/empire-state",
+        "thing/40-wall-street",
+        "thing/miss-universe",
+        "thing/worlds-fair",
+        "thing/gm-building",
+        "fired/barbara-res/casinos",
+        "thing/trump-world-tower",
+        "thing/the-727",
+        "thing/the-apprentice",
+        "goodbye/louise-sunshine/apprentice",
+        "goodbye/roy-cohn/apprentice",
+        "goodbye/ivana-trump/apprentice",
+        "hired/mark-burnett",
+        "hired/michael-cohen",
+        "fired/matthew-calamari/apprentice",
+        "clipping/orangutan/0",
+        "thing/trump-university",
+        "thing/maison",
+        "fired/allen-weisselberg/apprentice",
+        "hired/keith-schiller",
+        "thing/trump-tampa",
+        "thing/trump-vodka",
+        "clipping/windmill/3",
+        "fired/keith-schiller/apprentice",
+        "thing/bedminster",
+        "fired/mark-burnett/apprentice",
+        "hired/carolyn-kepcher",
+        "fired/michael-cohen/apprentice",
+        "clipping/short-fingers/0",
+        "fired/carolyn-kepcher/apprentice",
+        "thing/walk-of-fame",
+        "thing/trump-steaks",
+        "clipping/time-cover/0",
+        "thing/wrestlemania",
+        "thing/las-vegas",
+        "hired/omarosa",
+        "thing/trump-soho",
+        "thing/waikiki",
+        "thing/palos-verdes",
+        "hired/the-children",
+        "clipping/eagle/0",
+        "hired/dennis-rodman",
+        "fired/dennis-rodman/apprentice",
+        "hired/felix-sater",
+        "thing/baja",
+        "thing/portrait",
+        "thing/new-orleans",
+        "fired/omarosa/apprentice",
+        "hired/bill-rancic",
+        "fired/bill-rancic/apprentice",
+        "thing/lowes-island",
+        "thing/chicago",
+        "thing/westchester",
+        "thing/winery",
+        "thing/jupiter",
+        "thing/doral",
+        "thing/ferry-point",
+        "fired/felix-sater/apprentice",
+        "clipping/golf-ball/1",
+        "thing/the-757",
+        "thing/escalator",
+        "hired/billy-bush",
+        "fired/billy-bush/first-term",
+        "hired/harold-bornstein",
+        "thing/oklahoma-city",
+        "thing/dc-hotel",
+        "thing/club-fee",
+        "thing/mr-brexit",
+        "thing/carrier",
+        "thing/convention",
+        "thing/the-tape",
+        "fired/harold-bornstein/first-term",
+        "hired/steve-bannon",
+        "thing/inauguration",
+        "fired/steve-bannon/first-term",
+        "hired/anthony-scaramucci",
+        "clipping/five-words/0",
+        "fired/anthony-scaramucci/first-term",
+        "hired/sean-spicer",
+        "thing/charlottesville",
+        "thing/eight-samples",
+        "thing/cottage",
+        "thing/huntington",
+        "thing/keystone",
+        "thing/tax-cut",
+        "thing/stopover",
+        "thing/erie",
+        "fired/sean-spicer/first-term",
+        "hired/rex-tillerson",
+        "thing/the-jacket",
+        "thing/burgers",
+        "thing/lexington",
+        "thing/sharpie-map",
+        "fired/omarosa/first-term",
+        "fired/michael-cohen/first-term",
+        "thing/battle-creek",
+        "hired/mike-pence",
+        "hired/rudy-giuliani",
+        "thing/sage-grouse",
+        "thing/farm-money",
+        "thing/foxconn",
+        "thing/g7",
+        "clipping/sharpie-map/0",
+        "fired/rex-tillerson/first-term",
+        "thing/the-briefings",
+        "thing/yuma-wall",
+        "thing/wilmington",
+        "thing/rome",
+        "thing/rushmore",
+        "thing/private-wall",
+        "fired/rudy-giuliani/first-term",
+        "thing/election-2020",
+        "clipping/toilet/0",
+        "goodbye/mike-pence/exile",
+        "goodbye/omarosa/exile",
+        "goodbye/michael-cohen/exile",
+        "hired/sidney-powell",
+        "thing/offical-card",
+        "thing/fund",
+        "hired/alina-habba",
+        "thing/saudi-golf",
+        "hired/walt-nauta",
+        "thing/the-blog",
+        "thing/photo-book",
+        "thing/cullman",
+        "fired/alina-habba/exile",
+        "hired/mike-lindell",
+        "thing/oman",
+        "thing/history-tour",
+        "thing/selma",
+        "thing/greenwood",
+        "thing/casper",
+        "thing/anchorage",
+        "thing/trading-cards",
+        "clipping/served/0",
+        "thing/two-erics",
+        "fired/walt-nauta/exile",
+        "hired/bill-zanker",
+        "thing/truth-social",
+        "thing/club-champion",
+        "thing/rapid-city",
+        "thing/the-suit",
+        "thing/mason-city"
+      ],
+      "decided": 52,
+      "crossed": 13,
+      "news": [],
+      "told": 0,
+      "held": true
+    },
+    "achievements": {
+      "earned": {
+        "self-made": 1,
+        "first-in-his-class": 1,
+        "countersue": 1,
+        "a-small-loan": 1,
+        "john-barron": 1,
+        "cheese-sandwiches": 1,
+        "artistic-merit": 1,
+        "millionaire-at-eight": 1,
+        "thirteen-cents": 1,
+        "musty-carpet": 1,
+        "not-an-orangutan": 1,
+        "with-a-squeegee": 1,
+        "covfefe": 1,
+        "learned-it-from-a-tweet": 1,
+        "one-scaramucci": 1,
+        "hamberders": 1,
+        "fall-guy": 1,
+        "in-the-mail": 1,
+        "landscaped": 1,
+        "petfinder": 1,
+        "beautiful-blue-eyes": 1,
+        "shark-or-battery": 1,
+        "one-more-than-we-have": 1,
+        "half-a-scaramucci": 1,
+        "no-such-job": 1,
+        "claims": 1,
+        "smallest-of-its-kind": 1
+      },
+      "fresh": [],
+      "unopened": []
+    },
+    "posting": {
+      "typed": 0,
+      "posts": 14,
+      "nightPosts": 0,
+      "seen": [
+        "https://twitter.com/realDonaldTrump/status/313976195265986560",
+        "https://twitter.com/realDonaldTrump/status/516382177798680576",
+        "https://twitter.com/realDonaldTrump/status/402930918975086592",
+        "https://twitter.com/realDonaldTrump/status/415361711529787392",
+        "https://twitter.com/realDonaldTrump/status/332308211321425920",
+        "https://twitter.com/realDonaldTrump/status/462822885048860672",
+        "https://twitter.com/realDonaldTrump/status/380401743198056448",
+        "https://twitter.com/realDonaldTrump/status/333714410088566784",
+        "https://twitter.com/realDonaldTrump/status/347191326112112640",
+        "https://twitter.com/realDonaldTrump/status/829836231802515457",
+        "https://twitter.com/realDonaldTrump/status/1267227396341669889",
+        "https://twitter.com/realDonaldTrump/status/1217909231946477575",
+        "https://twitter.com/realDonaldTrump/status/1266354084036194306",
+        "https://twitter.com/realDonaldTrump/status/1323863787825438720"
+      ],
+      "pays": 2.5,
+      "left": 0
+    },
+    "second-term": {
+      "fights": [],
+      "taken": [],
+      "missed": [],
+      "now": null,
+      "left": 0,
+      "checks": 0,
+      "paid": 0,
+      "wait": 1000000,
+      "judges": {
+        "ballroom": 1000000,
+        "arch": 1000000,
+        "china": 1000000,
+        "kennedy-center": 1000000,
+        "golf": 1000000
+      },
+      "news": [],
+      "told": 0
+    }
+  }
+}
