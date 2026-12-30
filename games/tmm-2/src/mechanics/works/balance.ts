@@ -85,7 +85,7 @@ export const DEALS = { steal: 4.8, good: 2.2, poor: 0.45, dud: 0.21 };
 /** Putting more into something he has. Each time adds what the thing paid at first, and the next time costs this many times as much. */
 export const MORE = { first: 5, grows: 1.3 };
 /** What makes one thing pay more: how often he has to have bought into it, what it costs in times its first price, and what it does. */
-export const UPGRADE = { needs: 3, price: 20, times: 2 };
+export const UPGRADE = { needs: 3, price: 10, times: 2 };
 
 /** Once he has put more into things this often, nobody has to show him how. */
 export const LEARNED = 3;

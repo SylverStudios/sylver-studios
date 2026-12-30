@@ -100,6 +100,14 @@ function gain(state: GameState, id: string): string {
       : "";
 }
 
+/** For somebody who leaves or comes back: his raises are not lost. */
+function kept(state: GameState, id: string): string {
+  const { raises } = cronyOf(state, id);
+  return raises === 0
+    ? ""
+    : `, with the ${raises === 1 ? "raise" : `${raises} raises`} you gave ${PRONOUNS[person(id).they].them}`;
+}
+
 /** What the next raise does: the money first, if it shows in the income, and then what the row will say. */
 function raised(state: GameState, id: string): string {
   const def = person(id);
@@ -294,7 +302,7 @@ export const TIPS = {
       : ` Wait until ${they} turn${s}, and it pays ${SEVERANCE.turned / SEVERANCE.loyal} times as much.`;
     return {
       title,
-      body: `${what}${wait} ${They} can be hired again after ${AWAY_SECONDS.left} seconds.`,
+      body: `${what}${wait} ${They} can be hired again after ${AWAY_SECONDS.left} seconds${kept(state, id)}.`,
     };
   },
 
@@ -327,7 +335,7 @@ export const TIPS = {
     }
     return {
       title: def.name,
-      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}.${def.intro ? ` ${def.intro.text}` : ""}`,
+      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}${kept(state, id)}.${def.intro ? ` ${def.intro.text}` : ""}`,
     };
   },
 

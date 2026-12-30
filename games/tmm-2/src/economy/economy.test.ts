@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from "vite-plus/test";
 import { TRANSITIONS } from "../content/story.ts";
 import { works } from "../mechanics/works/model.ts";
-import { CLICK, DENOMINATIONS } from "./balance.ts";
+import { CLICK, MONEY } from "./balance.ts";
 import { CLICKS_PER_WITHDRAWAL, SECONDS_PER_WITHDRAWAL } from "./cronies.ts";
 import { advance, billOf, click, createGame, earn, hire, rates, spend } from "./economy.ts";
 import type { GameState } from "./economy.ts";
@@ -22,12 +22,11 @@ describe("clicking", () => {
     }
   });
 
-  it("throws the largest money there is that it pays", () => {
+  it("throws every kind of money in turn, the next once he has made enough in all", () => {
     expect(billOf(createGame())).toBe(0);
-    const owner = works.put(rich(), { done: ["grand-hyatt"] });
-    const bill = DENOMINATIONS[billOf(owner)]!;
-    expect(bill).toBeGreaterThan(1);
-    expect(bill).toBeLessThanOrEqual(rates(owner).perClick);
+    MONEY.forEach(({ from }, i) => {
+      expect(billOf({ ...createGame(), lifetimeEarned: from })).toBe(i);
+    });
   });
 });
 

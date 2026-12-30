@@ -8,7 +8,7 @@ import { fetchBank, trumpQuotes } from "./content/news.ts";
 import type { NewsItem } from "./content/news.ts";
 import { TRANSITIONS } from "./content/story.ts";
 import type { Milestone } from "./content/story.ts";
-import { DENOMINATIONS, SMALLEST_BILL } from "./economy/balance.ts";
+import { MONEY } from "./economy/balance.ts";
 import { calledBy, exitOf, leavingOf, partingOf, person } from "./economy/cronies.ts";
 import {
   hiredLine,
@@ -1004,7 +1004,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.audio.speak("click");
     }
-    const sound = DENOMINATIONS[billOf(state)]! < SMALLEST_BILL ? "click-coin" : "click-bill";
+    const sound = MONEY[billOf(state)]?.isCoin ? "click-coin" : "click-bill";
     this.audio.play(sound, 0.55, 0.92 + excitement * 0.45);
     if (first) {
       this.firstCent(x, y);
@@ -1213,9 +1213,9 @@ export class GameScene extends Phaser.Scene {
 
   private withdrawal(at: Point): void {
     const { state } = this.session;
-    const { withdrawal } = rates(state);
+    const { withdrawal, perClick } = rates(state);
     this.audio.play("withdrawal", 0.3);
-    const bills = Math.min(8, Math.ceil(withdrawal / DENOMINATIONS[billOf(state)]!));
+    const bills = Math.min(8, Math.ceil(withdrawal / perClick));
     for (let i = 0; i < bills; i++) {
       this.juice.deliver(at, this.cash.point, billOf(state));
     }
