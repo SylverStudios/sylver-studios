@@ -101,7 +101,7 @@ export const MORE_TIP: Tip = {
 /** For whoever wants the sum done for him: what each dollar brings in, if all of them are back in so many seconds. */
 function perDollar(back: number): string {
   const cents = 100 / back;
-  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
+  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 3 : cents < 1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
 }
 
 /** What a thing does, as the shop says it. */

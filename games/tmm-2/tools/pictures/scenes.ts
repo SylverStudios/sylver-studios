@@ -120,6 +120,12 @@ export const SCENES = {
     shows: ({ state }) => state.mechanics["works"]?.["won"] === 6300,
   },
 
+  nodding: {
+    about: "He is about to nod off",
+    save: halfway("casinos", { idle: 109 }),
+    steps: (game) => start(game, 5),
+    shows: ({ state }) => state.idle >= 108 && state.idle < 120,
+  },
   asleep: {
     about: "He has fallen asleep",
     save: halfway("second-term", { idle: 115 }),
