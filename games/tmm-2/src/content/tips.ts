@@ -346,8 +346,4 @@ export const TIPS = {
       body: `${count} ${count === 1 ? "person wants" : "people want"} this place. This shows you the next one, and costs nothing.`,
     };
   },
-
-  hotkey: (what: string, key: string): Tip => {
-    return { title: `KEY ${key}`, body: `Press ${key} on your keyboard to buy ${what}.` };
-  },
 };
