@@ -1,5 +1,4 @@
 import { PALETTE } from "../../art/art.ts";
-import { transcriptOf } from "../../audio/transcripts.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import { tightMoney } from "../../economy/format.ts";
@@ -15,7 +14,7 @@ import { LastPage } from "./last-page.ts";
 import { thingOf } from "./things.ts";
 import { answer, onTheTable, putAway, sellsAgain, works } from "./model.ts";
 import { pictureOf } from "../reading/readings.ts";
-import { SPOKEN, spokenOn } from "./spoken.ts";
+import { spokenOn } from "./spoken.ts";
 import { Tray } from "./buff-tray.ts";
 import { aboutOf, changes, entails } from "./words.ts";
 
@@ -25,12 +24,6 @@ type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
 
 const outcomeName = ({ thing, said }: OnTable): string =>
   `outcome/${thing}/${said?.answer}/${said?.outcome}`;
-
-/** What he says out loud goes under what is written. */
-const withWords = (text: string, about: string): string => {
-  const words = transcriptOf(SPOKEN[about]?.clip ?? "");
-  return words ? `${text}\n“${words}”` : text;
-};
 
 const verdict = (state: GameState, table: OnTable): Told => {
   const { stamp = "", good = true, result = "" } = table.outcome ?? {};
@@ -42,7 +35,7 @@ const verdict = (state: GameState, table: OnTable): Told => {
   return {
     stamp: withYears(dilemma, stamp),
     good,
-    result: withWords(withYears(dilemma, result), outcomeName(table)),
+    result: withYears(dilemma, result),
     said,
     changes: changes(state),
     after,
@@ -89,7 +82,7 @@ const view: MakeView = (stage) => {
     }
   };
 
-  const sheet = new Card(scene, stage.floor, stage.tips, press);
+  const sheet = new Card(stage, press);
   const tray = new Tray(scene, stage.tips, () => stage.state);
 
   const veil = scene.add
@@ -127,7 +120,7 @@ const view: MakeView = (stage) => {
       picture: pictureOf(subjectOf(thing).art),
       about: aboutOf(subjectOf(thing)),
       heading,
-      text: withWords(withYears(dilemma, text), `thing/${thing}`),
+      text: withYears(dilemma, text),
       era: stage.look,
       offers: answers.map((each, i) => ({
         says: withYears(dilemma, each.says),
@@ -276,6 +269,9 @@ const view: MakeView = (stage) => {
       const table = onTheTable(stage.state);
       if (!table || key === " " || key === "?") {
         return false;
+      }
+      if (sheet.key(key)) {
+        return true;
       }
       if (table.said) {
         if (key === "enter" && !repeat) {

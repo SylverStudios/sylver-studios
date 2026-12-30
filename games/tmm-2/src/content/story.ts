@@ -12,11 +12,9 @@ interface Fact {
 export type Milestone = readonly [title: string, note: string];
 
 export interface Transition {
-  /** His real words, and where they are from. */
-  quote: string;
-  where: string;
-  source: string;
-  second_source?: string;
+  /** Something he wrote as it began, and where. */
+  post?: { quote: string; where: string; source: string };
+  /** What he says as the curtain opens. */
   voice: VoiceMoment;
   /** Something true about what was just bought. */
   fact: Fact;
@@ -25,9 +23,6 @@ export interface Transition {
 /** What plays between eras, by the era that begins. */
 export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Transition>> = {
   casinos: {
-    quote: "If I were humble, you wouldn't have a building like this",
-    where: "Inside Edition, April 1990",
-    source: "https://www.youtube.com/watch?v=MQ-bBhHEs5E",
     voice: "era-casinos",
     fact: {
       text: "Trump Tower has 58 floors. The top one is numbered 68.",
@@ -39,10 +34,6 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   apprentice: {
-    quote: "I was seriously in trouble. I was billions of dollars in debt.",
-    where: "The Apprentice, first episode, January 8, 2004",
-    source: "https://www.youtube.com/watch?v=5ZXgzxGyxWM",
-    second_source: "https://www.npr.org/transcripts/555768139",
     voice: "era-apprentice",
     fact: {
       text: "The first season paid $25,000 an episode. For the second you asked for $6 million an episode.",
@@ -52,10 +43,6 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   "first-term": {
-    quote: "Whoa. That is some group of people. Thousands.",
-    where: "Trump Tower, June 16, 2015",
-    source: "https://www.youtube.com/watch?v=apjNfkysjbM",
-    second_source: "https://www.cnn.com/TRANSCRIPTS/1506/16/ath.01.html",
     voice: "era-first-term",
     fact: {
       text: "A casting company had offered background actors $50 each to come and cheer.",
@@ -66,9 +53,11 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   exile: {
-    quote: "I WON THIS ELECTION, BY A LOT!",
-    where: "Twitter, November 7, 2020",
-    source: "https://twitter.com/realDonaldTrump/status/1325099845045071873",
+    post: {
+      quote: "I WON THIS ELECTION, BY A LOT!",
+      where: "Twitter, November 7, 2020",
+      source: "https://twitter.com/realDonaldTrump/status/1325099845045071873",
+    },
     voice: "era-exile",
     fact: {
       text: "The Washington Post counted 30,573 false or misleading claims over the four years.",
@@ -80,10 +69,6 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   "second-term": {
-    quote: "The golden age of America begins right now.",
-    where: "Inaugural address, January 20, 2025",
-    source: "https://www.youtube.com/watch?v=WQuk73KIqZ8",
-    second_source: "https://www.whitehouse.gov/remarks/2025/01/the-inaugural-address/",
     voice: "era-second-term",
     fact: {
       text: "You won 312 electoral votes to 226, and 49.8% of the popular vote.",

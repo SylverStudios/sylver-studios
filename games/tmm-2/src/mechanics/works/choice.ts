@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { Spring } from "../../juice/spring.ts";
-import type { Tips } from "../../ui/tips.ts";
 import type { Glance, Part } from "./words.ts";
 
 export interface Offer {
@@ -42,7 +41,7 @@ export class Choice {
   private size = { width: 10, height: 10 };
   private hovered = false;
 
-  constructor(scene: Phaser.Scene, color: number, tips: Tips, press: () => void) {
+  constructor(scene: Phaser.Scene, color: number, press: (pointer: Phaser.Input.Pointer) => void) {
     this.scene = scene;
     this.color = color;
     this.plate = scene.add.graphics();
@@ -60,7 +59,7 @@ export class Choice {
       .on("pointerout", () => this.hover(false))
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         this.hop.kick(-2);
-        tips.tap(pointer, press);
+        press(pointer);
       });
     this.root = scene.add.container(0, 0, [this.plate, this.says, this.lines, this.key, this.zone]);
   }

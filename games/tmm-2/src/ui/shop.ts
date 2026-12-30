@@ -8,6 +8,7 @@ import { PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { ARROW, drawArrow, drawSign } from "./arrow.ts";
 import { ShopButton } from "./button.ts";
 import type { ButtonFace, ButtonOptions } from "./button.ts";
 import { FINGER, NARROW, NEWS, share, shelve } from "./shelves.ts";
@@ -45,8 +46,8 @@ const FLICK = 160;
 const MOVING = 4;
 /** A finger that has stood still for so many milliseconds before it lifts is no flick. */
 const FRESH = 80;
-/** An arrow and the plate it is on, and how wide a press counts for it. */
-const ARROW = { width: 20, height: 10, reach: 33 };
+/** How wide a press counts for an arrow. */
+const REACH = 33;
 /** Above the rows, from the bottom up: the names of the lists, what hides the rows that have gone by, the tabs, the arrows. */
 const OVER = { head: 0.1, back: 0.2, tab: 0.3, arrow: 0.4 };
 /** Under the news. */
@@ -739,7 +740,6 @@ export class Shop {
     const { x, width } = this.area;
     const { y, foot, head } = this.list;
     const reach = this.touch === null ? 18 : Math.ceil(FINGER.good / this.touch);
-    const { tab, plate: sign } = look(this.look);
     const news = foot + NEWS;
     const left = x + width - 1 - ARROW.width;
     for (const { way, art, zone } of this.arrows) {
@@ -750,26 +750,12 @@ export class Shop {
       if (!there) {
         continue;
       }
-      const top = way < 0 ? y : news - ARROW.height - 1;
-      if (way > 0) {
-        art.fillStyle(sign.trim).fillRect(left - 1, top - 1, ARROW.width + 2, ARROW.height + 2);
-        art.fillStyle(tab.open).fillRect(left, top, ARROW.width, ARROW.height + 1);
+      if (way < 0) {
+        drawArrow(art, left + ARROW.width / 2, y + Math.floor((head - 6) / 2), way);
+      } else {
+        drawSign(art, left, news - ARROW.height - 1, way, look(this.look));
       }
-      const middle = left + ARROW.width / 2;
-      const high = top + (way < 0 ? Math.floor((head - 6) / 2) : 3);
-      for (const [color, rim] of [
-        [PALETTE.ink, 1],
-        [PALETTE.gold, 0],
-      ] as const) {
-        art.fillStyle(color);
-        for (let row = 0; row < 5; row++) {
-          const half = (way < 0 ? row : 4 - row) + 1;
-          art.fillRect(middle - half - rim, high + row - rim, (half + rim) * 2, 1 + rim * 2);
-        }
-      }
-      zone
-        .setPosition(x + width - ARROW.reach, way < 0 ? y - 1 : news - reach)
-        .setSize(ARROW.reach, reach);
+      zone.setPosition(x + width - REACH, way < 0 ? y - 1 : news - reach).setSize(REACH, reach);
     }
   }
 

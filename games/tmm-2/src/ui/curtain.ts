@@ -12,7 +12,7 @@ const OPEN_MS = 460;
 const LEAST_MS = 900;
 const FOLD = 26;
 
-/** Velvet curtains that close on one era and open on the next, with his own words between. */
+/** Velvet curtains that close on one era and open on the next. */
 export class Curtain {
   private readonly scene: Phaser.Scene;
   private readonly settings: Readonly<Settings>;
@@ -157,8 +157,12 @@ export class Curtain {
     const stack = [
       [years, 4],
       [name, 14],
-      [quote, 5],
-      [where, 20],
+      ...(quote.text === ""
+        ? []
+        : ([
+            [quote, 5],
+            [where, 20],
+          ] as const)),
       [fact, 16],
       [go, 0],
     ] as const;
@@ -184,11 +188,11 @@ export class Curtain {
 
   private write(next: Exclude<EraId, "trust-fund-kid">): void {
     const { name, years } = era(next);
-    const { quote, where, fact } = TRANSITIONS[next];
+    const { post, fact } = TRANSITIONS[next];
     this.lines.years.setText(years.toUpperCase());
     this.lines.name.setText(name.toUpperCase());
-    this.lines.quote.setText(`“${quote}”`);
-    this.lines.where.setText(`– DONALD TRUMP, ${where.toUpperCase()}`);
+    this.lines.quote.setText(post ? `“${post.quote}”` : "");
+    this.lines.where.setText(post ? `– DONALD TRUMP, ${post.where.toUpperCase()}` : "");
     this.lines.fact.setText(fact.text.toUpperCase());
   }
 

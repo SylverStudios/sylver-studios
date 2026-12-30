@@ -42,6 +42,7 @@ import { Views } from "./stage/views.ts";
 import { Session } from "./session.ts";
 import { againPage } from "./ui/again-page.ts";
 import { Banner } from "./ui/banner.ts";
+import { Bubble } from "./ui/bubble.ts";
 import type { ShopButton } from "./ui/button.ts";
 import { CashReadout } from "./ui/cash.ts";
 import { Curtain } from "./ui/curtain.ts";
@@ -143,6 +144,7 @@ export class GameScene extends Phaser.Scene {
   private room!: Room;
   private look!: EraId;
   private trump!: Trump;
+  private bubble!: Bubble;
   private cash!: CashReadout;
   private map!: EraMap;
   private mapPlay!: MapPlay;
@@ -232,6 +234,7 @@ export class GameScene extends Phaser.Scene {
     this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
       this.withdraw(pointer.worldX, pointer.worldY),
     );
+    this.bubble = new Bubble(this, this.trump);
     this.cash = new CashReadout(this, this.look);
     this.juice.keepClear = () => [
       this.cash.bounds,
@@ -385,7 +388,8 @@ export class GameScene extends Phaser.Scene {
       const phone = this.phoneAt();
       return phone && say("phone", "POST IT", 500, below(phone));
     }
-    const him: Spot = { ...this.trump.chest, way: "up" };
+    const speaks = this.bubble.bounds !== null;
+    const him: Spot = speaks ? this.trump.shoulder : { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
     const point = (button: ShopButton | undefined): Spot | null => {
       const way = this.shop.way(button);
@@ -395,9 +399,9 @@ export class GameScene extends Phaser.Scene {
       if (way.to === "tab") {
         return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
       }
-      // Beside what he has are his phone, his face and his hands, so nothing but the row lights up.
+      // Beside what he has are his phone, his face and his hands, so nothing but the row lights up. The same goes for whatever he is saying.
       const spot = after(way.at, this.trump.tie);
-      return way.under ? { ...spot, frame: way.at, silent: true } : spot;
+      return way.under || speaks ? { ...spot, frame: way.at, silent: true } : spot;
     };
     const [lot] = this.rows.build;
     const [next] = forSale(state, "build");
@@ -531,6 +535,7 @@ export class GameScene extends Phaser.Scene {
       overlays: this.overlays,
       map: this.map,
       trump: this.trump,
+      bubble: this.bubble,
       settings: this.settings.now,
       crossed: { x: 0, y: 0 },
       landed: null,
@@ -648,6 +653,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.trump.update(delta, this.settings.now.reducedMotion, this.audio.voice, left);
+    this.bubble.update(delta, this.audio, {
+      asleep,
+      covered: this.covered,
+      swept: this.curtain.open || this.views.covering,
+      calm: this.settings.now.reducedMotion,
+    });
     this.dusk.show(asleep, this.settings.now.reducedMotion);
     this.shop.update(delta);
     this.ticker.update(flow);
@@ -684,7 +695,7 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const wake = {
       nudge: { at: "asleep", says: "WAKE HIM UP", afterMs: 900, inTheDark: true },
-      spot: this.trump.wakeSpot(layout(width, height).ticker.y),
+      spot: this.trump.wakeSpot(layout(width, height).ticker.y, this.bubble.bounds !== null),
     };
     const next = this.covered ? null : asleep ? wake : this.hint();
     this.guide.update(delta, next && next.nudge, next && next.spot, this.beingRead);
@@ -852,6 +863,7 @@ export class GameScene extends Phaser.Scene {
     const spots = layout(width, height);
     this.room.place(spots);
     this.trump.place(spots.trump);
+    this.bubble.place(spots);
 
     this.cash.place(spots.cash);
     this.bar = BAR_STAYS_AWAKE ? DOCK.map((id) => dockButton(spots.dock, id)) : [];
@@ -1215,9 +1227,10 @@ export class GameScene extends Phaser.Scene {
       () => {
         this.decorate();
         this.audio.play("build-thud", 0.8);
-        this.audio.speak(TRANSITIONS[next].voice);
+        this.audio.hush();
       },
       () => {
+        this.audio.speak(TRANSITIONS[next].voice);
         this.audio.follow(next);
         this.audio.play("crowd-cheer", 0.7);
         this.audio.play("fanfare", 0.6);
