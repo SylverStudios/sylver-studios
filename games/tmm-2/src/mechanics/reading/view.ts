@@ -332,7 +332,7 @@ export function moments(stage: Stage, find: Find): Moments {
       .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
       .setDepth(LAYER.sheet);
     open = { item, at: scene.time.now, root, bounds };
-    stage.note((state) => read(state, item.id));
+    stage.reads((state) => read(state, item.id));
     return true;
   };
 

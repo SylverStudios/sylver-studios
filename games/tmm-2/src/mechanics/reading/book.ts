@@ -115,9 +115,7 @@ export function receipts(stage: Stage): void {
     const go = (where: number | null): void => {
       open = where;
       const opened = where === null ? undefined : all[where];
-      if (opened) {
-        stage.note((state) => read(state, opened.id));
-      }
+      stage.reads((state) => (opened ? read(state, opened.id) : state));
       audio.play("ui-press", 0.4);
       overlays.build();
     };

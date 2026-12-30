@@ -9,7 +9,6 @@ import { pitch, TIPS } from "./tips.ts";
 const base: GameState = {
   ...works.put(createGame(), { done: ["shore-haven"] }),
   era: "casinos",
-  mintTier: 4,
 };
 const office = (id: string, served = 0, from = base): GameState => ({
   ...from,

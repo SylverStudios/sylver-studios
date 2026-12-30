@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { spokenOn } from "../works/spoken.ts";
-import { isAsleep } from "../../economy/economy.ts";
+import { billOf, isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -589,7 +589,7 @@ const view: MakeView = (stage) => {
   /** The whole of it, out of somebody's hands and into the bank. */
   const pay = ({ x, y }: Point, money: number, count: number): void => {
     juice.burst(x, y, {
-      frame: stage.state.mintTier,
+      frame: billOf(stage.state),
       count,
       power: 1.3,
       spread: 2,

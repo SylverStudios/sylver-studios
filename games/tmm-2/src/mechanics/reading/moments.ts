@@ -2,7 +2,7 @@ import { lingerOf } from "../../audio/linger.ts";
 import { exitOf, leavingOf, partingOf, person } from "../../economy/cronies.ts";
 import type { Exit } from "../../economy/cronies.ts";
 import { eraNamed } from "../../economy/eras.ts";
-import { hiredLine } from "../../economy/economy.ts";
+import { cronyOf, hiredLine } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { ACHIEVEMENTS } from "../achievements/list.ts";
@@ -62,7 +62,7 @@ function made(state: GameState, { id, paid }: Item): Moment | null {
       const { name } = person(which);
       return {
         name,
-        words: hiredLine(person(which))[1],
+        words: hiredLine(person(which), cronyOf(state, which).raises)[1],
         at: "crony",
         which,
         seconds: LONG,

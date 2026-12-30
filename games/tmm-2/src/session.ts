@@ -8,7 +8,6 @@ import {
   raise,
   restart,
   rouse,
-  upgradeMint,
 } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
@@ -178,7 +177,12 @@ export class Session {
     return this.note(() => next && rouse(next));
   }
 
-  /** Writes down something that the player did not do, or only read. It keeps nobody awake. */
+  /** The player opens something to read. It keeps him awake, but wakes nobody, and can be done while he sleeps. */
+  reads(change: (state: GameState) => GameState): boolean {
+    return this.note((state) => (isAsleep(state) ? change(state) : rouse(change(state))));
+  }
+
+  /** Writes down something that the player did not do. It keeps nobody awake. */
   note(change: (state: GameState) => GameState | null): boolean {
     const next = change(this.state);
     if (!next) {
@@ -207,9 +211,5 @@ export class Session {
 
   fire(id: string): boolean {
     return this.act((state) => fire(state, id));
-  }
-
-  upgradeMint(): boolean {
-    return this.act(upgradeMint);
   }
 }

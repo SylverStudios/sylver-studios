@@ -121,7 +121,7 @@ describe("every achievement", () => {
 
     const told = announced(date(state, 1234)!, achievements.of(state).fresh);
     expect(achievements.of(told).earned[id]).toBe(1234);
-    const again = tick(emit(tick(told, 1), { type: "mint" }), 1);
+    const again = tick(emit(tick(told, 1), { type: "click" }), 1);
     expect(achievements.of(again).fresh).not.toContain(id);
     expect(achievements.of(again).earned[id]).toBe(1234);
   });

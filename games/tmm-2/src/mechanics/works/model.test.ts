@@ -11,7 +11,6 @@ import {
   isStill,
   rates,
   restart,
-  upgradeMint,
 } from "../../economy/economy.ts";
 import { person, SWEAT_SECONDS } from "../../economy/cronies.ts";
 import type { GameState } from "../../economy/economy.ts";
@@ -306,7 +305,6 @@ describe("a dilemma", () => {
   it("locks everything there is to buy, while money comes in", () => {
     const open = asked("bonwit-teller");
     expect(forSale(open, "build").some((thing) => canBuy(open, thing))).toBe(false);
-    expect(upgradeMint(open)).toBeNull();
     expect(hire(open, "fred-trump")).toBeNull();
     expect(wait({ ...open, cash: 0 }, 2).cash).toBeGreaterThan(0);
   });

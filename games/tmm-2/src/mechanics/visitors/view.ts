@@ -1,7 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
 import { ALL_LINES } from "../../audio/voice.ts";
-import { isAsleep } from "../../economy/economy.ts";
+import { billOf, isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -135,7 +135,7 @@ const view: MakeView = (stage) => {
     }
     if (made > 0) {
       juice.burst(at.x, at.y, {
-        frame: stage.state.mintTier,
+        frame: billOf(stage.state),
         count: 3,
         power: 0.8,
         target: stage.till,
@@ -235,7 +235,7 @@ const view: MakeView = (stage) => {
     }
     if (good && pay >= 1) {
       juice.burst(spot.x, spot.y, {
-        frame: stage.state.mintTier,
+        frame: billOf(stage.state),
         count: 26,
         power: 1.2,
         spread: 1.8,

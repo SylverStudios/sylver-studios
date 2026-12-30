@@ -1,6 +1,6 @@
 import { idsOf } from "../command.ts";
 
-/** Everybody who can play, and what they do. All of them click four times a second, but for the one who is fast. */
+/** Everybody who can play, and what they do. All of them click four times a second, but for those who are about clicking. */
 export const PLAYERS = {
   good: "The game's own good player, who buys by what pays back soonest. The pacing test plays him",
   thinks: "Reads every figure and decides at once",
@@ -19,6 +19,12 @@ export const PLAYERS = {
   "gives-no-raise": "Buys well, and never gives a raise",
   "lets-them-flip": "Buys well, and never fires anybody in time",
   fast: "Thinks, and clicks ten times a second",
+  "clicks-once": "Buys well, and clicks once a second",
+  "clicks-ten": "Buys well, and clicks ten times a second",
+  "never-clicks": "Buys well, and never clicks again once he owns something",
+  reads:
+    "Never clicks once he owns something, and stops to read every moment with its story, every card, every introduction and every curtain, at 238 words a minute",
+  "reads-more": "The same, with one and a half times as much to read",
   "in-order": "Buys the first row of the shop he can pay for",
   "only-new": "Never uses UPGRADE",
   "as-he-did": "Buys well, and answers every card as Trump really did",

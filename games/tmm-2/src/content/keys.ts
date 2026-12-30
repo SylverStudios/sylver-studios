@@ -21,7 +21,6 @@ export function keyList(era: EraId): KeyList {
       ["SPACE", "Click yourself"],
       ["1 TO 9", "Buy that row, or answer a card"],
       ...(groupsOf(era).length > 1 ? [["0", "Turn to the next tab"] as const] : []),
-      ["M", "Bigger money"],
       ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],
       ["ARROWS", "Pick left or right"],

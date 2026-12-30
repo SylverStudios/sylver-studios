@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { billOf } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { tightMoney } from "../economy/format.ts";
 import { fightCost, nextFight, pickFight } from "../mechanics/second-term/model.ts";
@@ -213,7 +214,7 @@ export class MapPlay {
       this.stage.audio.play("mint-upgrade", 0.6);
       this.stage.juice.shake(0.3);
       this.stage.juice.burst(at.x, at.y - 6, {
-        frame: this.stage.state.mintTier,
+        frame: billOf(this.stage.state),
         count: 14,
         power: 0.9,
       });
@@ -235,7 +236,7 @@ export class MapPlay {
       this.stage.juice.shake(0.35);
       this.stage.juice.ring(at.x, at.y - 4, 36);
       this.stage.juice.burst(at.x, at.y - 6, {
-        frame: this.stage.state.mintTier,
+        frame: billOf(this.stage.state),
         count: 7,
         power: 0.75,
       });
@@ -259,7 +260,7 @@ export class MapPlay {
     this.stage.audio.play("withdrawal", 0.6);
     this.stage.juice.ring(spot.x, spot.y - 4, 50);
     this.stage.juice.burst(spot.x, spot.y - 6, {
-      frame: this.stage.state.mintTier,
+      frame: billOf(this.stage.state),
       count: 24,
       power: 1.1,
       target: till,

@@ -60,8 +60,6 @@ const LINE = 13;
 const TOUCH = matchMedia("(hover: none)").matches;
 
 export interface ShopItem extends ButtonOptions {
-  /** Whether it is always first on the first tab. If not it sells whatever is in its place on the tab that is open: see `first`. */
-  fixed?: boolean;
   /** What the button says now. Null keeps it off the shelf. */
   face: (state: GameState) => ButtonFace | null;
 }
@@ -116,7 +114,7 @@ export class Shop {
     y: 0,
     foot: 0,
   };
-  /** What is on the tab that is open: first what is always there, and then its list. */
+  /** What is on the tab that is open. */
   private rows: ReadonlyArray<Row> = [];
   /** How many rows of its list are above the first in sight. */
   private from = 0;
@@ -213,16 +211,16 @@ export class Shop {
 
   /** The button that sells a row of the list on the open tab, while it is in sight. */
   at(row: number): ShopButton | undefined {
-    const button = this.slots[row - this.from]?.button;
+    const button = this.items[row - this.from]?.button;
     return button?.visible ? button : undefined;
   }
 
-  /** Where to press to get at something on a tab, by its row or its button: there, or first the tab. Null when it is not for sale, or not all in sight. */
-  way(tab: number, what: number | ShopButton): { at: Rect; to: "button" | "tab" } | null {
+  /** Where to press to get at something on a tab, by its row: there, or first the tab. Null when it is not for sale, or not all in sight. */
+  way(tab: number, row: number): { at: Rect; to: "button" | "tab" } | null {
     if (tab !== this.open) {
       return { at: this.tabs[tab]!.plate.getBounds(), to: "tab" };
     }
-    const button = typeof what === "number" ? this.at(what) : what;
+    const button = this.at(row);
     return button?.whole ? { at: button.area, to: "button" } : null;
   }
 
@@ -245,18 +243,9 @@ export class Shop {
     return this.open;
   }
 
-  /** Which row of its list the first button sells that is not always there. */
+  /** Which row of its list the first button sells. */
   get first(): number {
     return this.from;
-  }
-
-  /** What is always first, while it is for sale. */
-  private get fixed(): ReadonlyArray<Shelved> {
-    return this.items.filter(({ item, onShelf }) => onShelf && item.fixed && this.open === 0);
-  }
-
-  private get slots(): ReadonlyArray<Shelved> {
-    return this.items.filter(({ item }) => !item.fixed);
   }
 
   /** The rows of a list that are all in sight, from one to before another. Null while it is not the open one. */
@@ -264,7 +253,7 @@ export class Shop {
     if (tab !== this.open) {
       return null;
     }
-    const whole = this.slots.map(({ button }) => button.whole);
+    const whole = this.items.map(({ button }) => button.whole);
     return whole.includes(true)
       ? { from: this.from + whole.indexOf(true), to: this.from + whole.lastIndexOf(true) + 1 }
       : { from: 0, to: 0 };
@@ -279,7 +268,7 @@ export class Shop {
       return false;
     }
     const { stops, tall, gap, y, foot } = this.list;
-    const top = (this.fixed.length + row) * (tall + gap);
+    const top = row * (tall + gap);
     const under = top + tall - (foot - y);
     const now = this.goal ?? this.scroll;
     if (now > top || now < under) {
@@ -494,11 +483,7 @@ export class Shop {
         entry.button.show(face);
       }
     };
-    this.items.filter(({ item }) => item.fixed).forEach(print);
-    const rows = [
-      ...this.fixed.map(({ button }) => ({ id: button.name, ready: button.ready })),
-      ...this.defs.tabs(state)[this.open]!.rows,
-    ];
+    const { rows } = this.defs.tabs(state)[this.open]!;
     const key = [state.era, this.open, this.defs.lesson(), ...rows.map(({ id }) => id)].join();
     const was = this.rows;
     this.rows = rows;
@@ -506,7 +491,7 @@ export class Shop {
       this.arrange(was);
       this.shelfKey = key;
     }
-    this.slots.forEach(print);
+    this.items.forEach(print);
     this.mark();
   }
 
@@ -514,12 +499,7 @@ export class Shop {
   private mark(): void {
     const defs = this.defs.tabs(this.state);
     this.tabs.forEach(({ pip }, i) => {
-      const always = this.items.filter(({ item, onShelf }) => item.fixed && onShelf && i === 0);
-      pip.setVisible(
-        i !== this.open &&
-          (defs[i]?.rows.some(({ ready }) => ready) === true ||
-            always.some(({ button }) => button.ready)),
-      );
+      pip.setVisible(i !== this.open && defs[i]?.rows.some(({ ready }) => ready) === true);
     });
     const { y, foot, tall, gap } = this.list;
     const start = y - Math.round(this.scroll);
@@ -532,7 +512,7 @@ export class Shop {
     }
   }
 
-  /** Presses whatever is for sale under a key: what is always there on any tab, and the rest where it is in sight. */
+  /** Presses whatever is in sight under a key. */
   key(key: string, repeat: boolean): boolean {
     if (key === TURN_KEY) {
       const { length } = this.defs.tabs(this.state);
@@ -542,11 +522,10 @@ export class Shop {
       return true;
     }
     const entry = this.items.find(
-      ({ item, button, onShelf }) =>
-        onShelf && item.key?.toLowerCase() === key && (item.fixed || button.visible),
+      ({ item, button, onShelf }) => onShelf && item.key?.toLowerCase() === key && button.visible,
     );
     // On its way past, a row may have been meant for another.
-    if (entry && (entry.item.fixed || !this.isMoving)) {
+    if (entry && !this.isMoving) {
       entry.button.press(repeat);
     }
     return entry !== undefined;
@@ -661,8 +640,7 @@ export class Shop {
     const { y, foot, tall, gap } = this.list;
     const step = tall + gap;
     const start = y - Math.round(this.scroll);
-    const { fixed, slots } = this;
-    this.from = Math.max(0, Math.floor((y - start) / step) - fixed.length);
+    this.from = Math.max(0, Math.floor((y - start) / step));
     const put = ({ button }: Shelved, row: number): void => {
       const top = start + row * step;
       const seen = row < this.rows.length && top < foot && top + tall > y;
@@ -677,13 +655,7 @@ export class Shop {
         );
       }
     };
-    for (const each of this.items) {
-      if (each.item.fixed && !fixed.includes(each)) {
-        each.button.setVisible(false);
-      }
-    }
-    fixed.forEach(put);
-    slots.forEach((entry, i) => put(entry, fixed.length + this.from + i));
+    this.items.forEach((entry, i) => put(entry, this.from + i));
     this.point();
   }
 

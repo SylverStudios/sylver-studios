@@ -114,6 +114,11 @@ export function report(games: ReadonlyArray<Game>): string {
       COLUMNS.pace,
       byEra(games, (era) => era.price),
     ),
+    lay(
+      "PERCENT OF THE MONEY THAT CLICKS BRING IN",
+      COLUMNS.pace,
+      byEra(games, (era) => era.clicked * 100),
+    ),
     ...(apart.length > 0
       ? [
           lay(

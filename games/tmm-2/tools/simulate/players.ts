@@ -1,10 +1,4 @@
-import {
-  raise,
-  raisePrice,
-  canAfford,
-  nextDenomination,
-  upgradeMint,
-} from "../../src/economy/economy.ts";
+import { raise, raisePrice, canAfford } from "../../src/economy/economy.ts";
 import type { GameState } from "../../src/economy/economy.ts";
 import {
   hire,
@@ -30,6 +24,7 @@ import {
   SHREWD,
 } from "../../src/playtest/player.ts";
 import type { Habits, Mind, Wish } from "../../src/playtest/player.ts";
+import { readerOf } from "./reader.ts";
 import type { PlayerId } from "./roster.ts";
 
 /** How he handles his people: what he pays for more of their work, and whether he takes anybody back. */
@@ -62,14 +57,13 @@ const withoutReturns = (state: GameState): GameState => ({
 const everyRaise = (state: GameState): ReadonlyArray<Wish> =>
   state.working.flatMap((id) => {
     const price = raisePrice(state, id);
-    return price === null ? [] : [{ price, back: 0, buy: (from: GameState) => raise(from, id) }];
+    return price === null || !canAfford(state, price)
+      ? []
+      : [{ price, back: 0, buy: (from: GameState) => raise(from, id) }];
   });
 
 /** Everything he could want now, with how soon it earns its price back. */
-function choices(state: GameState, habits: Habits, boss: Boss, was: number): ReadonlyArray<Choice> {
-  const mint = nextDenomination(state);
-  const minted = mint && upgradeMint({ ...state, cash: Infinity });
-  const gain = minted ? incomeOf(minted, habits) - was : 0;
+function choices(state: GameState, habits: Habits, boss: Boss): ReadonlyArray<Choice> {
   const things = [
     ...newOffers(state, "build").slice(0, ROWS),
     ...newOffers(state, "once").slice(0, ROWS),
@@ -87,9 +81,6 @@ function choices(state: GameState, habits: Habits, boss: Boss, was: number): Rea
     buy: (from: GameState) => take(from, offer),
   }));
   const others = [
-    ...(mint
-      ? [{ price: mint.price, back: gain > 0 ? mint.price / gain : Infinity, buy: upgradeMint }]
-      : []),
     ...likes(boss.rehires ? state : withoutReturns(state), habits),
     ...{ worthwhile: () => raises(state, habits), none: () => [], all: () => everyRaise(state) }[
       boss.raises
@@ -116,7 +107,7 @@ function think(state: GameState, habits: Habits, boss: Boss, once = false) {
     const both = (a: Choice, b: Choice): number =>
       Math.max(0, a.price - cash) / was +
       Math.max(0, b.price - Math.max(0, cash - a.price)) / (was + a.price / a.back);
-    const best = choices(now, habits, boss, was)
+    const best = choices(now, habits, boss)
       .filter(({ must, back }) => must || back < horizon)
       .reduce<Choice | null>((had, each) => {
         if (!had) {
@@ -138,14 +129,12 @@ function think(state: GameState, habits: Habits, boss: Boss, once = false) {
 
 /** Everything that he could pay for this minute. */
 function payable(state: GameState, peopleToo: boolean): ReadonlyArray<Omit<Wish, "back">> {
-  const mint = nextDenomination(state);
   const things = onShow(state).map((offer) => ({
     price: offer.price,
     buy: (from: GameState) => take(from, offer),
   }));
   const others = peopleToo
     ? [
-        ...(mint ? [{ price: mint.price, buy: upgradeMint }] : []),
         ...(isFull(state) ? [] : candidates(state))
           .filter(({ id }) => standing(state, id) === "available")
           .map(({ id }) => ({
@@ -258,6 +247,13 @@ function ponderer(): Player {
   ];
 }
 
+/** Clicks as fast as anybody until he owns something, and not once after that. */
+const PATIENT: Partial<Habits> = { clicksPerSecond: 0, begins: HAND.clicksPerSecond };
+
+function patientReader(longer?: number): Player {
+  return [SHREWD, { ...PATIENT, ...readerOf(longer) }];
+}
+
 /** Who plays. Somebody who remembers or rolls dice starts afresh in every game. */
 const MAKE: Readonly<Record<PlayerId, (seed: number) => Player>> = {
   good: () => [SHREWD, {}],
@@ -284,6 +280,11 @@ const MAKE: Readonly<Record<PlayerId, (seed: number) => Player>> = {
   "gives-no-raise": () => [SHREWD, { raises: false }],
   "lets-them-flip": () => [SHREWD, { fires: false }],
   fast: () => thinker({}, { clicksPerSecond: 10 }),
+  "clicks-once": () => [SHREWD, { clicksPerSecond: 1 }],
+  "clicks-ten": () => [SHREWD, { clicksPerSecond: 10 }],
+  "never-clicks": () => [SHREWD, PATIENT],
+  reads: () => patientReader(),
+  "reads-more": () => patientReader(1.5),
   "in-order": () => [SHREWD, { buys: "order" }],
   "only-new": () => [SHREWD, { buys: "new" }],
   "as-he-did": () => [AS_HE_DID, {}],

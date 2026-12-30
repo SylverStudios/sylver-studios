@@ -1,4 +1,5 @@
 import { PALETTE } from "../../art/art.ts";
+import { billOf } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import { tightMoney } from "../../economy/format.ts";
@@ -189,7 +190,7 @@ const view: MakeView = (stage) => {
       if (dollars > 0) {
         audio.play("withdrawal", 0.6);
         juice.burst(x, y, {
-          frame: stage.state.mintTier,
+          frame: billOf(stage.state),
           count: 30,
           power: 1.3,
           spread: 2.5,
@@ -260,7 +261,7 @@ const view: MakeView = (stage) => {
         audio.play("fanfare", 0.7);
         audio.duck(6000);
         juice.flash(0xff_f2_b0, 0.9, 600);
-        juice.rain([state.mintTier], 90);
+        juice.rain([billOf(state)], 90);
         trump.cheer(4000);
         since = 0;
       }

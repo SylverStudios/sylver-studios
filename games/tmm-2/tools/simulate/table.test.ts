@@ -11,7 +11,14 @@ const game = (player: PlayerId, seed: number, minutes: number): Game => ({
   minutes: minutes * 6,
   dull: 20,
   clicks: 100,
-  eras: Array.from({ length: 6 }, () => ({ minutes, purchases: 9, wait: 1.5, price: 3 })),
+  read: 0,
+  eras: Array.from({ length: 6 }, () => ({
+    minutes,
+    purchases: 9,
+    wait: 1.5,
+    price: 3,
+    clicked: 0.5,
+  })),
 });
 const games = [
   game("grabs", 1, 10),
@@ -27,12 +34,13 @@ test("the table has every column it promises, and the spread between seeds", () 
     lines.filter((line) =>
       new RegExp(`^Player +${eras}( +Whole game +Longest wait, s)?$`).test(line),
     ),
-  ).toHaveLength(4);
+  ).toHaveLength(5);
   for (const title of [
     "MINUTES",
     "PURCHASES A MINUTE",
     "SECONDS UNTIL",
     "PRICE OF A PURCHASE",
+    "PERCENT OF THE MONEY",
     "WHAT IT IS WORTH",
   ]) {
     expect(lines.some((line) => line.startsWith(title))).toBe(true);
