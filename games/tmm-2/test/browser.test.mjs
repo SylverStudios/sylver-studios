@@ -263,17 +263,17 @@ const fredAt = (served, more = {}) => ({
   },
 });
 
-/** Everybody in the row: what they are now, and where the button with the price and the one beside it are. */
+/** Everybody in the row: what they are now, where the button with the price and the one beside it are, and what is printed on them. */
 const room = (page) =>
   page.evaluate(() => {
     const canvas = document.querySelector("canvas");
     const zoom = canvas.getBoundingClientRect().width / canvas.width;
     return Object.fromEntries(
       document.body.dataset.room.split(" ").map((each) => {
-        const [who, price, side] = each.split("@");
+        const [who, price, side, perk] = each.split("@");
         const [id, now] = who.split("/");
         const [priceAt, sideAt] = [price, side].map((at) => at.split(",").map((n) => n * zoom));
-        return [id, { now, price: priceAt, side: sideAt }];
+        return [id, { now, price: priceAt, side: sideAt, perk }];
       }),
     );
   });
@@ -355,11 +355,14 @@ for (const [how, viewport, options] of [
       await press((await room(page))[first].side);
       const second = await considered();
       assert.notEqual(second, first, "NEXT shows somebody else");
-      await press((await room(page))[second].price);
+      const { price, perk } = (await room(page))[second];
+      assert.match(perk, /[+-]\d+%$/, "what hiring them gives is on the silhouette");
+      await press(price);
       const { working, cash } = await savedState(page);
       assert.deepEqual(working, ["fred-trump", second]);
       assert.ok(cash < 500);
       const at = (await room(page))[second];
+      assert.equal(at.perk, perk, "and that is what they do");
       await press(at.price);
       assert.equal((await savedState(page)).cronies[second].raises, 1);
       await press(at.side);

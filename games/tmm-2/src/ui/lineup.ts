@@ -139,8 +139,12 @@ const middle = (part: Phaser.GameObjects.Rectangle): string => {
 /** A thin bar is hard to point at. */
 const grown = ({ x, y, width, height }: Rect): Rect => ({ x, y: y - 2, width, height: height + 4 });
 
-/** What somebody's job is and how strong, as it is printed on them. */
+/** What somebody's job is and how strong, as it is printed on them. For somebody who is not at work, what hiring them now would give. */
 export function perkOf(state: GameState, id: string): string {
+  if (!state.working.includes(id)) {
+    const { [id]: _, ...cronies } = state.cronies;
+    return perkOf({ ...state, cronies, working: [...state.working, id] }, id);
+  }
   const def = person(id);
   const { job } = def;
   if (job.kind === "withdraw") {
@@ -277,16 +281,24 @@ export class Lineup {
     seat.name.setPosition(x + 3, y + 5);
     seat.level.setPosition(right, y + 5);
     seat.loyalty.setPosition(right, y - 25);
-    if (tight) {
+    if (tight || !isIn(seat.standing)) {
+      // A silhouette has nothing under it, so it is lower down, where the shoulders are widest.
       seat.perk
         .setOrigin(0.5, 1)
         .setCenterAlign()
         .setLineSpacing(-4)
-        .setPosition(seat.middle, y - 13);
+        .setPosition(seat.middle, y - (isIn(seat.standing) ? 13 : 7));
+    } else {
+      seat.perk
+        .setOrigin(1, 0.5)
+        .setRightAlign()
+        .setLineSpacing(0)
+        .setPosition(right, y - 42);
+    }
+    if (tight) {
       seat.payout.setOrigin(0.5).setPosition(seat.middle, y - 9);
       seat.loyaltyBack.setPosition(x + 3, y - 3).setSize(width - 6, LOYALTY.height);
     } else {
-      seat.perk.setPosition(right, y - 42);
       seat.payout.setPosition(right, y - 8);
       seat.loyaltyBack
         .setPosition(right - LOYALTY.width, y - 19)
@@ -558,6 +570,7 @@ export class Lineup {
     const seat = this.seats[this.stood.get(id) ?? 0]!;
     if (seat.id !== id || !this.state.working.includes(id)) {
       seat.hiddenMs = hiddenMs;
+      seat.perk.setVisible(false);
     }
     seat.fireMs = -1;
     return this.scene.add
@@ -756,7 +769,14 @@ export class Lineup {
     const { flying, seats } = this;
     document.body.dataset.room = seats
       .filter(({ id }) => id !== null)
-      .map(({ id, standing: now, plate, side }) => `${id}/${now}@${middle(plate)}@${middle(side)}`)
+      .map(({ id, standing: now, plate, side, perk }) =>
+        [
+          `${id}/${now}`,
+          middle(plate),
+          middle(side),
+          perk.visible ? perk.text.replaceAll(/\s/g, "_") : "",
+        ].join("@"),
+      )
       .join(" ");
     document.body.dataset.flying = flying ? `${Math.round(flying.x)},${Math.round(flying.y)}` : "";
     const pressed = this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
@@ -960,7 +980,15 @@ export class Lineup {
       part.setVisible(seated || others);
     }
     seat.sideZone.input!.enabled = seated || others;
-    seat.perk.setVisible(seated);
+    const perk = perkOf(state, id);
+    // On a silhouette it is always on two lines, so that all of it is on the dark.
+    seat.perk
+      .setVisible(seated || seat.hiddenMs === 0)
+      .setText(tight && seated ? perk.replace("\n", " ") : perk)
+      .setTint(turned ? PALETTE.red : PALETTE.gold);
+    if (seat.perk.width > seat.width - 2) {
+      seat.perk.setText(perk);
+    }
     seat.payout.setVisible(seated && offers);
     const loyal = place === "loyal";
     seat.loyalty.setText(canGo(def) ? "LOYALTY" : "FOREVER").setVisible(loyal && !tight);
@@ -969,12 +997,6 @@ export class Lineup {
     if (!seated) {
       return;
     }
-    const perk = perkOf(state, id);
-    seat.perk.setText(tight ? perk.replace("\n", " ") : perk);
-    if (seat.perk.width > seat.width - 2) {
-      seat.perk.setText(perk);
-    }
-    seat.perk.setTint(turned ? PALETTE.red : PALETTE.gold);
     const share = canGo(def) ? 1 - served / def.shelfLife : 1;
     seat.loyaltyFill
       .setSize((seat.loyaltyBack.width - 2) * Math.max(0, share), LOYALTY.height - 2)
@@ -1110,7 +1132,7 @@ export class Lineup {
       shake: new Spring(0, 900, 13),
       name: text("label-plain", PALETTE.brown),
       level: text("label-plain", PALETTE.crimson).setOrigin(1, 0),
-      perk: text("label", PALETTE.gold).setOrigin(1, 0.5).setRightAlign(),
+      perk: text("label", PALETTE.gold),
       loyalty: text("label", 0xff_ff_ff).setOrigin(1, 0.5),
       loyaltyBack: box(LOYALTY.width, LOYALTY.height, PALETTE.ink)
         .setOrigin(0)
