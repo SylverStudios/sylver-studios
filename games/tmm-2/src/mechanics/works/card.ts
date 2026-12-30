@@ -1,16 +1,18 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
-import { cashKey, RED_CASH, stockKey } from "../../art/looks.ts";
+import { cashKey, look, RED_CASH, stockKey } from "../../art/looks.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
-import type { Floor } from "../../ui/floor.ts";
-import type { Tips } from "../../ui/tips.ts";
+import type { Rect } from "../../layout.ts";
+import type { Stage } from "../../stage/stage.ts";
+import { ARROW, drawSign } from "../../ui/arrow.ts";
 import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "../reading/portrait.ts";
 import type { Picture } from "../reading/readings.ts";
 import { medallion } from "./buff-tray.ts";
+import { Roll } from "./roll.ts";
 import { figureOf } from "./words.ts";
 import type { Change } from "./words.ts";
 
@@ -60,14 +62,33 @@ const offered = ({ offers }: Asked): string => JSON.stringify(offers.map(({ line
 const WIDEST = 300;
 /** Where that would be taller than the screen and there is room beside it. */
 const WIDER = 560;
-const MARGIN = 5;
 /** A press that was already on its way when a card came up does not answer it. */
 const DEAF_MS = 600;
+/** How far one turn of the wheel or one press of a key moves a card, and how much stays in sight when an arrow or a page key does. */
+const TURN = 28;
+const KEPT = 24;
+/** How large a press on an arrow is. */
+const REACH = 44;
+
+/** The middle of something of this size, as near to a place as there is room for between two edges. */
+const within = (middle: number, size: number, from: number, most: number): number =>
+  Math.round(Math.max(from + size / 2, Math.min(from + most - size / 2, middle)));
+
+/** The middles of the lines of what is printed. */
+const linesOf = (text: Phaser.GameObjects.BitmapText): ReadonlyArray<number> => {
+  const count = text.getTextBounds().wrappedText.split("\n").length;
+  return Array.from({ length: count }, (_, i) =>
+    Math.round(text.y + ((i + 0.5) * text.height) / count),
+  );
+};
 
 /** Something about one of his things that he has to decide, in the middle of the screen. It stays until he has. */
 export class Card {
   private readonly scene: Phaser.Scene;
-  private readonly floor: Floor;
+  private readonly floor: Stage["floor"];
+  private readonly tips: Stage["tips"];
+  /** Where there is room for it, clear of what he says. */
+  private readonly room: () => Rect;
   private readonly root: Phaser.GameObjects.Container;
   private readonly page: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -75,9 +96,21 @@ export class Card {
   private readonly stock: Phaser.GameObjects.TileSprite;
   private readonly tear: Phaser.GameObjects.Graphics;
   private readonly outcome: Phaser.GameObjects.Container;
+  /** What moves when a card is too tall for its room. The name over it and what there is to press stay. */
+  private readonly back: Phaser.GameObjects.Container;
+  private readonly body: Phaser.GameObjects.Container;
+  private readonly roll = new Roll();
+  /** Where what moves is cut off, from the top. Null when all of it is in sight. */
+  private foot: number | null = null;
+  private readonly arrows: ReadonlyArray<{
+    way: -1 | 1;
+    art: Phaser.GameObjects.Graphics;
+    zone: Phaser.GameObjects.Zone;
+  }>;
   private readonly said: Phaser.GameObjects.BitmapText;
-  /** Where the newspaper is torn off, from the top. */
+  /** Where the newspaper is torn off, and where what is printed ends, from the top. */
   private edge = 0;
+  private end = 0;
   private readonly portrait: Portrait;
   private readonly about: Phaser.GameObjects.BitmapText;
   private readonly heading: Phaser.GameObjects.BitmapText;
@@ -96,9 +129,12 @@ export class Card {
   /** How long the question has been up. */
   private askedMs = 0;
 
-  constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
+  constructor(stage: Stage, press: (which: number) => void) {
+    const { scene, floor, tips, audio } = stage;
     this.scene = scene;
     this.floor = floor;
+    this.tips = tips;
+    this.room = () => stage.bubble.clear;
     const print = (font: "title-plain" | "body" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
@@ -116,25 +152,58 @@ export class Card {
     this.stampPlate = scene.add.rectangle(0, 0, 10, 26, PAPER, 0.94);
     this.stampText = print("title-plain", PALETTE.crimson).setOrigin(0.5);
     this.stamp = scene.add.container(0, 0, [this.stampPlate, this.stampText]);
-    this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive();
-    this.choices = COLORS.map((color, i) => new Choice(scene, color, tips, () => press(i)));
-    this.page = scene.add.container(0, 0, [
-      this.paper,
-      this.stock,
-      this.tear,
+    this.zone = scene.add
+      .zone(0, 0, 10, 10)
+      .setOrigin(0)
+      .setInteractive()
+      .on("pointerdown", (pointer: Phaser.Input.Pointer) => this.grab(pointer));
+    this.arrows = ([-1, 1] as const).map((way) => ({
+      way,
+      art: scene.add.graphics(),
+      zone: scene.add
+        .zone(0, 0, REACH, REACH)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", (pointer: Phaser.Input.Pointer) =>
+          this.grab(pointer, () => {
+            audio.play("ui-press", 0.4);
+            this.turnPage(way);
+          }),
+        ),
+    }));
+    this.choices = COLORS.map(
+      (color, i) =>
+        new Choice(scene, color, (pointer) => {
+          // A finger may be about to move the card.
+          if (this.foot !== null && pointer.wasTouch) {
+            this.grab(pointer, this.deaf && !this.told ? undefined : () => press(i));
+          } else {
+            tips.tap(pointer, () => press(i));
+          }
+        }),
+    );
+    this.back = this.cutOff([this.stock, this.tear]);
+    this.body = this.cutOff([
       this.portrait.root,
       this.said,
       this.outcome,
-      this.about,
       this.heading,
       this.text,
       this.head,
       this.after,
       this.byline,
       this.stamp,
+    ]);
+    this.page = scene.add.container(0, 0, [
+      this.paper,
+      this.back,
+      this.about,
+      this.body,
       this.zone,
+      ...this.arrows.flatMap(({ art, zone }) => [art, zone]),
       ...this.choices.map(({ root }) => root),
     ]);
+    this.listen();
     this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
   }
 
@@ -155,11 +224,35 @@ export class Card {
     }
   }
 
+  /** Whether the key moves the card. */
+  key(key: string): boolean {
+    if (this.foot === null) {
+      return false;
+    }
+    switch (key) {
+      case "arrowdown":
+        this.roll.by(TURN);
+        return true;
+      case "arrowup":
+        this.roll.by(-TURN);
+        return true;
+      case "pagedown":
+        this.turnPage(1);
+        return true;
+      case "pageup":
+        this.turnPage(-1);
+        return true;
+      default:
+        return false;
+    }
+  }
+
   ask(asked: Asked, calm: boolean): void {
     this.turn(() => {
       this.asked = asked;
       this.told = null;
       this.askedMs = 0;
+      this.roll.reset();
       this.write();
       this.root
         .setVisible(true)
@@ -180,6 +273,7 @@ export class Card {
     this.turn(() => {
       this.asked = asked;
       this.told = told;
+      this.roll.reset();
       this.write();
       this.root.setVisible(true).setScale(1).setAlpha(1);
       this.stamp
@@ -217,6 +311,8 @@ export class Card {
     } else if (!told && offered(this.asked) !== offered(asked)) {
       this.rewrite(asked);
     }
+    this.roll.update(deltaMs);
+    this.slide();
   }
 
   private turn(show: () => void): void {
@@ -224,6 +320,7 @@ export class Card {
       show,
       hide: () => {
         this.scene.tweens.killTweensOf([this.root, this.stamp]);
+        this.roll.halt();
         this.root.setVisible(false);
       },
       bounds: () => this.zone.getBounds(),
@@ -236,7 +333,7 @@ export class Card {
       return;
     }
     const { width: across, height: tall } = this.scene.scale;
-    const room = across - MARGIN * 2;
+    const room = this.room();
     let height = Infinity;
     for (const [wide, small] of [
       [WIDEST, false],
@@ -244,12 +341,13 @@ export class Card {
       [WIDEST, true],
       [WIDER, true],
     ] as const) {
-      this.width = Math.min(wide, room);
+      this.width = Math.min(wide, room.width);
       height = this.lay(asked, small);
-      if (height <= tall - MARGIN * 2) {
+      if (height <= room.height) {
         break;
       }
     }
+    height -= this.shorten(height - room.height);
     const { width } = this;
     this.zone.setSize(width, height);
     this.paper
@@ -264,9 +362,118 @@ export class Card {
       .fillRect(0, 0, width, height)
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
+    if (this.told && this.foot !== null) {
+      this.paper.fillRect(0, this.foot, width, 1);
+    }
     this.divide(asked.era, width, height);
-    this.root.setPosition(Math.round(across / 2), Math.round(tall / 2));
+    // In the middle of the screen, or as near to that as there is room for.
+    this.root.setPosition(
+      within(across / 2, width, room.x, room.width),
+      within(tall / 2, height, room.y, room.height),
+    );
     this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
+    this.arrows.forEach(({ art }) => art.setVisible(false));
+    this.slide();
+  }
+
+  /**
+   * Takes at least so much off a card that is too tall, and says how much. What there is to press
+   * moves up. The rest is cut off above it, through a line of words if it can be, so that it is plain
+   * that there is more.
+   */
+  private shorten(over: number): number {
+    this.foot = null;
+    if (over <= 0) {
+      this.roll.fit(0);
+      return 0;
+    }
+    const { told } = this;
+    const end = told ? this.end : this.edge;
+    const most = end - over;
+    const lines = (told ? [this.text, this.after, this.byline] : [this.text]).flatMap(linesOf);
+    this.foot = lines.findLast((line) => line <= most && line > most - TURN) ?? most;
+    const less = end - this.foot;
+    // A little air under the last line.
+    this.roll.fit(told ? less + 2 : less);
+    this.choices.forEach(({ root }) => root.setY(root.y - less));
+    if (!told) {
+      this.edge = this.foot;
+    }
+    return less;
+  }
+
+  /** Puts everything where it has moved to, and an arrow at each end that has more past it: beside the name, and over the last of what is in sight. */
+  private slide(): void {
+    const { roll, foot, told, asked, width } = this;
+    this.back.setY(told ? -roll.at : 0);
+    this.body.setY(-roll.at);
+    for (const { way, art, zone } of this.arrows) {
+      const more = foot !== null && (way < 0 ? roll.at > 0 : roll.at < roll.last);
+      zone.setVisible(more);
+      if (more === art.visible) {
+        continue;
+      }
+      art.clear().setVisible(more);
+      if (more && asked) {
+        const top = way < 0 ? 2 : foot - ARROW.height - 1;
+        drawSign(art, width - ARROW.width - 2, top, way, look(asked.era));
+        zone.setPosition(width - REACH, way < 0 ? 0 : foot - REACH);
+      }
+    }
+  }
+
+  private turnPage(way: -1 | 1): void {
+    this.roll.by(way * ((this.foot ?? 0) - STRIP - KEPT));
+  }
+
+  /** What is past either end of the card is not drawn. */
+  private cutOff(parts: Array<Phaser.GameObjects.GameObject>): Phaser.GameObjects.Container {
+    const { scene } = this;
+    const all = scene.add.container(0, 0, parts);
+    all.addRenderStep((renderer, object, context, matrix, step = 0, list, at) => {
+      const { foot } = this;
+      if (foot === null || (all === this.back && !this.told)) {
+        all.renderWebGLStep(renderer, object, context, matrix, step + 1, list, at);
+        return;
+      }
+      const { y, scale } = this.root;
+      const cut = context.getClone();
+      const top = Math.round(y + (this.page.y + STRIP) * scale);
+      cut.setScissorBox(0, top, scene.scale.width, Math.round((foot - STRIP) * scale));
+      cut.setScissorEnable(true);
+      cut.use();
+      all.renderWebGLStep(renderer, object, cut, matrix, step + 1, list, at);
+      cut.release();
+    }, 0);
+    return all;
+  }
+
+  /** `act` is what a press there does, once it is plain that it is a press. */
+  private grab(pointer: Phaser.Input.Pointer, act?: () => void): void {
+    if (this.foot !== null) {
+      this.tips.take(pointer);
+      this.roll.grab(pointer.id, pointer.worldY, this.scene.time.now, act);
+    }
+  }
+
+  private listen(): void {
+    const { input, time } = this.scene;
+    const { roll } = this;
+    input.on("pointermove", ({ id, worldY }: Phaser.Input.Pointer) =>
+      roll.drag(id, worldY, time.now),
+    );
+    const lift = ({ id }: Phaser.Input.Pointer): void => roll.lift(id, time.now);
+    input.on("pointerup", lift);
+    input.on("pointerupoutside", lift);
+    input.on(
+      "wheel",
+      ({ worldX, worldY }: Phaser.Input.Pointer, _: unknown, __: number, down: number) => {
+        const over = this.root.visible && this.zone.getBounds().contains(worldX, worldY);
+        if (down !== 0 && this.foot !== null && this.tips.enabled && over) {
+          roll.by(Math.sign(down) * TURN);
+        }
+      },
+    );
   }
 
   /** The real story is torn out of a newspaper, and the rest is on the stock of his own money. */
@@ -408,7 +615,8 @@ export class Card {
       .setPosition(PAD, this.edge + 16);
     y = this.edge + 16 + Math.ceil(this.after.height) + 3;
     this.byline.setMaxWidth(room).setText(told.byline).setPosition(PAD, y);
-    return y + Math.ceil(this.byline.height) + 4;
+    this.end = y + Math.ceil(this.byline.height);
+    return this.end + 4;
   }
 
   /** Comes down beside the picture, or across the card if it is too wide for that. */

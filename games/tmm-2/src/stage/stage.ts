@@ -7,6 +7,7 @@ import type { EraMap } from "../map/map.ts";
 import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
+import type { Bubble } from "../ui/bubble.ts";
 import type { Dusk } from "../ui/dusk.ts";
 import type { Floor } from "../ui/floor.ts";
 import type { Hush } from "../ui/hush.ts";
@@ -44,6 +45,8 @@ export interface Stage {
   overlays: Overlays;
   map: EraMap;
   trump: Trump;
+  /** Where a card may go without covering what he says. */
+  bubble: Pick<Bubble, "clear">;
   settings: Readonly<Settings>;
   readonly state: GameState;
   /** How the room and everything in it looks now. It changes behind the curtain. */
