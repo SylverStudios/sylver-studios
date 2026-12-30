@@ -114,10 +114,10 @@ export const SCENES = {
   "last-page": {
     about: "The page at the end of the game",
     save: halfway("second-term", {
-      mechanics: { works: { done: bought("second-term"), won: 3000, best: 2900 } },
+      mechanics: { works: { done: bought("second-term"), won: 6300, best: 6200 } },
     }),
     steps: (game) => start(game, 6),
-    shows: ({ state }) => state.mechanics["works"]?.["won"] === 3000,
+    shows: ({ state }) => state.mechanics["works"]?.["won"] === 6300,
   },
 
   asleep: {
@@ -228,17 +228,18 @@ export const SCENES = {
     about: "Every chair is taken, by somebody about to turn, somebody halfway and somebody new",
     save: halfway("casinos", {
       cronies: {
-        "ivana-trump": { served: 118 },
-        "allen-weisselberg": { served: 70 },
+        "ivana-trump": { served: 248 },
+        "allen-weisselberg": { served: 170 },
         "barbara-res": { served: 5 },
       },
+      working: ["ivana-trump", "allen-weisselberg", "barbara-res"],
     }),
     shows: ({ room }) => room.length === 3 && room.every((each) => each.endsWith("/loyal")),
   },
   "crony-turned": {
     about: "Somebody has turned, and will talk",
     save: halfway("casinos", {
-      cronies: { "roy-cohn": { served: 152 } },
+      cronies: { "roy-cohn": { served: 302 } },
       working: ["roy-cohn"],
     }),
     shows: ({ room }) => room.includes("roy-cohn/turned"),
@@ -246,7 +247,7 @@ export const SCENES = {
   "crony-tip": {
     about: "What there is to know about somebody who works for him, under the mouse or a finger",
     save: halfway("casinos", {
-      cronies: { "ivana-trump": { served: 70 } },
+      cronies: { "ivana-trump": { served: 130 } },
       working: ["ivana-trump"],
     }),
     async steps(game) {

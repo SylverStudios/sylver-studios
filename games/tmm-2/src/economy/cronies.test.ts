@@ -209,7 +209,10 @@ describe("a raise", () => {
   it("costs half as much as hiring them, and makes them better for as long as they stay", () => {
     expect(raisePrice(roy, "roy-cohn")! / personPrice(roy, "roy-cohn")).toBeCloseTo(RAISE.price, 1);
     // It follows what he makes with him there.
-    expect(personPrice(roy, "roy-cohn")).toBeGreaterThan(personPrice(NOBODY_YET, "roy-cohn") * 1.4);
+    expect(personPrice(roy, "roy-cohn") / personPrice(NOBODY_YET, "roy-cohn")).toBeCloseTo(
+      strengthOf(person("roy-cohn")),
+      1,
+    );
     const raised = raise(roy, "roy-cohn")!;
     expect(boost(raised, person("roy-cohn"))).toBeGreaterThan(boost(roy, person("roy-cohn")));
     const again = hire(advance(rich(fire(raised, "roy-cohn")!), AWAY_SECONDS.left), "roy-cohn")!;
@@ -246,8 +249,10 @@ describe("loyalty", () => {
     const loyal = office("casinos", { "roy-cohn": roy - 1 });
     expect(standing(loyal, "roy-cohn")).toBe("loyal");
     expect(standing(advance(loyal, 1), "roy-cohn")).toBe("turned");
-    // Divided by 1.5, in whole percents.
-    expect(rates(turned).perSecond / rates(NOBODY_YET).perSecond).toBeCloseTo(0.67);
+    // Divided by what he brought, in whole percents.
+    expect(rates(turned).perSecond / rates(NOBODY_YET).perSecond).toBeCloseTo(
+      1 / strengthOf(person("roy-cohn")),
+    );
   });
 
   it("pays a quarter of what they made him before that, and all of it for as long as they sweat", () => {
@@ -328,14 +333,20 @@ describe("other ways to go", () => {
     const stiffed = fire(rudy, "rudy-giuliani")!;
     expect(stiffed.cash - rudy.cash).toBe(100);
     expect(standing(stiffed, "rudy-giuliani")).toBe("unpaid");
-    expect(boost(stiffed, person("rudy-giuliani"))).toBeCloseTo(1.07);
+    const [half, all] = [
+      boost(stiffed, person("rudy-giuliani")),
+      strengthOf(person("rudy-giuliani")),
+    ];
+    expect(Math.abs((half - 1) / (all - 1) - UNPAID.strength)).toBeLessThan(0.11);
     expect(fire(stiffed, "rudy-giuliani")).toBeNull();
     expect(advance(stiffed, UNPAID.seconds).working).toEqual([]);
   });
 
   it("lets Mike Lindell fade, and never has him flip", () => {
     const mike = office("exile", { "mike-lindell": last("mike-lindell") / 2 });
-    expect(boost(mike, person("mike-lindell"))).toBeCloseTo(1.08);
+    const fresh = strengthOf(person("mike-lindell"));
+    expect(boost(mike, person("mike-lindell"))).toBeGreaterThan(1);
+    expect(boost(mike, person("mike-lindell"))).toBeLessThan(fresh);
     const spent = advance(mike, 1000);
     expect(spent.working).toEqual(["mike-lindell"]);
     expect(boost(spent, person("mike-lindell"))).toBe(1);

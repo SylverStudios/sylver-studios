@@ -15,7 +15,7 @@ export type Trigger =
   | { when: (state: GameState) => boolean }
   | { on: (state: GameState, event: GameEvent) => boolean };
 
-const EIGHT_MINUTES = 480;
+const FIFTEEN_MINUTES = 900;
 const WITHDRAWALS = 295;
 const VOTES = 11_780;
 const CLAIMS = 30_573;
@@ -37,7 +37,7 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     "cheese-sandwiches": { on: (_, event) => event.type === "era" && event.era === "casinos" },
     "artistic-merit": { when: by("casinos") },
     "millionaire-at-eight": {
-      when: ({ lifetimeEarned, seconds }) => lifetimeEarned >= 1e6 && seconds <= EIGHT_MINUTES,
+      when: ({ lifetimeEarned, seconds }) => lifetimeEarned >= 1e6 && seconds <= FIFTEEN_MINUTES,
     },
     "thirteen-cents": { when: caught("thirteen-cents") },
     "musty-carpet": { when: by("apprentice") },

@@ -70,7 +70,7 @@ const WAYS = new Map<string, () => GameState | null>(
     "millionaire-at-eight": () => ({
       ...counting(createGame()),
       lifetimeEarned: 1e6,
-      seconds: 470,
+      seconds: 890,
     }),
     "thirteen-cents": catches("thirteen-cents", "casinos"),
     "musty-carpet": () => moveOn(rich("casinos")),

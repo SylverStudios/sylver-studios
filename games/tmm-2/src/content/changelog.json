@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-30",
+    "lines": [
+      "The game is about twice as long, so your best time from before no longer counts.",
+      "What a building pays depends on how well you really did out of it. A few are steals and a few are duds, so read what each one adds before you buy.",
+      "Putting more money into a place costs more at first and climbs more slowly. A golden upgrade makes it pay twice as much, no longer four times, and costs more.",
+      "Cronies bring in less, so missing one no longer sets you far behind. They stay loyal about twice as long, and you have 45 seconds to fire one who turns.",
+      "You stay awake for two minutes when you are left alone, and buffs last longer."
+    ]
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-29",
     "lines": [
