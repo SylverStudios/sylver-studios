@@ -193,9 +193,10 @@ export class Game {
     await this.play(0.5);
   }
 
-  /** Asks who somebody in the row is, as "roy-cohn/turned". */
+  /** Asks who somebody in the row is, as "roy-cohn/turned". The place the game gives is their raise, and they are over it. */
   async askWho(who: string): Promise<void> {
-    await this.ask(await this.placeOf("room", who));
+    const raise = await this.placeOf("room", who);
+    await this.ask({ ...raise, y: raise.y - 50 });
   }
 
   /** Plays on until something is so, and says if it never is. */
