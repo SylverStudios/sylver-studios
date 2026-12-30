@@ -1,6 +1,6 @@
 // pnpm pictures: takes pictures of named scenes, or compares two builds of them.
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PNG } from "pngjs";
@@ -30,6 +30,8 @@ import { sizeOf, SIZES } from "./sizes.ts";
 import type { Size } from "./sizes.ts";
 
 const IDS = idsOf(SCENES);
+/** The names of the pictures and sheets this makes. */
+const OURS = new RegExp(`^(sheet-.+|(${IDS.join("|")})-\\d+x\\d+.*)\\.png$`);
 const PARTS = ["cash", "trump", "era", "map", "shop", "dock", "cronies", "ticker"] as const;
 
 /** Chromium keeps two processors busy with a single page, so more pages at a time would only wait for each other. */
@@ -148,8 +150,10 @@ void start(async () => {
 
   if (!values.check) {
     const out = resolve(values.out);
-    await rm(out, { recursive: true, force: true });
     await mkdir(out, { recursive: true });
+    // What the last run left, and nothing else that somebody may keep there.
+    const old = (await readdir(out)).filter((file) => OURS.test(file));
+    await Promise.all(old.map((file) => rm(join(out, file))));
     /** Tiles that belong next to each other, by the sheet they go on. */
     const sheets = new Map<string, Array<ReadonlyArray<Tile>>>();
     const put = (scene: SceneId, size: Size, tiles: ReadonlyArray<Tile>): void => {

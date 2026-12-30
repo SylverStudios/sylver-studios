@@ -225,109 +225,21 @@ class Silence extends OfflineAudioContext {
 }
 Object.defineProperty(window, "AudioContext", { value: Silence });
 
-/**
- * The drawing. In software it is nearly all that a frame costs, so only the last frame of a run is drawn. Of
- * more than a thousand pictures a screen shows about a hundred, so each is handed over when it is first drawn.
- */
-type Gl = WebGLRenderingContext;
-const gl = WebGLRenderingContext.prototype;
+/** The drawing. In software it is nearly all that a frame costs, so only the frame that somebody looks at is drawn. */
 let drawn = false;
-let unit: number = gl.TEXTURE0;
-const bound = new Map<number, WebGLTexture | null>();
-const stored = new Map<number, number | boolean>();
-const late = new Map<WebGLTexture, { stored: typeof stored; upload: () => void }>();
-
-around(
-  gl,
-  "activeTexture",
-  (was) =>
-    function (this: Gl, which) {
-      unit = which;
-      was.call(this, which);
-    },
-);
-around(
-  gl,
-  "pixelStorei",
-  (was) =>
-    function (this: Gl, name, value) {
-      stored.set(name, value);
-      was.call(this, name, value);
-    },
-);
-around(
-  gl,
-  "bindTexture",
-  (was) =>
-    function (this: Gl, target, texture) {
-      bound.set(unit, texture);
-      was.call(this, target, texture);
-    },
-);
-around(
-  gl,
-  "texImage2D",
-  (was) =>
-    function (this: Gl, ...args: ReadonlyArray<unknown>) {
-      const texture = bound.get(unit);
-      // oxlint-disable-next-line quality/no-reflect-apply -- It has several lists of parameters, and this passes on any.
-      const upload = (): void => void Reflect.apply(was, this, args);
-      if (texture && String(args.at(-1)) === "[object HTMLImageElement]") {
-        late.set(texture, { stored: new Map(stored), upload });
-        return;
-      }
-      if (texture) {
-        late.delete(texture);
-      }
-      upload();
-    },
-);
-function handOver(on: Gl): void {
-  const [then, before] = [unit, new Map(stored)];
-  for (const [which, texture] of bound) {
-    const picture = texture && late.get(texture);
-    if (picture) {
-      on.activeTexture(which);
-      picture.stored.forEach((value, name) => on.pixelStorei(name, value));
-      picture.upload();
-      late.delete(texture);
-    }
-  }
-  on.activeTexture(then);
-  before.forEach((value, name) => on.pixelStorei(name, value));
+const gl = WebGLRenderingContext.prototype;
+for (const name of ["clear", "drawArrays", "drawElements"] as const) {
+  around(
+    gl,
+    name,
+    (was: (...args: ReadonlyArray<never>) => void) =>
+      function (this: WebGLRenderingContext, ...args: ReadonlyArray<never>) {
+        if (drawn) {
+          was.call(this, ...args);
+        }
+      },
+  );
 }
-around(
-  gl,
-  "clear",
-  (was) =>
-    function (this: Gl, mask) {
-      if (drawn) {
-        was.call(this, mask);
-      }
-    },
-);
-around(
-  gl,
-  "drawArrays",
-  (was) =>
-    function (this: Gl, ...args) {
-      if (drawn) {
-        handOver(this);
-        was.apply(this, args);
-      }
-    },
-);
-around(
-  gl,
-  "drawElements",
-  (was) =>
-    function (this: Gl, ...args) {
-      if (drawn) {
-        handOver(this);
-        was.apply(this, args);
-      }
-    },
-);
 
 const isReady = (): boolean => document.body?.dataset["ready"] === "true";
 function load(): void {

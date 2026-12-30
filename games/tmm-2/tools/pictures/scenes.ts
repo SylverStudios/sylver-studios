@@ -25,6 +25,7 @@ const nothingUp = ({ card, story, moments }: Seen): boolean =>
 const rests = (era: EraId, about: string): Scene => ({
   about: `${about}, halfway through and at rest`,
   save: halfway(era),
+  steps: (game) => start(game, 3),
   shows: nothingUp,
 });
 
@@ -115,6 +116,7 @@ export const SCENES = {
     save: halfway("second-term", {
       mechanics: { works: { done: bought("second-term"), won: 3000, best: 2900 } },
     }),
+    steps: (game) => start(game, 6),
     shows: ({ state }) => state.mechanics["works"]?.["won"] === 3000,
   },
 
@@ -179,7 +181,7 @@ export const SCENES = {
     shows: ({ moments }) => moments.some((id) => id.startsWith("thing/")),
   },
   moments: {
-    about: "Three things have happened at once",
+    about: "Several things have happened at once",
     save: halfway("second-term", { cash: 1e30 }),
     async steps(game) {
       await start(game);
