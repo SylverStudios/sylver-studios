@@ -1,3 +1,4 @@
+import { lingerOf } from "../../audio/linger.ts";
 import { exitOf, leavingOf, partingOf, person } from "../../economy/cronies.ts";
 import type { Exit } from "../../economy/cronies.ts";
 import { eraNamed } from "../../economy/eras.ts";
@@ -38,18 +39,14 @@ const LONG = 7;
 /** For the one thing that costs him something if he misses it. */
 const WARNING = 14;
 
-/** The longer it is, the longer it stays, at the pace of what he says. */
-const READS = { least: 3, letter: 0.04 };
-
-/** What the screen says when something happens, for as long as it takes to read. */
+/** What the screen says when something happens, for as long as something he says would stay. */
 export function momentOf(state: GameState, item: Item): Moment | null {
   const moment = made(state, item);
   if (!moment) {
     return null;
   }
   const { name, words, seconds } = moment;
-  const reads = READS.least + (name.length + words.length) * READS.letter;
-  return { ...moment, seconds: Math.max(seconds, reads) };
+  return { ...moment, seconds: Math.max(seconds, lingerOf(name + words) / 1000) };
 }
 
 function made(state: GameState, { id, paid }: Item): Moment | null {

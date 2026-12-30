@@ -20,6 +20,8 @@ export interface Seen {
   arrived: string;
   /** Everybody in the row, and how they stand: "roy-cohn/turned". */
   room: ReadonlyArray<string>;
+  /** What the bubble under his chin says. */
+  says: string;
 }
 
 /** The script that takes over the page, as the browser reads it. */
@@ -210,9 +212,16 @@ export class Game {
   }
 
   async seen(): Promise<Seen> {
-    const { unreadable, card, story, arrived, ...lists } = await this.page.evaluate(() => {
+    const { unreadable, card, story, arrived, says, ...lists } = await this.page.evaluate(() => {
       window.dispatchEvent(new Event("pagehide"));
-      const { card: up, open, arrived: who, moments, room: row } = document.body.dataset;
+      const {
+        card: up,
+        open,
+        arrived: who,
+        moments,
+        room: row,
+        says: words,
+      } = document.body.dataset;
       return {
         unreadable: localStorage.getItem("tmm2.game.unreadable") !== null,
         card: up === "dilemma",
@@ -220,6 +229,7 @@ export class Game {
         arrived: who ?? "",
         moments,
         room: row,
+        says: words ?? "",
       };
     });
     if (unreadable) {
@@ -233,6 +243,7 @@ export class Game {
       card,
       story,
       arrived,
+      says,
       moments: namesIn(lists.moments),
       room: namesIn(lists.room),
     };

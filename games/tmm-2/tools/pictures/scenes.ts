@@ -126,6 +126,16 @@ export const SCENES = {
     steps: (game) => start(game, 5),
     shows: ({ state }) => state.idle >= 108 && state.idle < 120,
   },
+  "nodding-aloud": {
+    about: "He said something just before he began to nod off",
+    save: halfway("casinos", { idle: 21 }),
+    async steps(game) {
+      await start(game, 60);
+      await game.until(({ says }) => says !== "", 40);
+      await game.until(({ state }) => state.idle > 101);
+    },
+    shows: ({ state, says }) => says !== "" && state.idle > 100,
+  },
   asleep: {
     about: "He has fallen asleep",
     save: halfway("second-term", { idle: 115 }),
