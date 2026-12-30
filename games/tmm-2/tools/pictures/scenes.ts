@@ -186,7 +186,7 @@ export const SCENES = {
     save: halfway("casinos", { cash: 1e12 }),
     async steps(game) {
       await start(game);
-      await game.press("2");
+      await game.press("1");
       await game.until(({ moments }) => moments.length > 0);
       await game.play(1);
     },
@@ -210,7 +210,7 @@ export const SCENES = {
     save: halfway("casinos", { cash: 1e12 }),
     async steps(game) {
       await start(game);
-      await game.press("2");
+      await game.press("1");
       await game.until(({ moments }) => moments.length > 0);
       await game.play(1);
       const [moment = ""] = (await game.seen()).moments;

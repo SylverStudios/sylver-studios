@@ -938,7 +938,7 @@ const momentMakers = (things) => {
   });
   return [
     {
-      state: { ...atWork("fred-trump", 130), cash: 1e6, mechanics: { ...begun, ...calm } },
+      state: { ...atWork("fred-trump", 245), cash: 1e6, mechanics: { ...begun, ...calm } },
       kinds: ["honors", "first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
       steps: ["Space", "1", "f", "r", "full"],
     },
@@ -962,7 +962,7 @@ const momentMakers = (things) => {
       steps: ["1", ...Array(8).fill(""), ...Array(6).fill("Space")],
     },
     {
-      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 64, arch: 6 } }),
+      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 74, arch: 6 } }),
       kinds: ["tribute", "blocked", "ruled"],
       steps: ["", ...Array(9).fill("e")],
     },
@@ -1283,7 +1283,7 @@ test(
     await play(page, 1);
     const [, x, y] = (await shown()).moments.match(eyes).map(Number);
     await page.mouse.move(x * 2 + 40, y * 2 + 20);
-    await play(page, 60);
+    await play(page, 125);
     assert.match((await shown()).moments, eyes, "a moment waits");
     assert.equal(await isLit(x * 2 + 6, y * 2 + 6), false, "in the dark");
     await page.keyboard.press("Space");
@@ -1296,7 +1296,7 @@ test(
     await page.mouse.click(620, 408);
     await play(page, 1);
     assert.equal(await isLit(...STORY), true);
-    await play(page, 40);
+    await play(page, 125);
     assert.equal(await isLit(...STORY), false, "a story is as dark as the rest");
     await page.mouse.click(1100, 650);
     await play(page, 0.1);
@@ -1539,10 +1539,10 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   for (let i = 0; i < 5; i++) {
     await page.mouse.click(150, 420);
   }
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 105; i++) {
     await page.keyboard.press("Space");
   }
-  assert.equal((await savedState(page)).clicks, 60);
+  assert.equal((await savedState(page)).clicks, 110);
   await page.keyboard.press("1");
   const paid = await savedState(page);
   assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
