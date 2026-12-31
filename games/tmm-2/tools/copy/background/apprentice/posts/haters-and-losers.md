@@ -33,17 +33,17 @@ He sent it to nobody in particular, on a Sunday evening. The first two posts her
 > Trump: "@BesttQuotes_: When somebody challenges you, fight back. Be brutal, be tough.–Donald Trump" True!
 > Trump: Every time I speak of the haters and losers I do so with great love and affection. They cannot help the fact that they were born fucked up!
 
-#### Losers and haters,even you, as low and dumb as you are, can learn from watching Apprentice and checking out my tweets-you can still succeed!
+#### The many losers and haters never have the brains or stamina to become truly successful!
 
-- Date: 2013-03-03
+- Date: 2013-02-19
 - Where: Twitter
-- Source: https://trump.fm/post/x_308365908420751360
+- Source: https://trump.fm/post/x_303997422907047936
 
-Why it fits: Absurdity: it is an advertisement for his show, addressed to people he calls low and dumb.
+Why it fits: Absurdity: he rules on the brains and stamina of people whom he knows only as his critics.
 
-An hour before, he had invited the same people to watch _Celebrity Apprentice_ and learn. He posted it in March 2013. This is the whole post.
+He posted it in February 2013. This is the whole post.
 
-> Trump: Losers and haters,even you, as low and dumb as you are, can learn from watching Apprentice and checking out my tweets-you can still succeed!
+> Trump: The many losers and haters never have the brains or stamina to become truly successful!
 
 #### It should be mandatory that all haters and losers use their real name or identification when tweeting - they will no longer be so brave!
 
@@ -76,17 +76,17 @@ He posted it that morning at 7:21. This is the whole post.
 
 > Trump: I would like to extend my best wishes to all, even the haters and losers, on this special date, September 11th.
 
-#### I wish everyone, including the haters and losers, a very happy Easter!
+#### Happy Veterans Day to ALL, in particular to the haters and losers who have no idea how lucky they are!!!
 
-- Date: 2015-04-05
+- Date: 2013-11-11
 - Where: Twitter
-- Source: https://trump.fm/post/x_584647721883148288
+- Source: https://trump.fm/post/x_399883997997969408
 
-Why it fits: Absurdity: the same card for Easter, at 5:24 in the morning.
+Why it fits: Absurdity: on Veterans Day the losers get a special mention, and three exclamation marks.
 
-This is the whole post, from 2015.
+He posted it at 7:59 in the morning on November 11, 2013. This is the whole post.
 
-> Trump: I wish everyone, including the haters and losers, a very happy Easter!
+> Trump: Happy Veterans Day to ALL, in particular to the haters and losers who have no idea how lucky they are!!!
 
 ### `posts/2014-12-31T16:15/text`, `ticker/q-20141231-to-everyone-including-all-haters`
 
@@ -94,17 +94,17 @@ He posted it at a quarter past four in the afternoon on New Year's Eve. This is 
 
 > Trump: To EVERYONE, including all haters and losers, HAPPY NEW YEAR. Work hard, be smart and always remember, WINNING TAKES CARE OF EVERYTHING!
 
-#### I would like to wish everyone, including all haters and losers (of which, sadly, there are many) a truly happy and enjoyable Memorial Day!
+#### I would like to wish all fathers, even the haters and losers, a very happy Fathers Day.
 
-- Date: 2015-05-24
+- Date: 2014-06-14
 - Where: Twitter
-- Source: https://trump.fm/post/x_602571404861636608
+- Source: https://trump.fm/post/x_478018343967162369
 
-Why it fits: Absurdity: he stops in the middle of a greeting to regret how many of them there are.
+Why it fits: Absurdity: the same card for Father's Day, a year after the first one.
 
-He posted it on the day before Memorial Day in 2015, three weeks before he ran for president. This is the whole post.
+He posted it late on the Saturday night before Father's Day in 2014. This is the whole post.
 
-> Trump: I would like to wish everyone, including all haters and losers (of which, sadly, there are many) a truly happy and enjoyable Memorial Day!
+> Trump: I would like to wish all fathers, even the haters and losers, a very happy Fathers Day.
 
 #### I'd like to wish all of my friends--and even my many enemies--a very Merry Christmas and Happy New Year.
 

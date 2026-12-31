@@ -24,17 +24,17 @@ He posted it at 7:07 on the morning after the announcement. The first post here 
 > Trump: Rosie is back on the View which tells you how desperate they must be. It is the standard short term fix and long term disaster.
 > Trump: Rosie is crude, rude, obnoxious and dumb - other than that I like her very much!
 
-#### Hey @Rosie--how is your recovery going? I hope you are doing well so we can start fighting again soon!
+#### I predicted Rosie O'Donnell would fail at the View, and was right. Now I predict Rosie will take over for Brian Williams!
 
-- Date: 2012-10-18
+- Date: 2015-02-07
 - Where: Twitter
-- Source: https://trump.fm/post/x_259037716283535364
+- Source: https://trump.fm/post/x_564214553744252929
 
-Why it fits: Absurdity: he wishes her a good recovery so that they can go on fighting.
+Why it fits: Absurdity: he claims one prophecy and adds a second one as a joke.
 
-She had had a heart attack that August. This is the whole post, from October 2012.
+He posted it in February 2015, seven months after the first post. This is the whole post.
 
-> Trump: Hey @Rosie--how is your recovery going? I hope you are doing well so we can start fighting again soon!
+> Trump: I predicted Rosie O'Donnell would fail at the View, and was right. Now I predict Rosie will take over for Brian Williams!
 
 #### .@Rosie, get better fast. I'm starting to miss you!
 

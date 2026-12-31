@@ -22,29 +22,29 @@ He posted it at 4:50 on a Monday afternoon. The second post here came a minute l
 > Trump: Many people have said I'm the world's greatest writer of 140 character sentences.
 > Trump: Obama wanted Putin to reset. Instead, Putin laughed at him and reloaded.
 
-#### Thanks- many are saying I'm the best 140 character writer in the world. It's easy when it's fun.
+#### In calling my tweets 'obnoxious,' @AOL says "I sure know how to keep them wanting more." They are welcome. I just tell it like it is.
 
-- Date: 2012-11-10
+- Date: 2012-11-30
 - Where: Twitter
-- Source: https://trump.fm/post/x_267286471172562944
+- Source: https://trump.fm/post/x_274613987155521537
 
-Why it fits: Absurdity: the same boast in its first form, with a shrug.
+Why it fits: Absurdity: he is called obnoxious and takes it as a good review.
 
-He was thanking people four days after the election of 2012. This is the whole post.
+He posted it in November 2012. This is the whole post.
 
-> Trump: Thanks- many are saying I'm the best 140 character writer in the world. It's easy when it's fun.
+> Trump: In calling my tweets 'obnoxious,' @AOL says "I sure know how to keep them wanting more." They are welcome. I just tell it like it is.
 
-#### Wow, I'm at 2,200,000 followers but I'd love to get rid of the haters & losers—they're such a waste of time!
+#### Wow, I have just exceeded 2 million followers--and in such a short time!
 
-- Date: 2013-04-25
+- Date: 2013-01-14
 - Where: Twitter
-- Source: https://trump.fm/post/x_327464749837189120
+- Source: https://trump.fm/post/x_290845284215431169
 
-Why it fits: Absurdity: he counts his followers, and wishes that some of them would go.
+Why it fits: Absurdity: he is amazed at his own numbers.
 
-He posted it in April 2013. This is the whole post.
+He posted it in January 2013. This is the whole post.
 
-> Trump: Wow, I'm at 2,200,000 followers but I'd love to get rid of the haters & losers—they're such a waste of time!
+> Trump: Wow, I have just exceeded 2 million followers--and in such a short time!
 
 ## Sources
 

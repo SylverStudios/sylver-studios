@@ -26,29 +26,29 @@ He posted it at 9:37 in the evening, to nobody by name. The second post is his a
 > Trump: Sorry losers and haters, but my I.Q. is one of the highest -and you all know it! Please don't feel so stupid or insecure,it's not your fault
 > Trump: "@NJWineGeek: @realDonaldTrump but Jon Stewart has a much higher IQ. Wrong, Jon Stewart(?) is an obnoxious lightweight with a lower I.Q.
 
-#### I know some of you may think l'm tough and harsh but actually I'm a very compassionate person (with a very high IQ) with strong common sense
+#### .@GovernorPerry failed on the border. He should be forced to take an IQ test before being allowed to enter the GOP debate.
 
-- Date: 2013-04-21
+- Date: 2015-07-16
 - Where: Twitter
-- Source: https://trump.fm/post/x_325973644276809730
+- Source: https://trump.fm/post/x_621783757532626944
 
-Why it fits: Absurdity: he puts his high I.Q. in brackets, inside a claim to be compassionate.
+Why it fits: Hypocrisy: he wants a rival tested, and has never given a number of his own.
 
-He posted it on a Sunday morning in April 2013. This is the whole post.
+He posted it in July 2015, about a governor who wanted to be in the Republican debate. This is the whole post.
 
-> Trump: I know some of you may think l'm tough and harsh but actually I'm a very compassionate person (with a very high IQ) with strong common sense
+> Trump: .@GovernorPerry failed on the border. He should be forced to take an IQ test before being allowed to enter the GOP debate.
 
-#### What my father really gave me is a good (great) brain, motivation and the benefit of his experience-unlike the haters and losers (lazy!).
+#### Weak and totally conflicted people like @TheRickWilson shouldn't be allowed on television unless given an I.Q. test. Dumb as a rock! @CNN
 
-- Date: 2013-06-29
+- Date: 2015-12-09
 - Where: Twitter
-- Source: https://trump.fm/post/x_351119135830327298
+- Source: https://trump.fm/post/x_674806914904137729
 
-Why it fits: Absurdity: he corrects his own brain from good to great, in brackets.
+Why it fits: Absurdity: he would give an I.Q. test at the door of a television studio.
 
-He was writing about what he owed to his father. This is the whole post, from June 2013.
+He posted it in December 2015, about a man whom he had seen on CNN. This is the whole post.
 
-> Trump: What my father really gave me is a good (great) brain, motivation and the benefit of his experience-unlike the haters and losers (lazy!).
+> Trump: Weak and totally conflicted people like @TheRickWilson shouldn't be allowed on television unless given an I.Q. test. Dumb as a rock! @CNN
 
 ## Sources
 

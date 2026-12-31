@@ -25,17 +25,17 @@ He posted it on a Tuesday afternoon, after three posts about the coming election
 
 > Trump: It's Tuesday. @AGSchneiderman is wearing Revlon eyeliner today. Governor Cuomo alerted all to this.
 
-#### Governor Cuomo is right about one thing - Attorney General Eric Schneiderman does wear eyeliner! What the hell is up with him?
+#### Terrible story on front page of NYTimes about lightweight @AGSchneiderman http://t.co/U6K93DNL05 Does Eric wear eyeliner?
 
-- Date: 2014-02-19
+- Date: 2014-01-16
 - Where: Twitter
-- Source: https://trump.fm/post/x_436293486141513729
+- Source: https://trump.fm/post/x_423919878534209536
 
 Why it fits: Absurdity: it is the first time that he used the story, with none of the medical half.
 
-He posted it in February 2014, a month after _The New York Times_ had it. This is the whole post.
+He posted it on January 16, 2014, with a link to the story in _The New York Times_. This is the whole post.
 
-> Trump: Governor Cuomo is right about one thing - Attorney General Eric Schneiderman does wear eyeliner! What the hell is up with him?
+> Trump: Terrible story on front page of NYTimes about lightweight @AGSchneiderman http://t.co/U6K93DNL05 Does Eric wear eyeliner?
 
 #### I just had a great victory against lightweight A.G. Eric Schneiderman. Most of his case re Trump U. was thrown out or gutted. Little remains
 

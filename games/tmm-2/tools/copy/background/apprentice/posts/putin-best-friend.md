@@ -26,17 +26,17 @@ He posted it at 11:17 in the evening, 17 minutes after the first post here.
 > Trump: The Miss Universe Pageant will be broadcast live from MOSCOW, RUSSIA on November 9th. A big deal that will bring our countries together!
 > Trump: Do you think Putin will be going to The Miss Universe Pageant in November in Moscow - if so, will he become my new best friend?
 
-#### I would invite Edward Snowden to be a judge at the Miss Universe Pageant in Moscow but would be concerned that he would sell results early!
+#### I wonder if traitor Edward Snowden will be attending the Miss Universe Pageant in Moscow on November 9th.
 
 - Date: 2013-07-13
 - Where: Twitter
-- Source: https://trump.fm/post/x_356180327271641091
+- Source: https://trump.fm/post/x_356012775488753665
 
-Why it fits: Absurdity: he thinks of a man whom he calls a traitor as a judge for a beauty contest.
+Why it fits: Absurdity: he calls a man a traitor and wonders whether he will come to a beauty pageant.
 
-That morning he had wondered whether "traitor Edward Snowden" would come to the pageant. This is the whole post, from July 2013.
+He posted it at 7:30 in the morning on July 13, 2013. This is the whole post.
 
-> Trump: I would invite Edward Snowden to be a judge at the Miss Universe Pageant in Moscow but would be concerned that he would sell results early!
+> Trump: I wonder if traitor Edward Snowden will be attending the Miss Universe Pageant in Moscow on November 9th.
 
 #### The Miss Universe Pageant will be broadcast live from MOSCOW, RUSSIA on November 9th. A big deal that will bring our countries together!
 

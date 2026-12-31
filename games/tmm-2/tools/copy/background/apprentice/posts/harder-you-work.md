@@ -65,17 +65,17 @@ He posted it ten days later, on a Friday night. It does not say what the deal wa
 
 > Trump: Have to go now to sign a great and job producing deal! Good night.
 
-#### O.K., Christmas is over, now we can all go back to the wars of life. Focus, focus, focus-never accept defeat -push hard for total victory!
+#### Success comes with hard work, focus and luck. The luck comes to those who seek it out. If you are not in the game, you cannot get lucky.
 
-- Date: 2013-12-26
+- Date: 2014-06-16
 - Where: Twitter
-- Source: https://trump.fm/post/x_416107440602886144
+- Source: https://trump.fm/post/x_478643115419783169
 
-Why it fits: Absurdity: it is 2:25 in the morning on December 26, and he is going back to war.
+Why it fits: Absurdity: the saying again, taken apart and made into a rule.
 
-This is the whole post, from 2013.
+He posted it on a Monday afternoon in June 2014. This is the whole post.
 
-> Trump: O.K., Christmas is over, now we can all go back to the wars of life. Focus, focus, focus-never accept defeat -push hard for total victory!
+> Trump: Success comes with hard work, focus and luck. The luck comes to those who seek it out. If you are not in the game, you cannot get lucky.
 
 ## In doubt
 

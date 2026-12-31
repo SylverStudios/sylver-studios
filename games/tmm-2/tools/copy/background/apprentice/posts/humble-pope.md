@@ -23,17 +23,17 @@ He posted it at 10:37 on Christmas morning. This is the whole post.
 
 > Trump: The new Pope is a humble man, very much like me, which probably explains why I like him so much!
 
-#### I don't like seeing the Pope standing at the checkout counter (front desk) of a hotel in order to pay his bill. It's not Pope-like!
+#### The Pope should not have resigned—he should have lived it out. It hurts him, it hurts the church...
 
-- Date: 2013-03-19
+- Date: 2013-02-27
 - Where: Twitter
-- Source: https://trump.fm/post/x_314040076147511297
+- Source: https://trump.fm/post/x_306818696700104705
 
-Why it fits: Hypocrisy: here is the humility that he said they shared, and he does not like the look of it.
+Why it fits: Absurdity: he tells a pope how a pope should behave.
 
-He posted it six days after the Pope was chosen. This is the whole post, from March 2013.
+He posted it in February 2013, about the Pope who was resigning. This is the whole post. It ends in three dots.
 
-> Trump: I don't like seeing the Pope standing at the checkout counter (front desk) of a hotel in order to pay his bill. It's not Pope-like!
+> Trump: The Pope should not have resigned—he should have lived it out. It hurts him, it hurts the church...
 
 #### P.S. - There is also something really good to say about humility. Being confident and humble is a great combination, maybe the best of all!
 

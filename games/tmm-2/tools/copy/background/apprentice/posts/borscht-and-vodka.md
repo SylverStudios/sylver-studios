@@ -28,17 +28,17 @@ He posted it five days after the exchange. The first post here is from the eveni
 > Trump: I believe that in addition to the 5 terrorist leaders President Obama gave up for Bergdahl, a great deal of CASH was also given. So stupid!
 > Trump: BREAKING NEWS: Obama has just made a trade with Russia. They get Florida, California & our gold supply. We get borscht & a bottle of vodka.
 
-#### President Obama could totally solve the problem with Putin by demanding that Russia sign on to ObamaCare, thereby destroying their economy!
+#### America is at a great disadvantage. Putin is ex-KGB, Obama is a community organizer. Unfair.
 
-- Date: 2014-03-18
+- Date: 2014-04-17
 - Where: Twitter
-- Source: https://trump.fm/post/x_445864455252234240
+- Source: https://trump.fm/post/x_456895966327480320
 
-Why it fits: Absurdity: a joke of the same kind, in which health insurance is a weapon.
+Why it fits: Absurdity: he scores the two presidents by their first jobs.
 
-The night before, he had been posting about Obama and Putin. This is the whole post, from March 2014.
+He posted it in April 2014. This is the whole post.
 
-> Trump: President Obama could totally solve the problem with Putin by demanding that Russia sign on to ObamaCare, thereby destroying their economy!
+> Trump: America is at a great disadvantage. Putin is ex-KGB, Obama is a community organizer. Unfair.
 
 #### Actually Putin doesn't want Alaska because the Environmental Protection Agency will make it impossible for him to drill for oil!
 
