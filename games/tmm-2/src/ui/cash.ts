@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { BLUSH, CARD_CORNER, cardKey, cashKey, look, RED_CASH, stockKey } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
-import { rate, split } from "../economy/format.ts";
+import { rate, split, tightRate } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
@@ -10,6 +10,19 @@ import type { Rect } from "../layout.ts";
 import { boundsOf } from "./tips.ts";
 
 const TALL = 54;
+/** On a phone the rest is beside the money, so it is as wide as the screen and takes less of its height. */
+const BESIDE = { tall: 40, edge: 9, gap: 7 };
+/**
+ * How far down his income is, and his fame below it: by itself, with his fame, and with his infamy
+ * too. Far enough apart for a finger, and on half a pixel because a line is an odd number of them tall.
+ */
+const DOWN = {
+  alone: { rate: 17.5, fame: 0 },
+  two: { rate: 11.5, fame: 24.5 },
+  three: { rate: 6.5, fame: 21.5 },
+};
+/** Fame and infamy are one label, closer together than its font would have them. */
+const CLOSER = -3;
 
 /** The big number. Rolls toward the real balance and jumps when money lands on it. */
 export class CashReadout {
@@ -22,9 +35,9 @@ export class CashReadout {
   private top = 0;
   private readonly bump = new Spring(1, 560, 16);
   private shown = 0;
-  private fit = 1;
   private room = 100;
   private middle = 0;
+  private beside = false;
 
   private good: number;
   private id: EraId;
@@ -95,23 +108,41 @@ export class CashReadout {
     return { x: this.text.x, y: this.text.y };
   }
 
-  place(rect: Rect): void {
-    const width = Math.min(rect.width - 8, 260);
+  /** The rest goes under the money, or `beside` it. */
+  place(rect: Rect, beside: boolean): void {
+    this.beside = beside;
+    const width = beside ? rect.width - 8 : Math.min(rect.width - 8, 260);
+    const tall = beside ? BESIDE.tall : TALL;
     this.room = width - 44;
     this.plaque
       .setPosition(Math.round(rect.x + (rect.width - width) / 2), rect.y)
-      .setSize(width, TALL);
-    this.stock.setPosition(this.plaque.x + 1, rect.y + 1).setSize(width - 2, TALL - 2);
+      .setSize(width, tall);
+    this.stock.setPosition(this.plaque.x + 1, rect.y + 1).setSize(width - 2, tall - 2);
     this.middle = Math.round(rect.x + rect.width / 2);
     this.top = rect.y;
-    this.text.setX(this.middle);
-    this.rate.setX(this.middle);
-    this.fame.setPosition(this.middle, rect.y + 41);
+    const x = beside ? this.plaque.x + width - BESIDE.edge : this.middle;
+    this.rate.setOrigin(beside ? 1 : 0.5, 0.5).setX(x);
+    this.fame.setOrigin(beside ? 1 : 0.5, 0.5).setPosition(x, rect.y + 41);
+    this.fame.setLineSpacing(beside ? CLOSER : 0);
+    if (beside) {
+      this.fame.setRightAlign();
+    } else {
+      this.fame.setLeftAlign();
+    }
     this.settle();
   }
 
   /** Everything moves up a little to make room for his fame. */
   private settle(): void {
+    if (this.beside) {
+      const { text } = this.fame;
+      const { rate, fame } = DOWN[text === "" ? "alone" : text.includes("\n") ? "three" : "two"];
+      this.text.setY(this.top + 17);
+      this.word.setY(this.top + 24);
+      this.rate.setY(this.top + rate);
+      this.fame.setY(this.top + fame);
+      return;
+    }
     const up = this.fame.text === "" ? 0 : 6;
     this.text.setY(this.top + 19 - up / 2);
     this.word.setY(this.top + 25 - up / 2);
@@ -149,17 +180,32 @@ export class CashReadout {
     }
     this.text.setText(figure);
     this.word.setText(word.toUpperCase());
-    const beside = word ? this.word.width + 2 : 0;
-    this.fit = Math.min(1, (this.room + 12 - beside) / (this.text.width / this.text.scaleX));
-    this.text.setScale(this.fit * this.bump.update(deltaMs));
-    this.text.setX(Math.round(this.middle - beside / 2));
-    this.word.setX(Math.round(this.text.x + this.text.width / 2) + 2);
     const losing = perSecond < 0;
-    this.rate.setText(losing ? `-${rate(-perSecond)}` : rate(perSecond));
+    const print = this.beside ? tightRate : rate;
+    this.rate.setText(losing ? `-${print(-perSecond)}` : print(perSecond));
     this.rate.setTint(losing || stopped ? PALETTE.crimson : this.good);
-    if (fame !== this.fame.text) {
-      this.fame.setText(fame);
+    const lines = this.beside ? fame.replace("  ", "\n") : fame;
+    if (lines !== this.fame.text) {
+      this.fame.setText(lines);
       this.settle();
     }
+    this.spread(this.bump.update(deltaMs));
+  }
+
+  /** The figure as large as there is room for, and its word after it. Beside the rest it only grows to the right, and stops short of that. */
+  private spread(scale: number): void {
+    const word = this.word.text ? this.word.width + 2 : 0;
+    const wide = this.text.width / this.text.scaleX;
+    if (this.beside) {
+      const left = this.plaque.x + BESIDE.edge;
+      const rest = Math.max(this.rate.width, this.fame.width) + BESIDE.gap;
+      const room = (this.rate.x - rest - left - word) / wide;
+      this.text.setScale(Math.min(room, Math.min(1, room) * scale));
+      this.text.setX(Math.round(left + this.text.width / 2));
+    } else {
+      this.text.setScale(Math.min(1, (this.room + 12 - word) / wide) * scale);
+      this.text.setX(Math.round(this.middle - word / 2));
+    }
+    this.word.setX(Math.round(this.text.x + this.text.width / 2) + 2);
   }
 }
