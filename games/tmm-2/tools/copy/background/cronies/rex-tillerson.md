@@ -3,6 +3,7 @@
 ## Pieces
 
 - cronies/rex-tillerson
+- achievements/learned-it-from-a-tweet
 
 ## What happened
 
@@ -21,6 +22,7 @@ The absurdity is that the man in charge of the country's diplomacy learned from 
 - `cronies/rex-tillerson/turned/0`: Reported by NBC News. The State Department's spokeswoman denied it. He did not.
 - `cronies/rex-tillerson/left/news/1`: Three people who knew about the meeting told _The Daily Beast_ that General Kelly had told the story in an off-the-record meeting with reporters.
 - `cronies/rex-tillerson/ended/text`: The tweet begins "Mike Pompeo, Director of the CIA, will become our new Secretary of State. He will do a fantastic job! Thank you to Rex Tillerson for his service!"
+- `achievements/learned-it-from-a-tweet/fact`: This is the State Department's account of March 13, 2018. White House officials said that he had been warned days before. See "In doubt."
 
 ## In doubt
 
