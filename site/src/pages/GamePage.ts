@@ -109,8 +109,8 @@ const Note = <M>(h: Html.H<M>, game: Game) => {
  * What a game's frame must be allowed beyond what any page of the site already is. Sound, full
  * screen and gamepads are not on the list, because the games are served from the site's own
  * address. Chrome no longer lets a page listen for its unloading unless it is told to here and in
- * public/_headers. A browser that does not know the name warns about it in its console, so one
- * that can say so is not given it. The built file cannot tell, and always names it.
+ * public/_headers. Firefox does not know the name and warns about it in its console, so the page
+ * gives it only to a browser that lists it. The built file is the same for all, and always has it.
  */
 const allowed = ({ unloads }: Game) => {
   if (!unloads) return undefined;
