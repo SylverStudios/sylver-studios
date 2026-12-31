@@ -1,3 +1,3 @@
-# The classic games still listen for the page unloading, which browsers now refuse inside a frame unless the page says it may.
+# Chrome no longer lets a page listen for its unloading unless the page says it may. A classic game still listens, in a frame, so both the game and the page around it must say so (and the frame: see GamePage.ts). A visitor can reach a game from any page without loading another, so every page says it.
 /*
   Permissions-Policy: unload=(self)
