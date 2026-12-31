@@ -60,6 +60,8 @@ export interface Now {
 export interface Strip {
   /** Where its paper is, if any is out. */
   readonly bounds: Rect | null;
+  /** Where the printer is, if the screen is laid out. */
+  readonly printer: Rect | null;
   /** Where that will be once it has come to rest. */
   readonly room: Rect | null;
   /** What has not reached RECEIPTS yet, which has no red dot until it does. */
@@ -446,6 +448,18 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   return {
     get bounds() {
       return bounds;
+    },
+    get printer() {
+      if (!layout) {
+        return null;
+      }
+      const { x, top, width } = spot();
+      return {
+        x: x - PRINTER.out,
+        y: top,
+        width: width + PRINTER.out * 2,
+        height: PRINTER.tall,
+      };
     },
     get room() {
       return away ? null : hangs(goal());
