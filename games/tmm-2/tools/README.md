@@ -85,9 +85,61 @@ An example. To make the story of the Commodore land:
 
 `apply` refuses a piece by its name, and says why, if the game says something else now than when it was edited, if it is locked, or if a real quote in it is no longer word for word. It writes the rest.
 
-**What is locked.** Quotes, posts, headlines, dates and who said so. They are real, so they stay as they are, but they can be flagged. `copy/fields.ts` says what every string in the data is. A string that it does not know fails the test.
+**What really happened.** On the right, above the pictures, is the story behind the line: what happened, when, where and to whom, what is in doubt, and the sources. A crony has a short life of theirs there. Under a line is what that one line means, where it needs saying. The filters find what is in doubt and what has no background yet.
+
+**Quotes.** Beside a quote of his are what he was asked, the words around it, and one or two others that could stand there. "Use this one" picks one, Export carries it, and `apply` writes the words, the day, the credit and the source together. A recording cannot be swapped, because another quote needs a recording of its own. Nor can a post, which has likes and reposts of its own.
+
+**What is locked.** Quotes, posts, headlines, dates and who said so. They are real, so nobody can type over them, but they can be flagged. `copy/fields.ts` says what every string in the data is. A string that it does not know fails the test.
 
 **As pages beside a build.** `pnpm build && pnpm copy build` adds `copy.html`, `copy-stage.html` and the folder `copy` to `dist`. The game's own build has none of them. The preview has a memory of its own, so a game that somebody plays at the same address is safe.
+
+### The background notes
+
+Each is a file in `copy/background`, one for each subject, and none of them is in the game's build. `pnpm copy notes` counts what they cover and lists what is in doubt. A note has these parts, in this order:
+
+```md
+# What it is about
+
+## Pieces
+
+- things/commodore
+- ticker/q-19801006-*
+
+## What happened
+
+## Line by line
+
+- `things/commodore/text`: What this one line means.
+
+## In his words
+
+### `ticker/q-19801006-to-me-ambition-is-a-bad`
+
+What he was asked, and why.
+
+> The words around it, exactly as he said them.
+
+#### Another quote, exactly as he said it
+
+- Date: 1980-10-06
+- Where: Playboy
+- Source: https://...
+- Cut: start
+
+Why it fits: In a line.
+
+What he was asked, and why.
+
+> The words around it.
+
+## In doubt
+
+## Sources
+
+- [What it is](https://...)
+```
+
+A name under Pieces stands for everything in it, and a star for anything. "Line by line", "In his words" and "In doubt" are there only where they are needed. `Where` and `Cut` (`start`, `end` or `both`, for a sentence that is not whole) can be left out. The test fails if a note names a piece that is gone, or a quote has no words around it or nothing to pick.
 
 ### When the game says something new
 

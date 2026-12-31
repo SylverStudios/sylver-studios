@@ -3,8 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { apply } from "./apply.ts";
+import { isAbout, readNotes } from "./background.ts";
 import { GAME, readCatalog } from "./catalog.ts";
 import { placesOf, unseen } from "./places.ts";
+import { isQuoteOf } from "./rules.ts";
 
 const { pieces, unknown } = readCatalog();
 const textOf = (id: string): string => pieces.find((each) => each.id === id)?.text ?? "";
@@ -26,6 +28,33 @@ describe("the copy desk", () => {
 
   it("gives everything a name of its own", () => {
     expect(new Set(pieces.map(({ id }) => id)).size).toBe(pieces.length);
+  });
+});
+
+describe("the background notes", () => {
+  const notes = readNotes();
+
+  it("are about pieces that are there", () => {
+    const named = notes.flatMap(({ id, pieces: about, lines, quotes }) =>
+      [...about, ...lines.map(({ piece }) => piece), ...quotes.map(({ piece }) => piece)].map(
+        (name) => ({ id, name }),
+      ),
+    );
+    expect(named.filter(({ name }) => !pieces.some(({ id }) => isAbout(name, id)))).toEqual([]);
+  });
+
+  it("give every quote its words in full, and something else that he said", () => {
+    const quotes = notes.flatMap(({ quotes: each }) => each);
+    const bare = quotes.filter(
+      ({ context, full, instead }) =>
+        [context, full, instead].some((each) => each.length === 0) ||
+        instead.some((each) => each.context.length === 0 || each.full.length === 0),
+    );
+    expect(bare.map(({ piece }) => piece)).toEqual([]);
+    const lost = quotes.filter(
+      ({ piece }) => !pieces.some(({ id, lock }) => lock && isQuoteOf(piece, id)),
+    );
+    expect(lost.map(({ piece }) => piece)).toEqual([]);
   });
 });
 
@@ -88,5 +117,47 @@ describe("what comes back from the desk", () => {
       quoted.id,
       "things/nothing/text",
     ]);
+  });
+
+  it("puts another quote in with its day, credit and source, but never over a recording or a post", () => {
+    const pick = {
+      text: "Something else he said.",
+      date: "1990-03-01",
+      platform: "Playboy",
+      source: "https://example.com/playboy",
+    };
+    const ids = [
+      "ticker/q-19801006-to-me-ambition-is-a-bad",
+      "cronies/fred-trump/quote/text",
+      "code/content/story/TRANSITIONS/exile/post/quote",
+    ];
+    const taken = pieces.filter(({ id }) =>
+      ids.some((each) => id === each || id === `${each}/text`),
+    );
+    const fixed = ["voice/", "posts/"].map((kind) => pieces.find(({ id }) => id.startsWith(kind))!);
+    const { changed, refused } = apply(
+      {
+        desk: 1,
+        version: "",
+        pieces: Object.fromEntries(
+          [...taken, ...fixed].map(({ id, text }) => [id, { was: text, pick }]),
+        ),
+      },
+      { folder },
+    );
+    expect(changed).toHaveLength(ids.length);
+    expect(refused.map(({ id }) => id)).toEqual(fixed.map(({ id }) => id));
+    const read = (file: string): string => readFileSync(join(folder, file), "utf8");
+    const bank: unknown = JSON.parse(read("public/content/news-bank.json"));
+    expect(bank).toContainEqual(
+      expect.objectContaining({
+        text: pick.text,
+        date: pick.date,
+        platform: "Playboy",
+        source_url: pick.source,
+      }),
+    );
+    expect(read("src/economy/roster/trust-fund-kid.ts")).toContain('date: "1990-03-01"');
+    expect(read("src/content/story.ts")).toContain('where: "Playboy, March 1, 1990"');
   });
 });
