@@ -9603,7 +9603,8 @@
     "verified_against": "Factbase transcript",
     "length": 55,
     "long": false,
-    "ticker": true
+    "ticker": true,
+    "platform": "Al Smith Dinner"
   },
   {
     "id": "q-20161020-in-fact-many-people-tell-me",
@@ -9618,7 +9619,8 @@
     "verified_against": "Factbase transcript",
     "length": 68,
     "long": false,
-    "ticker": true
+    "ticker": true,
+    "platform": "Al Smith Dinner"
   },
   {
     "id": "q-20161021-im-soaking-wet-how-does-my",
@@ -11473,15 +11475,15 @@
   {
     "id": "q-20190711-iran-and-they-learn-its-my",
     "type": "quote",
-    "text": "Iran and they learn it's my hair because I've been through every windstorm, sandstorm.",
+    "text": "I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm.",
     "speaker": "Donald Trump",
     "date": "2019-07-11",
-    "source_url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-social-media-summit-july-11-2019/#76",
+    "source_url": "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-presidential-social-media-summit/",
     "era": "first-term",
     "topics": ["hair"],
     "note": "Remarks: Donald Trump Speaks at a Social Media Summit at The White House - July 11, 2019",
-    "verified_against": "Factbase transcript",
-    "length": 86,
+    "verified_against": "White House transcript",
+    "length": 91,
     "long": false,
     "ticker": true
   },

@@ -6,7 +6,7 @@
     "year": "January 2, 2021",
     "art": "case-georgia",
     "heading": "How many do you need?",
-    "text": "You have lost Georgia by 11,779 votes. You have the number of the man in charge of counting them.",
+    "text": "You lost Georgia in the 2020 presidential election by 11,779 votes, and a recount of every ballot by hand agreed. You have the Republican in charge of the state's elections on the telephone.",
     "answers": [
       {
         "says": "Ask him to check",
@@ -37,14 +37,14 @@
             "odds": 10,
             "stamp": "WRONG NUMBER",
             "good": false,
-            "result": "He says that you have the wrong number. He means the votes.",
+            "result": "He and his staff answer your claims one by one, and explain why each is wrong.",
             "effects": {}
           }
         ],
         "really": true
       }
     ],
-    "after": "You said, \"I just want to find 11,780 votes, which is one more than we have.\" The call was recorded.",
+    "after": "You said: \"I just want to find 11,780 votes, which is one more than we have.\" He did not find them. The call was recorded.",
     "byline": "THE JANUARY 6 COMMITTEE, 2022",
     "sources": ["https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html"]
   },
@@ -55,7 +55,7 @@
     "year": "January 6, 2021",
     "art": "case-187",
     "heading": "It is on television",
-    "text": "Your supporters have broken into the Capitol. Everybody you know is ringing to say that you must stop it.",
+    "text": "On January 6, 2021 Congress is counting the votes that make Joe Biden president, and your supporters have broken into the Capitol. Your family, your staff and Fox News hosts ask you to send them home.",
     "answers": [
       {
         "says": "Tell them to go home",
@@ -90,7 +90,7 @@
         "really": true
       }
     ],
-    "after": "It took 187 minutes from the end of your speech until you told them to leave. \"So go home. We love you. You're very special.\" Twitter closed your account two days later.",
+    "after": "It was 187 minutes from the end of your speech, which told them to march there, to your video. \"So go home. We love you. You're very special.\" Twitter closed your account two days later.",
     "byline": "THE JANUARY 6 COMMITTEE, 2022; NPR, 2021",
     "sources": [
       "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch7.html",

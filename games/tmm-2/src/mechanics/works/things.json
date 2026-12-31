@@ -2020,10 +2020,23 @@
     "name": "Oklahoma City",
     "place": "Oklahoma",
     "year": "2016",
-    "text": "Chris Christie came with you on your plane. In Arkansas the next day you told him to get back on it and go home.",
+    "what": "A rally in Oklahoma City for the 2016 Republican nomination.",
+    "text": "A rally for the 2016 Republican nomination. Chris Christie, the governor of New Jersey, who had dropped out of the race, endorsed you that day. The next day you told him: \"Get in the plane and go home.\"",
+    "story": [
+      "Christie endorsed you on February 26, 2016, in Fort Worth, Texas, and went on to Oklahoma City the same day to introduce you. \"America needs a strong leader who's going to restore America's strength around the world, and Donald Trump is that man,\" he said.",
+      "The next day there were two more rallies, both in airport hangars, in Arkansas and in Tennessee. Your Boeing 757 rolled up beside the stage, the two of you walked off it together, and he introduced you again. Then, with a microphone still on, you leaned in to him. \"Get in the plane and go home,\" you said. \"It's over there. Go home.\" The reports do not agree on which of the two hangars it was.",
+      "He did not leave the campaign. On March 1 he stood behind you with an expression that inspired the hashtag #FreeChristie. \"I wasn't being held hostage,\" he told reporters two days later. Of the plane, he said that you had been telling him to go home to his family. That explanation is his own."
+    ],
     "date": "2016-02-26",
     "source": "https://thehill.com/blogs/ballot-box/presidential-races/271074-trump-tells-christie-get-in-the-plane-and-go-home/",
     "second_source": "https://www.memphisdailynews.com/news/2016/feb/27/trump-rallies-10000-in-millington/print",
+    "sources": [
+      "https://www.the-independent.com/news/world/americas/us-politics/donald-trump-tells-chris-christie-get-in-the-plane-and-go-home-a6901321.html",
+      "https://www.dailymail.com/news/article-3467674/Trump-blasts-little-Marco-Rubio-not-causing-stir-cold-shouldering-endorser-Chris-Christie-plane-home-s-home.html",
+      "https://www.kgou.org/politics-and-government/2016-02-26/trump-attacks-rubio-cruz-at-oklahoma-city-rally",
+      "https://www.fox26houston.com/news/n-j-gov-christie-endorses-candidate-trump-in-texas",
+      "https://www.inquirer.com/philly/news/politics/20160304_Christie_talks_Trump_in_Trenton.html"
+    ],
     "art": "oklahoma-city",
     "at": {
       "x": 163,
@@ -2040,10 +2053,28 @@
     "name": "The D.C. Hotel",
     "place": "Washington",
     "year": "2017",
-    "text": "You rent the Old Post Office from the government. Now you are also the government.",
+    "what": "Your hotel in Washington, in a building the government owns.",
+    "text": "Your hotel in the Old Post Office in Washington, a few blocks from the White House. You rent the building from the federal government. Since January 2017 you have also run the government.",
+    "story": [
+      "You signed a 60-year lease in 2013 with the General Services Administration, the agency that looks after federal property. Your company spent about $200 million, and the Trump International Hotel opened in the fall of 2016, shortly before the election. The rent was $250,000 a month.",
+      "The lease says that no elected official \"shall be admitted to any share or part of this Lease, or to any benefit that may arise therefrom.\" You became president and kept the hotel. Your share went into a trust managed by your two oldest sons and other associates. Its only beneficiary was you.",
+      "On March 23, 2017 the agency's contracting officer wrote to your son Donald Trump Jr. that the company was in \"full compliance.\" It was wrong, he wrote, to reach \"simplistic 'black and white' conclusions\" about the clause. He was the officer who had led the talks on the lease with you in 2013. Two Democrats in Congress answered that \"any elected official can now defy the restriction by following this blueprint.\"",
+      "In January 2019 the agency's own inspector general reported that its lawyers had seen that your interest in the hotel raised questions under the Constitution, and \"chose not to address those issues.\" She did not say whether you had broken the Constitution. No court ruled on the lease.",
+      "The hotel filled with people who wanted something from the government. The day after T-Mobile announced a merger that needed federal approval, nine of its executives were booked in. T-Mobile said that it did not think the stays would help. Your company sold the lease in May 2022, after you had left office, for $375 million. A committee of the House found that the hotel had lost more than $70 million while you were president."
+    ],
     "date": "2017-03-23",
     "source": "https://www.jurist.org/news/2017/03/us-agency-trump-hotel-in-old-post-office-does-not-violate-government-lease/",
     "second_source": "https://www.reuters.com/article/us-usa-trump-hotel-idUSKBN16U2RP/",
+    "sources": [
+      "https://www.npr.org/sections/thetwo-way/2017/03/23/521283505/gsa-says-trump-d-c-hotel-lease-is-valid-despite-ban-on-elected-officials",
+      "https://apnews.com/article/31cdc0d054b542a9bcb02a25604a438d",
+      "https://www.npr.org/2019/01/16/685977471/federal-watchdog-finds-government-ignored-emoluments-clause-with-trump-hotel",
+      "https://www.theverge.com/2019/3/5/18251722/t-mobile-trump-hotel-washington-sprint-merger-lobbying",
+      "https://www.reuters.com/article/us-sprint-corp-m-a-trump/t-mobile-spent-195000-at-trump-hotel-in-d-c-since-merger-announcement-idUSKCN1QM1ZY/",
+      "https://www.justice.gov/archives/opa/pr/justice-department-settles-t-mobile-and-sprint-their-proposed-merger-requiring-package",
+      "https://www.nbcnews.com/politics/donald-trump/trump-organization-completes-375-million-sale-dc-hotel-rcna28428",
+      "https://www.bisnow.com/news/washington-dc/hotel/trump-organization-in-talks-to-buy-back-dc-hotel-127497"
+    ],
     "art": "dc-hotel",
     "at": {
       "x": 309,
@@ -2060,10 +2091,23 @@
     "name": "The Convention",
     "place": "Cleveland",
     "year": "2016",
-    "text": "Melania gave a speech about her values. Parts of it had been given by Michelle Obama in 2008.",
+    "what": "The Republican convention of 2016, in Cleveland.",
+    "text": "On the first night of the 2016 Republican convention, in Cleveland, your wife Melania gave the main speech. Two passages matched Michelle Obama's of 2008, almost word for word. They were about keeping your word.",
+    "story": [
+      "It was July 18, 2016, and the speech was well received. Then people set it beside the one that Michelle Obama gave to the Democratic convention in 2008. Melania said that her parents taught her \"that you work hard for what you want in life, that your word is your bond and you do what you say and keep your promise.\" Michelle Obama had said that she and her husband were raised to believe \"that your word is your bond, that you do what you say you're going to do.\" NPR timed the part in question at one minute, and counted about half of its words as the same.",
+      "Before the speech Melania had told NBC: \"I read it once over, and that's all because I wrote it with as little help as possible.\" The next day your campaign chairman, Paul Manafort, said that nothing had been copied. These were \"common words and values,\" he said, and the story came from Hillary Clinton. Nobody would be fired.",
+      "The day after that, the campaign put out a statement by Meredith McIver, a writer at your company. Melania had read her passages from Michelle Obama's speech, she said, and she had written them down and put them in. \"This was my mistake,\" she wrote. She offered to resign. You refused, and told her \"that people make innocent mistakes.\" The three accounts of who wrote the speech do not fit together, and nobody has settled which is right.",
+      "The same day you wrote: \"Good news is Melania's speech got more publicity than any in the history of politics especially if you believe that all press is good press!\""
+    ],
     "date": "2016-07-18",
     "source": "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
     "second_source": "https://www.rollcall.com/2016/07/19/manafort-denies-melania-cribbed-michelle-obamas-speech",
+    "sources": [
+      "https://www.npr.org/2016/07/19/486560186/section-of-melania-trumps-monday-speech-closely-imitates-michelle-obama-in-2008",
+      "https://apnews.com/events-united-states-presidential-election-eac6ed7d748843e3838c3e733bc9325c",
+      "https://www.today.com/news/melania-trump-convention-speech-i-wrote-it-little-help-possible-t100942",
+      "https://trump.fm/date/2016-07-20"
+    ],
     "art": "convention",
     "at": {
       "x": 233,
@@ -2080,10 +2124,25 @@
     "name": "Carrier",
     "place": "Indiana",
     "year": "2016",
-    "text": "Carrier got $7 million in tax breaks to keep 1,069 jobs in Indiana. About 1,300 were still going to Mexico.",
+    "what": "A furnace factory in Indianapolis, bound for Mexico.",
+    "text": "Three weeks after the election of 2016 you announced a deal at Carrier's furnace factory in Indianapolis: $7 million from Indiana to keep 1,069 jobs. About 1,300 still went to Mexico.",
+    "story": [
+      "In February 2016 Carrier told the 1,400 workers at the factory that their work was moving to Mexico. You made the factory a theme of your campaign for president, and said that you would put heavy tariffs on the company if it went.",
+      "On December 1, 2016 you went to the factory to announce the deal, which you and Mike Pence had made. Pence had run with you and was still the governor of Indiana. Carrier's owner, United Technologies, would keep at least 1,069 jobs in Indianapolis. The state would give it $7 million over ten years, in tax credits and training grants. About 800 of those jobs were ones that had been going to Mexico.",
+      "The head of the union at the plant, Chuck Jones, said that you had told the workers 1,100 jobs were saved, and that this was false. You answered on Twitter: \"Chuck Jones, who is President of United Steelworkers 1999, has done a terrible job representing workers. No wonder companies flee country!\" Jones said that he then began to get threatening telephone calls.",
+      "United Technologies' chief executive, Greg Hayes, explained the deal on television. \"I was born at night but not last night,\" he said. \"I also know that about 10% of our revenue comes from the US government.\" The company had promised to invest $16 million in the plant. That was to automate it, he said, and \"what that ultimately means is there will be fewer jobs.\"",
+      "About 340 people were laid off in July 2017, and about 215 more in January 2018."
+    ],
     "date": "2016-12-01",
     "source": "https://www.reuters.com/article/business/indiana-agrees-7-million-tax-break-to-keep-carrier-jobs-in-state-company-idUSKBN13Q55V/",
     "second_source": "https://www.cbc.ca/news/world/carrier-trump-deal-tax-incentives-1.3879089",
+    "sources": [
+      "https://www.businessinsider.com/united-tech-ceo-says-trump-deal-will-lead-to-more-automation-fewer-jobs-2016-12",
+      "https://www.wfyi.org/public-affairs/2016-12-06/ceo-investment-to-automate-at-carrier-will-mean-fewer-jobs",
+      "https://www.bbc.com/news/world-us-canada-38252369",
+      "https://trump.fm/date/2016-12-08",
+      "https://apnews.com/national-national-united-states-government-5bb3e6f3b6f74eb3bb5e3a46a8ee8744"
+    ],
     "art": "carrier",
     "at": {
       "x": 211,
@@ -2099,10 +2158,25 @@
     "name": "Mr. Brexit",
     "place": "Mississippi",
     "year": "2016",
-    "text": "You brought Nigel Farage from Britain to a rally in Jackson. You had said that people would soon call you Mr. Brexit.",
+    "what": "A campaign rally in Jackson, Mississippi, with a guest from Britain.",
+    "text": "A campaign rally in Jackson, Mississippi, in 2016. You had written: \"They will soon be calling me MR. BREXIT!\" Halfway through you brought on Nigel Farage, a leader of Britain's campaign to leave the European Union.",
+    "story": [
+      "On June 23, 2016 Britain voted to leave the European Union, against what many polls had predicted. In August you were behind Hillary Clinton in every major national poll. \"Well, I think I will be called Mr. Brexit,\" you told Fox News, and two days later, on August 18, you posted it in capitals.",
+      "The rally was on August 24. Farage, the outgoing leader of the U.K. Independence Party, spoke for about ten minutes. He told the crowd that they could \"beat the pollsters.\" He said that he could not tell Americans how to vote, and then: \"If I was an American citizen, I wouldn't vote for Hillary Clinton if you paid me.\"",
+      "The crowd applauded, and seemed puzzled. A reporter for The Guardian asked people at random before the rally, and eight in ten had never heard of Farage or of Brexit. \"He's from the Brits. That's all I know,\" said one woman.",
+      "You had not sent for him. By the account in a book by an associate of his, Farage met an aide to the governor of Mississippi, Phil Bryant, at 4:30 in the morning in a hotel bar at the Republican convention, and was invited to visit. He landed in Jackson the day before the rally. That night, in the governor's garage, Bryant suggested that he speak at it."
+    ],
     "date": "2016-08-24",
     "source": "https://www.bbc.com/news/uk-politics-37177938",
     "second_source": "https://www.reuters.com/article/world/nigel-farage-addresses-trump-rally-bashes-clinton-idUSKCN10Z059/",
+    "sources": [
+      "https://www.theguardian.com/us-news/2016/aug/24/nigel-farage-donald-trump-rally-hillary-clinton",
+      "https://www.theguardian.com/us-news/2016/aug/24/nigel-farage-donald-trump-mississippi-rally-appearance",
+      "https://apnews.com/united-states-presidential-election-events-general-news-57b4cb1250ae4f1a93e0bac2ee757996",
+      "https://www.cnn.com/2016/08/18/politics/donald-trump-mr-brexit-2016-election",
+      "https://trump.fm/date/2016-08-18",
+      "https://mississippitoday.org/2016/11/15/how-donald-trump-and-nigel-farage-met-in-mississippi/"
+    ],
     "art": "mr-brexit",
     "at": {
       "x": 188,
@@ -2118,10 +2192,27 @@
     "name": "The Tape",
     "place": "Los Angeles",
     "year": "2016",
-    "text": "In 2005 you told Billy Bush what a star can do to women. The microphone was on. The tape came out a month before the election.",
+    "what": "A recording of you from 2005, published before the 2016 election.",
+    "text": "A recording from 2005. On a bus on a Hollywood set, with a microphone on, you told a television host what a star can do to women. It came out a month before the 2016 election.",
+    "story": [
+      "You were there to tape a small part in the soap opera Days of Our Lives. The host was Billy Bush, of the entertainment show Access Hollywood. You told him how you had tried to seduce a married woman: \"I moved on her, and I failed. I'll admit it.\" Then, as the two of you caught sight of the actress who was to meet you, you said: \"I just start kissing them. It's like a magnet. Just kiss. I don't even wait. And when you're a star they let you do it. You can do anything.\" You went on in cruder words. Bush laughed along.",
+      "The Washington Post published the tape on October 7, 2016. That night you put out a video. \"I said it, I was wrong and I apologize,\" you said. A few sentences later: \"Let's be honest, we're living in the real world. This is nothing more than a distraction from the important issues we're facing today.\"",
+      "At the debate two days later the moderator, Anderson Cooper, told you that what you had described was sexual assault. \"No, I didn't say that at all,\" you answered. \"I don't think you understood what was—this was locker room talk.\" A few sentences later you were talking about ISIS. The next day professional athletes answered you. \"As an athlete, I've been in locker rooms my entire adult life and uh, that's not locker room talk,\" wrote one of them, Sean Doolittle.",
+      "Bush said that he was \"embarrassed and ashamed,\" and NBC fired him on October 17. You were elected on November 8. In October 2022, under oath in a lawsuit, you were read your words from the tape and asked whether you had said them. \"Well, historically, that's true with stars,\" you replied."
+    ],
     "date": "2016-10-07",
     "source": "https://www.bbc.com/news/election-us-2016-37595321",
     "second_source": "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
+    "sources": [
+      "https://www.washingtonpost.com/politics/trump-recorded-having-extremely-lewd-conversation-about-women-in-2005/2016/10/07/3b9ce776-8cb4-11e6-bf8a-3d26847eeed4_story.html",
+      "https://www.npr.org/2016/10/08/497164654/trump-caught-on-tape-making-lewd-remarks-about-women-in-2005",
+      "https://apnews.com/united-states-presidential-election-events-669a8a151c85411f8516f02f83d4525b",
+      "https://www.usatoday.com/story/news/politics/elections/2016/2016/10/08/donald-trumps-apology-his-2005-video-comments-full-transcript/91775950/",
+      "https://www.politico.com/story/2016/10/donald-trump-statement-comments-women-229338",
+      "https://www.presidency.ucsb.edu/documents/presidential-debate-washington-university-st-louis-missouri",
+      "https://www.cbsnews.com/news/professional-athletes-are-not-happy-about-donald-trump-locker-room-talk/",
+      "https://abcnews.com/US/trump-deposition-doubles-access-hollywood-remarks-grabbing-women/story?id=99107636"
+    ],
     "art": "the-tape",
     "at": {
       "x": 80,
@@ -2138,10 +2229,23 @@
     "name": "The Club Fee",
     "place": "Palm Beach",
     "year": "2017",
-    "text": "Joining Mar-a-Lago used to cost $100,000. You won the election, and it cost $200,000.",
+    "what": "The fee to join Mar-a-Lago, your club in Palm Beach.",
+    "text": "Mar-a-Lago is your private club in Palm Beach. Joining cost $100,000. On January 1, 2017, after you were elected president and before you were sworn in, it cost $200,000.",
+    "story": [
+      "Members also pay $14,000 a year. The fee had been $200,000 before, and was cut in 2012, when the club lost members after the Bernie Madoff scandal. You called the club the Winter White House. Barack Obama's former ethics lawyer, Norm Eisen, called the increase a \"not very subtle exploitation of the fact that the club's figurehead is now president.\"",
+      "The government became a customer. The State Department offered $200,000 for all the rooms that federal staff would need there over your first term. The club refused, and billed the most that the rules allow: three times the government's usual rate, or $546 a night.",
+      "In April 2017 you received the president of China, Xi Jinping, at the club. Late on the night of the dinner a group went into the Library Bar and asked the bartender to leave so that it \"could speak confidentially.\" The Secret Service guarded the door, and the group poured its own drinks. Nobody paid. Six days later the club made out a bill for 54 drinks of its best vodka, tequila and bourbon: $838, and a 20 percent service charge. The State Department objected. The White House paid.",
+      "Nobody has established who drank. The club's catering director wrote that she was told that the group included Steve Bannon, then your chief strategist. Bannon said that he had stopped drinking years before and did not recall the evening.",
+      "Three men connected to the club meanwhile had a say in the Department of Veterans Affairs: the chairman of Marvel Entertainment, a Palm Beach doctor and a lawyer. \"None of them has ever served in the U.S. military or government,\" ProPublica wrote in 2018. They spoke with the department's officials daily, and officials traveled to Mar-a-Lago at the taxpayers' expense to hear them. The three said that they gave advice freely, \"seeking nothing at all in return.\" In 2021 two committees of the House, led by Democrats, said that they had broken the law on advisory committees."
+    ],
     "date": "2017-01",
     "source": "https://www.cnbc.com/2017/01/25/mar-a-lago-membership-fee-doubles-to-200000.html",
     "second_source": "https://www.propublica.org/article/trump-inc-podcast-taxpayers-covered-liquor-bill-for-trump-staffers-and-more-mar-a-lago",
+    "sources": [
+      "https://www.propublica.org/article/ike-perlmutter-bruce-moskowitz-marc-sherman-shadow-rulers-of-the-va",
+      "https://oversightdemocrats.house.gov/news/press-releases/committee-chairs-release-new-documents-showing-mar-a-lago-trio-violated",
+      "https://www.stripes.com/veterans/2021-09-27/maralago-trump-veterans-affairs-investigation-lawsuit-3040530.html"
+    ],
     "art": "club-fee",
     "at": {
       "x": 277,
@@ -2157,10 +2261,23 @@
     "name": "The Inauguration",
     "place": "Washington",
     "year": "2017",
-    "text": "Your committee raised $107 million for the party, a record. More than $1 million of it went to your own hotel.",
+    "what": "Your swearing-in as president, and the events around it.",
+    "text": "You were sworn in as president on January 20, 2017. Your committee raised a record $107 million for the events around it. More than $1 million went to your own hotel.",
+    "story": [
+      "The inaugural committee was a nonprofit. Its $107 million was about twice what Barack Obama's committee raised in 2009, and it spent almost all of it.",
+      "Some of it was spent at the Trump International Hotel in Washington. By the account of the attorney general of the District of Columbia, the hotel first asked $3.6 million for all its event space for eight days. In the end the committee paid $175,000 a day for the ballroom, and $1.03 million in all. Its own event planner objected.",
+      "On the morning of the inauguration another nonprofit, the Prayer Breakfast, had the same ballroom for $5,000. That afternoon the committee paid $175,000 for it. The committee also paid for a private party at the hotel, after hours, for your family and about 1,200 guests.",
+      "In January 2020 the attorney general sued the committee, the hotel and your company. A nonprofit may not spend its money to benefit private persons, he said. The hotel answered that its rates were \"completely in line with what anyone else would have been charged.\"",
+      "They settled on May 3, 2022. Your company and the committee paid $750,000, which went to two groups that teach young people in Washington about civic life. They denied \"any wrongdoing or unlawful conduct.\" No court ruled on the figures."
+    ],
     "date": "2017-01-20",
     "source": "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
     "second_source": "https://oag.dc.gov/release/ag-racine-claws-back-750k-misspent-nonprofit-funds",
+    "sources": [
+      "https://www.washingtonpost.com/business/economy/dc-attorney-general-sues-trump-inaugural-committee-over-1-million-booking-at-presidents-hotel/2020/01/22/aa4ffab6-3c90-11ea-b90d-5652806c3b3a_story.html",
+      "https://www.npr.org/2022/05/03/1096123493/trump-inauguration-dc-hotel-lawsuit-settlement",
+      "https://www.wral.com/archive/20263318/"
+    ],
     "art": "inauguration",
     "at": {
       "x": 310,
@@ -2177,10 +2294,27 @@
     "name": "Eight Samples",
     "place": "San Diego",
     "year": "2018",
-    "text": "Eight samples of your wall cost $5 million. A test showed that you could get through every one. They were knocked down.",
+    "what": "Eight samples of a border wall, built near San Diego.",
+    "text": "Eight samples of your border wall, each 30 feet high, built near San Diego. The Border Patrol called it a $5 million project. Tests beat all eight designs. Then they were knocked down.",
+    "story": [
+      "They went up in 2017 at Otay Mesa, facing Tijuana, in steel and concrete. Six private contractors built them.",
+      "Late that year military special forces and Border Patrol teams spent weeks trying to get over, under and through the designs, with jackhammers, ladders and blowtorches. The report on the tests was released heavily blacked out. It says that every one of the eight was \"vulnerable to at least one breaching technique.\"",
+      "You came to inspect the samples on March 13, 2018. \"If you don't have a wall system, we're not going to have a country,\" you said. In January 2019 NBC News published a photograph from the tests of a steel sample that had been sawed through. You said: \"that's a wall designed by previous administrations.\" It had been built under yours.",
+      "A Swiss-Icelandic artist, Christoph Büchel, treated the samples as art. He set up a nonprofit called MAGA, sold $20 tours that left from the Museum of Contemporary Art in San Diego, and petitioned to have the eight declared a national monument. \"This is a collective sculpture; people elected this artist,\" he said. More than 250 people signed a letter against him.",
+      "On February 27, 2019 the samples were knocked down to make room for a new fence. They had \"served their purpose,\" said the border agency."
+    ],
     "date": "2018-03-13",
     "source": "https://voiceofsandiego.org/2019/03/04/border-report-wall-prototypes-are-dead-but-environmental-fights-live-on/",
     "second_source": "https://www.nbcnews.com/politics/immigration/test-steel-prototype-border-wall-showed-it-could-be-sawed-n956856",
+    "sources": [
+      "https://www.kpbs.org/news/border-immigration/2018/09/17/government-report-shows-border-wall-designs-broken",
+      "https://www.kpbs.org/news/border-immigration/2019/02/27/trumps-border-wall-prototypes-crumble-under-demoli",
+      "https://www.reuters.com/article/world/us/trump-border-wall-prototypes-torn-down-to-make-way-for-new-barrier-idUSKCN1QH08E/",
+      "https://www.npr.org/2019/02/27/698620276/watch-border-wall-prototypes-destroyed-making-way-for-new-fencing",
+      "https://www.cbp.gov/newsroom/spotlights/president-trump-visits-border-wall-prototypes",
+      "https://www.nytimes.com/2018/01/03/arts/design/is-donald-trump-wall-builder-in-chief-a-conceptual-artist.html",
+      "https://www.theartnewspaper.com/2018/02/07/christoph-buchel-relaunches-petition-to-turn-trumps-wall-prototypes-into-a-national-monument"
+    ],
     "art": "eight-samples",
     "at": {
       "x": 80,
@@ -2196,10 +2330,28 @@
     "name": "Keystone XL",
     "place": "Montana",
     "year": "2017",
-    "text": "You said that the pipe would be American steel, or you would not build it. It did not have to be.",
-    "date": "2017-03-24",
+    "what": "A pipeline to carry Canadian oil into the United States.",
+    "text": "A pipeline to carry Canadian oil into the United States. In 2017 you said of its pipe: \"it comes from the United States, or we're not building it.\" Then the White House exempted it.",
+    "story": [
+      "Keystone XL was planned by the Canadian company TransCanada. On August 18, 2015, as a candidate, you wrote: \"If I am elected President I will immediately approve the Keystone XL pipeline. No impact on environment & lots of jobs for U.S.\" The financial disclosure that you had filed a month before showed at least $250,000 of your money in TransCanada. Your spokesman said in December 2016 that you had sold all your stocks that June. No record of the sale was shown.",
+      "On January 24, 2017, four days into your term, you signed an order to speed the pipeline's approval. You also signed a memo saying that new, repaired or expanded pipelines must use American materials \"to the maximum extent possible.\" A month later you told the story to a conservative conference: \"I said, who makes the pipes for the pipeline? Well, sir, it comes from all over the world. Isn't that wonderful? I said, nope, it comes from the United States, or we're not building it. American steel.\"",
+      "On March 3 the White House said that the rule did not cover Keystone XL. It was \"specific to new pipelines or those that are being repaired,\" said the spokeswoman Sarah Sanders. \"And since this one is already currently under construction, the steel is already literally sitting there, it would be hard to go back.\" TransCanada had said in 2012 that half of the pipe would come from a plant in Arkansas run by an Indian company, and the rest from Canada, Italy and India.",
+      "The permit followed that month. Courts held the project up for years. President Biden revoked the permit on January 20, 2021, his first day, and the company gave up that June.",
+      "On April 30, 2026 you signed a permit for another company to bring Canadian oil across the border in Montana and down to Wyoming. Reports called it a partial revival of Keystone XL. When an aide told you that it was \"similar to the old Keystone XL pipeline,\" you said: \"A lot of jobs, too. A lot of jobs. OK, very good.\""
+    ],
+    "date": "2017-03-23",
     "source": "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
     "second_source": "https://eelp.law.harvard.edu/tracker/keystone-xl-pipeline/",
+    "sources": [
+      "https://www.presidency.ucsb.edu/documents/tweets-august-18-2015",
+      "https://www.theguardian.com/us-news/2015/jul/22/donald-trump-financial-records-fec-disclosures",
+      "https://www.npr.org/2016/12/06/504576377/trump-sold-stocks-in-june-lifting-some-but-not-all-conflicts-of-interest",
+      "https://www.govinfo.gov/content/pkg/DCPD-201700137/html/DCPD-201700137.htm",
+      "https://www.cnbc.com/2017/02/23/trump-keystone-dakota-access-pipeline-makers-must-buy-us-steel.html",
+      "https://www.usatoday.com/story/news/politics/onpolitics/2017/03/04/president-trump-keystone-pipeline-american-steel/98734238/",
+      "https://www.tcenergy.com/announcements/2021/2021-06-09-tc-energy-confirms-termination-of-keystone-xl-pipeline-project/",
+      "https://www.cbc.ca/news/business/trump-authorizes-canada-wyoming-pipeline-9.7183277"
+    ],
     "art": "keystone",
     "at": {
       "x": 146,
@@ -2215,10 +2367,21 @@
     "name": "Huntington",
     "place": "West Virginia",
     "year": "2017",
-    "text": "West Virginia's governor was a Democrat when he came on your stage. By the end of his speech he was a Republican.",
+    "what": "A rally of your supporters in Huntington, West Virginia, in 2017.",
+    "text": "A rally of your supporters in West Virginia in 2017, your first year as president. You called up the state's governor, a Democrat. He told the crowd that he would become a Republican the next day.",
+    "story": [
+      "Jim Justice, a billionaire in coal and real estate, was elected governor in November 2016 as a Democrat. He had been a Republican and an independent before that, and he did not endorse Hillary Clinton. You won his state by almost 42 points.",
+      "The rally was in Huntington on August 3, 2017. \"We have a very, very large announcement,\" you told the crowd. You called the governor up, and said that the words to come \"have not been spoken by a major political figure—meaning Governor or Senator—in our country for a long time.\" Justice said that he had been to the Oval Office twice in the last few weeks. Then: \"I can't help you anymore being a Democrat Governor. So tomorrow I will be changing my registration to Republican.\" His late mother, he said, was looking down and saying that it was about time.",
+      "The state's Republicans had not been told. Their chairman was abroad on his honeymoon. That same day the party had sent out a story critical of Justice, and in February it had called him a \"deadbeat\" for owing $4.4 million in back taxes. The chairman explained to NPR that \"all that conduct was done while he was a Democrat. Today he's a Republican so we look forward to moving forward.\"",
+      "In November 2024 Justice won a seat in the U.S. Senate, as a Republican."
+    ],
     "date": "2017-08-03",
     "source": "https://www.npr.org/2017/08/03/541460116/west-virginia-governor-expected-to-switch-to-gop-at-trump-rally",
     "second_source": "https://www.reuters.com/article/world/at-trump-rally-west-virginia-governor-switches-parties-idUSKBN1AJ2WK/",
+    "sources": [
+      "https://www.presidency.ucsb.edu/documents/remarks-make-america-great-again-rally-huntington-west-virginia",
+      "https://apnews.com/article/west-virginia-senate-justice-elliott-7376ed0ceb9bebd0766190fb14cc0e69"
+    ],
     "art": "huntington",
     "at": {
       "x": 239,
@@ -2235,10 +2398,22 @@
     "name": "The Cottage",
     "place": "Bedminster",
     "year": "2017",
-    "text": "The Secret Service needs somewhere to stay at your golf club. A cottage costs it $17,000 a month, whether you are there or not.",
+    "what": "A cottage at your golf club in Bedminster, New Jersey.",
+    "text": "The Secret Service, which must stay near the president, rented a cottage at your golf club in New Jersey in 2017. Your company charged $17,000 a month, whether you were there or not.",
+    "story": [
+      "It was the Sarazen Cottage, three bedrooms near your own villa at the club in Bedminster. The records show the rent from July 1 to October 1, 2017. The cottage stored equipment and housed five or six agents. You were there about a third of the time.",
+      "The Washington Post looked at 100 listings since fall 2017 for homes in Bedminster with three bedrooms or more. The average rent was $3,400, and the highest was $8,500.",
+      "At Mar-a-Lago, your club in Florida, the Secret Service was charged $650 a night for a room dozens of times in 2017, and $396.15 dozens of times in 2018. The usual limit for a federal employee's hotel room there was $182. Your company denied that Mar-a-Lago charges $650 a room, without saying whether it had done so before.",
+      "In 2019 your son Eric described the arrangement to Yahoo Finance. If agents went to a hotel across the street, he said, \"they'd be charging them $500 a night, whereas, you know we charge them, like 50 bucks.\" In 2020 he told the Post: \"We provide the rooms at cost.\"",
+      "Earlier presidents had let the agency use their homes for free. The Post found one other recent case of rent: Joe Biden, as vice president, charged $2,200 a month for a cottage in Delaware, $171,600 over six years. Your company passed that total within three months. In 2022 Democrats on a committee of the House counted more than $1.4 million paid by the Secret Service to your properties, at rates as high as $1,185 a night."
+    ],
     "date": "2017",
     "source": "https://edition.cnn.com/2020/02/07/politics/secret-service-trump-properties/index.html",
     "second_source": "https://www.seattletimes.com/nation-world/secret-service-has-paid-rates-as-high-as-650-a-night-for-rooms-at-trumps-properties/",
+    "sources": [
+      "https://nymag.com/intelligencer/2020/02/trump-organization-profit-taxpayers-lying-secret-service-mar-a-lago-bedminster.html",
+      "https://www.cbsnews.com/news/trump-properties-secret-service-charges-well-above-government-rates-house-oversight-democrats/"
+    ],
     "art": "cottage",
     "at": {
       "x": 305,
@@ -2254,10 +2429,24 @@
     "name": "The Wine List",
     "place": "Charlottesville",
     "year": "2017",
-    "text": "You were asked about a Nazi march in Charlottesville. On your way out you told everybody that you own a winery there.",
+    "what": "Your press conference after the white nationalist rally in Charlottesville.",
+    "text": "In August 2017 a woman was killed opposing a white nationalist rally in Charlottesville, Virginia. Three days later a reporter asked whether you would go there. You answered: \"I own a house in Charlottesville.\" It was your winery.",
+    "story": [
+      "The rally, on August 12, 2017, was called Unite the Right, and neo-Nazis marched in it. That day one of them drove his car into a crowd of people who had come to oppose it. He killed Heather Heyer, who was 32, and injured more than 30 others. He is in prison for life.",
+      "Three days later you took questions at Trump Tower in New York, after remarks about infrastructure. \"I think there's blame on both sides,\" you said. A reporter said that the neo-Nazis had started it. You answered: \"you had some very bad people in that group, but you also had people that were very fine people, on both sides.\" A little later you said that you were \"not talking about the neo-Nazis and the white nationalists — because they should be condemned totally.\"",
+      "You were asked whether you had spoken to the family of the woman who was killed. \"No, I'll be reaching out,\" you said, and you thanked the reporters. Then one called out: \"Will you go to Charlottesville? Will you go to check out what happened?\" You answered: \"I own a house in Charlottesville. Does anyone know I own a house in Charlottesville?\" Asked whether it was a winery, you said: \"It is the winery.\" And then: \"I own, actually, one of the largest wineries in the United States. It's in Charlottesville.\"",
+      "It is not one of the largest. Trump Winery had 210 acres of vines and made about 36,000 cases a year. Two other wineries in Virginia made nearly 60,000, and hundreds in the country made more. Its own website said that it belongs to Eric Trump Wine Manufacturing LLC, \"which is not owned, managed or affiliated with Donald J. Trump.\"",
+      "You did go in the end. On April 10, 2026 you flew to Charlottesville for a private fundraiser at the winery, with no public appearance."
+    ],
     "date": "2017-08-15",
     "source": "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-infrastructure/",
     "second_source": "https://www.townandcountrymag.com/society/politics/a12015693/donald-trump-winery/",
+    "sources": [
+      "https://www.thedrinksbusiness.com/2017/08/trump-overestimates-the-size-of-his-winery/",
+      "https://www.justice.gov/archives/opa/pr/ohio-man-sentenced-life-prison-federal-hate-crimes-related-august-2017-car-attack-rally",
+      "https://www.cbs19news.com/news/political-analysts-break-down-trumps-visit-to-central-virginia/article_9d8c9cb6-be4c-406b-9e8e-e338a1e0f2d8.html",
+      "https://www.29news.com/2026/04/10/first-look-president-trump-lands-charlottesville/"
+    ],
     "art": "charlottesville",
     "at": {
       "x": 245,
@@ -2274,10 +2463,25 @@
     "name": "Foxconn",
     "place": "Wisconsin",
     "year": "2018",
-    "text": "You dug the first hole with a golden shovel. It was going to be 13,000 jobs. By 2021 it was going to be 1,454.",
+    "what": "A factory that Foxconn promised to build in Wisconsin.",
+    "text": "Foxconn, a Taiwanese electronics maker, promised Wisconsin 13,000 jobs. At the groundbreaking in 2018 you dug with a golden shovel and called it \"the eighth wonder of the world.\" By 2021 the contract said 1,454.",
+    "story": [
+      "Foxconn promised to build a $10 billion factory for flat screens in Mount Pleasant, Wisconsin. In return the state offered a package worth more than $4 billion, with up to $2.85 billion of it in tax credits.",
+      "The groundbreaking was on June 28, 2018. You, the governor, the speaker of the House and Foxconn's chief dug into the field with golden shovels. \"I want to wish you good luck, and congratulations on this - the eighth wonder of the world,\" you said.",
+      "The plan kept changing. The large screen factory became a smaller one, was canceled, and came back. Foxconn also said that it would open \"innovation centers\" in five Wisconsin cities, and bought buildings for them. In April 2019 The Verge found the buildings largely empty. A Foxconn executive answered: \"I can assure you that they are not empty.\" He added: \"But we also don't want people to climb up on trees and look over to make sure we have occupancy.\" Foxconn said that the report had \"a lot of inaccuracies\" and promised a correction. A year later none had come, and the buildings were still empty.",
+      "In April 2021 Wisconsin, under a new governor, signed a new contract. Foxconn would now employ 1,454 people and invest $672 million, and the tax credits fell from $2.85 billion to $80 million.",
+      "The company is still there. In 2026 it said that it makes servers for artificial intelligence and has more than 1,000 employees in the county, with plans for 700 more by the middle of 2027. It does not make screens."
+    ],
     "date": "2018-06-28",
     "source": "https://www.theverge.com/2021/4/20/22393679/wisconsin-foxconn-contract-amendment-shrink",
     "second_source": "https://patch.com/wisconsin/mountpleasant/watch-donald-trump-wisconsin-foxconn-groundbreaking",
+    "sources": [
+      "https://www.wpr.org/economy/trump-comes-wisconsin-foxconn-groundbreaking-walker-protesters-tow",
+      "https://www.theverge.com/2020/4/12/21217060/foxconn-wisconsin-innovation-centers-empty-buildings",
+      "https://www.wpr.org/economy/foxconn-sell-green-bay-eau-claire-properties-development-jobs",
+      "https://www.wpr.org/economy/foxconn-says-it-plans-to-add-700-jobs-in-mount-pleasant-by-mid-2027",
+      "https://www.manufacturingdive.com/news/foxconn-569m-expanding-mount-pleasant-wisconsin-open-ai-collaboration/806537/"
+    ],
     "art": "foxconn",
     "at": {
       "x": 185,
@@ -2294,10 +2498,25 @@
     "name": "The Tax Cut",
     "place": "Missouri",
     "year": "2017",
-    "text": "You told a crowd in St. Charles that it would cost you a fortune. Then you told your friends, \"You all just got a lot richer.\"",
+    "what": "The Republican tax cut of 2017, which you signed.",
+    "text": "You told a crowd in 2017 that the Republican tax cut \"is going to cost me a fortune.\" The night you signed it, friends say, you told them: \"You all just got a lot richer.\"",
+    "story": [
+      "The speech was in St. Charles, Missouri, on November 29, 2017. The tax code, you told the crowd, was full of loopholes for special interests, \"including myself, in all fairness. This is going to cost me a fortune, this thing — believe me. Believe me, this is not good for me.\" The transcript marks laughter. You went on: \"I have some very wealthy friends — not so happy with me, but that's okay.\"",
+      "NBC News reported the same day that the claim was wrong. By its count you and your family could save more than $1 billion under the version of the bill that the House had passed.",
+      "The final bill gave owners of businesses that pass their profits straight to their owners a deduction of 20 percent of that income. A change made at the last stage, which was in neither the House's bill nor the Senate's, opened the deduction to firms with few employees and a lot of property, such as companies that own rental buildings. \"This helps people who have held property for awhile, like Donald Trump,\" a tax law professor said. The senator who chaired the committee called it \"categorically false\" that the change was written for real estate developers.",
+      "You signed the law on Friday, December 22, and flew to Mar-a-Lago, your club in Florida. At dinner that night you told friends at the tables near yours: \"You all just got a lot richer.\" Two of them described it to CBS News. There is no recording.",
+      "That same day The New York Times applied the new law to your tax return for 2005, the latest one that was public. You would have saved about $11 million, roughly 30 percent, and another $4.4 million in estate tax later. It is an estimate from one old return. You have never released your returns yourself."
+    ],
     "date": "2017-11-29",
     "source": "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
     "second_source": "https://www.cbsnews.com/news/trump-mar-a-lago-christmas-trip/",
+    "sources": [
+      "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-tax-reform-2/",
+      "https://www.nytimes.com/interactive/2017/12/22/us/politics/trump-tax-savings.html",
+      "https://www.ibtimes.com/political-capital/donald-trump-gop-leaders-could-be-enriched-last-minute-tax-break-inserted-final",
+      "https://www.wealthmanagement.com/high-net-worth/trump-real-estate-investors-get-last-minute-perk-in-tax-bill",
+      "https://www.nbcnews.com/politics/congress/orrin-hatch-fesses-special-break-gop-tax-bill-set-alarms-n830931"
+    ],
     "art": "tax-cut",
     "at": {
       "x": 186,
@@ -2313,10 +2532,24 @@
     "name": "Erie",
     "place": "Pennsylvania",
     "year": "2018",
-    "text": "More than 12,000 people came. The city sent you a bill of $35,129, nearly all of it for overtime.",
+    "what": "A campaign rally in an arena in Erie, Pennsylvania, in 2018.",
+    "text": "A campaign rally in Erie, Pennsylvania, in October 2018. More than 12,000 people came downtown. The city billed your campaign $35,129, nearly all of it overtime for its police and other workers. Nobody answered.",
+    "story": [
+      "The rally was at Erie Insurance Arena on October 10, 2018, and your campaign paid $17,500 to rent the arena. Afterward the mayor, Joe Schember, sent the campaign a request for the city's costs. The city heard nothing. It sent a notice that the bill was 60 days past due, and heard nothing again. \"At this point, it doesn't look like we're going to receive anything,\" the city's finance director said in June 2019. At the time your campaign reported more than $35.4 million on hand.",
+      "Erie was not alone. That month the Center for Public Integrity found at least nine other cities waiting, from Mesa, Arizona, to Burlington, Vermont. Together the ten bills came to at least $841,219. The largest was from El Paso, Texas: $470,417. In many cases nothing had been signed, and whether the campaign is obliged to pay is disputed. The cities sent the police because public safety needed it and because the Secret Service asked.",
+      "You came back to Erie on July 29, 2023, and the mayor said that the city would try to be paid in advance this time. You came a third time on September 29, 2024. By then the city said that your campaign owed $40,330 for 2018 and 2023, and it sent a new bill of $63,190. A month later that one had not been paid either.",
+      "A council member in Spokane put it this way: \"Let's be honest, when does Trump ever pay his bills?\""
+    ],
     "date": "2018-10-10",
     "source": "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
     "second_source": "https://publicintegrity.org/politics/donald-trump-police-cities-bills-maga-rallies/",
+    "sources": [
+      "https://www.pennlive.com/news/2023/07/donald-trump-is-coming-to-erie-saturday-its-mayor-wants-him-to-pay-his-bill-this-time.html",
+      "https://www.goerie.com/story/news/local/2023/07/24/erie-pa-bill-donald-trump-campaign-security-costs-saturday-rally-erie-insurance-arena-schember-fec/70455493007/",
+      "https://www.goerie.com/story/news/local/2024/10/23/trump-election-campaign-city-of-erie-sends-bill-september-rally-lamis-kamala-harris-walz-vance/75805133007/",
+      "https://www.nbcnews.com/politics/2024-election/cities-seek-750k-unpaid-bills-trump-campaign-events-rcna174757",
+      "https://www.yourerie.com/news/local-news/several-bills-sent-to-political-candidates-who-visited-erie-remain-unpaid/"
+    ],
     "art": "erie",
     "at": {
       "x": 254,
@@ -2332,10 +2565,25 @@
     "name": "The Jacket",
     "place": "Texas",
     "year": "2018",
-    "text": "Melania flew to see children taken from their parents in a jacket that said \"I really don't care, do u?\" Her office said that it had no hidden message. Then you explained the message.",
+    "what": "Your wife's jacket for a trip to see migrant children.",
+    "text": "In June 2018 your wife Melania flew to a shelter for migrant children in a jacket that said \"I really don't care, do u?\" Her spokeswoman said that it had no hidden message. Then you explained the message.",
+    "story": [
+      "In April 2018 your attorney general, Jeff Sessions, announced a \"zero tolerance policy\": every adult caught crossing the southern border illegally would be prosecuted. Children cannot be held in jails for adults. So when a parent was sent to court, the child was taken away and placed in a shelter. The Department of Homeland Security counted 2,342 children separated from their parents between May 5 and June 9.",
+      "Your government denied that this was a policy. On June 17 the secretary of homeland security, Kirstjen Nielsen, wrote: \"We do not have a policy of separating families at the border. Period.\" You blamed a law that you said the Democrats had made. No law required the separations. On Friday, June 15, a reporter on the lawn of the White House asked about executive action. \"You can't do it through an executive order,\" you said. The next Wednesday you signed one. It said that families would be detained together. It did not end the prosecutions, and it did nothing for the children already taken.",
+      "The day after that, Melania flew to McAllen, Texas, to visit a shelter that housed 55 migrant children. She boarded the plane in a green $39 jacket from Zara, with the words on the back in white letters. She changed before she landed, and put the jacket on again for the walk from the plane in Washington, in 80-degree weather.",
+      "Her spokeswoman said: \"It's a jacket. There was no hidden message.\" That afternoon you posted that there was one, and that it \"refers to the Fake News Media.\" In October Melania told ABC that you were right: \"It's obvious I did not wear that jacket for the children.\" It was \"for the people and for the left-wing media who are criticizing me and I want to show them I do not care.\""
+    ],
     "date": "2018-06-21",
     "source": "https://apnews.com/article/cf927d4412604313af8ac0d81b8c540f",
     "second_source": "https://www.snopes.com/fact-check/melania-trump-wear-jacket-visiting-children-separated-families/",
+    "sources": [
+      "https://time.com/5424073/melania-trump-i-dont-really-care-jacket-message/",
+      "https://www.seattletimes.com/nation-world/fact-checking-claims-about-trumps-plan-to-stop-family-separations/",
+      "https://www.factcheck.org/2018/06/nielsens-rhetoric-on-family-separations/",
+      "https://www.nytimes.com/2018/06/20/us/politics/trump-immigration-children-executive-order.html",
+      "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-press-gaggle/",
+      "https://trump.fm/post/x_1009916650622251009"
+    ],
     "art": "the-jacket",
     "at": {
       "x": 140,
@@ -2352,10 +2600,24 @@
     "name": "The Stopover",
     "place": "Alaska",
     "year": "2019",
-    "text": "An Air Force crew from Anchorage spent a night at your golf resort in Scotland. The Air Force says nowhere nearer had room.",
+    "what": "An Air Force crew's night at your golf resort in Scotland.",
+    "text": "In March 2019 an Air Force crew on its way from Alaska to Kuwait spent the night at Turnberry, your golf resort in Scotland. The Air Force said that nowhere nearer had room.",
+    "story": [
+      "The plane was a C-17 from the base at Anchorage, with supplies for Kuwait. It stopped in Nevada and New Hampshire and then at Glasgow Prestwick, the airport nearest to Turnberry. The Air Force counted seven in the crew, and Politico five. One of them was so surprised by the hotel that he sent a photograph home, and noted that the daily allowance did not cover the food and drink.",
+      "Politico reported it that September. The Air Force said that nothing was wrong. A contractor had booked the rooms, which cost $136 a night, against $161 at a Marriott and a limit of $166. Its review counted 659 overnight stays near Prestwick from 2015 to 2019, and found that about 6 percent of the crews had slept at Turnberry. The general in charge said: \"Turnberry is not a first option.\"",
+      "Three days after the first report you posted: \"I know nothing about an Air Force plane landing at an airport (which I do not own and have nothing to do with) near Turnberry Resort (which I do own) in Scotland, and filling up with fuel, with the crew staying overnight at Turnberry (they have good taste!). NOTHING TO DO WITH ME\"",
+      "The New York Times then reported what Scottish government records showed. In 2014, soon after you bought the resort, you and your company had made a partnership with the airport, which was struggling, to bring it more traffic. Your company had worked to get Turnberry onto the list of hotels to which the airport sent aircrews. In June 2015 an airport manager wrote to the resort that Turnberry \"was always last on the list, based on price,\" and that a new offer put it \"in a favorable position.\"",
+      "In 2015 the Pentagon began to use Prestwick more. A committee of the House wrote that the military had spent $11 million on fuel there since October 2017."
+    ],
     "date": "2019-03",
     "source": "https://baynews9.com/fl/tampa/ap-top-news/2019/09/08/air-force-disputes-alaska-crew-favored-trump-scottish-hotel",
     "second_source": "https://www.politico.com/story/2019/09/06/air-force-trump-scottish-retreat-1484337",
+    "sources": [
+      "https://www.nytimes.com/2019/09/09/us/politics/trump-hotel-turnberry.html",
+      "https://www.kxly.com/news/national-and-world-news/us-air-force-review-finds-crews-stayed-at-trump-hotel-6-of-the-time/article_3cbe7f57-7df3-526f-8edf-d604f226ac21.html",
+      "https://www.military.com/daily-news/2019/10/10/air-force-concludes-investigation-aircrew-trump-resort-stays.html",
+      "https://trump.fm/post/x_1171056605233852400"
+    ],
     "art": "stopover",
     "at": {
       "x": 87,
@@ -2372,10 +2634,28 @@
     "name": "The Burgers",
     "place": "Washington",
     "year": "2019",
-    "text": "The government was shut, so you gave the Clemson football team about 300 burgers on silver trays. You said it was more than 1,000.",
+    "what": "A fast-food dinner at the White House for a football team.",
+    "text": "In January 2019 Clemson, the college football champions, came to the White House during a government shutdown. You sent out for fast food. You told reporters 300 hamburgers, and the players about 1,000.",
+    "story": [
+      "Much of the government was shut, in what became the longest shutdown in American history. You had refused to support a spending bill without money for your wall on the Mexican border. The White House kitchen was not working. So on January 14, 2019 you sent out to McDonald's, Wendy's, Burger King and Domino's, and had it laid out in the State Dining Room on White House dishes.",
+      "You told the players how you had chosen the menu. The other idea was \"some little, quick salads that the First Lady will make along with the Second Lady.\" You had decided against it: \"And I said you guys aren't into salads.\"",
+      "The number of burgers grew during the evening. Before the players came in you told reporters: \"we have 300 hamburgers, many, many french fries — all of our favorite foods.\" A few minutes later you told the players that you had sent out for \"about 1,000 hamburgers.\" At 7:58 the next morning you posted that it had been \"over 1000 hamberders.\" Three hours later you posted it again with the word spelled right. Nobody counted them, but the photographs suggest that 300 was the true number.",
+      "Your press secretary said that you had paid for it yourself. The Washington Post studied the photographs and put the cost at about $2,900.",
+      "In April 2020 you spelled it another way. The New York Times had described your days in the White House during the pandemic: television from early morning, the Oval Office by noon, french fries and Diet Coke after the briefing. You answered that you would read \"that I am angrily eating a hamberger & Diet Coke in my bedroom.\" Eleven minutes later the post was replaced by a copy with the word spelled right."
+    ],
     "date": "2019-01-14",
     "source": "https://thehill.com/homenews/administration/425376-trump-spent-about-3000-on-clemson-fast-food-spread-analysis/",
     "second_source": "https://www.vox.com/the-goods/2019/1/15/18183617/trump-clemson-mcdonalds-burger-king-wendys-dominos",
+    "sources": [
+      "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
+      "https://www.latimes.com/sports/sportsnow/la-sp-trump-fast-food-20190114-story.html",
+      "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-welcoming-2018-college-football-playoff-national-champion-clemson-tigers-white-house/",
+      "https://www.businessinsider.com/trump-is-watching-7-hours-of-tv-and-getting-to-the-oval-office-at-noon-report-2020-4",
+      "https://trump.fm/post/x_1085159285208858600",
+      "https://trump.fm/post/x_1085207864224960500",
+      "https://trump.fm/post/x_1254474709674143700",
+      "https://trump.fm/post/x_1254474710429110300"
+    ],
     "art": "burgers",
     "at": {
       "x": 307,
@@ -2391,10 +2671,23 @@
     "name": "The Sage Grouse",
     "place": "The West",
     "year": "2019",
-    "text": "This bird puffs itself up and struts to impress the females. You opened 9 million acres of its home to drilling.",
+    "what": "A ground bird of the sagebrush plains of the American West.",
+    "text": "A bird of the American West whose males puff out their chests each spring. In 2019 your government made drilling for oil and gas easier on 9 million acres of its land.",
+    "story": [
+      "The greater sage grouse lives on the sagebrush plains. Each spring, at dawn, the males gather, puff out their chests, fan their tails and inflate yellow air sacs to make popping sounds. The Cornell Lab of Ornithology says that the loss of its habitat has caused \"severe declines.\"",
+      "In 2015 the Obama administration made plans for 11 Western states to protect the bird's land without putting it on the endangered list. Drilling for oil and gas was banned or limited on 10.7 million acres, called \"sagebrush focal areas.\"",
+      "On March 15, 2019 your administration changed the plans. Reuters reported that 8.9 million acres, or 83 percent, of the focal areas were given a lower grade of protection, and that drillers would find it easier to get exceptions. An oil industry group praised the change. Conservation groups called it a handout.",
+      "The New York Times called David Bernhardt \"the architect of the plan.\" He was the acting secretary of the interior, and you had named him for the post. Before he joined the government he had been a lobbyist for oil and gas companies and for water utilities. The Washington Post reported in November 2018 that he carried a small card with the names of 22 former clients whose business he was not allowed to touch. In April 2019 the department's inspector general opened an inquiry into his possible conflicts of interest."
+    ],
     "date": "2019-03-15",
     "source": "https://climate.law.columbia.edu/content/blm-opens-9-million-acres-sage-grouse-habitat-drilling-and-mining",
     "second_source": "https://www.reuters.com/article/us-usa-energy-sagegrouse/u-s-eases-protections-for-threatened-bird-in-western-states-idUSKCN1QW2K7/",
+    "sources": [
+      "https://www.nytimes.com/2019/03/15/climate/trump-sage-grouse.html",
+      "https://www.washingtonpost.com/national/health-science/the-man-behind-the-curtain-interiors-no-2-helps-drive-trumps-agenda/2018/11/18/6403eb4c-e9ff-11e8-b8dc-66cca409c180_story.html",
+      "https://www.usatoday.com/story/news/politics/2019/04/15/interior-secretary-david-bernhardt-faces-ethics-probe/3479099002/",
+      "https://www.allaboutbirds.org/guide/Greater_Sage-Grouse/overview"
+    ],
     "art": "sage-grouse",
     "at": {
       "x": 122,
@@ -2410,10 +2703,26 @@
     "name": "The Sharpie Map",
     "place": "Alabama",
     "year": "2019",
-    "text": "You had said that a hurricane was heading for Alabama. It was not. Then you showed a map on which it was, in black marker.",
+    "what": "A hurricane forecast map, with a line added in black marker.",
+    "text": "In September 2019 you posted that Hurricane Dorian would most likely hit Alabama. It was not in the forecast. Three days later you held up a forecast map with a line added in black marker, so that it was.",
+    "story": [
+      "At 10:51 on the morning of Sunday, September 1, 2019 you posted that Alabama, along with Florida, the Carolinas and Georgia, \"will most likely be hit (much) harder than anticipated.\" By that Sunday Alabama was not in the forecast. The National Weather Service's office in Birmingham, Alabama, posted a correction: \"Alabama will NOT see any impacts from #Dorian. We repeat, no impacts from Hurricane #Dorian will be felt across Alabama.\"",
+      "You would not let it go. On Monday evening you attacked a reporter who had pointed out the error, and got his name wrong. On Wednesday, in the Oval Office, you held up a forecast map from the week before. A line in black marker had been added to the forecast cone, and carried it on into the southeast corner of Alabama. Asked about the mark later that day, you said: \"I don't know.\" The Washington Post reported that you had drawn it yourself. A White House official told CNN that someone in the room had done it \"unprompted.\"",
+      "On Friday the weather service's parent agency, NOAA, put out an unsigned statement. It said that the Birmingham office had been wrong to speak \"in absolute terms.\" The New York Times reported that your commerce secretary, Wilbur Ross, had threatened to fire the agency's leaders if they did not back you. His department denied it. In 2020 the department's inspector general found that the statement began with the White House. Your acting chief of staff, Mick Mulvaney, had written to Ross that the president \"wants either a correction or an explanation or both.\" The report warned that rebuking the forecasters could \"undercut public trust\" in their warnings.",
+      "That same week your campaign sold black markers with your signature in gold, five for $15."
+    ],
     "date": "2019-09-04",
     "source": "https://www.npr.org/2019/09/04/757586936/trump-displays-altered-map-of-hurricane-dorians-path-to-include-alabama",
     "second_source": "https://abcnews.com/Politics/noaa-inspector-general-opens-probe-agency-statement-backing/story?id=65509894",
+    "sources": [
+      "https://www.cnn.com/2019/09/04/politics/donald-trump-hurricane-alabama-map",
+      "https://www.nytimes.com/2019/09/04/us/politics/trump-hurricane-alabama-sharpie.html",
+      "https://www.cnn.com/2020/07/09/politics/trump-map-hurricane-dorian-alabama",
+      "https://www.wfaa.com/article/news/nation-world/trump-campaign-selling-markers-hurricane-dorian-map-alabama/507-6c56e6f1-a1da-41db-a9cb-c83cb874ae50",
+      "https://trump.fm/post/x_1168174613827899400",
+      "https://trump.fm/post/x_1168663012837904400",
+      "https://trump.fm/post/x_1168663013806792700"
+    ],
     "art": "sharpie-map",
     "at": {
       "x": 209,
@@ -2429,10 +2738,21 @@
     "name": "The Farm Money",
     "place": "Iowa",
     "year": "2019",
-    "text": "You started a trade war with China, and China hit back at American farmers. You sent them $28 billion to make up for it.",
+    "what": "Payments to American farmers hit by your trade war.",
+    "text": "In 2018 you put tariffs on Chinese goods, and China put tariffs on American farm products. Your government set aside $28 billion to pay the farmers for what the trade war cost them.",
+    "story": [
+      "The money came in two parts: $12 billion in 2018 and, on May 23, 2019, another $16 billion. It was direct aid, which did not have to be repaid. PolitiFact compared it with the rescue of General Motors under Presidents Bush and Obama, which was about $50 billion, and of which the government lost about $11.2 billion.",
+      "The $28 billion is what was set aside. The Department of Agriculture's own table of payments, last updated on November 23, 2020, comes to $14.5 billion. Iowa received the most of any state, $1.58 billion.",
+      "Part of the plan was for the government to buy food, including $558 million of pork. The Midwest Center for Investigative Reporting found that JBS USA had won nearly $78 million of the pork contracts, more than any other company and more than a quarter of what had been awarded. JBS USA is the American arm of JBS SA of Brazil, the largest meat producer in the world. It bid about a third less than its rivals.",
+      "Nine senators complained. Your secretary of agriculture, Sonny Perdue, said that JBS was buying from American farmers, and compared it to buying a Volkswagen made in the United States."
+    ],
     "date": "2019-05-23",
     "source": "https://www.politifact.com/factchecks/2020/feb/26/facebook-posts/fact-checking-trumps-farm-bailout-vs-obamas-gm-res/",
     "second_source": "https://www.farmers.gov/sites/default/files/2020-11/FarmersGov-Manage_Market-Facilitation-Program-Data.pdf",
+    "sources": [
+      "https://www.investigatemidwest.org/jbs-a-big-winner-in-usda-trade-war-relief-contracts/",
+      "https://thecounter.org/jbs-usda-trade-war-contracts-pork/"
+    ],
     "art": "farm-money",
     "at": {
       "x": 158,
@@ -2448,10 +2768,21 @@
     "name": "Lexington",
     "place": "Kentucky",
     "year": "2019",
-    "text": "You begged Kentucky to elect your man, or you would look bad. He lost. Twelve days later your man in Louisiana lost too.",
+    "what": "A rally in Lexington for Kentucky's Republican governor, in 2019.",
+    "text": "A rally in Kentucky in 2019, the night before the state elected a governor. If the Republican, Matt Bevin, lost, you said, they would call it your defeat: \"You can't let that happen to me.\" He lost.",
+    "story": [
+      "Three Southern states elected governors in November 2019: Kentucky, Mississippi and Louisiana. You had won each of them by more than ten points in 2016, and Kentucky by 30. You campaigned in all three.",
+      "In Lexington, on Monday, November 4, you spoke for Bevin, who was the governor already, and told the crowd what was at stake for you. If he won, the press would make it \"ho-hum.\" If he lost, \"they're going to say, Trump suffered the greatest defeat in the history of the world.\" Then: \"You can't let that happen to me.\" After that you added: \"You can't let that happen to your incredible state, Kentucky.\"",
+      "Bevin lost to the Democrat Andy Beshear, the state's attorney general, by a little more than 5,000 votes. You posted that Bevin had \"picked up at least 15 points in last days, but perhaps not enough (Fake News will blame Trump!).\" The last poll had shown him five points ahead.",
+      "On Saturday, November 16, your candidate in Louisiana, the businessman Eddie Rispone, lost as well. You had been to the state three times, the last time two days before. Only your candidate in Mississippi, Tate Reeves, won."
+    ],
     "date": "2019-11-04",
     "source": "https://www.vox.com/2019/11/6/20951250/trump-kentucky-bevin-rally-bad-message",
     "second_source": "https://www.politico.com/news/2019/11/17/trump-suffers-louisiana-loss-071300",
+    "sources": [
+      "https://www.nbcnews.com/politics/donald-trump/you-can-t-let-happen-me-trump-begs-kentucky-fans-n1076346",
+      "https://www.presidency.ucsb.edu/documents/remarks-make-america-great-again-rally-lexington-kentucky"
+    ],
     "art": "lexington",
     "at": {
       "x": 209,
@@ -2467,10 +2798,27 @@
     "name": "The G7",
     "place": "Miami",
     "year": "2019",
-    "text": "Seven world leaders need somewhere to meet. Your chief of staff said of your own golf resort, \"It's the best place.\"",
+    "what": "A meeting of seven world leaders, announced for your golf resort.",
+    "text": "In 2019 your acting chief of staff announced where America would host the next G7, a meeting of seven world leaders: your own golf resort near Miami. \"It's the best place,\" he said.",
+    "story": [
+      "The G7 is a yearly meeting of the leaders of seven large economies, and in 2020 it was the turn of the United States to be the host. At the end of the 2019 meeting in France, on August 26, you proposed Trump National Doral. You praised its bungalows, its conference rooms and its restaurants. \"From my standpoint, I'm not going to make any money,\" you said. \"I don't want to make money. I don't care about making money.\"",
+      "People then found a lawsuit of 2016, in which a guest said that he had been bitten by bedbugs at Doral. The resort had settled it in 2017. The next morning you posted: \"No bedbugs at Doral.\" Florida's inspection records showed other faults at the resort, but no bedbugs.",
+      "On October 17 your acting chief of staff, Mick Mulvaney, announced that Doral had been chosen. \"It's not the only place. It's the best place,\" he said. He said that the idea of including Doral had been yours. The Constitution forbids a president to take payments from foreign governments, and you were already being sued under that clause. Democrats in the House planned a vote against the choice, and some Republicans objected too.",
+      "Two days later, on a Saturday night, you gave it up in a series of posts. You had offered, you wrote, to do it \"at NO PROFIT or, if legally permissible, at ZERO COST to the USA.\" You blamed \"Media & Democrat Crazed and Irrational Hostility.\" Mulvaney said on Fox News that you had been \"honestly surprised at the level of pushback,\" and that \"he still considers himself to be in the hospitality business.\"",
+      "On Monday morning you posted again: \"I'm surprised that they allow me to give up my $400,000 Plus Presidential Salary!\" The meeting was moved to Camp David, the president's retreat in Maryland. In March 2020 the White House said that it would be a video conference instead."
+    ],
     "date": "2019-10-17",
     "source": "https://www.cbsnews.com/news/trump-doral-g7-summit-next-year-trump-national-miami-white-house-says-today-dismissing-concerns-over-ethics-optics/",
     "second_source": "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
+    "sources": [
+      "https://www.nbcnews.com/politics/donald-trump/no-bedbugs-doral-trump-defends-florida-club-he-offered-site-n1046811",
+      "https://www.miamiherald.com/news/business/tourism-cruises/article234424562.html",
+      "https://www.npr.org/sections/coronavirus-live-updates/2020/03/19/818684018/president-trump-cancels-in-person-g7-summit-planned-for-june",
+      "https://trump.fm/post/x_1166359891193344000",
+      "https://trump.fm/post/x_1185726930764611600",
+      "https://trump.fm/post/x_1185735579327193000",
+      "https://trump.fm/post/x_1186270381491081200"
+    ],
     "art": "g7",
     "at": {
       "x": 306,
@@ -2486,10 +2834,21 @@
     "name": "Battle Creek",
     "place": "Michigan",
     "year": "2019",
-    "text": "While the House was impeaching you, you were on this stage, complaining about dishwashers.",
+    "what": "A rally in Battle Creek, Michigan, the night you were impeached.",
+    "text": "A rally in Battle Creek, Michigan, in December 2019. While you were on stage, the House of Representatives impeached you. A long part of your two hours was about dishwashers, light bulbs and toilets.",
+    "story": [
+      "It was Wednesday, December 18, 2019, and the third time in American history that a president had been impeached. The charges were abuse of power and obstruction of Congress. You had wanted Ukraine to open investigations that could help you in the 2020 election, among them one into the family of Joe Biden, and the White House had for a time held back $391 million of military aid to Ukraine. The votes were 230 to 197 and 229 to 198.",
+      "You were in front of about 5,400 people, and you said that it did not feel as if you were being impeached. Then came the appliances. \"Remember the dishwasher, you'd press it. Boom — there'd be like an explosion. Five minutes later, you open it up, the steam pours out,\" you said. \"Now you press it 12 times. The women tell me, again. They give you like four drops of water.\"",
+      "Energy-saving light bulbs were next: \"I say, 'Why do I always look so orange?' You know why: because of the new light.\" Toilets had to be flushed ten times, and you pointed at a man in the crowd. \"Not me, of course. Not me. But you. Him.\" NPR noted that the rules you complained of had been brought in over many years, under several presidents, and that your own government was looking at ways to loosen them.",
+      "The Senate acquitted you on February 5, 2020, by 52 votes to 48 on the first charge and 53 to 47 on the second."
+    ],
     "date": "2019-12-18",
     "source": "https://www.npr.org/2019/12/27/791707318/trump-vs-toilets-and-showers-dishwashers-and-light-bulbs",
     "second_source": "https://wwmt.com/news/state/president-donald-trump-delivers-fiery-2-hour-speech-in-battle-creek-amid-impeachment-vote",
+    "sources": [
+      "https://www.npr.org/2019/12/18/789020525/president-trump-impeached-by-the-house-in-historic-rebuke",
+      "https://www.npr.org/2020/02/05/801429948/not-guilty-trump-acquitted-on-2-articles-of-impeachment-as-historic-trial-closes"
+    ],
     "art": "battle-creek",
     "at": {
       "x": 213,
@@ -2505,10 +2864,20 @@
     "name": "The Briefings",
     "place": "Washington",
     "year": "2020",
-    "text": "You went on television almost every day to talk about the virus, and posted about how many people were watching.",
+    "what": "Your daily briefings on the coronavirus, shown on television in 2020.",
+    "text": "In March 2020 you were holding a daily briefing on the coronavirus at the White House, shown on television. On March 29 you posted twice in an hour about how many people were watching.",
+    "story": [
+      "The reporter Bob Woodward interviewed you 18 times between December 2019 and July 2020 for a book, Rage. He recorded the interviews, with your permission. On February 7 you told him about the new coronavirus: \"This is deadly stuff. You just breathe the air and that's how it's passed.\" It was, you said, \"more deadly than even your strenuous flu.\"",
+      "In public you said other things. On February 10 you told a crowd in New Hampshire: \"Looks like by April, you know, in theory, when it gets a little warmer, it miraculously goes away.\" Later that month you posted that the virus was \"very much under control in the USA.\" In March you compared it to the flu. On March 19 you told Woodward: \"I wanted to always play it down. I still like playing it down, because I don't want to create a panic.\"",
+      "The two posts of March 29 quoted The New York Times. Your briefings were drawing \"Bachelor finale, Monday Night Football type numbers,\" and \"President Trump is a ratings hit.\"",
+      "The words and some of the tapes came out on September 9, 2020, six days before the book. By then the virus had been blamed for nearly 190,000 deaths in the United States. You said that you had not wanted people to be frightened: \"I'm a cheerleader for this country.\""
+    ],
     "date": "2020-03-29",
     "source": "https://www.presidency.ucsb.edu/documents/tweets-march-29-2020",
     "second_source": "https://www.npr.org/2020/09/09/911109247/trump-admitted-to-playing-down-the-coronaviruss-severity-per-new-book",
+    "sources": [
+      "https://www.cnn.com/2020/09/09/politics/bob-woodward-rage-book-trump-coronavirus/index.html"
+    ],
     "art": "the-briefings",
     "at": {
       "x": 290,
@@ -2524,10 +2893,21 @@
     "name": "The Yuma Wall",
     "place": "Arizona",
     "year": "2020",
-    "text": "Almost $1.3 billion for the wall near here was taken from the Pentagon. It had been meant for buildings on army bases.",
+    "what": "Border wall near Yuma, Arizona, paid for by the Pentagon.",
+    "text": "You had promised that Mexico would pay for your border wall. Almost $1.3 billion for barriers near Yuma, Arizona, came instead from the Pentagon, out of money meant for its own bases.",
+    "story": [
+      "Congress would not give you the money that you wanted for the wall. In February 2019 you declared a national emergency, which let you take money that Congress had given to the armed forces for building.",
+      "In September 2019 the Defense Department said that it would move $3.6 billion from 127 military construction projects to the border. Almost $1.3 billion of it was for barriers near Yuma: just under $1.2 billion for more than 60 miles across an Air Force range and a wildlife refuge, and $65 million for about three miles at a border crossing. Among the projects that lost their money was a $30 million building for ground transport equipment at Fort Huachuca, an Army base in the same state. Democrats called it stealing from the troops. The defense secretary said that the wall would help the soldiers whom you had sent to the border.",
+      "On June 23, 2020 you came to San Luis, Arizona, and signed a plaque for the 200th mile of wall. You called it \"really foolproof.\" Most of the 200 miles replaced fences that were already there. A month before, the government's own count was 194 miles built, of which three were in places that had had no barrier.",
+      "You also wanted it black. The Washington Post reported in May 2020 that you again wanted the steel painted black, believing that it would look more forbidding and be too hot to touch. Painting could add as much as $1.2 million a mile. For the 450 miles that you had promised, that came to about $500 million. The border agency painted a test section of about 450 feet at San Luis."
+    ],
     "date": "2020-06-23",
     "source": "https://cronkitenews.azpbs.org/2019/09/04/yuma-border-projects-get-pentagon-funding-as-fort-huachuca-takes-a-hit/",
     "second_source": "https://thehill.com/homenews/administration/504162-trump-signs-border-wall-during-arizona-tour/",
+    "sources": [
+      "https://www.cnn.com/2020/05/28/politics/trump-border-wall-painted-black",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-border-wall-mexico-paint-black-a9502736.html"
+    ],
     "art": "yuma-wall",
     "at": {
       "x": 86,
@@ -2543,10 +2923,18 @@
     "name": "Mount Rushmore",
     "place": "South Dakota",
     "year": "2020",
-    "text": "The governor gave you a model of it that cost $1,100. It has five heads.",
+    "what": "Your visit to Mount Rushmore for the fireworks, in 2020.",
+    "text": "Mount Rushmore, in South Dakota, has the heads of four presidents carved into it. When you visited in July 2020, the governor gave you a $1,100 model with a fifth head: yours.",
+    "story": [
+      "The four are Washington, Jefferson, Theodore Roosevelt and Lincoln. Kristi Noem, who became the state's governor, told a South Dakota newspaper in 2018 about a meeting with you in the Oval Office. She had invited you to see the mountain. \"And he goes, 'Do you know it's my dream to have my face on Mount Rushmore?'\" she said. \"I started laughing. He wasn't laughing, so he was totally serious.\"",
+      "On July 3, 2020 you came to the mountain for a fireworks show that she had pushed to bring back. In private she gave you the model, which was four feet high. Your financial disclosure put its cost at $1,100. Noem said that private donors had paid, and explained the gift: \"I knew that that was something that he would find special.\"",
+      "The New York Times reported the gift that August. You posted a photograph of yourself in front of the mountain, placed so that your head made a fifth. Then you posted that the report was \"Fake News,\" and added: \"Never suggested it although, based on all of the many things accomplished during the first 3 1/2 years, perhaps more than any other Presidency, sounds like a good idea to me.\"",
+      "Three years before, at a rally, you had raised it yourself. \"I'd ask whether or not you think I will someday be on Mt. Rushmore,\" you said. \"But here's the problem: If i did it, joking, totally joking, the fake news media would say he believes he should be on Mt. Rushmore. So I won't say it.\""
+    ],
     "date": "2020-07-03",
     "source": "https://apnews.com/article/donald-trump-south-dakota-kristi-noem-25bfcb43be782fda020d6a759d7c6ead",
     "second_source": "https://www.cnn.com/2020/08/10/politics/donald-trump-mt-rushmore-kristi-noem",
+    "sources": [],
     "art": "rushmore",
     "at": {
       "x": 148,
@@ -2563,10 +2951,26 @@
     "name": "The Private Wall",
     "place": "Texas",
     "year": "2020",
-    "text": "Your fans helped pay for three miles of wall, 35 feet from the Rio Grande. Within months the river was washing the bank away.",
+    "what": "A private border wall in Texas, three miles long.",
+    "text": "Your supporters gave money for a private border wall: three miles of steel posts in Texas, 35 feet from the Rio Grande. Months after it was finished, the riverbank was wearing away.",
+    "story": [
+      "We Build the Wall was a group that raised money online from your supporters during the government shutdown of December 2018, when Congress would not pay for your wall. It raised more than $25 million. Steve Bannon, who had been your chief strategist, was on its board.",
+      "The group built two pieces of wall on private land: half a mile in New Mexico, and this one near Mission, Texas. The builder, Tommy Fisher, whose company is from North Dakota, called it the \"Lamborghini\" of fences. The Texas wall cost $42 million. The group gave $1.5 million, and Fisher paid the rest. The government does not build so close to the river, because of floods and erosion and because of a treaty with Mexico.",
+      "In July 2020 ProPublica and The Texas Tribune reported that the bank was wearing away along and under the fence, and that engineers said it could fall into the river. Fisher said that the damage was on the surface. You posted: \"I disagreed with doing this very small (tiny) section of wall, in a tricky area, by a private group which raised money by ads. It was only done to make me look bad, and perhsps it now doesn't even work.\"",
+      "You had favored the builder. Fisher had spent years pitching his walls on conservative news shows, and you had pressed your officials to hire his company. In May 2020 it won a federal contract of nearly $1.3 billion for 42 miles of wall in Arizona, the largest so far. The Pentagon's inspector general was already looking at an earlier contract of $400 million.",
+      "On August 20, 2020 Bannon and three others were charged with defrauding the donors. Prosecutors said that more than $1 million had gone to their own expenses, after donors were told that the founder \"would not be paid a cent.\" You pardoned Bannon in the last hours of your term. The judge who then dismissed the indictment against him wrote that a pardon does not make a defendant innocent."
+    ],
     "date": "2020-07-12",
     "source": "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
     "second_source": "https://www.usatoday.com/story/news/politics/2020/07/12/trump-denounces-private-section-border-wall/5423818002/",
+    "sources": [
+      "https://www.texastribune.org/2020/07/12/texas-border-wall-private-2/",
+      "https://tucson.com/news/local/1-28-billion-wall-project-on-arizona-border-goes-to-firm-favored-by-trump/article_ad3b3de1-ccbd-5771-951c-49e09c720ec0.html",
+      "https://www.cbsnews.com/news/border-wall-contract-trump-fisher-sand-gravel-north-dakota-42-miles/",
+      "https://www.pbs.org/wgbh/frontline/article/bannon-charged-with-fraud-involving-multi-million-dollar-online-fundraiser/",
+      "https://www.cbsnews.com/news/steve-bannon-indictment-dismissed/",
+      "https://trump.fm/post/x_1282276752090431500"
+    ],
     "art": "private-wall",
     "at": {
       "x": 162,
@@ -2582,10 +2986,17 @@
     "name": "Wilmington",
     "place": "North Carolina",
     "year": "2020",
-    "text": "You told people here to vote by mail, and then to go and vote again. Voting twice is a crime.",
+    "what": "Your visit to Wilmington, North Carolina, before the 2020 election.",
+    "text": "In September 2020, in Wilmington, North Carolina, you told people to vote by mail and then go and vote at the polls. For months you had warned of fraud by mail. Voting twice is a crime.",
+    "story": [
+      "You flew to Wilmington on Wednesday, September 2, 2020, to name it the country's first World War II Heritage City. At the airport a reporter from the local station WECT asked you about voting by mail. \"So, let them send it in and let them go vote,\" you said. If the system worked, they would be turned away at the polls. If it did not, they would vote. \"So that's the way it is, and that's what they should do.\" You said much the same to your supporters at the airport.",
+      "The North Carolina State Board of Elections put out a statement the next day: \"It is illegal to vote twice in an election.\" It called it a Class I felony, and added that asking another person to do it is against the law too. The state already kept a record of each mailed ballot, so a person who had voted by mail would be marked as having voted.",
+      "Your press secretary said that the president \"does not condone unlawful voting\" and that you had been taken out of context."
+    ],
     "date": "2020-09-02",
     "source": "https://www.cbsnews.com/news/trump-urges-nc-supporters-vote-twice-test-mail-in-voting/",
     "second_source": "https://www.wect.com/2020/09/02/wects-jon-evans-interview-with-president-trump-he-arrives-ilm/",
+    "sources": [],
     "art": "wilmington",
     "at": {
       "x": 259,
@@ -2601,10 +3012,19 @@
     "name": "Rome",
     "place": "Georgia",
     "year": "2020",
-    "text": "Two days before the election you said that you should not even be here, because Georgia was won. You lost it by 11,779 votes.",
+    "what": "A campaign rally in Rome, Georgia, just before the 2020 election.",
+    "text": "A campaign rally in Rome, Georgia, two days before the 2020 election. You told the crowd: \"I shouldn't even be here, they say I have Georgia made.\" You lost the state by 11,779 votes.",
+    "story": [
+      "It was Sunday evening, November 1, 2020, and you spoke for about an hour. Your people, you said, had advised you not to come: \"Sir, you don't have to come to Georgia, we have it made, it's won.\" Then you told the crowd to go out and vote.",
+      "Georgia recounted all of its ballots by hand, and the result stood. On January 2, 2021 you telephoned the official in charge of its elections and asked him to \"find 11,780 votes, which is one more than we have.\""
+    ],
     "date": "2020-11-01",
     "source": "https://georgiarecorder.com/2020/11/02/countdown-to-a-different-kind-of-georgia-election-day-nears-the-end/",
     "second_source": "https://www.11alive.com/article/news/politics/elections/georgia-election-recount-results-final-numbers/85-cbaacd70-f7e0-40ae-8dfa-3bf18f318645",
+    "sources": [
+      "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html",
+      "https://www.cfr.org/articles/2020-election-numbers"
+    ],
     "art": "rome",
     "at": {
       "x": 232,
@@ -2620,10 +3040,23 @@
     "name": "The 2020 Election",
     "place": "America",
     "year": "2020",
-    "text": "You told a crowd in Wisconsin, \"The only way we're going to lose this election is if the election is rigged.\"",
+    "what": "The presidential election of 2020, against Joe Biden.",
+    "text": "The presidential election of 2020, which you lost to Joe Biden. In August you told a crowd in Wisconsin that \"the only way we're going to lose this election is if the election is rigged.\"",
+    "story": [
+      "For months before the vote you said that voting by mail would bring fraud. The speech in Wisconsin was in Oshkosh on August 17, 2020, the day that the Democrats' convention opened. You ended it by telling your supporters to vote, and how: \"Do those a beautiful absentee ballots or just make sure your vote gets counted.\"",
+      "On election night, November 3, you were ahead in several states that still had votes to count. Most states do not begin to count mailed ballots until Election Day, and there were more of them than usual because of the pandemic. Shortly before 2:30 in the morning you spoke at the White House. Millions of votes were still uncounted. \"This is a fraud on the American public,\" you said. And: \"Frankly, we did win this election.\" You would go to the Supreme Court: \"We want all voting to stop.\" In the same remarks you wanted the counting to go on in Arizona, where you were behind.",
+      "The counting went on. Biden won 81,283,098 votes to your 74,222,958, and 306 votes in the Electoral College to your 232. When you had won in 2016 by the same 306 to 232, as the states voted, you had called it a \"massive landslide victory.\"",
+      "That night you had also said: \"We don't want them to find any ballots at four o'clock in the morning and add them to the list.\" Two months later you asked the official in charge of Georgia's elections to \"find\" 11,780 votes."
+    ],
     "date": "2020-08-17",
     "source": "https://thehill.com/homenews/administration/512424-trump-the-only-way-we-are-going-to-lose-this-election-is-if-the/",
     "second_source": "https://www.rev.com/transcripts/donald-trump-speech-transcript-wisconsin-august-17",
+    "sources": [
+      "https://www.factcheck.org/2020/11/trumps-falsehood-filled-speech-on-the-election/",
+      "https://www.cfr.org/articles/2020-election-numbers",
+      "https://www.archives.gov/electoral-college/2016",
+      "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html"
+    ],
     "art": "election-2020",
     "at": {
       "x": 272,
