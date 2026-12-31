@@ -321,16 +321,20 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     const { x, top, slot } = spot();
     const label = write(
       scene,
-      { x: 0, y: -13 },
+      { x: 0, y: tall() ? -7 : -13 },
       "label-plain",
       PALETTE.crimson,
       name.toUpperCase(),
     ).setOrigin(0.5, 0);
     const wide = Math.max(72, Math.ceil(label.width) + 16);
     const g = scene.add.graphics();
-    cutPaper(g, { x: -wide / 2, y: -18, width: wide, height: 36 }, true);
-    g.fillStyle(GRAY);
-    [16, 24, 34].forEach((short, i) => g.fillRect(8 - wide / 2, i * 5, wide - short, 1));
+    // On a phone it is over the bar, where there is room for its name and no more under his money.
+    const high = tall() ? 18 : 36;
+    cutPaper(g, { x: -wide / 2, y: -high / 2, width: wide, height: high }, true);
+    if (!tall()) {
+      g.fillStyle(GRAY);
+      [16, 24, 34].forEach((short, i) => g.fillRect(8 - wide / 2, i * 5, wide - short, 1));
+    }
     const bit = scene.add.container(0, 0, [g, label]).setDepth(FLIES).setScale(1, 0.1);
     const to = buttonAt();
     if (tall()) {
@@ -340,7 +344,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       scene.tweens.chain({
         targets: bit,
         tweens: [
-          { scaleY: 1, y: top - 18, duration: 160 },
+          { scaleY: 1, y: top - high / 2, duration: 160 },
           {
             x: to.x,
             y: to.y,

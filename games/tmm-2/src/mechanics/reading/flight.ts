@@ -66,7 +66,7 @@ export function send(
     const bend = { x: (from.x + to.x) / 2, y: from.y + 34 };
     const along = (a: number, b: number, c: number): number =>
       (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c;
-    return { x: along(from.x, bend.x, to.x), y: along(from.y, bend.y, to.y - 24) };
+    return { x: along(from.x, bend.x, to.x), y: along(from.y, bend.y, to.y - 14) };
   };
 
   const move = (): void => {

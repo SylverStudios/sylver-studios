@@ -87,6 +87,19 @@ const golden = (
   shows: nothingUp,
 });
 
+/** Every case that can make him infamous, and he has lost them all. */
+const LOST = [
+  "georgia",
+  "187",
+  "boxes",
+  "company",
+  "tuesday",
+  "bathroom",
+  "mug-shot",
+  "apartment",
+  "34-counts",
+].map((id) => ({ thing: `case-${id}`, answer: 1, outcome: 0 }));
+
 /** Halfway through an era, with another tab of the shop open. */
 const tab = (era: EraId, name: string, turns: number): Scene => ({
   about: `The tab ${name} halfway through ${era}`,
@@ -276,6 +289,14 @@ export const SCENES = {
     steps: (game) => start(game, 12),
     // Awake he would have counted on.
     shows: ({ state }) => state.idle < 125,
+  },
+  "money-longest": {
+    about: "The longest that everything about his money gets, fame and infamy with it",
+    save: halfway("exile", {
+      cash: 8.8888e17,
+      mechanics: { works: { done: bought("exile", 1), answers: LOST } },
+    }),
+    shows: ({ state }) => state.cash > 1e17,
   },
   "in-the-red": {
     about: "He owes money",

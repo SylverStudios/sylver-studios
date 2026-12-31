@@ -815,7 +815,7 @@ export class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
     this.bubble.place(spots);
 
-    this.cash.place(spots.cash);
+    this.cash.place(spots.cash, height > width);
     this.bar = BAR_STAYS_AWAKE ? DOCK.map((id) => dockButton(spots.dock, id)) : [];
     // On a phone the row is right over his head and the shop beside him, and a button half in the light looks as if it could be pressed.
     const dark =
