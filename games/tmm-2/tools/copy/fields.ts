@@ -270,12 +270,21 @@ export const NO_WORDS: Reasons = {
   "src/mechanics/works/spoken.json": "which recording goes with what",
 };
 
+const CURTAINS = ["casinos", "apprentice", "first-term", "exile", "second-term"];
+
 /** What the code says that has to stay as it is, by the beginning of its name. */
 export const REAL: ReadonlyArray<readonly [name: string, lock: string]> = [
   ["code/content/news/CLASSICS/text", LOCKS.quote],
   ["code/content/news/CLASSICS/", LOCKS.who],
-  ["code/content/story/TRANSITIONS/exile/post/quote", LOCKS.post],
-  ["code/content/story/TRANSITIONS/exile/post/where", LOCKS.who],
+  ["code/content/story/OPENING/quote", LOCKS.quote],
+  ["code/content/story/OPENING/where", LOCKS.who],
+  ...CURTAINS.flatMap((era): Array<readonly [string, string]> => [
+    [
+      `code/content/story/TRANSITIONS/${era}/said/quote`,
+      era === "exile" ? LOCKS.post : LOCKS.quote,
+    ],
+    [`code/content/story/TRANSITIONS/${era}/said/where`, LOCKS.who],
+  ]),
   ["code/mechanics/posting/card/Card/constructor/", LOCKS.name],
   ["code/mechanics/reading/readings/readingOf/title", LOCKS.name],
   ["code/mechanics/reading/readings/readingOf/note#2", LOCKS.name],

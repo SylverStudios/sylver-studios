@@ -72,8 +72,8 @@ export function readerOf(longer = 1): Required<Pick<Habits, "reader" | "readsCar
       }
       if (state.era !== era && state.era !== "trust-fund-kid") {
         era = state.era;
-        const { fact, post } = TRANSITIONS[state.era];
-        words += wordsIn(fact.text, post?.quote, post?.where);
+        const { fact, said } = TRANSITIONS[state.era];
+        words += wordsIn(fact.text, said.quote, said.where);
       }
       return seconds(words);
     },

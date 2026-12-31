@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vite-plus/test";
-import { TRANSITIONS } from "../content/story.ts";
+import { OPENING, TRANSITIONS } from "../content/story.ts";
 import { works } from "../mechanics/works/model.ts";
 import { CLICK, MONEY } from "./balance.ts";
 import { CLICKS_PER_WITHDRAWAL, SECONDS_PER_WITHDRAWAL } from "./cronies.ts";
@@ -78,12 +78,13 @@ describe("passive income", () => {
   });
 });
 
-test("every era after the first opens with a fact, and anything he wrote has its source", () => {
-  for (const { post, fact } of Object.values(TRANSITIONS)) {
+test("every curtain has something he said, and the fact on it and his words have their sources", () => {
+  for (const { said, fact } of Object.values(TRANSITIONS)) {
     expect(fact.source).toMatch(/^https:/);
-    if (post) {
-      expect(post.source).toMatch(/^https:/);
-      expect(post.quote.length).toBeLessThan(80);
-    }
+    expect(said.quote.length).toBeLessThan(80);
+  }
+  for (const { source, where } of [OPENING, ...Object.values(TRANSITIONS).map((it) => it.said)]) {
+    expect(source).toMatch(/^https:/);
+    expect(where).toMatch(/, .*\d{4}$/);
   }
 });
