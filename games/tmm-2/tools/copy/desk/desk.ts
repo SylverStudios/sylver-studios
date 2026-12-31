@@ -1,7 +1,8 @@
 import { parse } from "valibot";
 import { DESK } from "./given-entries.ts";
+import type { Alternate, Background, Quoted } from "../background.ts";
 import type { Entry, Line } from "../entries.ts";
-import { EXPORTED, holesIn, MARKS, quotesIn, tidy, wrongWith } from "../rules.ts";
+import { EXPORTED, holesIn, MARKS, quotesIn, tidy, isQuoteOf, wrongWith } from "../rules.ts";
 import type { Exported, Mark } from "../rules.ts";
 import { Screens } from "./screens.ts";
 
@@ -73,13 +74,19 @@ const saveSoon = (): void => {
 };
 addEventListener("pagehide", save);
 
+const notes = new Map(DESK.notes.map((note) => [note.id, note]));
+const notesOf = (line: Line): ReadonlyArray<Background> =>
+  line.background.flatMap((id) => notes.get(id) ?? []);
+
 type Status = "untouched" | "edited" | "flagged" | "done";
-const textOf = (line: Line): string => marks[line.id]?.text ?? line.text;
+/** What he has put in its place, in his own words or by picking another quote. */
+const madeOf = (mark: Mark | undefined): string | undefined => mark?.pick?.text ?? mark?.text;
+const textOf = (line: Line): string => madeOf(marks[line.id]) ?? line.text;
 const isEdited = (line: Line): boolean => tidy(line, textOf(line)) !== line.text;
 /** It said something else when he edited it, or marked it as done. */
 const hasMoved = ({ id, text }: Line): boolean => {
   const mark = marks[id];
-  return mark !== undefined && mark.was !== text && mark.text !== text;
+  return mark !== undefined && mark.was !== text && madeOf(mark) !== text;
 };
 const statusOf = (line: Line): Status =>
   marks[line.id]?.status ?? (isEdited(line) ? "edited" : "untouched");
@@ -87,6 +94,9 @@ const statusOf = (line: Line): Status =>
 /** Changes what is kept about a line, and forgets it once nothing is. */
 function mark(line: Line, change: Partial<Mark>): void {
   const next: Mark = { was: line.text, ...marks[line.id], ...change };
+  if (!next.pick) {
+    delete next.pick;
+  }
   if (next.text === line.text) {
     delete next.text;
     next.was = line.text;
@@ -97,7 +107,7 @@ function mark(line: Line, change: Partial<Mark>): void {
   if (!next.note) {
     delete next.note;
   }
-  if (next.text === undefined && !next.status && !next.note) {
+  if (madeOf(next) === undefined && !next.status && !next.note) {
     delete marks[line.id];
   } else {
     marks[line.id] = next;
@@ -108,7 +118,8 @@ function mark(line: Line, change: Partial<Mark>): void {
 /** What the previews are given: every edit that could go into the game. */
 const edits = (): Record<string, string> =>
   Object.fromEntries(
-    Object.entries(marks).flatMap(([id, { text }]) => {
+    Object.entries(marks).flatMap(([id, mark]) => {
+      const text = madeOf(mark);
       const { line } = lines.get(id) ?? {};
       return text !== undefined && text.trim() !== "" && line ? [[id, tidy(line, text)]] : [];
     }),
@@ -137,6 +148,8 @@ fill(status, [
   ["noted", "With a note"],
   ["wrong", "Cannot go in yet"],
   ["unseen", "Not in the previews"],
+  ["doubted", "Something is in doubt"],
+  ["unexplained", "No background yet"],
 ]);
 
 const order = Object.keys(DESK.kinds);
@@ -145,21 +158,27 @@ let shown: ReadonlyArray<Entry> = entries;
 let current: Entry | undefined;
 let chosen: Line | undefined;
 
-const isWrong = (line: Line): boolean => hasMoved(line) || wrongWith(line, textOf(line)).length > 0;
+const isWrong = (line: Line): boolean => hasMoved(line) || whyNot(line).length > 0;
+/** A quote that he picked goes in whole, so what holds for his own words does not hold for it. */
+const whyNot = (line: Line): ReadonlyArray<string> =>
+  marks[line.id]?.pick ? [] : wrongWith(line, textOf(line));
 
-function matches(line: Line, words: string, title: string): boolean {
-  const wanted = status.value;
+/** What each choice under "Any status" leaves in the list. The rest are what a line can be marked as. */
+const CHOICES = new Map<string, (line: Line, entry: Entry) => boolean>([
+  ["", () => true],
+  ["noted", ({ id }) => marks[id]?.note !== undefined],
+  ["wrong", isWrong],
+  ["unseen", (line) => line.unseen !== undefined],
+  ["doubted", (line) => notesOf(line).some(({ doubts }) => doubts.length > 0)],
+  ["unexplained", (line, entry) => entry.tellsHistory && line.background.length === 0],
+  ["untouched", (line) => statusOf(line) === "untouched" && !line.lock],
+]);
+
+function matches(line: Line, words: string, entry: Entry, title = entry.title): boolean {
   const fits =
-    wanted === "" ||
-    (wanted === "noted"
-      ? marks[line.id]?.note !== undefined
-      : wanted === "wrong"
-        ? isWrong(line)
-        : wanted === "unseen"
-          ? line.unseen !== undefined
-          : statusOf(line) === wanted && (wanted !== "untouched" || !line.lock));
+    CHOICES.get(status.value) ?? ((each: Line): boolean => statusOf(each) === status.value);
   return (
-    fits &&
+    fits(line, entry) &&
     (words === "" ||
       `${title}\n${line.text}\n${textOf(line)}\n${line.id}\n${marks[line.id]?.note ?? ""}`
         .toLowerCase()
@@ -176,7 +195,7 @@ function filter(): void {
     (entry) =>
       (!kind.value || entry.kind === kind.value) &&
       (!era.value || entry.eras.includes(era.value)) &&
-      ((!words && !status.value) || entry.lines.some((line) => matches(line, words, entry.title))),
+      ((!words && !status.value) || entry.lines.some((line) => matches(line, words, entry))),
   );
   const pieces = shown.reduce((sum, entry) => sum + entry.lines.length, 0);
   need("count").textContent =
@@ -223,16 +242,156 @@ const sheet = need("entry");
 const wordsIn = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 const plural = (n: number, what: string): string => `${n} ${what}${n === 1 ? "" : "s"}`;
 
+// What is behind it.
+
+const behind = need("background");
+/** Text with its links and what is in bold or in italics. A star inside a word, as in "f**k", is left alone. */
+const MARKED =
+  /(\[[^\]]+\]\([^)]+\)|(?<![\w*])\*\*(?=\S)[^*]+\*\*(?![\w*])|(?<![\w*])\*(?=[^\s*])[^*]+\*(?![\w*])|(?<!\w)_[^_]+_(?!\w))/;
+const written = (text: string): ReadonlyArray<Node | string> =>
+  text.split(MARKED).map((each) => {
+    const [, name, url] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(each) ?? [];
+    return name !== undefined && url !== undefined
+      ? outside(url, name)
+      : /^\*\*.+\*\*$/.test(each)
+        ? make("strong", {}, ...written(each.slice(2, -2)))
+        : /^([*_]).+\1$/.test(each)
+          ? make("em", {}, each.slice(1, -1))
+          : each;
+  });
+const outside = (url: string, name: string): HTMLElement =>
+  make("a", { href: url, target: "_blank", rel: "noreferrer" }, ...written(name));
+const paragraph = (text: string): HTMLElement => make("p", {}, ...written(text));
+
+const quoteOf = (line: Line): Quoted | undefined =>
+  notesOf(line)
+    .flatMap(({ quotes }) => quotes)
+    .find(({ piece }) => isQuoteOf(piece, line.id));
+
+/** What was said around it, with the words that the game shows in bold. */
+const said = (full: ReadonlyArray<string>, words: string): ReadonlyArray<HTMLElement> =>
+  full.length > 0
+    ? [
+        make(
+          "blockquote",
+          {},
+          ...full.map((each) => {
+            const at = each.indexOf(words);
+            return at < 0
+              ? paragraph(each)
+              : make(
+                  "p",
+                  {},
+                  ...written(each.slice(0, at)),
+                  make("strong", {}, words),
+                  ...written(each.slice(at + words.length)),
+                );
+          }),
+        ),
+      ]
+    : [];
+
+function alternate(line: Line, { context, full, why, clip, ...swap }: Alternate): HTMLElement {
+  const isPicked = marks[line.id]?.pick?.text === swap.text;
+  return make(
+    "article",
+    { class: isPicked ? "other picked" : "other" },
+    make("p", { class: "words" }, `“${swap.text}”`),
+    make(
+      "p",
+      { class: "from" },
+      [swap.platform, swap.date].filter(Boolean).join(", "),
+      " ",
+      outside(swap.source, "Source"),
+    ),
+    make("p", {}, make("b", {}, "Why it fits. "), ...written(why)),
+    ...(clip ? [make("p", {}, make("b", {}, "Recording. "), ...written(clip))] : []),
+    ...context.map(paragraph),
+    ...said(full, swap.text),
+    make(
+      "button",
+      {
+        "aria-pressed": String(isPicked),
+        onclick: () => {
+          mark(line, { pick: isPicked ? undefined : swap });
+          if (current) {
+            const at = behind.scrollTop;
+            open(current, line);
+            explain(line, true);
+            behind.scrollTop = at;
+          }
+          screens.type(line, textOf(line));
+        },
+      },
+      isPicked ? "Picked. Go back to the one in the game" : "Use this one",
+    ),
+  );
+}
+
+let explained = "";
+/** Beside the lines, what really happened. It keeps its place while he goes through lines about the same. */
+function explain(line: Line, again = false): void {
+  const mine = notesOf(line);
+  const quote = quoteOf(line);
+  const now = quote ? line.id : mine.length > 0 ? line.background.join() : "none";
+  behind.hidden = !(lines.get(line.id)?.entry.tellsHistory ?? false);
+  if (now === explained && !again) {
+    return;
+  }
+  explained = now;
+  const size = make("button", {
+    onclick: () => {
+      behind.classList.toggle("whole");
+      name();
+    },
+  });
+  const name = (): void => {
+    size.textContent = behind.classList.contains("whole") ? "Show the game" : "Read it large";
+  };
+  name();
+  behind.replaceChildren(
+    make("header", {}, make("h2", {}, ...written(mine[0]?.title ?? "No background yet")), size),
+    ...(quote
+      ? [
+          ...quote.context.map(paragraph),
+          make("h3", {}, "What he said around it"),
+          ...(quote.full.length > 0
+            ? said(quote.full, line.text)
+            : [paragraph("No fuller version could be found.")]),
+          ...(quote.instead.length > 0 ? [make("h3", {}, "What could stand here instead")] : []),
+          ...quote.instead.map((each) => alternate(line, each)),
+          make("h3", {}, "Where it was said"),
+        ]
+      : []),
+    ...mine.flatMap(({ title, text, doubts, sources }, i) => [
+      ...(i > 0 ? [make("h3", {}, ...written(title))] : []),
+      ...text.map(paragraph),
+      ...doubts.map((each) =>
+        make("p", { class: "doubt" }, make("b", {}, "In doubt. "), ...written(each)),
+      ),
+      make("ul", {}, ...sources.map(({ url, what }) => make("li", {}, outside(url, what)))),
+    ]),
+  );
+  behind.scrollTop = 0;
+}
+
 function choose(line: Line): void {
   if (chosen === line) {
     return;
   }
   chosen = line;
+  explain(line);
   sheet
     .querySelectorAll(".line")
     .forEach((each) => each.classList.toggle("on", each.id === `line-${line.id}`));
   screens.look(line, textOf(line));
 }
+
+/** Makes a box as tall as the words in it. */
+const grow = (area: HTMLTextAreaElement): void => {
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight + 2}px`;
+};
 
 function lineBox(line: Line): HTMLElement {
   const box = make("article", { class: "line", id: `line-${line.id}` });
@@ -251,7 +410,7 @@ function lineBox(line: Line): HTMLElement {
     "aria-label": `Note on ${line.part}`,
   });
   note.value = marks[line.id]?.note ?? "";
-  const back = make("button", { onclick: () => write(line.text) }, "Undo edit");
+  const back = make("button", { onclick: () => undo() }, "Undo edit");
   const toggle = (which: "done" | "flagged", name: string, style: string): HTMLButtonElement =>
     make(
       "button",
@@ -267,10 +426,6 @@ function lineBox(line: Line): HTMLElement {
     );
   const [done, flag] = [toggle("done", "Done", "done"), toggle("flagged", "Flag", "flag")];
 
-  const grow = (): void => {
-    area.style.height = "auto";
-    area.style.height = `${area.scrollHeight + 2}px`;
-  };
   const draw = (): void => {
     const text = textOf(line);
     const now = statusOf(line);
@@ -307,7 +462,7 @@ function lineBox(line: Line): HTMLElement {
       : [];
     wrong.replaceChildren(
       ...moved,
-      ...wrongWith(line, text).map((why) => make("p", { class: "wrong" }, why)),
+      ...whyNot(line).map((why) => make("p", { class: "wrong" }, why)),
       ...(isEdited(line) && !hasMoved(line) ? [make("p", { class: "was" }, line.text)] : []),
       ...(line.earlier === undefined
         ? []
@@ -320,8 +475,13 @@ function lineBox(line: Line): HTMLElement {
     }
     mark(line, { text });
     draw();
-    grow();
+    grow(area);
     screens.type(line, text);
+  };
+  const undo = (): void => {
+    mark(line, { pick: undefined });
+    write(line.text);
+    explain(line, true);
   };
   area.addEventListener("input", () => write(area.value));
   area.addEventListener("focus", () => choose(line));
@@ -335,6 +495,12 @@ function lineBox(line: Line): HTMLElement {
     make("header", {}, make("strong", {}, line.part), state),
     area,
     facts,
+    ...notesOf(line)
+      .flatMap((note) => note.lines.filter(({ piece }) => piece === line.id))
+      .map(({ text }) => make("p", { class: "behind" }, "Background: ", ...written(text))),
+    ...(quoteOf(line)?.instead.length
+      ? [make("p", { class: "behind" }, "Other quotes to pick from are on the right.")]
+      : []),
     ...(line.lock ? [make("p", {}, `Locked. ${line.lock}`)] : []),
     ...(line.unseen ? [make("p", {}, `Not in the previews. ${line.unseen}`)] : []),
     ...(quotes.length > 0
@@ -347,7 +513,7 @@ function lineBox(line: Line): HTMLElement {
     make("div", { class: "marks" }, done, flag, note, back),
   );
   draw();
-  requestAnimationFrame(grow);
+  requestAnimationFrame(() => grow(area));
   return box;
 }
 
@@ -411,7 +577,7 @@ function open(entry: Entry, line?: Line): void {
   const words = search.value.trim().toLowerCase();
   const first =
     line ??
-    ((words || status.value) && entry.lines.find((each) => matches(each, words, ""))) ??
+    ((words || status.value) && entry.lines.find((each) => matches(each, words, entry, ""))) ??
     undefined;
   const pick =
     first || entry.lines.find(({ lock, places }) => !lock && places.length > 0) || entry.lines[0];
@@ -508,7 +674,10 @@ search.addEventListener("input", () => {
   }),
 );
 list.addEventListener("scroll", drawRows, { passive: true });
-addEventListener("resize", drawRows);
+addEventListener("resize", () => {
+  drawRows();
+  sheet.querySelectorAll("textarea").forEach(grow);
+});
 
 count();
 filter();

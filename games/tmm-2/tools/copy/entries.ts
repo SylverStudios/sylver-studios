@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { person, PEOPLE } from "../../src/economy/cronies.ts";
 import { ERAS } from "../../src/economy/eras.ts";
+import { hasHistory, isAbout } from "./background.ts";
+import type { Background } from "./background.ts";
 import { clipsIn } from "./catalog.ts";
 import { DATA } from "./fields.ts";
 import { placesOf, unseen } from "./places.ts";
@@ -19,6 +21,8 @@ export interface Entry {
   /** When it comes up, and what is before and after it. */
   when: string;
   sources: ReadonlyArray<{ what: string; url: string }>;
+  /** Whether it tells of something that really happened. */
+  tellsHistory: boolean;
   lines: ReadonlyArray<Line>;
 }
 
@@ -30,6 +34,8 @@ export interface Line extends Piece {
   unseen?: string;
   /** What it said before the copy was rewritten from the sources, if that was something else. */
   earlier?: string;
+  /** The notes about what is behind it, by their names. */
+  background: ReadonlyArray<string>;
 }
 
 /** What each rewritten piece said before, by its name. `earlier.json` is written once, when a rewrite lands. */
@@ -243,7 +249,11 @@ function whenOf(
 const KEYS = ["id", "thing", "state", "posted", "version"];
 
 /** Puts everything there is to read together by what it is about. */
-export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): ReadonlyArray<Entry> {
+export function entriesOf(
+  pieces: ReadonlyArray<Piece>,
+  folder: string,
+  notes: ReadonlyArray<Background>,
+): ReadonlyArray<Entry> {
   const rows: Record<string, ReadonlyArray<Row>> = {};
   for (const { name, file } of DATA) {
     const found: unknown = JSON.parse(readFileSync(join(folder, file), "utf8"));
@@ -262,7 +272,7 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
           : `${kind}/${rest[0]}`;
     groups.set(id, [...(groups.get(id) ?? []), piece]);
   }
-  return [...groups].map(([id, mine]): Entry => {
+  const all = [...groups].map(([id, mine]): Omit<Entry, "tellsHistory"> => {
     const [kind = "", which = ""] = id.split("/");
     const lines = mine.map((piece): Line => {
       const why = unseen(piece.id);
@@ -275,6 +285,9 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
         ...piece,
         part: [part, number].filter(Boolean).join(" ") || "text",
         places: placesOf(piece.id),
+        background: notes.flatMap((note) =>
+          note.pieces.some((name) => isAbout(name, piece.id)) ? [note.id] : [],
+        ),
         ...(why !== undefined && { unseen: why }),
         ...(EARLIER[piece.id] !== undefined &&
           EARLIER[piece.id] !== piece.text && { earlier: EARLIER[piece.id] }),
@@ -356,4 +369,5 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
       lines,
     };
   });
+  return all.map((entry) => ({ ...entry, tellsHistory: hasHistory(entry) }));
 }
