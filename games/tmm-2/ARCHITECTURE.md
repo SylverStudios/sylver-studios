@@ -274,7 +274,7 @@ People are rows in `src/economy/roster`, one file per era, plus a sheet at `publ
 
 ## The curtain
 
-`enterEra` in `scene.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed. `src/content/story.ts` has the words on it. All of them are his, or true, and have a source.
+`enterEra` in `scene.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed. `src/content/story.ts` has the words on it: a fact, and something he really said about what he has just bought or as the era began (`said`), both with a source. A new game opens on a curtain too. What he said is on a plate of its own under the opening card there (`OPENING`, drawn by `letter.ts`), and not when he comes back to a game, because no curtain falls then. The last page is no curtain and has none.
 
 ## Music
 

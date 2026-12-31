@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { TRANSITIONS } from "../content/story.ts";
+import type { Said } from "../content/story.ts";
 import { era } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
@@ -11,6 +12,53 @@ const OPEN_MS = 460;
 /** So the click that bought the era does not also skip what it bought. */
 const LEAST_MS = 900;
 const FOLD = 26;
+
+/** What he said and where, as it is printed on a curtain. */
+export const printed = ({ quote, where }: Said): readonly [quote: string, where: string] => [
+  `“${quote}”`,
+  `– DONALD TRUMP, ${where.toUpperCase()}`,
+];
+
+/** Gives each sentence a line of its own if that takes no more of them. Otherwise the lines are about as long as each other, and no word stands alone. */
+export function balance(line: Phaser.GameObjects.BitmapText, room: number): void {
+  const words = line.text.replaceAll("\n", " ");
+  const { height } = line.setText(words).setMaxWidth(room);
+  const sentences = line.setMaxWidth(0).setText(words.replaceAll(". ", ".\n"));
+  if (sentences.width > room || sentences.height > height) {
+    line.setText(words);
+  }
+  const least = line.setMaxWidth(room).height;
+  let width = room;
+  while (width > room / 2 && line.setMaxWidth(width - 4).height === least) {
+    width -= 4;
+  }
+  line.setMaxWidth(width);
+}
+
+/** Who said it and where. If that is too long for one line, where begins the second. */
+export function credit(line: Phaser.GameObjects.BitmapText, room: number): void {
+  line.setText(line.text.replace("\n", " "));
+  if (line.width > room) {
+    line.setText(line.text.replace(", ", ",\n"));
+  }
+}
+
+/** The plate with a gold edge that words on the velvet are read from. */
+export function drawPlaque(
+  plaque: Phaser.GameObjects.Graphics,
+  [left, top, wide, high]: readonly [number, number, number, number],
+): void {
+  plaque
+    .clear()
+    .fillStyle(PALETTE.ink)
+    .fillRect(left, top, wide, high)
+    .fillStyle(PALETTE.gold)
+    .fillRect(left + 1, top + 1, wide - 2, high - 2)
+    .fillStyle(PALETTE.goldDark)
+    .fillRect(left + 3, top + 3, wide - 6, high - 6)
+    .fillStyle(PALETTE.velvet)
+    .fillRect(left + 4, top + 4, wide - 8, high - 8);
+}
 
 /** Velvet curtains that close on one era and open on the next. */
 export class Curtain {
@@ -151,35 +199,21 @@ export class Curtain {
     if (name.width > width - 20) {
       name.setFont("title", FONT_SIZE.title);
     }
-    quote.setMaxWidth(room);
-    where.setMaxWidth(room);
+    balance(quote, room);
+    credit(where, room);
     fact.setMaxWidth(Math.min(room, 300));
     const stack = [
       [years, 4],
       [name, 14],
-      ...(quote.text === ""
-        ? []
-        : ([
-            [quote, 5],
-            [where, 20],
-          ] as const)),
+      [quote, 5],
+      [where, 20],
       [fact, 16],
       [go, 0],
     ] as const;
     const tall = stack.reduce((sum, [line, gap]) => sum + line.height / line.scaleY + gap, 0);
     let y = Math.round((height - tall) / 2);
     const wide = Math.min(width - 12, 430);
-    const [left, top, high] = [Math.round((width - wide) / 2), y - 16, Math.round(tall) + 32];
-    this.plaque
-      .clear()
-      .fillStyle(PALETTE.ink)
-      .fillRect(left, top, wide, high)
-      .fillStyle(PALETTE.gold)
-      .fillRect(left + 1, top + 1, wide - 2, high - 2)
-      .fillStyle(PALETTE.goldDark)
-      .fillRect(left + 3, top + 3, wide - 6, high - 6)
-      .fillStyle(PALETTE.velvet)
-      .fillRect(left + 4, top + 4, wide - 8, high - 8);
+    drawPlaque(this.plaque, [Math.round((width - wide) / 2), y - 16, wide, Math.round(tall) + 32]);
     for (const [line, gap] of stack) {
       line.setPosition(Math.round(width / 2), y);
       y += Math.round(line.height / line.scaleY) + gap;
@@ -188,11 +222,12 @@ export class Curtain {
 
   private write(next: Exclude<EraId, "trust-fund-kid">): void {
     const { name, years } = era(next);
-    const { post, fact } = TRANSITIONS[next];
+    const { said, fact } = TRANSITIONS[next];
     this.lines.years.setText(years.toUpperCase());
     this.lines.name.setText(name.toUpperCase());
-    this.lines.quote.setText(post ? `“${post.quote}”` : "");
-    this.lines.where.setText(post ? `– DONALD TRUMP, ${post.where.toUpperCase()}` : "");
+    const [quote, where] = printed(said);
+    this.lines.quote.setText(quote);
+    this.lines.where.setText(where);
     this.lines.fact.setText(fact.text.toUpperCase());
   }
 

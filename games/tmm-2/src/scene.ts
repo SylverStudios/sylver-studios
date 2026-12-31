@@ -6,7 +6,7 @@ import { AudioDirector } from "./audio/director.ts";
 import { keepSounding } from "./audio/phone.ts";
 import { fetchBank, trumpQuotes } from "./content/news.ts";
 import type { NewsItem } from "./content/news.ts";
-import { TRANSITIONS } from "./content/story.ts";
+import { OPENING, TRANSITIONS } from "./content/story.ts";
 import type { Milestone } from "./content/story.ts";
 import { MONEY } from "./economy/balance.ts";
 import { calledBy, exitOf, leavingOf, partingOf, person } from "./economy/cronies.ts";
@@ -948,6 +948,7 @@ export class GameScene extends Phaser.Scene {
     this.letter.show(
       {
         staged,
+        ...(staged && { said: OPENING }),
         title: "",
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning

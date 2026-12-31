@@ -209,8 +209,12 @@ function knownPlace(id: string): Place | null {
   if (one) {
     return at(...one);
   }
-  if (id.startsWith("code/content/story/TRANSITIONS/exile/post")) {
-    return at("The curtain", "curtain/exile");
+  const said = /^code\/content\/story\/TRANSITIONS\/([\w-]+)\/said\//.exec(id);
+  if (said) {
+    return at("The curtain", `curtain/${said[1]}`);
+  }
+  if (id.startsWith("code/content/story/OPENING/")) {
+    return at("The opening card", "seek/welcome");
   }
   return null;
 }

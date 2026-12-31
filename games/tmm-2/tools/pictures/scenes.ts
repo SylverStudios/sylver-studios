@@ -63,6 +63,18 @@ const served = (era: EraId, thing: string, about: string): Scene => ({
   shows: (seen) => seen.card,
 });
 
+/** The curtain that falls on one era and opens the next, with all of its words on it. */
+const curtain = (last: EraId, next: EraId): Scene => ({
+  about: `The curtain between ${last} and ${next}`,
+  save: halfway(last, { mechanics: { works: { done: bought(last), ending: 0.5 } } }),
+  async steps(game) {
+    await game.press("Enter");
+    await game.until(({ state }) => state.era === next);
+    await game.play(1.6);
+  },
+  shows: ({ state }) => state.era === next,
+});
+
 /** Everything of an era but its last thing is his. The first of these has had its golden upgrade, the next two have theirs on offer, and the last needs one more. He can pay for the third. What he has lost would only be in between. */
 const golden = (
   era: EraId,
@@ -248,16 +260,11 @@ export const SCENES = {
     },
     shows: ({ state }) => state.clicks === 5,
   },
-  curtain: {
-    about: "The curtain between two eras",
-    save: halfway("casinos", { mechanics: { works: { done: bought("casinos"), ending: 0.5 } } }),
-    async steps(game) {
-      await game.press("Enter");
-      await game.until(({ state }) => state.era === "apprentice");
-      await game.play(1.6);
-    },
-    shows: ({ state }) => state.era === "apprentice",
-  },
+  "curtain-casinos": curtain("trust-fund-kid", "casinos"),
+  "curtain-apprentice": curtain("casinos", "apprentice"),
+  "curtain-first-term": curtain("apprentice", "first-term"),
+  "curtain-exile": curtain("first-term", "exile"),
+  "curtain-second-term": curtain("exile", "second-term"),
   "last-page": {
     about: "The page at the end of the game",
     save: halfway("second-term", {
