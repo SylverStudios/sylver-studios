@@ -2,15 +2,15 @@
   {
     "thing": "shore-haven",
     "name": "Three on Paper",
-    "text": "Federal loans had a limit for each project. On paper, Father made this one into three.",
+    "text": "A federal loan had a ceiling for each project. So on paper this was several: under oath in 1988 you named Shore Haven Apartments No. 1, No. 2, No. 3 and No. 6.",
     "date": "1947-06",
     "source": "https://archive.org/details/trumpgreatestsho0000barr",
-    "second_source": "https://archive.org/details/trumpdealsdownfa00barr"
+    "second_source": "https://rollcall.com/factbase/trump/transcript/donald-trump-testimony-government-integrity-new-york-march-14-1988/"
   },
   {
     "thing": "beach-haven",
     "name": "Pricier Fridges",
-    "text": "Father bought fridges here from your new company in 1993. The price went up 46 percent.",
+    "text": "In 1993 Father began buying this complex's refrigerators and stoves through All County, a company his children owned. The price rose 46 percent. The children kept the difference, untaxed.",
     "date": "1993",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nytimes.com/2018/12/15/us/politics/trump-tenants-taxes.html"
@@ -18,7 +18,7 @@
   {
     "thing": "grymes-hill",
     "name": "You Are the Bank",
-    "text": "Father passed the mortgage on it to you children. After that, he was paying you.",
+    "text": "Father signed the mortgage on this complex over to his children. From then on he made the payments to you, as anyone else would to a bank.",
     "date": "decades up to 2004",
     "source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
     "second_source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
@@ -26,7 +26,7 @@
   {
     "thing": "patio-gardens",
     "name": "Kidney Donation",
-    "text": "A poor earner. In 1992 Father gave it to a kidney charity and told the tax man $34 million.",
+    "text": "A poor earner. In 1992 Father gave it to a kidney charity and told the tax man $34 million. His two best complexes he later valued at $23 million together.",
     "date": "1992",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nytimes.com/1992/12/20/realestate/postings-fred-trump-donates-a-complex-in-flatbush-kidney-fund-a-landlord.html"
@@ -34,21 +34,21 @@
   {
     "thing": "trump-village",
     "name": "Less Than Nothing",
-    "text": "In 1995 your appraiser valued two of the buildings here at minus $5.9 million.",
+    "text": "In 1995, for the gift tax, Father's appraiser valued two of the towers here at minus $5.9 million. The same year the city valued them at $38.1 million.",
     "date": "1995",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
   },
   {
     "thing": "sunnyside-towers",
     "name": "Pledge Your Share",
-    "text": "In 1990 you pledged your share of this, among others, to help you borrow $65 million.",
+    "text": "In 1990 you needed an emergency loan of $65 million. The banks wanted something solid. You pledged your share of the buildings Father had given you.",
     "date": "1990",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
   },
   {
     "thing": "rail-yards",
     "name": "Expense Account",
-    "text": "The railroad was bankrupt. In 1974 you had it agree to put up $750,000 for your expenses.",
+    "text": "The railroad was bankrupt, and it was the seller. In 1974 it still agreed to put up $750,000 toward your costs of planning what to build on its land.",
     "date": "1974-11",
     "source": "https://www.villagevoice.com/donald-trumps-seventies-convention-center-purchase-was-as-suspect-as-any-of-his-deals-today/",
     "second_source": "https://www.villagevoice.com/behind-the-seventies-era-deals-that-made-donald-trump/"
@@ -56,14 +56,14 @@
   {
     "thing": "wilshire-hall",
     "name": "Save the Lobby",
-    "text": "Father told a judge there were 220 families here and six children. More would ruin the lobby.",
+    "text": "In 1975 the government wanted families with children let into bigger apartments. Father told the judge that this building had 220 families and six children. More \"would ruin the lobby.\"",
     "date": "1975",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt"
   },
   {
     "thing": "commodore",
     "name": "Dollar-a-Year Rent",
-    "text": "In 1976 the state agreed to own the land under your hotel and lease it to you for $1 a year.",
+    "text": "In 1976 the state agreed to own the land under the hotel and lease it to you for $1 a year. Public land pays no property tax. Neither did the hotel.",
     "date": "1976",
     "source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
     "second_source": "https://www.motherjones.com/2020-elections/2020/09/trump-files-how-donald-screwed-over-new-york-city-his-tax-bill/"
@@ -71,7 +71,7 @@
   {
     "thing": "kendall-hall",
     "name": "Lobby Bird Cages",
-    "text": "Father dressed up the lobby with bird cages. In 2016 they were still there.",
+    "text": "Father dressed up his plain brick buildings cheaply. Cages of birds in the lobby were his trademark. In 2016 the ones here were still there.",
     "date": "1960 to 2016",
     "source": "https://janeswalk.org/new-york-city/",
     "second_source": "https://www.nytimes.com/2000/01/02/magazine/the-lives-they-lived-fred-c-trump-b-1905-the-fred.html"
@@ -79,7 +79,7 @@
   {
     "thing": "bonwit-teller",
     "name": "Missing Grillwork",
-    "text": "A bronze grille 20 feet by 30 hung over the door. Your company said it did not know where it went.",
+    "text": "The museum wanted the bronze grille over the door too. \"We don't know what happened to it,\" your company said. The artist who designed it said: \"It's not a thing you could slip in your coat and walk away with.\"",
     "date": "1980-06",
     "source": "https://drivingfordeco.com/stewart-and-company/",
     "second_source": "https://news.artnet.com/art-world/donald-trump-bonwit-teller-friezes-met-2132673"
@@ -87,7 +87,7 @@
   {
     "thing": "park-briar",
     "name": "Sell to Tenants",
-    "text": "You sold tenants their own homes, collected on the mortgages and rented out what was left.",
+    "text": "Selling buildings like this to the tenants paid the family three times: for the apartments, on the loans it made the buyers, and in rent on what did not sell.",
     "date": "1981 to 1987",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2022/2022_22348.htm"
@@ -95,7 +95,7 @@
   {
     "thing": "tysens-park-3",
     "name": "Lift the Cap",
-    "text": "By law, your profit here was capped. In 1998 you took it out of the program and raised the rents.",
+    "text": "An affordable housing program capped the profit here by law. In 1998 the family took it out of the program and began raising the rents.",
     "date": "1998",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html"
@@ -103,14 +103,14 @@
   {
     "thing": "grand-hyatt",
     "name": "Flooded Ledgers",
-    "text": "The city asked for the 1986 books. Seven of 12 ledgers were gone. The hotel said a room had flooded.",
+    "text": "In 1986, its best year, the hotel's rent to the city fell from $3.7 million to $667,155. The city asked for the books. Seven of 12 ledgers were gone. A storeroom had flooded.",
     "date": "1986 to 1989",
     "source": "https://www.cbsnews.com/news/inside-a-donald-trump-audit-missing-books-and-unusual-accounting/"
   },
   {
     "thing": "central-park-south",
     "name": "Tin Windows",
-    "text": "You put tin over empty apartments' windows, for security. Only on the side facing the park.",
+    "text": "The windows of the empty apartments were covered over. For security, your side said. Only the ones facing the park were covered, where it made the building look abandoned.",
     "date": "1984-02-07",
     "source": "https://www.nytimes.com/1984/02/07/opinion/new-york-donald-humbug.html",
     "second_source": "https://www.6sqft.com/in-the-1980s-a-group-of-feisty-tenants-blocked-evictions-by-donald-trump/"

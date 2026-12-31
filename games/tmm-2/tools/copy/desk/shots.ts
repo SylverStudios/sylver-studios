@@ -270,6 +270,13 @@ const ACTS: Acts = {
     await book(actor, ...(all.startsWith("left/") ? [`hired/${which}`] : []), all);
   },
 
+  /** Its whole page in RECEIPTS, which has the rest of the story. */
+  async page(actor, { all }) {
+    await actor.begin(placeFor(all));
+    await book(actor, all);
+    await openRow(actor);
+  },
+
   async shop(actor, { which }) {
     const { era } = thingOf(which);
     const done = bought(which, 1);

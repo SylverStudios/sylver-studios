@@ -4,7 +4,7 @@
     "era": "trust-fund-kid",
     "name": "Self-Made",
     "hint": "Take money out of the trust fund 295 times.",
-    "fact": "Fred set up 295 income streams for you, and you were a millionaire by age 8.",
+    "fact": "The New York Times counted 295 separate streams of money that Father set up for you over fifty years. You say you made it yourself.",
     "date": "2018-10-02",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
@@ -17,7 +17,7 @@
     "era": "trust-fund-kid",
     "name": "First in Your Class",
     "hint": "Look up how well you are doing.",
-    "fact": "A 1973 profile had you first in your class at Wharton. The 1968 graduation program does not list you with honors of any kind.",
+    "fact": "In 1973, and again in 1976, The New York Times printed that you had been first in your class at Wharton. The 1968 graduation program does not list you with honors of any kind.",
     "date": "1968",
     "sources": [
       "https://www.nytimes.com/2015/09/29/business/dealbook/decades-old-questions-over-trumps-wealth-and-education.html",
@@ -30,11 +30,12 @@
     "era": "trust-fund-kid",
     "name": "Countersue",
     "hint": "Hire Roy Cohn.",
-    "fact": "Roy Cohn countersued the government for $100 million. The countersuit failed.",
+    "fact": "In 1973 the government sued you and Father for turning away Black renters. Roy Cohn sued it back for $100 million. A judge threw that out. In 1975 you settled, and called it a victory.",
     "date": "1973",
     "sources": [
       "https://www.nytimes.com/1973/12/13/archives/realty-company-asks-100million-bias-damages-no-names-or-addresses.html",
-      "https://clearinghouse.net/case/15342/"
+      "https://clearinghouse.net/case/15342/",
+      "https://portside.org/2016-05-30/he-brutalized-you"
     ],
     "art": "person-roy-cohn"
   },
@@ -43,11 +44,12 @@
     "era": "trust-fund-kid",
     "name": "A Small Loan",
     "hint": "Let Father help you for as long as he can.",
-    "fact": "Your father's loans to you came to at least $60.7 million. Much of it was never repaid.",
+    "fact": "You call it \"a small loan of a million dollars.\" Father lent you at least $60.7 million, and much of it was never repaid.",
     "date": "2018-10-02",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
-      "https://www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html"
+      "https://www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html",
+      "https://www.politico.com/story/2015/10/donald-trump-father-loan-1-million-dollars-215154"
     ],
     "art": "achievements/loan"
   },
@@ -56,7 +58,7 @@
     "era": "trust-fund-kid",
     "name": "John Barron, Spokesman",
     "hint": "Leave your spokesman in the job until he talks.",
-    "fact": "Through the 1980s you rang reporters pretending to be your own spokesman, John Barron. You dropped the name after admitting it in court.",
+    "fact": "Through the 1980s reporters who rang your company sometimes got a spokesman named John Barron. He was you. You dropped the name in 1990, after admitting to it under oath.",
     "date": "1990",
     "sources": [
       "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
@@ -69,7 +71,7 @@
     "era": "trust-fund-kid",
     "name": "Guests Were Served Cheese Sandwiches",
     "hint": "Reach the casinos without improving anything.",
-    "fact": "When guests came to see Fred Trump, they were served cheese sandwiches.",
+    "fact": "Father ran his empire of apartments from a plain office near Coney Island. When guests came, The Boston Globe wrote, \"he was known to serve them cheese sandwiches.\"",
     "date": "2016-07-16",
     "sources": [
       "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
@@ -81,7 +83,7 @@
     "era": "trust-fund-kid",
     "name": "Without Artistic Merit",
     "hint": "Put up Trump Tower.",
-    "fact": "You promised a department store's sculptures to the Metropolitan Museum, then had them destroyed. Your spokesman John Baron, who was you, said appraisers found them \"without artistic merit\".",
+    "fact": "You promised the sculptures on the Bonwit Teller store to the Metropolitan Museum, then had them jackhammered. Your spokesman John Barron, who was you, said experts found them \"without artistic merit.\"",
     "date": "1980-06-06",
     "sources": [
       "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
@@ -95,7 +97,7 @@
     "era": "trust-fund-kid",
     "name": "Millionaire at Eight",
     "hint": "Make $1 million in the first fifteen minutes of a run.",
-    "fact": "By the New York Times's count you were a millionaire at eight.",
+    "fact": "By the count of The New York Times, what Father passed to you had made you a millionaire by the age of eight, in 2018 dollars.",
     "date": "1954",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",

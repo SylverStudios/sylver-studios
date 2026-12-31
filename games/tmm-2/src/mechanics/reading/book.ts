@@ -72,7 +72,7 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
   }
   return [...groups.values()].flatMap((items) => {
     const [last] = items;
-    const words = last && readingOf(last);
+    const words = last && readingOf(last, true);
     if (!last || !words) {
       return [];
     }

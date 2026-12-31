@@ -2,7 +2,7 @@
   {
     "thing": "trump-village",
     "heading": "The state wants its money back",
-    "text": "Father said the land was worth $1.2 million more than it was. New York State paid for it, and has noticed.",
+    "text": "Trump Village, by Coney Island, is Father's biggest project, built on New York State's money. He priced the land $1.2 million too high, and the state paid. Now it has noticed.",
     "answers": [
       {
         "says": "Give it back",
@@ -48,7 +48,7 @@
     "years": {
       "$1.2 million": "1966"
     },
-    "after": "Father used part of the money to buy the site of a shopping center. Then he had to give the $1.2 million back.",
+    "after": "Father had to give all $1.2 million back. First he used part of it to buy the site for a shopping center nearby. That he kept.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1966",
     "sources": [
       "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
@@ -58,7 +58,7 @@
   {
     "thing": "wilshire-hall",
     "heading": "A nurse applies",
-    "text": "Maxine Brown wants a one-bedroom at Wilshire Hall. She is Black. The rental agent asks what to do with her application.",
+    "text": "It is 1963. Wilshire Hall is Father's new apartment building in Queens. Maxine Brown, a nurse, applies for a one-bedroom. She is Black. The rental agent asks what to do with her application.",
     "answers": [
       {
         "says": "Rent it to her",
@@ -100,7 +100,7 @@
         "really": true
       }
     ],
-    "after": "Father said to put it in a drawer. She went to the commission, moved in, and was still living there in 2016.",
+    "after": "Father said: \"Take the application and put it in a drawer and leave it there.\" She went to the city, moved in in 1964, and was still living there in 2016.",
     "byline": "THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
@@ -110,7 +110,7 @@
   {
     "thing": "park-briar",
     "heading": "What is it worth?",
-    "text": "You swore that Park Briar was worth $17.1 million. Now you are the executor, and there is estate tax to pay on it.",
+    "text": "Eighteen days ago the family swore that Park Briar, 150 apartments in Queens, was worth $17.1 million. Now you are an executor of your brother's estate, with tax to pay on his share.",
     "answers": [
       {
         "says": "$17.1 million, like I said",
@@ -162,7 +162,7 @@
       "$3 million": "1981",
       "$100,000": "1981"
     },
-    "after": "You put down $2.9 million. The auditor asked for $100,000 more.",
+    "after": "You and Father put down $2.9 million: 83 percent less in 18 days. The auditor asked you to make it $3 million, and let it go.",
     "byline": "THE NEW YORK TIMES, 2018",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
@@ -171,7 +171,7 @@
   {
     "thing": "commodore",
     "heading": "The city wants to see your option",
-    "text": "You told the city you have an option to buy the hotel. That costs $250,000, and you have not paid it.",
+    "text": "You want the Commodore, a shabby old hotel by Grand Central, and a tax break to rebuild it. The city asks to see your option to buy. It costs $250,000. You have not paid.",
     "answers": [
       {
         "says": "Pay the $250,000",
@@ -219,7 +219,7 @@
     "years": {
       "$250,000": "1976"
     },
-    "after": "You sent the city an option signed only by you. It gave you a tax break for 40 years.",
+    "after": "You sent one that only you had signed, and told the story later in The Art of the Deal. Nobody noticed. The city let the hotel off property tax for 40 years.",
     "byline": "LOS ANGELES TIMES, 2011; THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.latimes.com/nation/la-xpm-2011-may-11-la-na-trump-20110511-story.html",
@@ -230,7 +230,7 @@
   {
     "thing": "convention-center",
     "heading": "Name it after Father",
-    "text": "The city is buying your site for its convention center. You say it owes you a $4.4 million fee.",
+    "text": "The city has picked your rail yard at 34th Street for its convention center. Your contract gives you a fee on the sale. You tell the city that it comes to $4.4 million.",
     "answers": [
       {
         "says": "Read the contract first",
@@ -247,13 +247,13 @@
         ]
       },
       {
-        "says": "Keep it. Name it after Father",
+        "says": "Waive it. Name it after Father",
         "outcomes": [
           {
             "odds": 75,
             "stamp": "THEY READ IT",
             "good": false,
-            "result": "Somebody else reads the contract. It says about $500,000.",
+            "result": "The city thinks about it for a month. Then somebody reads the contract. It says about $500,000.",
             "effects": {
               "money": 9
             },
@@ -276,7 +276,7 @@
       "$4.4 million": "1978",
       "$500,000": "1978"
     },
-    "after": "You offered to waive $4.4 million if they named it for Father. Then somebody read the contract. You were due about $500,000.",
+    "after": "You offered to waive the $4.4 million if they named it the Fred C. Trump Convention Center. A month later somebody read the contract: about $500,000. It is the Javits Center.",
     "byline": "NICK DAVIES, 1987; JEZEBEL",
     "sources": [
       "https://www.jezebel.com/clinton-s-election-party-in-the-trump-center-the-donal-1793863567",
@@ -286,7 +286,7 @@
   {
     "thing": "bonwit-teller",
     "heading": "The museum calls",
-    "text": "The Metropolitan Museum wants the two stone reliefs on the front of the store. You said it could have them.",
+    "text": "You bought Bonwit Teller, a department store on Fifth Avenue, to knock it down for Trump Tower. The Metropolitan Museum wants the two sculptures on its front. You said it could have them.",
     "answers": [
       {
         "says": "Hand them over",
@@ -335,7 +335,7 @@
         "really": true
       }
     ],
-    "after": "Your men smashed them with jackhammers. Your company said they had no artistic value.",
+    "after": "Your men smashed them with jackhammers. A spokesman named John Barron told The New York Times that experts had found them \"without artistic merit.\" John Barron was you.",
     "byline": "THE NEW YORK TIMES, 1980",
     "sources": [
       "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
@@ -345,7 +345,7 @@
   {
     "thing": "demolition",
     "heading": "The men have not been paid",
-    "text": "The workers who took down the store are owed wages. They work for your contractor.",
+    "text": "Some 200 undocumented Polish workers tore down Bonwit Teller for your tower. Many have not been paid. They work for your contractor, and now they have a lawyer.",
     "answers": [
       {
         "says": "Pay them",
@@ -362,7 +362,7 @@
         ]
       },
       {
-        "says": "Ask the contractor",
+        "says": "Leave it to the contractor",
         "outcomes": [
           {
             "odds": 75,
@@ -385,17 +385,20 @@
         "really": true
       }
     ],
-    "after": "Their lawyer put a claim on your building, twice. Your company paid what it said they were owed.",
-    "byline": "TRUMP V. DIDUCK, U.S. COURT OF APPEALS, 1989",
+    "after": "Their lawyer put claims on your building, and your company paid. A Mr. Barron from your office then threatened to sue him for $100 million. Barron was you.",
+    "byline": "U.S. COURT OF APPEALS, 1989; TIME, 2016",
     "sources": [
       "https://law.resource.org/pub/us/case/reporter/F2/874/874.F2d.912.88-7882.729.html",
-      "https://www.nytimes.com/2017/11/27/nyregion/trump-tower-illegal-immigrant-workers-union-settlement.html"
-    ]
+      "https://time.com/4465744/donald-trump-undocumented-workers/"
+    ],
+    "years": {
+      "$100 million": "1980"
+    }
   },
   {
     "thing": "grand-hyatt",
     "heading": "The subway needs a way in",
-    "text": "You promised a free way through your hotel to a new subway entrance. The transit authority would like to start.",
+    "text": "Your Grand Hyatt stands on top of the Grand Central subway station. In 1978 you promised the subway a free way through it for a bigger entrance. Now the transit authority is ready to dig.",
     "answers": [
       {
         "says": "Let them dig",
@@ -440,7 +443,7 @@
     "years": {
       "$575,846": "1980s"
     },
-    "after": "They sued. After three years of it, you had been paid $575,846.",
+    "after": "You said there was no agreement, because they had never signed it. The city sued. Three years later it took the space by law, and paid you $575,846 for it.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1981",
     "sources": [
       "https://www.villagevoice.com/wayne-barrett-how-donald-trump-managed-to-turn-triumph-into-disaster/",
@@ -450,7 +453,7 @@
   {
     "thing": "central-park-south",
     "heading": "The tenants are staying",
-    "text": "You bought it to knock it down. The tenants have rent control and will not leave. Ten apartments are empty.",
+    "text": "You bought 100 Central Park South to knock it down for a luxury tower. The tenants' rents are held low by law, and they will not leave. Some of the apartments are empty.",
     "answers": [
       {
         "says": "Fine. Let them stay",
@@ -465,7 +468,7 @@
         ]
       },
       {
-        "says": "House the homeless in the empty ones",
+        "says": "Offer the empty ones to the homeless",
         "outcomes": [
           {
             "odds": 75,
@@ -481,7 +484,7 @@
             "odds": 25,
             "stamp": "FULL HOUSE",
             "good": true,
-            "result": "The city says yes, and pays you rent for all ten.",
+            "result": "The city says yes, and pays you rent for every one of them.",
             "effects": {
               "pays": 1.6
             }
@@ -490,7 +493,7 @@
         "really": true
       }
     ],
-    "after": "You offered the ten apartments for free. The city said no. After five years you gave up, and the tenants stayed.",
+    "after": "You offered the city the empty apartments for the homeless, free. You wrote later that it did not bother you to imagine your tenants beside them. The city said no. The tenants stayed.",
     "byline": "MOTHER JONES, 2020; THE NEW YORK TIMES, 1986",
     "sources": [
       "https://www.motherjones.com/politics/2020/07/the-donald-trump-files-homeless-100-central-park-south/",

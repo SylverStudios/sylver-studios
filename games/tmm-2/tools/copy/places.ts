@@ -45,6 +45,7 @@ function reallyOf(thing: string): string {
 function aboutThing(id: string, field: string, i: string): ReadonlyArray<Place> {
   const kind = byThing.get(id)?.kind;
   const story = at("Its story", `story/thing/${id}`);
+  const page = at("Its page in RECEIPTS", `page/thing/${id}`);
   const shop = at("For sale", `shop/${id}`);
   // What comes with a decision has a card in place of a receipt.
   const receipt = decided.has(id) ? [] : [at("Its receipt", `strip/thing/${id}`)];
@@ -60,8 +61,12 @@ function aboutThing(id: string, field: string, i: string): ReadonlyArray<Place> 
         ...(kind === "building" ? [at("In what he has", `more/${id}/1`)] : []),
       ]
     : field === "text"
-      ? [...receipt, story]
-      : [story, map];
+      ? [...receipt, story, page]
+      : field === "what"
+        ? [at("Asked about, for sale", `shop/${id}`)]
+        : field === "story"
+          ? [page]
+          : [story, map];
 }
 
 function aboutCard(id: string, field: string, path: ReadonlyArray<string>): ReadonlyArray<Place> {
@@ -75,9 +80,17 @@ function aboutCard(id: string, field: string, path: ReadonlyArray<string>): Read
   if (field === "answers") {
     return outcome === undefined ? [question] : told(`${which}/${outcome}`, "What came of it");
   }
+  const page = at("Its page in RECEIPTS", `page/decision/${id}/${reallyOf(id)}`);
+  // The row in RECEIPTS has only the heading and what came of it. The rest is on its page.
+  const [card = question, , story = question] = told(reallyOf(id), "Under what came of it");
   return field === "after" || field === "byline"
-    ? told(reallyOf(id), "Under what came of it")
-    : [question, ...(field === "heading" ? told(reallyOf(id), "What came of it").slice(2) : [])];
+    ? [card, page, story]
+    : [
+        question,
+        // Its page opens with the question, under its heading.
+        ...(field === "heading" ? [] : [page]),
+        ...told(reallyOf(id), "What came of it").slice(2),
+      ];
 }
 
 function aboutPerson(id: string, field: string, path: ReadonlyArray<string>): ReadonlyArray<Place> {

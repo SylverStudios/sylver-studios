@@ -8,7 +8,13 @@
     "name": "Shore Haven",
     "place": "Brooklyn",
     "year": "1949",
-    "text": "With Beach Haven it took about $26 million in federal loans. Then Father made his children his landlords.",
+    "what": "Father's first giant apartment complex, near Bensonhurst.",
+    "text": "Father's first giant apartment complex, built on federal loans. He put the land under it in trusts for his children and paid them rent. You were his landlord.",
+    "story": [
+      "Shore Haven opened in 1949 near Bensonhurst, with about 2,200 apartments. Beach Haven, by Coney Island, followed a year later. After the war the government was desperate for housing and backed builders' loans. The two complexes took about $26 million of them.",
+      "Then, in the words of The New York Times, Father \"set about making his children his landlords.\" He kept the buildings and put the land under them in trusts for his children. His own company paid the trusts rent for it. It looked like an ordinary business expense. It was money for the children, year after year, with no tax on a gift.",
+      "By the paper's count you were making $200,000 a year at the age of three, in 2018 dollars. You were a millionaire at eight."
+    ],
     "date": "late 1940s",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
@@ -29,7 +35,13 @@
     "name": "Beach Haven",
     "place": "Brooklyn",
     "year": "1950",
-    "text": "Officials told the Senate the loans came to $3.5 million more than it cost to build.",
+    "what": "Father's second giant apartment complex, by Coney Island.",
+    "text": "Father's second giant apartment complex, by Coney Island. Federal officials told the Senate in 1954 that its loans were $3.5 million more than it cost to build.",
+    "story": [
+      "Beach Haven went up around 1950: some 2,000 apartments near Coney Island, on about $16 million in loans that the federal government insured. The government set the loans by what a builder said the project would cost. Then it cost much less.",
+      "In the summer of 1954 the Senate Banking Committee held hearings on the builders who had kept the difference. Father testified on July 12. He said that the apartments would never have been built under tighter rules, and complained of \"Washington headline hunters.\"",
+      "Some of his tenants read the news and asked for lower rents. No builder was in serious legal trouble over it."
+    ],
     "date": "1954-07-12",
     "source": "https://www.historyworm.com/gazete/evening_star/1954-07-13/5",
     "second_source": "https://phenomenalworld.org/analysis/adding-value/",
@@ -50,10 +62,18 @@
     "name": "Grymes Hill",
     "place": "Staten Island",
     "year": "bought 1956",
-    "text": "You came along as a boy and emptied the coins from the tenants' laundry machines.",
+    "what": "One of Father's two apartment complexes on Staten Island.",
+    "text": "Father's apartments on Staten Island. As a boy on his rounds, you emptied the coins from the laundry machines. Later he just gave you the laundry money.",
+    "story": [
+      "Father liked to go around his buildings in person, and as a boy you went with him. You were given small jobs: emptying the coins out of the laundry machines, mending venetian blinds. You have said that you were fond of going.",
+      "The New York Times later counted 295 separate streams of money that Father set up for you over fifty years. The revenue from the laundry rooms in his buildings was one of them."
+    ],
     "date": "1950s to 1960s",
     "source": "https://www.silive.com/news/2021/01/as-trump-leave-office-a-look-at-his-staten-island-ties.html",
     "second_source": "https://www.silive.com/opinion/columns/2015/08/trumps_staten_island_launching.html",
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
+    ],
     "claimants": ["prince-georges"],
     "art": "grymes-hill",
     "at": {
@@ -71,7 +91,13 @@
     "name": "Patio Gardens",
     "place": "Brooklyn",
     "year": "1962",
-    "text": "The agent at Shore Haven told a Black applicant nothing was free there, and to try this one instead.",
+    "what": "Nearly 500 of Father's apartments, on Flatbush Avenue.",
+    "text": "Among the few apartments in Brooklyn where Father had Black tenants. In 1972 a Black woman asked for an apartment at Shore Haven. The agent sent her here.",
+    "story": [
+      "In the early 1970s most of Father's buildings had almost no Black tenants. Patio Gardens, on Flatbush Avenue, did.",
+      "On July 22, 1972 Henrietta Davis, who was Black, asked for an apartment at Shore Haven. The rental agent told her that there was nothing. She should try Patio Gardens, he said, and to encourage her he mentioned that a Black judge had just moved in. He suggested none of Father's other buildings.",
+      "Her visit became evidence. In October 1973 the Justice Department sued Father, you and the company for turning away Black renters. In June 1975 you signed an agreement that promised not to discriminate and admitted nothing."
+    ],
     "date": "1972-07-22",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
     "second_source": "https://clearinghouse.net/case/15342/",
@@ -92,10 +118,17 @@
     "name": "Trump Village",
     "place": "Brooklyn",
     "year": "1964",
-    "text": "Father billed the state $21,000 to lease a dump truck. The truck was worth $3,600.",
+    "what": "Father's biggest project: seven towers by Coney Island.",
+    "text": "Father's biggest project: seven towers by Coney Island, paid for by New York State. His own hidden company billed it $21,000 to rent a dump truck worth $3,600.",
+    "story": [
+      "It was finished in 1964, the last big thing Father built. In January 1966 a state commission questioned him about the bills at a televised hearing. He had set up a company to rent equipment to the job, without saying that it was his own. Besides the truck, it had charged $8,280 for two tile scrapers worth about $500 each.",
+      "The commission found that he had overstated the cost of the whole project by almost $8 million. He had also put the price of the land $1.2 million too high, and the state had paid it. He had to give that back, The Village Voice wrote, but \"not until he'd used part of the money to buy the site for a nearby shopping center.\"",
+      "The chairman spoke of \"grasping and greedy individuals,\" and asked whether there was any way to keep such a man from getting another state contract."
+    ],
     "date": "1966-01",
     "source": "https://www.cityandstateny.com/policy/2018/10/why-donald-and-fred-trump-got-away-with-it/178060/",
     "second_source": "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
+    "sources": ["https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html"],
     "claimants": ["new-york-state"],
     "art": "trump-village",
     "at": {
@@ -113,7 +146,12 @@
     "name": "Sunnyside Towers",
     "place": "Queens",
     "year": "bought 1968",
-    "text": "Father gave each child a 15% share. It was worth $93,750. He told the tax man $6,516.",
+    "what": "158 apartments in Queens that Father bought with his children.",
+    "text": "158 apartments in Queens that Father bought with his children in 1968. He gave each child a 15 percent share, worth $93,750. On his tax return: $6,516.",
+    "story": [
+      "Father built or bought eight apartment buildings for his children, with 1,032 apartments. The New York Times called it a \"mini-empire.\" He bought the land, put up the buildings and got the mortgages. His employees ran them. The profits went to the children.",
+      "How the buildings changed hands without large gift taxes, the paper could not find out, except here. The partnership bought Sunnyside Towers for $2.5 million. On his tax return for 1969 Father reported giving each child 15 percent of it. By the cash that had been put in, each gift was worth $93,750. He declared $6,516."
+    ],
     "date": "1969",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.tampabay.com/news/nationworld/trump-engaged-in-suspect-tax-schemes-as-he-reaped-riches-from-his-father-20181003/",
@@ -133,7 +171,14 @@
     "name": "The Rail Yards",
     "place": "Manhattan",
     "year": "1974",
-    "text": "You got the rights to two railroad yards on the Hudson for a promise of $62 million. You put up no cash.",
+    "what": "Two dead rail yards on the Hudson: Manhattan's biggest empty land.",
+    "text": "Two dead rail yards on the Hudson, the biggest empty land in Manhattan. In 1974 you got the rights for a promise of $62 million and no cash.",
+    "story": [
+      "In 1974 the Penn Central was bankrupt and selling its land. Its two old yards along the Hudson, from 30th to 39th Street and from 59th to 72nd, were the largest undeveloped pieces of Manhattan. That November, in a bankruptcy court in Philadelphia, the buyer was you. You had never built anything in Manhattan.",
+      "You promised the railroad at least $62 million. It was to come out of the government mortgages that you promised to get for the housing you would build there. \"Trump's firm advances no cash,\" The Village Voice wrote.",
+      "Others offered more, and one builder named $150 million. The railroad's man chose you. The land was worth little without new zoning, he said, and that would take \"an especially powerful political effort, which Trump is much more likely to pull off.\" Father had known the mayor, Abe Beame, for about 30 years.",
+      "You never built the housing. One yard became the site of the city's convention center. The other became a fight that went on for decades."
+    ],
     "date": "1974",
     "source": "https://www.villagevoice.com/donald-trumps-seventies-convention-center-purchase-was-as-suspect-as-any-of-his-deals-today/",
     "second_source": "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
@@ -153,7 +198,13 @@
     "name": "Wilshire Hall",
     "place": "Queens",
     "year": "1964",
-    "text": "A nurse applied. Father said to put the application in a drawer and leave it there. She was Black.",
+    "what": "A new apartment building of Father's in Jamaica Estates, Queens.",
+    "text": "A new apartment building of Father's in Queens. In 1963 a nurse named Maxine Brown applied for a one-bedroom. She was Black. Father said to put her application in a drawer.",
+    "story": [
+      "The rental agent, Stanley Leibowitz, thought her application \"beautiful.\" He asked Father what to do with it. More than fifty years later he told The New York Times the answer: \"Take the application and put it in a drawer and leave it there.\"",
+      "She kept asking, and then complained to the city's commission on human rights. At the hearing Leibowitz was asked how many Black tenants there were in Father's buildings. \"To the best of my knowledge, none,\" he said.",
+      "After that she was offered the apartment, and moved in in the spring of 1964. For ten years, she said, she was the only Black person in the building. She was still living there in 2016."
+    ],
     "date": "1963",
     "source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
     "second_source": "https://www.congress.gov/118/meeting/house/117470/documents/HHRG-118-GO00-20240627-SD010.pdf",
@@ -174,10 +225,21 @@
     "name": "The Commodore",
     "place": "Manhattan",
     "year": "1976",
-    "text": "The city forgave its taxes for 40 years. By 2016 that had cost the city $360 million.",
+    "what": "A big, shabby old hotel beside Grand Central Terminal.",
+    "text": "A shabby old hotel beside Grand Central, owned by a bankrupt railroad. You wanted to rebuild it as a Hyatt. In 1976 the city let it off property tax for 40 years.",
+    "story": [
+      "You had no money of your own for it. Father guaranteed part of the building loan, and the Hyatt company the rest.",
+      "What made it work was the tax deal, approved in May 1976. The city would get a rent tied to the hotel's profits instead of its property tax. It was to last about 40 years, the longest that the city had ever granted.",
+      "City officials thought at first that it was worth $4 million a year to you. In 2016 the city's Finance Department did the sum for The New York Times: $359.3 million so far, with four years still to run, on a hotel that had cost $120 million to build.",
+      "Richard Ravitch ran the state agency that had to carry it out. He remembers telling you that a Hyatt there would be a success, \"But I don't think it should be exempt from taxation.\" You got up and answered: \"If you don't give me an exemption I'll have you fired.\" The mayor was Abe Beame, an old friend of Father's."
+    ],
     "date": "1976",
     "source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
     "second_source": "https://www.nytimes.com/1976/05/21/archives/tax-plan-voted-to-permit-rebuilding-of-commodore.html",
+    "sources": [
+      "https://www.motherjones.com/2020-elections/2020/09/trump-files-how-donald-screwed-over-new-york-city-his-tax-bill/",
+      "https://www.villagevoice.com/the-dirty-deal-that-helped-make-donald-trump/"
+    ],
     "claimants": ["penn-central"],
     "art": "commodore",
     "at": {
@@ -194,10 +256,20 @@
     "name": "Convention Site",
     "place": "Manhattan",
     "year": "1978",
-    "text": "You'd waive your $4.4 million fee if they named it for Father. Then someone read the contract: $500,000.",
+    "what": "Your rail yard at 34th Street, picked for the city's convention center.",
+    "text": "In 1978 New York picked your rail yard at 34th Street for its convention center. You offered to waive your $4.4 million fee if they named it after Father. The fee was about $500,000.",
+    "story": [
+      "You had spent years getting the city to put its convention center on the West Side yard that you held the rights to. Your contract with the railroad gave you a fee on the sale.",
+      "You told the city that the fee was $4.4 million, and that you would give it up if they named the building the Fred C. Trump Convention Center. Peter Solomon, who was negotiating for the city, said they knocked the idea around for about a month. Then somebody read the contract. At the price they had agreed, the fee was about $500,000.",
+      "\"He almost got us to name the convention center after his father in return for something he never really had to give away,\" Solomon said in 1980. \"I guess he just thought we would never read the fine print.\"",
+      "It was named after Jacob Javits, a senator from New York. In 2016 Hillary Clinton held her election night there, the night she lost to you."
+    ],
     "date": "1978",
     "source": "https://www.jezebel.com/clinton-s-election-party-in-the-trump-center-the-donal-1793863567",
     "second_source": "https://www.nickdavies.net/1987/12/01/ducking-and-diving-with-donald-trump/",
+    "sources": [
+      "https://www.villagevoice.com/donald-trumps-seventies-convention-center-purchase-was-as-suspect-as-any-of-his-deals-today/"
+    ],
     "claimants": ["new-york-state"],
     "art": "convention-center",
     "at": {
@@ -214,10 +286,22 @@
     "name": "Bonwit Teller",
     "place": "Manhattan",
     "year": "1979",
-    "text": "A department store on Fifth Avenue, with Art Deco carvings on the front. You bought it to knock it down.",
+    "what": "A famous department store on Fifth Avenue, next to Tiffany.",
+    "text": "A famous department store on Fifth Avenue, next to Tiffany. You bought it in 1979 to knock it down for Trump Tower. The Metropolitan Museum asked for the sculptures on its front.",
+    "story": [
+      "High on the front of the 11-story building were two limestone panels of nearly naked dancing women. Over the door hung a big bronze grille. The Metropolitan Museum of Art wanted all of it. You agreed, so long as your workers could get it off the walls.",
+      "On June 5, 1980 your workers smashed the panels with jackhammers. The next day a vice president of your company told The New York Times that \"the merit of these stones was not great enough to justify the effort to save them.\" Three experts had found them \"without artistic merit,\" he said, and worth less than $9,000. Taking them down would have cost $32,000 and held up the work for a week and a half.",
+      "The vice president's name was John Barron, which the paper spelled Baron that day. There was no John Barron. It was you, under a name that you gave to reporters for ten years.",
+      "The museum was \"very disappointed and quite surprised,\" said its secretary, Ashton Hawkins. \"Can you imagine the museum accepting them if they were not of artistic merit?\"",
+      "Some days later you spoke under your own name. Now the cost was $500,000, and your concern was the safety of people in the street below. That summer a reporter pointed out that there was no art in your office. You pointed to a drawing of Trump Tower on the wall. \"If that isn't art,\" you said, \"then I don't know what is.\""
+    ],
     "date": "1979",
     "source": "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
     "second_source": "https://news.artnet.com/art-world/donald-trump-bonwit-teller-friezes-met-2132673",
+    "sources": [
+      "https://www.townandcountrymag.com/leisure/arts-and-culture/a12030857/donald-trump-bonwit-teller/",
+      "https://drivingfordeco.com/stewart-and-company/"
+    ],
     "claimants": ["met-museum"],
     "art": "bonwit-teller",
     "at": {
@@ -234,10 +318,20 @@
     "name": "Kendall Hall",
     "place": "Queens",
     "year": "before 1970",
-    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
+    "what": "One of Father's apartment houses, on Bowne Street in Flushing.",
+    "text": "One of Father's apartment houses in Queens. Its superintendent said he was told to clip a sheet marked \"C\" to every application from a \"colored\" renter.",
+    "story": [
+      "When the Justice Department sued Father, you and the company in 1973 for turning away Black renters, it collected statements from people who had worked in the buildings. Thomas Miranda had been the superintendent of Kendall Hall, at 41-10 Bowne Street.",
+      "He said that the company's comptroller and two women in its office had told him to attach a separate sheet of paper to every application from a \"colored\" renter, and to write \"C\" on it. He was not the only one. Another superintendent spoke of \"a coded piece of paper.\" At a building the family bought in 1973, Black applicants were referred to as \"No. 9.\"",
+      "\"We never have discriminated, and we never would,\" you told The New York Times on the day of the suit. The company settled in 1975 without admitting anything."
+    ],
     "date": "1974",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
     "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "sources": [
+      "https://www.nytimes.com/1973/10/16/archives/major-landlord-accused-of-antiblack-bias-in-city-us-accuses-major.html",
+      "https://clearinghouse.net/case/15342/"
+    ],
     "claimants": ["justice-department"],
     "art": "kendall-hall",
     "at": {
@@ -254,7 +348,13 @@
     "name": "Westminster Hall",
     "place": "Brooklyn",
     "year": "before 1972",
-    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
+    "what": "One of Father's apartment buildings in Brooklyn.",
+    "text": "Father's apartments in Brooklyn. The superintendent kept a sham lease and a check, to show Black applicants that the apartment was taken. His son told the Justice Department.",
+    "story": [
+      "This comes from the same lawsuit as the sheets marked \"C\" at Kendall Hall. Around 1972 Westminster Hall was \"a virtually all-white building.\" Peter Connan had taken over as superintendent when his father, who had the job before him, died. He told the Justice Department that his father had kept a sham lease and a check ready, as proof for Black applicants that the apartment they were asking about had just been taken.",
+      "It was found out once, he said. A Black man who had been shown the lease sent a white friend to ask, and the friend was offered the apartment. Only then was the man let in. Connan himself sent at least three applications from Black renters to the company's office. None was accepted.",
+      "The government's papers also tell of Alfred Hoyt, who was told twice in early 1972 that there was nothing here. His wife Sheila, who was white, was offered an apartment the day after his second visit. They complained to the city and got it."
+    ],
     "date": "1974",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
     "claimants": ["hoyts"],
@@ -263,7 +363,8 @@
       "x": 189,
       "y": 127
     },
-    "lights": ["BK14", "BK12"]
+    "lights": ["BK14", "BK12"],
+    "second_source": "https://clearinghouse.net/case/15342/"
   },
   {
     "id": "nautilus-hall",
@@ -273,7 +374,13 @@
     "name": "Nautilus Hall",
     "place": "Brooklyn",
     "year": "before 1972",
-    "text": "One of Father's luxury ones. In 1973 a two-bedroom was $350 a month.",
+    "what": "Father's idea of luxury: apartments on Avenue Y in Brooklyn.",
+    "text": "Father's idea of a luxury building, on Avenue Y in Brooklyn. In 1973 The New York Times gave the price of the luxury: two bedrooms, $350 a month.",
+    "story": [
+      "Father was known for plain apartments at modest rents. In January 1973 The New York Times ran an admiring profile of him at 67, with a list of his buildings, and pointed out that he had some luxury ones too. Nautilus Hall was the example: two bedrooms, about 1,200 square feet, for $350 a month. At Trump Village a two-bedroom was about $200.",
+      "You were quoted as the president of the company. The article says that Father had 14,382 apartments in the city and was \"moving into Manhattan.\" That part he left to you.",
+      "Nine months after the article, the Justice Department sued you both."
+    ],
     "date": "1973-01-28",
     "source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
     "claimants": ["justice-department"],
@@ -282,7 +389,8 @@
       "x": 210,
       "y": 154
     },
-    "lights": []
+    "lights": [],
+    "second_source": "https://clearinghouse.net/case/15342/"
   },
   {
     "id": "demolition",
@@ -292,10 +400,22 @@
     "name": "The Demolition",
     "place": "Manhattan",
     "year": "1980",
-    "text": "200 undocumented Polish workers took the store down in 12-hour shifts, without gloves, hard hats or masks.",
+    "what": "Knocking down Bonwit Teller to clear the ground for Trump Tower.",
+    "text": "To clear the ground for Trump Tower in 1980, some 200 undocumented Polish workers tore down the Bonwit Teller store in 12-hour shifts, without gloves, hard hats or masks, for $4 or $5 an hour.",
+    "story": [
+      "You hired William Kaszycki for the job, whose main business was washing windows. From January to August 1980 much of the work was done by men from Poland who had no permission to work in the United States. Their pay was less than half of what the union got. A falling piece of steel broke one man's arm in several places.",
+      "Often they were not paid at all. A lawyer in Queens, John Szabo, took on dozens of them. His weapon was the mechanic's lien, a claim on a building by people who are owed for work on it, which can stop it from being sold. He filed them, and your company paid.",
+      "Then a Mr. Barron from your office rang Szabo and threatened to sue him for $100 million. Szabo testified that a real lawyer called soon after, to say that you were threatening to have the men deported.",
+      "A member of the union sued in 1983, because nothing had been paid into its pension fund for the Polish workers. The case ran for 15 years. In 1998, with a jury trial coming, you settled, and the papers were sealed. A judge opened them in 2017: you had paid $1.375 million.",
+      "You have always said that you did not know, and that it was the contractor's doing."
+    ],
     "date": "1980",
     "source": "https://www.nytimes.com/2017/11/27/nyregion/trump-tower-illegal-immigrant-workers-union-settlement.html",
     "second_source": "https://law.resource.org/pub/us/case/reporter/F2/874/874.F2d.912.88-7882.729.html",
+    "sources": [
+      "https://time.com/4465744/donald-trump-undocumented-workers/",
+      "https://time.com/5039109/donald-trump-undocumented-polish-trump-tower-bonwit-teller/"
+    ],
     "claimants": ["wojciech-kozak", "lien-workers"],
     "art": "demolition",
     "at": {
@@ -313,7 +433,13 @@
     "name": "Park Briar",
     "place": "Queens",
     "year": "before 1972",
-    "text": "Worth $17.1 million under oath. Eighteen days later your brother died, and the tax return said $2.9 million.",
+    "what": "150 apartments in Forest Hills that Father passed to his children.",
+    "text": "150 apartments in Queens that Father passed to his children. In 1981 the family swore that it was worth $17.1 million. Eighteen days later, on a tax return, it was worth $2.9 million.",
+    "story": [
+      "In 1981 the family was turning Park Briar into a cooperative, which means selling the apartments to the people who lived in them. For that its value had to be stated under oath, and a high one suited: $17.1 million.",
+      "Eighteen days later, on September 26, 1981, your older brother Fred Jr. died at 42. He had owned a share. You and Father were in charge of his estate, and had to state the value again for the estate tax. This time a low one suited: $2.9 million. The tax office's auditor asked for $100,000 more and let it go.",
+      "Seven of the buildings were treated in the same way. By the count of The New York Times, a tax bill of nearly $10 million became one of $737,861."
+    ],
     "date": "1981-09",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "claimants": ["irs-park-briar"],
@@ -333,7 +459,13 @@
     "name": "Tysens Park",
     "place": "Staten Island",
     "year": "before 1972",
-    "text": "1,019 apartments in all. On Father's estate tax return, the space for their value was left blank.",
+    "what": "Eight of Father's buildings on Staten Island: 1,019 apartments.",
+    "text": "Father's 1,019 apartments on Staten Island. After he died in 1999, his children had to list their value for the tax office. They left the space blank.",
+    "story": [
+      "For years Tysens Park was in an affordable housing program that limited how much profit Father could make from it. A building with a limit on its profit is worth much less than one without.",
+      "In 1998 the family took it out of the program and began raising the rents. Father died in June 1999. On the tax return for his estate, where the value of Tysens Park belonged, The New York Times found that his children \"simply left a blank space and claimed they owed no estate taxes on it at all.\"",
+      "The reason they gave rested on the old limit on profits, which was gone by then. The paper wrote that the family \"appear to have hidden key facts\" from the tax office. Your lawyer called its allegations false."
+    ],
     "date": "1999 to 2000",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
@@ -354,10 +486,21 @@
     "name": "Grand Hyatt",
     "place": "Manhattan",
     "year": "1980",
-    "text": "The city asked for your option on the old hotel. You sent one signed only by you. You had not paid the $250,000.",
+    "what": "The old Commodore, rebuilt in glass. Your first success in Manhattan.",
+    "text": "The old Commodore, rebuilt in glass and opened in 1980: your first success in Manhattan. It stands on the Grand Central subway station, and you had promised the subway a free way through.",
+    "story": [
+      "In 1978, the transit authorities say, you promised them a free way through the hotel for a new and larger subway entrance. In return you would not have to build another stairway that you owed them.",
+      "In March 1980 your lawyer sent the agreement over to be signed. They held on to it, because they wanted to talk about some space next to it as well. When they were ready to dig, you said that there was no agreement: they had never signed, and a promise by word of mouth did not count. The city sued. By the end of 1981 the delay was costing taxpayers $85,000 a month.",
+      "It went on for three years. In the end the city took the space by force of law and had to pay for it: $575,846 to you, for what you had offered for nothing. The stairway took more than ten years to finish. A later audit found that the payment had also been set down as an expense of the hotel, which lowered the rent it owed the city.",
+      "It was the trick that got you the hotel, turned around. Then you had sent the city a paper that only you had signed, and nobody looked. Now the paper was one that only you had signed, and that was your defense."
+    ],
     "date": "1975 to 1976",
     "source": "https://www.latimes.com/nation/la-xpm-2011-may-11-la-na-trump-20110511-story.html",
     "second_source": "https://www.villagevoice.com/the-dirty-deal-that-helped-make-donald-trump/",
+    "sources": [
+      "https://www.nytimes.com/1981/12/28/nyregion/legal-tangle-blocks-plans-for-subway-new-york-legal-notes.html",
+      "https://www.villagevoice.com/wayne-barrett-how-donald-trump-managed-to-turn-triumph-into-disaster/"
+    ],
     "claimants": ["subway-stairs"],
     "art": "grand-hyatt",
     "at": {
@@ -375,10 +518,22 @@
     "name": "100 Central Park S.",
     "place": "Manhattan",
     "year": "1981",
-    "text": "The tenants would not leave, so you offered the empty apartments to the homeless. The city said no.",
+    "what": "An apartment building across from Central Park, full of tenants.",
+    "text": "An apartment building across from Central Park. You bought it in 1981 to knock it down for a luxury tower. The tenants' rents were held low by law, and they could not be put out.",
+    "story": [
+      "\"I didn't fully understand until much later,\" you wrote, \"that it's almost impossible\" to empty such a building. You tried. A management company with a hard reputation sent eviction notices and cut services.",
+      "In the summer of 1982 you offered the city the empty apartments, free, for homeless people. You said in your book what else you had in mind: \"I'm not going to pretend that it bothered me to imagine the very wealthy tenants of 100 Central Park South having to live alongside people less fortunate than themselves for a while.\" The city turned it down. \"I'm left with an uncomfortable feeling,\" said the official who had to answer.",
+      "Then somebody tested the offer. A refugee organization asked whether the empty apartments might go to exiles from Poland. The answer was no: it had been meant for \"people who live in America now, not refugees.\"",
+      "You called the tenants \"millionaires in mink coats, driving Rolls-Royces.\" One of them, a retired actress, paid $204 a month and lived on less than $10,000 a year. The tenants hired a lawyer. You sued the lawyer's firm for $205 million, and a judge threw that out. In 1986 you gave up. The building was renovated instead, and they stayed."
+    ],
     "date": "1982",
     "source": "https://www.motherjones.com/politics/2020/07/the-donald-trump-files-homeless-100-central-park-south/",
     "second_source": "https://thetenant.org/how-rent-stabilized-tenants-foiled-donald-trump/",
+    "sources": [
+      "https://www.nytimes.com/1984/02/07/opinion/new-york-donald-humbug.html",
+      "https://www.6sqft.com/in-the-1980s-a-group-of-feisty-tenants-blocked-evictions-by-donald-trump/",
+      "https://www.nytimes.com/1986/03/05/nyregion/trump-drops-5-year-effort-to-evict-tenants.html"
+    ],
     "claimants": ["park-south-tenants"],
     "art": "central-park-south",
     "at": {
@@ -395,10 +550,21 @@
     "name": "Trump Tower",
     "place": "Manhattan",
     "year": "1983",
-    "text": "It has 58 floors. You skipped ten numbers and called the top one 68.",
+    "what": "Your own tower on Fifth Avenue, where Bonwit Teller stood.",
+    "text": "Your own tower on Fifth Avenue, opened in 1983. It has 58 floors. The elevator buttons go up to 68, and your penthouse is sold as floors 66 to 68.",
+    "story": [
+      "You explained the sum to The New York Times. At the bottom of the building are a tall atrium of pink marble and 19 floors of shops and offices. Those take up so much height that you saw no good reason not to call the first floor of apartments the 30th. Everything above it moved up too.",
+      "It is legal. New York's Buildings Department does not mind what a developer calls a floor, so long as the official papers give the true count and buyers are told. A higher number makes an apartment sound better, and other developers do it too. You did it again and again: the Times found a 31-floor building of yours that was sold as having 41. \"A lot of people have copied me,\" you told the paper.",
+      "Chase lent you the whole cost of building it. By 1984, you told GQ, the apartments had sold for $277 million, and you and your partner owned the shops and offices below them \"for nothing.\" \"It's a crazy deal,\" you said. \"It's better than working.\""
+    ],
     "date": "1983",
     "source": "https://www.villagevoice.com/donald-trumps-tower-of-trouble/",
     "second_source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
+    "sources": [
+      "https://www.nytimes.com/2016/11/02/nyregion/donald-trump-tower-heights.html",
+      "https://therealdeal.com/new-york/2019/02/19/number-games-how-developers-inflate-the-height-of-their-penthouses/",
+      "https://www.gq.com/story/donald-trump-gq-profile-graydon-carter"
+    ],
     "claimants": [],
     "art": "trump-tower",
     "at": {
