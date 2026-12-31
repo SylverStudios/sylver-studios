@@ -56,21 +56,21 @@ async function turnUp(actor: Actor, who: string): Promise<void> {
   });
 }
 
-/** Sends home for now whoever would be asked before somebody, where there are more of them than chairs. */
+/** Begins again with everybody at home for now who would be asked before somebody, so that the first chair is theirs. A chair keeps whoever it has had from the start. */
 async function makeWay(actor: Actor, who: string): Promise<void> {
-  const { placesIn } = await import("../../../src/economy/cronies.ts");
   const { candidates } = await import("../../../src/economy/economy.ts");
-  actor.put((state) => {
-    const ids = candidates(state).map(({ id }) => id);
-    const before = ids.slice(0, ids.indexOf(who));
-    const home = { served: 5, earned: 5000, raises: 0, away: 600 };
-    return before.length < placesIn(state.era)
-      ? state
-      : {
-          ...state,
-          cronies: { ...state.cronies, ...Object.fromEntries(before.map((id) => [id, home])) },
-        };
+  const { state } = actor;
+  const ids = candidates(state).map(({ id }) => id);
+  const home = { served: 5, earned: 5000, raises: 0, away: 600 };
+  const before = ids.slice(0, ids.indexOf(who)).map((id) => [id, home] as const);
+  await actor.begin({
+    ...state,
+    cronies: { ...state.cronies, ...Object.fromEntries(before) },
   });
+  const [first] = actor.scene["lineup"]["seats"];
+  if (first?.id !== who) {
+    throw new Error(`The first chair is for ${first?.id ?? "nobody"}, not ${who}.`);
+  }
 }
 
 const LOST_2020 = [

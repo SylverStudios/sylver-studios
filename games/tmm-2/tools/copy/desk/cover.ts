@@ -14,6 +14,9 @@ const LEAST = 12;
 /** How much of some words has to be in sight. The dots under a label may cross a tail or two. */
 export const ENOUGH = 0.9;
 
+/** What lets more than half of it through only colors the words, as a flash does. */
+const TINT = 0.5;
+
 interface Sight {
   /** How much of the words is in sight, from 0 to 1. */
   share: number;
@@ -94,6 +97,9 @@ function rectanglesOf({ commandBuffer: all }: Phaser.GameObjects.Graphics) {
 /** Whether anything of it could be in front of a place. */
 function mayCover(thing: Thing, at: Rect): boolean {
   if (!canHide(thing) || ("alpha" in thing && thing.alpha === 0) || isA(thing, "Zone")) {
+    return false;
+  }
+  if (isA(thing, "Rectangle") && thing.alpha * thing.fillAlpha < TINT) {
     return false;
   }
   if (isA(thing, "Container")) {

@@ -220,10 +220,6 @@ export class GameScene extends Phaser.Scene {
     );
     this.bubble = new Bubble(this, this.trump);
     this.cash = new CashReadout(this, this.look);
-    this.juice.keepClear = () => [
-      this.cash.bounds,
-      layout(this.scale.width, this.scale.height).ticker,
-    ];
     this.cash.snap(this.session.state.cash);
     this.map = new EraMap(this, this.look);
     this.map.restore(this.session.state);
@@ -298,6 +294,12 @@ export class GameScene extends Phaser.Scene {
     this.createDock();
     this.hush = new Hush(this, [this.trump.zone, ...(BAR_STAYS_AWAKE ? this.dock.zones : [])]);
     const stage = this.stage();
+    this.juice.keepClear = () => [
+      this.cash.bounds,
+      layout(this.scale.width, this.scale.height).ticker,
+      ...(stage.printer ? [stage.printer] : []),
+      ...(stage.paper ? [stage.paper] : []),
+    ];
     this.views = this.makeViews(stage);
     this.mapPlay = new MapPlay(stage, {
       covered: () => this.covered,
@@ -522,6 +524,7 @@ export class GameScene extends Phaser.Scene {
       settings: this.settings.now,
       landed: null,
       arrived: null,
+      printer: null,
       paper: null,
       wordsUntil: 0,
       greeted: this.greeted,

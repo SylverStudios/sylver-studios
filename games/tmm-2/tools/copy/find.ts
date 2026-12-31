@@ -223,8 +223,8 @@ export interface Checked {
   failed: ReadonlyArray<string>;
 }
 
-/** The game writes a date its own way, so that it is never on the screen as it is in the file. */
-const isDate = (text: string): boolean => /^\d{4}-\d{2}/.test(text);
+/** The game writes the date of something its own way, so that it is never on the screen as it is in the file. */
+const isDate = (id: string): boolean => /^(?!code).*\/(?:date|happened|posted|said)$/.test(id);
 
 /** Looks at every piece in every place that the desk has for it, at one size. */
 async function checkAt(
@@ -234,9 +234,7 @@ async function checkAt(
   const isTall = size.width < size.height;
   const shots = new Map<string, Array<{ id: string; text: string }>>();
   let previews = 0;
-  for (const { id, text } of readCatalog().pieces.filter(
-    ({ id, text: said }) => wanted(id) && !isDate(said),
-  )) {
+  for (const { id, text } of readCatalog().pieces.filter(({ id }) => wanted(id) && !isDate(id))) {
     const all = placesOf(id)
       .filter(({ shot }) => isTall || !shot.endsWith(PHONE))
       .map(({ shot }) => shot.replace(PHONE, ""));
