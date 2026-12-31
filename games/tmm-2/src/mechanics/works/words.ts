@@ -412,7 +412,7 @@ const titleOf = ({ name, place, year }: Thing): string =>
 export const aboutOf = ({ name, year }: Pick<Thing, "name" | "year">): string =>
   (name.includes(year) ? name : `${name}, ${year}`).toUpperCase();
 
-/** What the shop says about a thing, by what becomes of it. */
+/** What the shop says about a thing, by what becomes of it. Its story is on its receipt. */
 const TERMS: Readonly<Record<Kind, (state: GameState, thing: Thing) => string>> = {
   building: (state, thing) => `It pays you ${perSecond(wouldPay(state, thing))}.`,
   product: (state, thing) =>
@@ -434,7 +434,7 @@ const famously = ({ fame }: Thing): string =>
 export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
   picture: upClose(thing.art),
-  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
+  body: `${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
 
 const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;
@@ -476,11 +476,11 @@ export function grewTo(state: GameState, thing: Thing): string {
 
 /** What the shop says about putting more into something of his, or about its upgrade. */
 export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
-  const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
+  const { name, needs = 0 } = upgradeFor(thing.id) ?? {};
   if (how === "upgrade") {
     return {
       title: `${name}, ${thing.name}`,
-      body: `${text} ${thing.name} pays twice as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
+      body: `${thing.name} pays twice as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
     };
   }
   const has = stakeIn(state, thing);
@@ -526,21 +526,12 @@ function doesNow(state: GameState, thing: Thing): string {
   }
 }
 
-/** How far he has gone into it, and what he knows how to get out of it. */
-function stakes(state: GameState, thing: Thing): string {
+/** What the map says about something of his. A press on it opens its story, so that is told here only if there is nothing else to say. */
+export function mapTip(state: GameState, thing: Thing): Tip {
   const has = stakeIn(state, thing);
-  const upgrade = works.of(state).upgraded.includes(thing.id) ? upgradeFor(thing.id) : undefined;
-  return [has > 1 && `You have put money in ${has} times.`, upgrade?.text]
-    .filter((part) => typeof part === "string")
-    .join(" ");
+  const now = [doesNow(state, thing), has > 1 ? `You have put money in ${has} times.` : ""];
+  return { title: titleOf(thing), body: now.filter(Boolean).join(" ") || thing.text };
 }
-
-export const mapTip = (state: GameState, thing: Thing): Tip => ({
-  title: titleOf(thing),
-  body: [thing.text, doesNow(state, thing), stakes(state, thing)]
-    .filter((part) => part !== "")
-    .join(" "),
-});
 
 export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);

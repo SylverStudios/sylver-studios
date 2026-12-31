@@ -79,8 +79,8 @@ export function againPage(
         });
       light();
     },
-    key: (key) => {
-      if (!hears()) {
+    key: (key, repeat) => {
+      if (repeat || !hears()) {
         return;
       }
       if (key === "Enter") {

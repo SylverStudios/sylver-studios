@@ -120,15 +120,17 @@ type Sheet = "trump" | "trump-near";
 
 /**
  * How clicking excites him. Each click adds `click`, and it drains by a factor of e every `lasts` seconds, so
- * at a steady rate it settles at `click * lasts` for each click a second. From `cheers` on he is being
- * clicked: two and a half a second, kept up. Three a second gets there in about four seconds, four in two.
+ * at a steady rate it settles, and fewer than six clicks a second settle below `cheers` however long they are
+ * kept up. Six get there in about four seconds and ten in one. He goes on smiling until it is below `calms`,
+ * or he would stop between one click and the next.
  */
-export const GIDDY = { click: 0.088, lasts: 2.5, cheers: 0.55 };
+const GIDDY = { click: 0.1326, lasts: 1, cheers: 0.85, calms: 0.65 };
 
 /** The trust fund himself. Squashes from the waist, leans away from pokes and gets giddy with speed. */
 export class Trump {
   /** 0 when bored, 1 when being clicked as fast as a person can click. */
   excitement = 0;
+  private giddy = false;
   readonly zone: Phaser.GameObjects.Zone;
   private readonly sprite: Phaser.GameObjects.Sprite;
   /** Which of his pictures there is room for. */
@@ -384,9 +386,10 @@ export class Trump {
 
   poke(x: number): void {
     this.excitement = Math.min(1, this.excitement + GIDDY.click);
+    this.giddy ||= this.excitement >= GIDDY.cheers;
     this.squash.kick(-2.4 - this.excitement * 1.2);
     this.lean.kick(x < this.feet.x ? 1.5 : -1.5);
-    if (this.excitement < GIDDY.cheers && this.cheerMs <= 0 && this.shoutMs <= 0) {
+    if (!this.giddy && this.cheerMs <= 0 && this.shoutMs <= 0) {
       this.pose("grab", true);
     }
   }
@@ -410,13 +413,14 @@ export class Trump {
     this.time += deltaMs;
     const calmer = this.excitement * Math.exp(-deltaMs / 1000 / GIDDY.lasts);
     this.excitement = calmer < 0.02 ? 0 : calmer;
+    this.giddy &&= this.excitement >= GIDDY.calms;
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
     this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
     if (this.shoutMs > 0) {
       if (this.posing !== "grab") {
         this.pose("grab");
       }
-    } else if (this.cheerMs > 0 || this.excitement >= GIDDY.cheers) {
+    } else if (this.cheerMs > 0 || this.giddy) {
       this.pose("cheer");
     } else if (this.posing !== "grab" || !this.sprite.anims.isPlaying) {
       this.pose("idle");
