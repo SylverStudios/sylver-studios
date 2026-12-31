@@ -147,13 +147,13 @@ export function readNote(id: string, source: string): Background {
     }
     return { what, url };
   });
-  const quotes = headed(all("In his words"), "###").map(([name, body]): Quoted => {
+  const quotes = headed(all("In his words"), "###").flatMap(([names, body]): Array<Quoted> => {
     const [own = ""] = body.split(/^#### /m);
-    return {
-      piece: name.replaceAll("`", ""),
+    const said = {
       ...toldAndSaid(own),
       instead: headed(body, "####").map(([text, about]) => alternateIn(id, text, about)),
     };
+    return names.split(", ").map((name) => ({ piece: name.replaceAll("`", ""), ...said }));
   });
   const note = {
     id,

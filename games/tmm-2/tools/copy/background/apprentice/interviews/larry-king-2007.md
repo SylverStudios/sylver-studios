@@ -60,5 +60,5 @@ It is in the same answer.
 ## Sources
 
 - [The interview, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-interview-cnn-larry-king-live-october-15-2007/)
-- [Michael Forbes, Wikipedia](<https://en.wikipedia.org/wiki/Michael_Forbes_(farmer)>)
+- [Michael Forbes, Wikipedia](https://en.wikipedia.org/wiki/Michael_Forbes_%28farmer%29)
 - [BBC News on the award](https://www.bbc.com/news/uk-scotland-north-east-orkney-shetland-20553939)

@@ -139,7 +139,7 @@ What he was asked, and why.
 - [What it is](https://...)
 ```
 
-A name under Pieces stands for everything in it, and a star for anything. "Line by line", "In his words" and "In doubt" are there only where they are needed. `Where` and `Cut` (`start`, `end` or `both`, for a sentence that is not whole) can be left out. The test fails if a note names a piece that is gone, or a quote has no words around it or nothing to pick.
+A name under Pieces stands for everything in it, and a star for anything. "Line by line", "In his words" and "In doubt" are there only where they are needed. `Where` and `Cut` (`start`, `end` or `both`, for a sentence that is not whole) can be left out. A heading under "In his words" can name several pieces that have the same quote, with a comma between them. The test fails if a note names a piece that is gone, or a quote has no words around it or nothing to pick.
 
 ### When the game says something new
 
