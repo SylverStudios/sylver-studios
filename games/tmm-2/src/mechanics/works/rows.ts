@@ -1,7 +1,6 @@
 import type { AudioDirector } from "../../audio/director.ts";
 import { SHOP_KEYS } from "../../content/keys.ts";
-import { around } from "../../economy/cronies.ts";
-import { canAfford, isHere } from "../../economy/economy.ts";
+import { canAfford } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { shortMoney, tightMoney } from "../../economy/format.ts";
 import type { Session } from "../../session.ts";
@@ -43,10 +42,6 @@ function covert({ thing }: Mystery): ButtonFace {
   };
 }
 
-/** Whether somebody turns up with it who is not here yet. */
-const brings = (state: GameState, thing: string): boolean =>
-  around(state.era).some((each) => each.comes?.[state.era] === thing && !isHere(state, each));
-
 function printed(state: GameState, offer: Offer): ButtonFace {
   const { id, thing, how, price } = offer;
   const fresh = how === "new";
@@ -65,7 +60,7 @@ function printed(state: GameState, offer: Offer): ButtonFace {
     },
     golden: how === "upgrade",
     ...(fresh
-      ? { fresh, brings: brings(state, thing.id) }
+      ? { fresh }
       : {
           owned: stake,
           starred,

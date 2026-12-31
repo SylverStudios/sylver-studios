@@ -30,8 +30,6 @@ export interface ButtonFace {
   starred?: boolean;
   /** He does not have it yet. */
   fresh?: boolean;
-  /** Somebody turns up with it. */
-  brings?: boolean;
   /** Not for sale yet: its picture is only a shape, and pressing it says what has to come first. */
   mystery?: boolean;
   progress: number;
@@ -80,14 +78,6 @@ const UNLIT = 0x9a_8c_80;
 /** What is printed on a golden row, and the same while he cannot pay for it. */
 const GILT = { title: PALETTE.gold, price: 0xff_ff_ff, good: 0x8c_f0_8c };
 const DULL = { title: 0xc8_b0_78, price: 0xb8_a8_90, good: 0xb8_a8_90 };
-/** Somebody, down to the shoulders, in rectangles. */
-const HEAD = [
-  [3, 0, 3, 1],
-  [2, 1, 5, 3],
-  [3, 4, 3, 1],
-  [1, 5, 7, 1],
-  [0, 6, 9, 3],
-] as const;
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
@@ -106,7 +96,7 @@ export class ShopButton {
   private readonly word: Phaser.GameObjects.BitmapText;
   private readonly detail: Phaser.GameObjects.BitmapText;
   private readonly owned: Phaser.GameObjects.BitmapText;
-  /** The frame of a golden row, the steps up to it, the star that stays, and who comes along. */
+  /** The frame of a golden row, the steps up to it, and the star that stays. */
   private readonly trim: Phaser.GameObjects.Graphics;
   /** Gold leaf under the picture of what has had its golden upgrade. */
   private readonly leaf: Phaser.GameObjects.Graphics;
@@ -138,7 +128,6 @@ export class ShopButton {
   private golden = false;
   private hidden = false;
   private trimmed = "";
-  private brings = false;
   /** Whether he could pay for it when it was last drawn. */
   private lit = false;
   private had = 0;
@@ -448,16 +437,12 @@ export class ShopButton {
 
   /** Draws whatever says how golden it is, or that it is new. */
   private adorn(face: ButtonFace): void {
-    const { steps, golden = false, starred = false, brings = false, fresh = false, ready } = face;
-    const key = [steps?.done, steps?.of, golden, starred, brings, fresh, ready, this.era].join();
+    const { steps, golden = false, starred = false, fresh = false, ready } = face;
+    const key = [steps?.done, steps?.of, golden, starred, fresh, ready, this.era].join();
     if (key === this.trimmed) {
       return;
     }
     this.trimmed = key;
-    if (brings !== this.brings) {
-      this.brings = brings;
-      this.entitle(this.named);
-    }
     this.lit = ready;
     this.tag.setVisible(fresh).setAlpha(ready ? 1 : 0.75);
     const { trim, leaf } = this;
@@ -478,19 +463,6 @@ export class ShopButton {
         trim.fillStyle(lit ? PALETTE.gold : UNLIT).fillRect(x, y, 4, 4);
         if (lit) {
           trim.fillStyle(0xff_f7_c8).fillRect(x, y, 2, 2);
-        }
-      }
-    }
-    if (brings) {
-      const [x, y] = [-left - (this.key.visible ? 25 : 12), top + 4];
-      for (const [color, rim] of [
-        [PALETTE.ink, 1],
-        [ready ? PALETTE.gold : 0xe0_c8_90, 0],
-      ] as const) {
-        for (const [dx, dy, wide, tall] of HEAD) {
-          trim
-            .fillStyle(color)
-            .fillRect(x + dx - rim, y + dy - rim, wide + rim * 2, tall + rim * 2);
         }
       }
     }
@@ -684,7 +656,7 @@ export class ShopButton {
   private entitle(title: string): void {
     this.named = title;
     const { width, height } = this.rect;
-    const room = width - this.textLeft - (this.key.visible ? 14 : 2) - (this.brings ? 11 : 0);
+    const room = width - this.textLeft - (this.key.visible ? 14 : 2);
     const top = -height / 2 + (this.slim || height < SHORT ? this.lower : height > 53 ? 4 : 3);
     this.title.setLetterSpacing(0).setText(title.toUpperCase()).setY(top);
     if (this.title.width > room) {
