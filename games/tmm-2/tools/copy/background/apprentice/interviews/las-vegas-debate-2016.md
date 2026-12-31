@@ -70,7 +70,7 @@ Why it fits: Fraud: the question was whether he would accept the result if he lo
 
 Wallace had pressed him on it.
 
-> Chris Wallace: **WALLACE:** But, sir, there is a tradition in this country—in fact, one of the prides of this country—is the peaceful transition of power and that no matter how hard-fought a campaign is, that at the end of the campaign that the loser concedes to the winner. Not saying that you're necessarily going to be the loser or the winner, but that the loser concedes to the winner and that the country comes together in part for the good of the country. Are you saying you're not prepared now to commit to that principle?
+> Chris Wallace: But, sir, there is a tradition in this country—in fact, one of the prides of this country—is the peaceful transition of power and that no matter how hard-fought a campaign is, that at the end of the campaign that the loser concedes to the winner. Not saying that you're necessarily going to be the loser or the winner, but that the loser concedes to the winner and that the country comes together in part for the good of the country. Are you saying you're not prepared now to commit to that principle?
 > Trump: What I'm saying is that I will tell you at the time. I'll keep you in suspense. OK?
 
 ## Sources
