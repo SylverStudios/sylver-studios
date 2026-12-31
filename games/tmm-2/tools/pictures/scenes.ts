@@ -326,7 +326,6 @@ export const SCENES = {
 
   "receipt-none": receipts("The printer with nothing in it", 0, 0),
   "receipt-one": receipts("A receipt, and nothing behind it", 1, 1),
-  "receipt-two": receipts("Another waits behind it", 2, 2),
   "receipt-three": receipts("Two more wait behind it", 3, 3),
   "receipt-full": receipts("Three more wait behind it, so the printer is full", 4, 4),
   "receipt-away": receipts(
@@ -338,10 +337,6 @@ export const SCENES = {
       await game.play(0.45);
     },
   ),
-  "receipt-landing": receipts("That one has landed", 4, 4, async (game) => {
-    await game.press("1");
-    await game.play(1.5);
-  }),
   "receipt-torn": receipts("He has torn one off, and it is on its way", 3, 2, async (game) => {
     await game.press("Enter");
     await game.play(0.7);

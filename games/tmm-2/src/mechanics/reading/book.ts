@@ -91,8 +91,8 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
   });
 }
 
-/** Where it can be looked up, in one button for each site. */
-const LINK = { row: 19, tall: 18, head: 14 };
+/** Where it can be looked up, in one button for each site, and the row at the foot that turns the page. */
+const LINK = { row: 19, tall: 18, head: 14, foot: 16 };
 const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
 
 export interface Book {
@@ -246,32 +246,43 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
           );
         });
       };
-      const flip = (says: string, right: boolean): void => {
+      const flip = (label: Phaser.GameObjects.BitmapText, right: boolean): void => {
         const x = right ? edge - 8 : inner.x + 8;
-        add(say(x, foot, says, PALETTE.crimson, "label-plain").setOrigin(right ? 1 : 0, 0));
+        label.setPosition(x, foot).setOrigin(right ? 1 : 0, 0);
         press({ x: right ? edge - 100 : area.x, y: foot - 12, width: 100, height: 30 }, () => {
           turned = !turned;
           audio.play("ui-press", 0.4);
           overlays.build();
         });
       };
-      if (turned) {
-        cite(top + 4);
-        flip("< BACK", false);
+      const lay = (what: Reading, tallest: number) => {
+        const sheet = print(scene, what, inner.width, tallest);
+        if (sheet.height <= tallest) {
+          add(sheet.root.setPosition(inner.x, top));
+          return sheet.height;
+        }
+        sheet.root.destroy();
+        return null;
+      };
+      const whole = turned ? null : lay(words, room - need);
+      if (whole !== null) {
+        cite(top + whole + 3);
         return;
       }
-      const whole = print(scene, words, inner.width, room - need);
-      const fits = whole.height <= room - need;
-      if (!fits) {
-        whole.root.destroy();
+      // On two pages: the story and then its sources, or the end of the story with those.
+      const least = room - LINK.foot;
+      const { parts, kicker, title } = words;
+      const { root, height } = print(scene, words, inner.width, least);
+      root.destroy();
+      const splits = height > least;
+      if (turned) {
+        const rest = { kicker, title, parts: parts.slice(-1), sources };
+        cite(top + (splits ? (lay(rest, least - need) ?? 0) + 3 : 4));
+        flip(say(0, 0, "< BACK", PALETTE.crimson, "label-plain"), false);
+        return;
       }
-      const { root, height } = fits ? whole : print(scene, words, inner.width, room - 16);
-      add(root.setPosition(inner.x, top));
-      if (fits) {
-        cite(top + height + 3);
-      } else {
-        flip("SOURCES >", true);
-      }
+      lay(splits ? { ...words, parts: parts.slice(0, -1) } : words, least);
+      flip(say(0, 0, splits ? "MORE >" : "SOURCES >", PALETTE.crimson, "label-plain"), true);
     };
     const one = open === null ? undefined : all[open];
     if (open !== null && one) {
