@@ -74,22 +74,21 @@ function aboutCard(id: string, field: string, path: ReadonlyArray<string>): Read
   const question = at("The question", `ask/${id}`);
   const told = (each: string, name: string): ReadonlyArray<Place> => [
     at(name, `tell/${id}/${each}`),
-    at("In RECEIPTS", `book/decision/${id}/${each}`),
     at("Its story", `story/decision/${id}/${each}`),
   ];
   if (field === "answers") {
+    // The row in RECEIPTS has only the heading and what he said, cut to fit. The rest is on its page.
     return outcome === undefined ? [question] : told(`${which}/${outcome}`, "What came of it");
   }
   const page = at("Its page in RECEIPTS", `page/decision/${id}/${reallyOf(id)}`);
-  // The row in RECEIPTS has only the heading and what came of it. The rest is on its page.
-  const [card = question, , story = question] = told(reallyOf(id), "Under what came of it");
+  const [card = question, story = question] = told(reallyOf(id), "Under what came of it");
   return field === "after" || field === "byline"
     ? [card, page, story]
     : [
         question,
         // Its page opens with the question, under its heading.
         ...(field === "heading" ? [] : [page]),
-        ...told(reallyOf(id), "What came of it").slice(2),
+        ...told(reallyOf(id), "What came of it").slice(1),
       ];
 }
 
