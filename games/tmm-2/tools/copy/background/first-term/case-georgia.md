@@ -3,6 +3,7 @@
 ## Pieces
 
 - cases/case-georgia
+- achievements/one-more-than-we-have
 
 ## What happened
 
@@ -24,6 +25,9 @@ The fraud is the request. The president asked the man who counts the votes to fi
 - `cases/case-georgia/answers/0/says`: The checking had been done before the call. Georgia had recounted every ballot by hand.
 - `cases/case-georgia/answers/1/outcomes/1/result`: "The wrong number" is the game's joke. On the call Raffensperger and his staff told him that his claims were wrong. The committee's report does not give those words.
 - `cases/case-georgia/after`: His sentence went on: "because we won the State."
+- `achievements/one-more-than-we-have/hint`: 11,780 is one more than the 11,779 votes by which he lost Georgia.
+- `achievements/one-more-than-we-have/fact`: "Hour-long" is _The Guardian_'s word. The committee's report says that he pressed Raffensperger "for more than an hour." "Find 11,780 votes" is his own sentence, given below.
+- `achievements/one-more-than-we-have/date`: January 2, 2021, the day of the call.
 
 ## In his words
 
@@ -46,5 +50,6 @@ Other words of his from the call, as the report gives them, that could be used:
 ## Sources
 
 - [The January 6 committee's report, chapter 2](https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html)
+- [The Guardian, January 3, 2021](https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post)
 - [Council on Foreign Relations, the 2020 election by the numbers](https://www.cfr.org/articles/2020-election-numbers)
 - [NPR, November 26, 2025, on the end of the Georgia case](https://www.npr.org/2025/11/26/nx-s1-5611431/georgia-trump-election-case-dismissed)

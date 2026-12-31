@@ -60,6 +60,8 @@ export interface Stage {
   landed: Landed | null;
   /** Where the card about somebody who has turned up is, while it is there. The same goes for that. */
   arrived: Rect | null;
+  /** Where the printer of the receipts is. */
+  printer: Rect | null;
   /** Where a receipt hangs. Words that somebody has to catch stay out from behind it. */
   paper: Rect | null;
   /** Up to when such words are there, by the clock of the scene. The next receipt waits for that. */

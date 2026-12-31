@@ -21,12 +21,19 @@ const byThing = new Map(things.map((each) => [each.id, each]));
 const decided = new Set<string>(cards.map(({ thing }) => thing));
 
 interface Outcome {
+  stamp: string;
   result: string;
   really?: boolean;
 }
 interface Card {
   thing: string;
-  answers: ReadonlyArray<{ really?: boolean | undefined; outcomes: ReadonlyArray<Outcome> }>;
+  text: string;
+  after: string;
+  answers: ReadonlyArray<{
+    says: string;
+    really?: boolean | undefined;
+    outcomes: ReadonlyArray<Outcome>;
+  }>;
 }
 const isReal = ({ really }: Outcome): boolean => really === true;
 
@@ -69,8 +76,33 @@ function aboutThing(id: string, field: string, i: string): ReadonlyArray<Place> 
           : [story, map];
 }
 
+/** Where a card says a sum, which has its year after it: in the question, under what came of it, or in what came of one of the answers. */
+function aboutSum(
+  id: string,
+  sum: string,
+  question: Place,
+  told: (each: string, name: string) => ReadonlyArray<Place>,
+): ReadonlyArray<Place> {
+  const all: ReadonlyArray<Card> = [...cards, ...cases];
+  const { text = "", after = "", answers = [] } = all.find(({ thing }) => thing === id) ?? {};
+  const says = (words: string): boolean =>
+    [...words.matchAll(/\$[\d.,]*\d(?: [mb]illion)?/gi)].some(
+      ([each]) => each.toLowerCase() === sum,
+    );
+  if ([text, ...answers.map((each) => each.says)].some(says)) {
+    return [question];
+  }
+  if (says(after)) {
+    return told(reallyOf(id), "Under what came of it");
+  }
+  const [came] = answers.flatMap(({ outcomes }, i) =>
+    outcomes.flatMap(({ stamp, result }, j) => ([stamp, result].some(says) ? [`${i}/${j}`] : [])),
+  );
+  return came === undefined ? [] : told(came, "What came of it");
+}
+
 function aboutCard(id: string, field: string, path: ReadonlyArray<string>): ReadonlyArray<Place> {
-  const [which, , outcome] = path;
+  const [which, , outcome, said] = path;
   const question = at("The question", `ask/${id}`);
   const told = (each: string, name: string): ReadonlyArray<Place> => [
     at(name, `tell/${id}/${each}`),
@@ -78,7 +110,12 @@ function aboutCard(id: string, field: string, path: ReadonlyArray<string>): Read
   ];
   if (field === "answers") {
     // The row in RECEIPTS has only the heading and what he said, cut to fit. The rest is on its page.
-    return outcome === undefined ? [question] : told(`${which}/${outcome}`, "What came of it");
+    return outcome === undefined
+      ? [question]
+      : told(`${which}/${outcome}`, "What came of it").slice(0, said === "stamp" ? 1 : 2);
+  }
+  if (field === "years") {
+    return aboutSum(id, which ?? "", question, told);
   }
   const page = at("Its page in RECEIPTS", `page/decision/${id}/${reallyOf(id)}`);
   const [card = question, story = question] = told(reallyOf(id), "Under what came of it");
@@ -176,6 +213,7 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
     ["Its page", "seek/receipt/decision/taj-mahal/0/0"],
   ],
   ["mechanics/works/words/offers#1", ["For sale", "shop/trading-cards"]],
+  ["mechanics/works/view/view/shut", ["Over the shop", "seek/card/private-wall/first-term/1/0"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
   ["scene/GameScene/makeShop/empty", ["A tab with nothing left", "seek/bought-out"]],
   ["mechanics/works/words/mysteryTip/rest#2", ["What is this?", "seek/undecided"]],
@@ -271,7 +309,10 @@ export function placesOf(id: string): ReadonlyArray<Place> {
       ];
     case "judges":
       return ["what", "who", "did"].includes(field)
-        ? [at("Just blocked", `moment/blocked/${which}`), at("The story", `story/blocked/${which}`)]
+        ? [
+            at("Just blocked", `moment/blocked/${which}`),
+            ...(field === "who" ? [at("The story", `story/blocked/${which}`)] : []),
+          ]
         : field === "end"
           ? [at("Its receipt, once it pays again", `strip/ruled/${which}`)]
           : field === "ended"
@@ -354,6 +395,10 @@ const isSecret = (which: string | undefined): boolean =>
 
 /** Why nobody ever sees some of it, by the shape of its name. */
 export const UNSEEN: ReadonlyArray<readonly [name: RegExp, why: string]> = [
+  [
+    /^cards\/taj-mahal\/years\//,
+    "Only the heading has this sum, and a heading never says the year of one.",
+  ],
   [
     /^code\/(?:scene\/GameScene\/hire\/back#1|ui\/exits\/Exits\/promote#2)$/,
     "The card about them comes up in front of it at once, so nobody can read it.",

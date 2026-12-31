@@ -437,7 +437,7 @@ const ACTS: Acts = {
   },
 
   async news(actor, _, asked) {
-    await actor.begin(halfway("second-term"), "stays");
+    await actor.begin(halfway("second-term"));
     actor.scene["overlays"].show("changelog");
     await actor.play(0.2);
     for (let i = 0; i < 60 && !isUp(actor, asked); i++) {

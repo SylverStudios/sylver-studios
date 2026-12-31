@@ -60,9 +60,9 @@ export interface Seen {
 }
 
 /** Without what the game does to words as it prints them: capitals, quotation marks, breaks and the years of sums. */
-const plainly = (text: string): string =>
+const plainly = (text: string, years = false): string =>
   text
-    .replaceAll(/ \((?:c\. |from )?\d{4}s?(?:[–-]\d{4})?\)/g, "")
+    .replaceAll(/ \((?:c\. |from )?\d{4}s?(?:[–-]\d{4})?\)/g, years ? "$&" : "")
     .replaceAll(/[“”"]/g, "")
     .replaceAll(/\s+/g, " ")
     .trim()
@@ -82,7 +82,9 @@ export function hasWords(printed: string, piece: string): boolean {
     /^\w/.test(first) ? String.raw`\b` : "",
     /\w$/.test(last) ? String.raw`\b` : "",
   ];
-  return new RegExp(before + words + after).test(plainly(printed));
+  // A year may be that of a sum.
+  const found = new RegExp(before + words + after);
+  return found.test(plainly(printed)) || found.test(plainly(printed, true));
 }
 
 export interface Printed {
