@@ -118,7 +118,7 @@
   {
     "thing": "harrahs-trump-plaza",
     "name": "Busy Bulldozers",
-    "text": "Holiday Inn came to see your progress. You hired bulldozers to push the dirt around.",
+    "text": "In 1982 Holiday Inn came to see how its new partner's casino was getting on. Almost nothing was built. You had bulldozers push dirt around the lot until they left.",
     "date": "1982",
     "source": "https://www.businessinsider.com/art-of-the-deal-trump-presidency-2017-4",
     "second_source": "https://www.straitstimes.com/world/united-states/trumps-former-casino-implodes-literally-marking-the-end-of-an-era-in-atlantic"
@@ -126,7 +126,7 @@
   {
     "thing": "mar-a-lago",
     "name": "Only a Club",
-    "text": "In 2002 you gave up the right to build houses here. The next tax bill was $245,000 lower.",
+    "text": "In 2002 you signed away the right to use it as anything but a club. The next tax bill was $245,000 lower. For the banks, you went on valuing it as a private house.",
     "date": "2003-08-27",
     "source": "https://ag.ny.gov/sites/default/files/2023-11/px-01730-palm-beach-post-mal-will-forever-be-a-club.pdf",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
@@ -134,14 +134,14 @@
   {
     "thing": "trumps-castle",
     "name": "Your Best Client",
-    "text": "The casino paid your company $10.2 million to advertise it. You ran both.",
+    "text": "From 1999 to 2002 this casino, which belonged to your shareholders, paid another company of yours $10.2 million to advertise it. You were chairman of the one and sole owner of the other.",
     "date": "1999 to 2002",
     "source": "https://money.cnn.com/2016/08/15/investing/donald-trump-bankrupt-casino/index.html"
   },
   {
     "thing": "wollman-rink",
     "name": "Paid in Publicity",
-    "text": "You asked the builders to work for no profit and promised publicity. You never mentioned them.",
+    "text": "You took no profit on the rink and asked the builders, HRH Construction, to take none either. The publicity would pay them back, you said. You never mentioned them.",
     "date": "1986",
     "source": "https://www.wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
     "second_source": "https://www.curbed.com/2021/01/nyc-aims-to-end-the-wollman-contract-that-built-trumps-myth.html"
@@ -149,7 +149,7 @@
   {
     "thing": "nj-generals",
     "name": "Ask John Barron",
-    "text": "You signed Doug Flutie. Your spokesman, John Barron, asked the other owners to help pay.",
+    "text": "In 1985 you made Doug Flutie the best-paid player in football. Two months later your spokesman, John Barron, asked the other owners to help pay for him. Barron was you.",
     "date": "1985-04-01",
     "source": "https://www.nytimes.com/1985/04/02/sports/trump-asks-help-in-paying-flutie.html",
     "second_source": "https://www.propublica.org/article/donald-trump-john-barron-spokesperson-ufl-pro-football"
@@ -157,7 +157,7 @@
   {
     "thing": "plaza-hotel",
     "name": "Maids' Penthouses",
-    "text": "The top floors were water tanks and maids' rooms. You planned to make them 14 penthouses.",
+    "text": "The top floors were storerooms where the maids had once lived. Your last idea for saving the hotel was to turn them into penthouses. Years later somebody else did.",
     "date": "1990-06-03",
     "source": "https://www.nytimes.com/1990/06/03/realestate/reaching-for-the-sky-to-add-a-room.html",
     "second_source": "https://delanceyplace.com/view-archives.php?p=3956"
@@ -165,7 +165,7 @@
   {
     "thing": "trump-princess",
     "name": "Rent It Yourself",
-    "text": "Your own casino rented the yacht from you. It paid $400,000 a month.",
+    "text": "Your casino, Trump's Castle, rented the yacht from you for $400,000 a month, to entertain gamblers. It is the casino that later could not pay its bondholders.",
     "date": "1988 to 1990",
     "source": "https://www.deseret.com/1988/9/21/18778789/trump-yacht-slips-away-from-2-million-in-taxes/",
     "second_source": "https://archive.org/stream/DonaldTrumpArchive/Court%20cases%20%20Castle%20bankruptcy_djvu.txt"
@@ -173,7 +173,7 @@
   {
     "thing": "penthouse-site",
     "name": "No Parking",
-    "text": "A rival had a deal for this land. You objected that it had nowhere to park. Then you bought it.",
+    "text": "A rival casino, the Sands, had a deal for this land first. You objected that it had nowhere to park. Then you bought the land yourself.",
     "date": "1988 to 1989-03-19",
     "source": "https://law.justia.com/cases/new-jersey/appellate-division-published/1991/253-n-j-super-515-1.html",
     "second_source": "https://www.upi.com/Archives/1993/03/26/Sands-loses-long-costly-casino-suit-to-Penthouse-and-Donald-Trump/8777733122000/"
@@ -181,7 +181,7 @@
   {
     "thing": "trump-shuttle",
     "name": "Free Casino Chips",
-    "text": "You gave thousands of casino chips to your passengers. Two were cashed in.",
+    "text": "You had casino chips given to the passengers, to bring them to Atlantic City. The head of the airline told you that these were not gamblers. Thousands went out. Two came back.",
     "date": "1989 to 1990",
     "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
     "second_source": "https://www.thedailybeast.com/the-crash-of-trump-air"
@@ -189,7 +189,7 @@
   {
     "thing": "trump-regency",
     "name": "Shareholders Pay",
-    "text": "A bank took it. In 1995 you sold shares in your casinos and used the money to buy it back.",
+    "text": "The bank took this hotel in 1992. In 1995 you sold shares in your casinos to the public, and a week later used $60 million of their money to buy it back.",
     "date": "1995-06-13",
     "source": "https://www.nytimes.com/1995/06/14/business/company-news-trump-re-acquires-atlantic-city-s-regency-hotel.html",
     "second_source": "https://www.upi.com/Archives/1995/06/14/Trump-realizes-NJ-mega-casino-dream/1559803102400/"
@@ -197,7 +197,7 @@
   {
     "thing": "taj-mahal",
     "name": "Late Paperwork",
-    "text": "For 21 months it did not report big cash deals on time. The fine was $477,000.",
+    "text": "A casino must tell the Treasury about cash deals above $10,000, so that nobody launders money there. For its first 21 months this one did not do it on time. The fine was $477,000.",
     "date": "1998-01-28",
     "source": "https://www.fincen.gov/news/news-releases/fincen-announces-penalty-against-trump-taj-mahal-associates",
     "second_source": "https://www.fincen.gov/news/news-releases/fincen-fines-trump-taj-mahal-casino-resort-10-million-significant-and-long"
@@ -205,7 +205,7 @@
   {
     "thing": "empire-state",
     "name": "Rodent-Infested",
-    "text": "You sued to break the lease. Your lawsuit called your own building second-rate and full of rodents.",
+    "text": "To break the lease you sued the tenants for letting the place go. Your lawsuit called your own building a \"second-rate, rodent-infested\" office tower. The judge threw it out.",
     "date": "1995-02-15",
     "source": "https://www.nytimes.com/1995/02/17/business/company-news-trump-sues-empire-state-building-management-company.html",
     "second_source": "https://www.deseret.com/1995/2/17/19159779/trump-suit-targets-building-managers/"
@@ -213,14 +213,14 @@
   {
     "thing": "the-727",
     "name": "Gold Screws",
-    "text": "The sinks were gold. So were the screws. It often flew high rollers to Atlantic City.",
+    "text": "A reporter who flew in it in 1997 listed what was solid gold: the sinks, the seat-belt clasps, the door hinges and the screws.",
     "date": "1997-05-19",
     "source": "https://www.newyorker.com/magazine/1997/05/19/trump-solo"
   },
   {
     "thing": "40-wall-street",
     "name": "Your Own Number",
-    "text": "The bank's appraiser said $220 million. Your own papers that year said $527 million.",
+    "text": "In 2012 an appraiser for the bank valued this building at $220 million. Your own statement of what you were worth, that same year, said $527 million. Courts have called such statements fraud.",
     "date": "2012",
     "source": "https://ag.ny.gov/press-release/2022/attorney-general-james-sues-donald-trump-years-financial-fraud",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
@@ -228,7 +228,7 @@
   {
     "thing": "miss-universe",
     "name": "Moscow Pays",
-    "text": "In 2013 a Moscow family paid $6 million to host it and lost money. It was your best year.",
+    "text": "In 2013 a billionaire's family in Moscow paid $6 million to host Miss Universe, and about $6 million more in costs. They got back about $2 million. It was the pageant's best year under you.",
     "date": "2013",
     "source": "https://www.nytimes.com/interactive/2020/09/27/us/donald-trump-taxes.html",
     "second_source": "https://www.forbes.com/sites/danalexander/2020/08/20/trumps-business-partners-allegedly-involved-in-human-trafficking-mafia-matters-probable-money-laundering/"
@@ -236,7 +236,7 @@
   {
     "thing": "gm-building",
     "name": "Five Gold Letters",
-    "text": "Your name went on the front in gold letters four feet high. Then on all the corners too.",
+    "text": "Your name went across the front in gold letters four feet high, and then on the corners too. You told The New Yorker that they were only two feet high.",
     "date": "1999-08-16",
     "source": "https://www.newyorker.com/magazine/1999/08/16/master-builders",
     "second_source": "https://www.bisnow.com/news/new-york/economy/how-big-is-trumps-nyc-empire-63995"
@@ -244,7 +244,7 @@
   {
     "thing": "trump-world-tower",
     "name": "Buy the Air",
-    "text": "You quietly bought the unused air above your neighbors, one a church. Then you built higher.",
+    "text": "A low building in New York can sell the height it has not used. You quietly bought your neighbors', a church's among them, and had your permits before the rest found out.",
     "date": "1998-12-20",
     "source": "https://www.nytimes.com/1998/12/20/nyregion/big-names-line-up-against-trump-tower-near-un.html",
     "second_source": "https://www.nytimes.com/1998/10/16/nyregion/trump-starts-a-new-tower-near-the-un.html"

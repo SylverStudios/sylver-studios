@@ -582,10 +582,22 @@
     "name": "Trump Plaza",
     "place": "Atlantic City",
     "year": "1984",
-    "text": "Opened at 2 P.M. with play money at the tables. At 2:40 construction dust set off the alarm and 9,000 people were sent out.",
+    "what": "Your first casino, on the Boardwalk in Atlantic City.",
+    "text": "Your first casino, on the Boardwalk in Atlantic City. It opened at 2 P.M. on May 14, 1984. At 2:40 construction dust set off a smoke alarm, and 9,000 people had to leave.",
+    "story": [
+      "It had 39 floors and cost about $210 million. You built it. Harrah's, a company owned by Holiday Inns, paid half and ran it, so it opened as Harrah's at Trump Plaza. Your brother Robert told reporters: \"It will be profitable from day one.\"",
+      "On day one the slot machines took real money, but the tables used play money, because the state wanted to watch the dealers first. Forty minutes in, the alarm went. Everybody was back by 3:20.",
+      "You had won your partner with a trick, and you boasted of it in The Art of the Deal. In 1982 the men from Holiday Inn were coming to see how the building was getting on. Almost nothing had been done. You told your construction manager to fill the lot with bulldozers and dump trucks and have them move dirt about. \"What the bulldozers and dump trucks did wasn't important, I said, so long as they did a lot of it.\"",
+      "Within two years the partners were in court, and in 1986 you bought them out. The casino went through bankruptcy in 1992 and closed in 2014. In February 2021 it was blown up, and people paid $10 a car to watch."
+    ],
     "date": "1984-05-14",
     "source": "https://www.nytimes.com/1984/05/15/nyregion/10th-and-largest-casino-opens-in-atlantic-city.html",
     "second_source": "https://www.bostonglobe.com/news/nation/2015/09/26/trump-wins-and-loses-atlantic-city/zLBn9KaakWUU84xOyDmnRL/story.html",
+    "sources": [
+      "https://www.businessinsider.com/art-of-the-deal-trump-presidency-2017-4",
+      "https://www.straitstimes.com/world/united-states/trumps-former-casino-implodes-literally-marking-the-end-of-an-era-in-atlantic",
+      "https://www.cnn.com/2016/09/13/politics/trump-small-business-owners"
+    ],
     "claimants": ["slot-cabinets"],
     "art": "harrahs-trump-plaza",
     "at": {
@@ -603,10 +615,21 @@
     "name": "Mar-a-Lago",
     "place": "Palm Beach",
     "year": "1985",
-    "text": "A $10 million purchase. You put in $2,812 of your own money.",
+    "what": "A mansion of 118 rooms in Palm Beach, Florida.",
+    "text": "A mansion of 118 rooms in Palm Beach. The headlines said that you paid $10 million in cash. You borrowed nearly all of it, and put in $2,812 of your own.",
+    "story": [
+      "It had belonged to the foundation of Marjorie Merriweather Post, and had been for sale for five years, with four deals broken off, when you bought it in December 1985: $7 million for the property and $3 million for the furnishings. According to the Miami Herald you persuaded the lenders to keep the mortgage a secret.",
+      "In The Art of the Deal you called it a great deal. Then the county valued the land at $11.5 million, more than you had paid, and taxed you on that. So you went to court and swore to the opposite: \"I paid the highest price for a piece of land\" that cost more than $2 million a year to keep up. The county's lawyer read your own book out to you. You won all the same.",
+      "In 1993 the town let you make it a private club. In October 2002 you signed away the right ever to use it as anything else, and the next proposed tax bill was $313,115.95 instead of $558,938.52. \"It will forever be a club,\" you told The Palm Beach Post.",
+      "For years afterward your papers for the banks valued it as a house that anybody could buy. A New York court later found that to be fraud."
+    ],
     "date": "1985-12-27",
     "source": "https://www.palmbeachpost.com/story/news/1989/06/18/art-of-deal-may-haunt-trump-in-mar-a-lago-tax-fight/6000550007/",
     "second_source": "https://www.miamiherald.com/news/state/florida/article298165538.html",
+    "sources": [
+      "https://ag.ny.gov/sites/default/files/2023-11/px-01730-palm-beach-post-mal-will-forever-be-a-club.pdf",
+      "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
+    ],
     "claimants": ["palm-beach-county"],
     "art": "mar-a-lago",
     "at": {
@@ -623,10 +646,22 @@
     "name": "Trump's Castle",
     "place": "Atlantic City",
     "year": "1985",
-    "text": "Hilton spent $308 million building it and was refused a casino license. You bought it, unopened, two months later.",
+    "what": "A finished casino hotel that Hilton was not allowed to open.",
+    "text": "Hilton built this casino hotel in Atlantic City for $308 million, and was refused a license to run it. Two months later you bought it, finished and unopened, and named it Trump's Castle.",
+    "story": [
+      "The state refused Hilton on February 28, 1985, because of past dealings between some people connected to it and organized crime, which Hilton denied. The New York Times had the news of your purchase from \"John Baron, a vice president in the Trump Organization.\" That was you.",
+      "It was the weakest of your casinos. In December 1990 it could not meet a payment to its bondholders. Father sent a lawyer, Howard Snyder, with a certified check for $3.35 million. Snyder went to a blackjack table, was given 670 gray chips of $5,000 each, and left without placing a bet. The next day he came back for $150,000 more. The payment was made.",
+      "It was a loan that paid no interest and that nobody had to be told about. The state called it what it was, and fined the casino $65,000, because anybody who lends to a casino needs a license. In March 1992 the Castle went bankrupt all the same, and the bondholders took half of it."
+    ],
     "date": "1985-04-27",
     "source": "https://www.nytimes.com/1985/04/28/nyregion/trump-buys-hilton-s-hotel-in-atlantic-city.html",
     "second_source": "https://www.latimes.com/archives/la-xpm-1985-04-28-mn-21327-story.html",
+    "sources": [
+      "https://www.motherjones.com/2020-elections/2020/09/trump-files-fred-trump-funneled-cash-donald-using-casino-chips/",
+      "https://www.upi.com/Archives/1992/03/09/Trumps-Castle-and-Plaza-file-for-bankruptcy/3105700117200/",
+      "https://money.cnn.com/2016/08/15/investing/donald-trump-bankrupt-casino/index.html",
+      "https://www.bostonglobe.com/news/nation/2015/09/26/trump-wins-and-loses-atlantic-city/zLBn9KaakWUU84xOyDmnRL/story.html"
+    ],
     "claimants": ["harrahs"],
     "art": "trumps-castle",
     "at": {
@@ -644,10 +679,21 @@
     "name": "Wollman Rink",
     "place": "Central Park",
     "year": "1986",
-    "text": "Finished $750,000 under budget. One press conference for the pipes, another the next day for the cement.",
+    "what": "The ice rink in Central Park, which the city could not fix.",
+    "text": "The ice rink in Central Park, which the city could not fix in six years. In 1986 you did, with a press conference for the pipes and another the next day for the cement.",
+    "story": [
+      "The city had spent six years and about $12 million on it when you offered to do it instead, at the city's expense. It opened in November 1986, two and a half months ahead of your own schedule and $750,000 below your budget of $3 million.",
+      "It was a real success, and you made sure that everybody saw it. The New York Times counted the news conferences: one for the laying of the pipes on September 10, and one for the pouring of the cement \"the very next day.\" There was one for the ice. At another you spoke to the reporters while three men pushed brooms behind you.",
+      "The parks commissioner, Henry Stern, found a sign that said \"Owner: Trump Ice Inc.\" and had it taken down. Invited to one of the news conferences, he answered: \"Thank you for inviting me to my park.\"",
+      "It was not a gift to the city, as you have often told it. You went on running the rink for decades, and the operators kept more than two-thirds of what it took in. In January 2021 the city set out to end the contract."
+    ],
     "date": "1986-11-13",
     "source": "https://www.nytimes.com/1986/11/15/nyregion/about-new-york-pssst-here-s-a-secret-trump-rebuilds-ice-rink.html",
     "second_source": "https://time.com/archive/6707636/end-of-the-six-year-ice-follies/",
+    "sources": [
+      "https://www.wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
+      "https://www.curbed.com/2021/01/nyc-aims-to-end-the-wollman-contract-that-built-trumps-myth.html"
+    ],
     "claimants": ["tower-taxes"],
     "art": "wollman-rink",
     "at": {
@@ -664,10 +710,24 @@
     "name": "NJ Generals",
     "place": "The Meadowlands",
     "year": "1983",
-    "text": "Your football league sued the NFL for $1.7 billion. The jury found for you and awarded $1.",
+    "what": "A football team in a new league that plays in the spring.",
+    "text": "Your football team, in a new league that played in the spring. In 1986 the league sued the N.F.L. for $1.7 billion. The jury found for it, and awarded $1.",
+    "story": [
+      "The United States Football League began in 1983 and played in the spring, when the National Football League does not. That September you bought its team in New Jersey, the Generals.",
+      "In 1985 you signed Doug Flutie, the most famous college quarterback in the country, for more money than any football player had been paid. Two months later you wanted the other owners to pay part of it. The papers had this from your spokesman, John Barron: \"When a guy goes out and spends more money than a player is worth, he expects to get partial reimbursement from the other owners.\" John Barron was you.",
+      "The league decided to move to the fall and take on the N.F.L. It got no contract with a big network, and sued. On July 29, 1986 a jury found that the N.F.L. had used monopoly power to harm the smaller league, and awarded it one dollar. Damages in such cases are tripled, so it came to three. \"I'd like to be the one to present the USFL with three crisp $1 bills,\" said the owner of the Washington team.",
+      "Six days later the league called off its season. It never played again."
+    ],
     "date": "1983-09-22",
     "source": "https://www.courtlistener.com/opinion/503755/united-states-football-league-v-national-football-league/",
     "second_source": "https://www.upi.com/Archives/1983/09/22/Realtor-Donald-J-Trump-announced-Thursday-the-purchase-of/1290433051200/",
+    "sources": [
+      "https://www.nytimes.com/1985/04/02/sports/trump-asks-help-in-paying-flutie.html",
+      "https://www.propublica.org/article/donald-trump-john-barron-spokesperson-ufl-pro-football",
+      "https://www.washingtonpost.com/archive/politics/1986/07/30/usfl-is-awarded-1-in-suit-against-nfl/42dfac77-c55b-4e5f-818e-7ea27d1e6301/",
+      "https://www.nytimes.com/1986/07/30/sports/usfl-loses-in-antitrust-case-jury-assigns-just-1-in-damages.html",
+      "https://www.nytimes.com/1986/08/05/sports/usfl-calls-off-1986-fall-season.html"
+    ],
     "claimants": ["verina-hixon"],
     "art": "nj-generals",
     "at": {
@@ -684,10 +744,18 @@
     "name": "Tyson vs. Spinks",
     "place": "Atlantic City",
     "year": "1988",
-    "text": "You paid a record $11 million to have the fight. It lasted 91 seconds.",
+    "what": "A heavyweight title fight, next door to your casino.",
+    "text": "Mike Tyson against Michael Spinks for the heavyweight title, next door to your casino. You paid a record $11 million to have the fight in Atlantic City. It lasted 91 seconds.",
+    "story": [
+      "On June 27, 1988 the two fought in the Convention Hall, which was joined to Trump Plaza. Neither had ever lost. A town pays a promoter to have a fight, because gamblers come with it, and you had outbid two hotels in Las Vegas.",
+      "Tyson knocked Spinks out after one minute and 31 seconds of the first round. That is about $120,000 a second. Whether it was money lost is another matter: the crowd had come to gamble, and the casinos were next door."
+    ],
     "date": "1988-06-27",
     "source": "https://www.latimes.com/archives/la-xpm-1988-02-25-sp-45056-story.html",
     "second_source": "https://www.upi.com/Archives/1988/07/06/Mike-Tyson-will-earn-just-under-21-million-for/7606584164800/",
+    "sources": [
+      "https://www.nytimes.com/1988/06/28/sports/tyson-knocks-out-spinks-at-1-31-of-round-1.html"
+    ],
     "claimants": ["bathroom-stalls"],
     "art": "tyson-spinks",
     "at": {
@@ -704,10 +772,21 @@
     "name": "The Plaza Hotel",
     "place": "Manhattan",
     "year": "1988",
-    "text": "You paid about $409 million, or about 25 times what the hotel cleared that year.",
+    "what": "The grand old hotel at the corner of Central Park.",
+    "text": "The grand old hotel at the corner of Central Park. In 1988 you paid about $409 million for it with borrowed money. That was some 25 times what the hotel cleared in a year.",
+    "story": [
+      "You gave the price as $390 million. You made Ivana the hotel's president, for a dollar a year and all the dresses she could buy.",
+      "The debt was more than any hotel could earn. In 1990 it owed about $41 million and had $21 million. You told the banks that the hotel was worth $830 million. A firm that you had hired yourself said $413 million to $500 million.",
+      "In March 1992 the banks, led by Citibank, agreed to take 49 percent. In return they canceled $125 million that you had guaranteed yourself. The hotel went through bankruptcy court that November, and in 1995 it was sold to owners from Saudi Arabia and Singapore.",
+      "Owing so much was what saved you. The banks stood to lose more by ruining you than by letting you off."
+    ],
     "date": "1988-03",
     "source": "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
     "second_source": "https://www.nytimes.com/1988/03/27/nyregion/plaza-hotel-is-sold-to-donald-trump-for-390-million.html",
+    "sources": [
+      "https://delanceyplace.com/view-archives.php?p=3956",
+      "https://www.upi.com/Archives/1992/11/04/Plaza-Hotel-files-for-bankruptcy-protection-under-Trump-plan/5512720853200/"
+    ],
     "claimants": ["plaza-lenders"],
     "art": "plaza-hotel",
     "at": {
@@ -725,10 +804,20 @@
     "name": "Trump Princess",
     "place": "East River",
     "year": "1988",
-    "text": "The yacht was $29 million. So was the loan. It had 210 telephones.",
+    "what": "A 282-foot yacht that had belonged to an arms dealer.",
+    "text": "A 282-foot yacht that had belonged to the arms dealer Adnan Khashoggi, with 210 telephones and a disco. It cost $29 million. A bank lent you $29 million.",
+    "story": [
+      "It was called the Nabila. You agreed to buy it in October 1987, and that December a Boston bank lent your company the whole price. You renamed it the Trump Princess and showed it off on the East River over the Fourth of July in 1988. Besides the telephones and the disco it had an operating room, a pizza oven and a ceiling of tortoise shell. \"Then again, the Trumps did buy the boat as is,\" a reporter noted.",
+      "You rented it to yourself. Trump's Castle, your casino, paid your yacht company $400,000 a month, to entertain gamblers. New Jersey then ruled that sales tax was due only on the rent, and not on the yacht, which put off nearly $2 million in tax.",
+      "By 1990 it needed more than $9 million a year that you did not have. The bank took it."
+    ],
     "date": "1988-07-04",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
     "second_source": "https://www.latimes.com/archives/la-xpm-1988-07-08-vw-6809-story.html",
+    "sources": [
+      "https://www.deseret.com/1988/9/21/18778789/trump-yacht-slips-away-from-2-million-in-taxes/",
+      "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html"
+    ],
     "claimants": ["yacht-lender"],
     "art": "trump-princess",
     "at": {
@@ -745,10 +834,17 @@
     "name": "Trump: The Game",
     "place": "Trump Tower",
     "year": "1989",
-    "text": "It was expected to sell 2 million copies and sold 800,000. On the die, the six is a T.",
+    "what": "A board game like Monopoly, with your face on the money.",
+    "text": "A board game like Monopoly, with your face on the money. You said it would sell two million copies. It sold 800,000. On the die, the six is a T.",
+    "story": [
+      "In 1988 Jeffrey Breslow, a designer of toys, came to Trump Tower to propose it. He is said to have been cut off before he could finish explaining: \"I like it—what's next?\" Milton Bradley brought it out in 1989, with notes of $10 million, $50 million and $100 million.",
+      "The die has a T in place of the six because, as Newsweek puts it, \"Trump always wins.\" You predicted that the game would bring in $20 million, and promised your share to charity. It was dropped in 1990.",
+      "It came out again in 2004, when The Apprentice had made you famous a second time, now with \"You're fired!\" on it. That did not do well either."
+    ],
     "date": "1989-02",
     "source": "https://www.newsweek.com/donald-trump-swedish-museum-failure-game-president-foundation-1280883",
     "second_source": "https://www.good.is/donald-trump-board-game/",
+    "sources": [],
     "claimants": ["small-206"],
     "art": "trump-the-game",
     "at": {
@@ -765,10 +861,21 @@
     "name": "The Full Page",
     "place": "Manhattan",
     "year": "1989",
-    "text": "You bought a page in four newspapers. It said: \"Bring Back The Death Penalty. Bring Back Our Police!\"",
+    "what": "A full-page advertisement in four New York newspapers.",
+    "text": "In May 1989 five teenagers had been arrested over an attack in Central Park, and none had been tried. You paid $85,000 for a full page in four newspapers: \"Bring Back The Death Penalty. Bring Back Our Police!\"",
+    "story": [
+      "On the night of April 19, 1989 a woman who was out running in Central Park was raped and beaten almost to death. The police arrested a group of Black and Latino boys. Five of them, aged 14 to 16, became known as the Central Park Five: Antron McCray, Kevin Richardson, Yusef Salaam, Raymond Santana and Korey Wise.",
+      "Your page ran on May 1 in The New York Times, The Daily News, The New York Post and New York Newsday. It did not name the boys. \"I want to hate these muggers and murderers,\" you wrote. \"They should be forced to suffer and, when they kill, they should be executed for their crimes.\" Mayor Ed Koch said that you were \"expressing hatred.\"",
+      "The five were convicted. In 2002 Matias Reyes, a murderer and rapist who was already in prison for life, confessed that he had done it, alone. His DNA matched, and the convictions were thrown out. By then the five had served their sentences, up to about 13 years. In 2014 the city paid them $41 million.",
+      "You never took it back. In 2014 you called the settlement \"a disgrace.\" In 2016 you said: \"They admitted they were guilty.\" Asked in June 2019, as president, whether you would apologize, you said: \"You have people on both sides of that.\""
+    ],
     "date": "1989-05-01",
     "source": "https://www.nytimes.com/1989/05/01/nyregion/angered-by-attack-trump-urges-return-of-the-death-penalty.html",
     "second_source": "https://www.theguardian.com/us-news/2016/feb/17/central-park-five-donald-trump-jogger-rape-case-new-york",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/2019/06/19/what-trump-has-said-central-park-five/1501321001/",
+      "https://gothamist.com/news/donald-trump-calls-40m-central-park-five-settlement-a-disgrace"
+    ],
     "art": "full-page",
     "at": {
       "x": 150,
@@ -785,10 +892,21 @@
     "name": "Penthouse Site",
     "place": "Atlantic City",
     "year": "1989",
-    "text": "$52 million for an unfinished casino and a parking lot. Vera Coking's house stood in the middle of the job.",
+    "what": "An unfinished casino and a parking lot, beside Trump Plaza.",
+    "text": "An unfinished casino and a parking lot beside Trump Plaza, bought in 1989 from the publisher of Penthouse for $52 million. In the middle stood Vera Coking's house. She would not sell.",
+    "story": [
+      "Bob Guccione, who published Penthouse magazine, had tried to build a casino on the Boardwalk and run out of money. Vera Coking had lived in her three-story boarding house there for decades. Guccione had once offered her $1 million. She had said no, and he had built his steel frame around and over her roof.",
+      "When your crew took the frame down, they set her roof on fire, broke her windows and dropped concrete through the third floor.",
+      "You wanted the lot for waiting limousines, a park and parking. In 1994 a state agency, the Casino Reinvestment Development Authority, told her to sell for $251,250 or be made to. It could do that by eminent domain, the power to take land for the public good. The agency would then pass the land to you.",
+      "She went to court. Her side argued that nothing bound you to use the land for what you had said. On July 20, 1998 a judge threw the case out. She was a retired widow in her seventies, and she kept her house."
+    ],
     "date": "1989-03",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
     "second_source": "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
+    "sources": [
+      "https://www.deseret.com/1998/7/21/19392401/widow-trumps-donald-in-bid-to-keep-house/",
+      "https://www.upi.com/Archives/1993/03/26/Sands-loses-long-costly-casino-suit-to-Penthouse-and-Donald-Trump/8777733122000/"
+    ],
     "claimants": ["vera-coking"],
     "art": "penthouse-site",
     "at": {
@@ -806,10 +924,17 @@
     "name": "Trump Air",
     "place": "West 30th Street",
     "year": "1988",
-    "text": "You paid $4.5 million for it and it borrowed $50 million. Two of its helicopters were sold to haul logs in Oregon.",
+    "what": "A helicopter line from Manhattan to Atlantic City.",
+    "text": "Helicopters that flew gamblers from Manhattan to Atlantic City. You paid $4.5 million for the company, and it borrowed $50 million. Two of the helicopters ended up hauling logs in Oregon.",
+    "story": [
+      "You bought it in November 1988, as part of the deal in which you and Merv Griffin split a casino company between you, and called it Trump Air.",
+      "A lender then gave it $50 million. New Jersey's casino regulators looked at it in 1990 and found that it was losing $4 million a year, that it would fetch $23 million, and that it still owed the $50 million.",
+      "In January 1991 the two big Chinook helicopters were sold to a company in Oregon. Pilots flew them west with the T still on them. The seats were to be torn out, so that they could lift logs and fight forest fires. Most of the staff were laid off on the same day."
+    ],
     "date": "1988-11",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
     "second_source": "https://archive.seattletimes.com/archive/19910210/1265418/two-former-trump-helicopters-switched-to-blue-collar-roles",
+    "sources": [],
     "claimants": ["the-banks"],
     "art": "trump-air",
     "at": {
@@ -826,10 +951,20 @@
     "name": "Tour de Trump",
     "place": "Albany to Atlantic City",
     "year": "1989",
-    "text": "837 miles through five states. The man whose idea it was had planned to call it the Tour de Jersey.",
+    "what": "A ten-day bicycle race that ends at your casino.",
+    "text": "A bicycle race of 837 miles, ending at your casino. The man whose idea it was had meant to call it the Tour de Jersey. Then he came to you for money.",
+    "story": [
+      "Billy Packer announced basketball on television and wanted an American answer to the Tour de France. By his own account he knew nothing about cycling: \"I don't even know how to put air in the tires.\" Just before he went to see you, he thought of a better name to propose.",
+      "The first Tour de Trump left Albany on May 5, 1989 and reached Atlantic City ten days later. Greg LeMond, who had won the Tour de France, rode in it. So did a Dutch team paid for by a brothel. \"We intend to make this every bit as big as the Tour de France,\" you said.",
+      "At the end of the first full stage, in the college town of New Paltz, protesters met the riders with signs such as \"Trump = Lord of the Flies.\" On the last day the leader took a wrong turn and lost.",
+      "You dropped it after two years. In the meantime your lawyers had written to a small race in Aspen, Colorado, and told it to stop. It was called the Tour de Rump, and it was a year older than yours."
+    ],
     "date": "1989-05-05",
     "source": "https://www.nytimes.com/1989/05/05/sports/what-s-in-a-name-it-s-tour-de-trump.html",
     "second_source": "https://www.upi.com/Archives/1989/05/04/Tour-de-Trump-cycle-race-opens-this-weekend/8524610257600/",
+    "sources": [
+      "https://www.politico.com/magazine/story/2016/04/donald-trump-2016-tour-de-trump-bike-race-213801/"
+    ],
     "claimants": ["paving-stones"],
     "art": "tour-de-trump",
     "at": {
@@ -847,10 +982,21 @@
     "name": "Trump Shuttle",
     "place": "LaGuardia",
     "year": "1989",
-    "text": "21 old Boeing 727s, worth about $4 million each. You spent about $1 million apiece redecorating them.",
+    "what": "An airline between New York, Boston and Washington.",
+    "text": "An airline that flew between New York, Boston and Washington, mostly for people with meetings. You bought it in 1989 for $365 million, and spent about $1 million a plane on maple, carpet and false marble.",
+    "story": [
+      "You bought it from Eastern Airlines, which was going bankrupt, and it flew under your name from June 8, 1989. The 21 planes were old Boeing 727s, worth about $4 million each. Each got maple panels, burgundy carpet, and sinks of false pink marble, because real marble was too heavy. The carpet was so thick that the drinks carts would not roll, and part of it had to be torn out.",
+      "The passengers told surveys that what they wanted was to arrive on time. You promised them \"a diamond in the sky.\" \"You may have to settle for cubic zirconium to start,\" your marketing director told you.",
+      "At the opening you hinted that your rival Pan Am was unsafe. Within three months one of your own planes landed in Boston without its front wheels. Nobody was hurt.",
+      "In September 1990 the airline could not pay its interest. In December 1991 the banks took it and let you off at least $100 million of the $135 million that you had guaranteed yourself. You told The Boston Globe in 2016: \"I ran it really well.\""
+    ],
     "date": "1989-06-08",
     "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
     "second_source": "https://www.upi.com/Archives/1989/06/08/First-flights-take-off-on-Trumps-renamed-Northeast-shuttle/6472613281600/",
+    "sources": [
+      "https://www.nytimes.com/1991/12/20/business/deal-made-on-trump-shuttle.html",
+      "https://www.latimes.com/archives/la-xpm-1990-09-21-fi-613-story.html"
+    ],
     "claimants": ["shuttle-lenders"],
     "art": "trump-shuttle",
     "at": {
@@ -868,10 +1014,19 @@
     "name": "Trump Regency",
     "place": "Atlantic City",
     "year": "1989",
-    "text": "You paid $63 million for the closed Atlantis. The name changed on the telephone first. The signs took a little longer.",
+    "what": "A bankrupt casino hotel on the Boardwalk, built as the Playboy.",
+    "text": "A bankrupt casino hotel in Atlantic City, built as the Playboy. You paid $63 million for it in 1989 and ran it without gambling. It lost money, and the bank took it.",
+    "story": [
+      "It was called the Atlantis by the time it went bankrupt. You bought it on June 29, 1989, promised a \"five star hotel,\" and renamed it the Trump Regency on July 7. The name changed on the telephone first. The signs took a little longer.",
+      "In 1992 the bank took it. In June 1995 you sold shares in your casinos to the public for the first time. A week later you used $60 million of the money to buy the hotel back from the bank. Your new shareholders had paid for something that you had already lost once."
+    ],
     "date": "1989-07-07",
     "source": "https://www.upi.com/Archives/1989/07/07/Atlantis-renamed-Trump-Regency/2604615787200/",
     "second_source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "sources": [
+      "https://www.nytimes.com/1995/06/14/business/company-news-trump-re-acquires-atlantic-city-s-regency-hotel.html",
+      "https://www.nytimes.com/1999/09/24/nyregion/metro-business-trump-is-allowed-to-demolish-casino.html"
+    ],
     "claimants": ["casino-commission"],
     "art": "trump-regency",
     "at": {
@@ -888,10 +1043,24 @@
     "name": "The Taj Mahal",
     "place": "Atlantic City",
     "year": "1990",
-    "text": "You opened it by rubbing a giant glowing lamp. The junk bonds cost $94 million a year.",
+    "what": "Your third casino in Atlantic City, and the largest.",
+    "text": "Your third casino in Atlantic City, and the largest: 42 floors and $14 million of chandeliers, for about $1 billion. In 1990 you opened it by rubbing a giant glowing lamp.",
+    "story": [
+      "You had fought the television host Merv Griffin for the company that was building it, and in 1988 you split it between you.",
+      "You had told the state's regulators that banks were begging to lend to you at low rates, and that junk bonds were for \"junk\" companies. Some months later you sold $675 million of junk bonds at 14 percent. That is $94 million a year in interest. An analyst named Marvin Roffman said that the casino might struggle in the winter. You complained to his firm, and it fired him days before the opening.",
+      "On April 5, 1990 came the lamp, with smoke, lasers and fireworks. The industry thought that the casino needed about $1.3 million a day to live. \"I think we've done that in a few hours,\" you said.",
+      "It filed for bankruptcy in July 1991. The bondholders took lower interest and half of the casino. The people who had built it did worse. You owed $70 million to 253 contractors. Those who were owed the most got 33 cents on the dollar in cash, and promises of 50 more. The man who had supplied the marble went bankrupt himself."
+    ],
     "date": "1990-04-05",
     "source": "https://www.upi.com/Archives/1990/04/05/Trump-officially-opens-Taj-Mahal/2036639288000/",
     "second_source": "https://www.upi.com/Archives/1990/03/29/Trump-wins-license-to-open-Taj-Mahal-casino/5682638686800/",
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-1991-07-18-fi-3338-story.html",
+      "https://www.latimes.com/archives/la-xpm-1991-08-29-fi-1928-story.html",
+      "https://apnews.com/article/10bbe40a86774bac9ad1fbd3a936c808",
+      "https://www.fincen.gov/news/news-releases/fincen-announces-penalty-against-trump-taj-mahal-associates",
+      "https://www.fincen.gov/news/news-releases/fincen-fines-trump-taj-mahal-casino-resort-10-million-significant-and-long"
+    ],
     "claimants": ["onion-domes", "pianos", "glass-walls", "carrara-marble", "stone-elephants"],
     "art": "taj-mahal",
     "at": {
@@ -909,10 +1078,21 @@
     "name": "Empire State",
     "place": "Manhattan",
     "year": "1994",
-    "text": "You got half of it for nothing. The tenant had it leased until 2075, for $1.9 million a year.",
+    "what": "The Empire State Building, or half of it.",
+    "text": "Your press release of 1994 said \"Trump Buys Empire State Building.\" You had not. Its new owners gave you half, and the whole building was leased out until 2075 for $1.9 million a year.",
+    "story": [
+      "A company controlled by the family of Hideki Yokoi, from Japan, had bought it, and gave you half in return for your help. \"The arrangement did not cost Trump a dime,\" as the Los Angeles Times put it.",
+      "There was a reason that it was cheap. Decades earlier the building had been leased as a whole to a group led by Harry Helmsley, until 2075, for about $1.9 million a year. The tenants took in some $85 million a year in rents. Whoever owned the building got the $1.9 million. Your job was to break the lease.",
+      "In February 1995 you sued the tenants for $100 million, on the ground that they had let the place fall into ruin. The tenants said that they had spent $60 million on it since 1990. The judge threw the case out, and you lost the appeal.",
+      "In 2002 the tenants bought the building for about $57 million, to be rid of the quarrel. Your own share of the profit was about $8 million, according to NPR."
+    ],
     "date": "1994-07-07",
     "source": "https://www.latimes.com/archives/la-xpm-1994-07-08-fi-13416-story.html",
     "second_source": "https://www.npr.org/2016/05/10/477041094/the-empire-state-building-and-the-art-of-trumps-deal",
+    "sources": [
+      "https://www.nytimes.com/1995/02/17/business/company-news-trump-sues-empire-state-building-management-company.html",
+      "https://www.deseret.com/1995/2/17/19159779/trump-suit-targets-building-managers/"
+    ],
     "claimants": ["corcoran"],
     "art": "empire-state",
     "at": {
@@ -930,9 +1110,15 @@
     "name": "Your 727, Again",
     "place": "Atlantic City",
     "year": "1994",
-    "text": "You had sold your own 727 when money was short. In 1994 you bought it back.",
+    "what": "A Boeing 727 airliner, kept as your private plane.",
+    "text": "A Boeing 727, an airliner for more than a hundred people, kept as your private plane. You had to give it up when your debts came due. In 1994 you bought it back.",
+    "story": [
+      "You gave it up in the debts of the early 1990s, along with the yacht and the Shuttle. In September 1994 it was reported that you had bought it back at a bargain, for yourself and \"to ferry big gamblers\" to Atlantic City. \"A plane like this make high rollers feel good,\" you said.",
+      "Mark Singer of The New Yorker flew in it in 1997 and listed what was solid gold: \"sinks, seat-belt clasps, door hinges, screws.\" It had a big bed, and a bidet with a leather cover for bad weather. The other passengers on that trip to Mar-a-Lago included Ghislaine Maxwell and your bodyguard, Matthew Calamari. You put on a new film, were bored in twenty minutes, and changed it for Bloodsport."
+    ],
     "date": "1994-09",
     "source": "https://www.deseret.com/1994/9/21/19131938/high-flying-trump-gets-727-jet-at-low-level-price/",
+    "sources": ["https://www.newyorker.com/magazine/1997/05/19/trump-solo"],
     "claimants": ["mansion-lender"],
     "art": "the-727",
     "at": {
@@ -950,10 +1136,22 @@
     "name": "40 Wall Street",
     "place": "Manhattan",
     "year": "1995",
-    "text": "You got it for $1 million. Earlier owners who could not make it work included Ferdinand Marcos.",
+    "what": "An office tower of 1929, near the Stock Exchange.",
+    "text": "An office tower of 1929 near the New York Stock Exchange. By 1995 it was nearly worthless, and you got it for about $1 million. Ferdinand Marcos was among the owners who had failed with it.",
+    "story": [
+      "Its earlier owners had included Marcos, the dictator of the Philippines, and a company from Hong Kong, and none had made it pay. You do not own the land, for which you pay rent. You repaired the building and filled it with tenants, and it became one of your best deals. The $1 million is your own figure.",
+      "On September 11, 2001, a few hours after the World Trade Center had been destroyed a few streets away, a New Jersey television station had you on the telephone. The reporter, Alan Marcus, asked whether 40 Wall Street had been damaged. You answered: \"40 Wall Street actually was the second-tallest building in downtown Manhattan. And it was, actually before the World Trade Center, was the tallest. And then when they built the World Trade Center, it became known as the second-tallest. And now it's the tallest.\"",
+      "It was not. 70 Pine Street, nearby, is 26 feet taller. Marcus said in 2016 that it had been \"Donald being Donald.\"",
+      "The building also became part of New York State's fraud case against you. In 2012 a bank had it valued at $220 million. Your own statement of what you were worth, in the same year, said $527 million."
+    ],
     "date": "1995",
     "source": "https://www.eastbaytimes.com/2004/06/23/trump-hopes-to-make-big-bucks-on-building/",
     "second_source": "https://www.nytimes.com/1995/07/12/business/about-real-estate-trump-to-buy-leasehold-at-40-wall-st.html",
+    "sources": [
+      "https://www.snopes.com/fact-check/trump-911-tallest-building/",
+      "https://ag.ny.gov/press-release/2022/attorney-general-james-sues-donald-trump-years-financial-fraud",
+      "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
+    ],
     "claimants": ["harry-diduck"],
     "art": "40-wall-street",
     "at": {
@@ -971,10 +1169,20 @@
     "name": "Miss Universe",
     "place": "New York",
     "year": "1996",
-    "text": "Three pageants in one purchase. Asked if they had cost tens of millions of dollars, you said, \"Why not?\"",
+    "what": "Three beauty pageants: Miss Universe, Miss USA and Miss Teen USA.",
+    "text": "Three beauty pageants in one purchase: Miss Universe, Miss USA and Miss Teen USA. Asked in 1996 whether they had cost tens of millions of dollars, you said, \"Why not?\"",
+    "story": [
+      "You bought them from the company ITT in October 1996, and would not say what you had paid. A newspaper had it from a source that the price was tens of millions of dollars.",
+      "In 2013 Miss Universe was held in Moscow. The hosts were Aras Agalarov, a Russian billionaire, and his son Emin, a pop singer, who sang at the show. They paid $6 million for the right to hold it and about $6 million more in costs, and got back about $2 million. For the pageant it was the best year that it had under you. Your own share was $2.3 million, according to your tax records.",
+      "\"TRUMP TOWER-MOSCOW is next,\" you wrote to the father after the show. It was never built. In 2016 the Agalarovs helped to set up the meeting in Trump Tower between your son and a Russian lawyer who was said to have \"dirt\" on Hillary Clinton."
+    ],
     "date": "1996-10-23",
     "source": "https://www.deseret.com/1996/10/24/19273261/trump-going-into-beauty-queen-business/",
     "second_source": "https://www.latimes.com/archives/la-xpm-1996-10-24-fi-57103-story.html",
+    "sources": [
+      "https://www.nytimes.com/interactive/2020/09/27/us/donald-trump-taxes.html",
+      "https://www.forbes.com/sites/danalexander/2020/08/20/trumps-business-partners-allegedly-involved-in-human-trafficking-mafia-matters-probable-money-laundering/"
+    ],
     "claimants": ["taj-253"],
     "art": "miss-universe",
     "at": {
@@ -992,10 +1200,19 @@
     "name": "World's Fair",
     "place": "Atlantic City",
     "year": "1996",
-    "text": "You spent $48 million turning it into a casino. Three years later you got permission to demolish it.",
+    "what": "The Trump Regency again, turned back into a casino.",
+    "text": "The Trump Regency, bought back and made a casino again for $48 million. It opened in 1996 as Trump World's Fair. Three years later you got permission to tear it down.",
+    "story": [
+      "It was the same building for the third time: the Playboy, then the Atlantis, then your Regency, which the bank took and you bought back with your shareholders' money.",
+      "In September 1999 the state let you close it and tear it down, to make room for a \"world-class signature property.\""
+    ],
     "date": "1996-05",
     "source": "https://www.nytimes.com/1999/09/24/nyregion/metro-business-trump-is-allowed-to-demolish-casino.html",
     "second_source": "https://www.nytimes.com/1996/05/12/nyregion/new-jersey-co-presenting-a-brand-new-sort-of-trump-casino.html",
+    "sources": [
+      "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+      "https://www.nytimes.com/1995/06/14/business/company-news-trump-re-acquires-atlantic-city-s-regency-hotel.html"
+    ],
     "claimants": ["taj-bondholders"],
     "art": "worlds-fair",
     "at": {
@@ -1013,10 +1230,17 @@
     "name": "The GM Building",
     "place": "Fifth Avenue",
     "year": "1998",
-    "text": "Of the $878 million it cost, $11 million came from you.",
+    "what": "An office tower that fills a whole block of Fifth Avenue.",
+    "text": "The General Motors Building fills a whole block of Fifth Avenue, opposite Central Park. It cost $878 million in 1998. Your partner put in $211 million. You put in $11 million.",
+    "story": [
+      "The partner was Conseco, an insurance company from Indiana, and the rest was borrowed. For your $11 million you had half of the building. You told The New York Times that it was \"probably the greatest real estate asset in the world.\"",
+      "Then you put your name on it: five gold letters, four feet high, across the front, and four smaller sets for the corners, \"in case anyone missed them,\" as The New Yorker wrote. You told the magazine that the letters were only two feet high, \"probably the first time in his life that he has played down the size of something he owns.\" It was nothing personal, you said, just business.",
+      "The partners fell out. In 2003 arbitrators ordered you to sell your half to Conseco for $15.6 million, and in the end the two of you agreed to sell the building."
+    ],
     "date": "1998-05-29",
     "source": "https://www.insurancejournal.com/news/east/2003/06/16/29868.htm",
     "second_source": "https://www.nytimes.com/1998/05/31/nyregion/trump-buying-the-landmark-gm-building.html",
+    "sources": ["https://www.newyorker.com/magazine/1999/08/16/master-builders"],
     "claimants": ["conseco"],
     "art": "gm-building",
     "at": {
@@ -1034,10 +1258,22 @@
     "name": "World Tower",
     "place": "United Nations Plaza",
     "year": "2001",
-    "text": "You billed it as 90 stories. It has 72.",
+    "what": "An apartment tower across the street from the United Nations.",
+    "text": "An apartment tower across the street from the United Nations, opened in 2001. You sold it as 90 stories and 900 feet. The plans said 72 stories and 861 feet.",
+    "story": [
+      "You announced it in 1998 as the tallest residential building in the world. You did not hide how you had got to 90: you divided the height by ten feet, where a real floor is higher than that. One man on the \"50th\" floor said: \"There are 40 buttons beneath us.\" It was the trick that you had used at Trump Tower twenty years before.",
+      "You could build so high because of a rule about air. In New York the owner of a low building can sell the height that he has not used. \"In an uncharacteristically quiet manner,\" as The New York Times put it, you bought it from the neighbors, among them the Church of the Holy Family and the Japan Society. By the time the richer neighbors, who included the television newsman Walter Cronkite, found out how tall the tower would be, you had your permits. They fought it, and it was built all the same.",
+      "\"People are very happy,\" you said. \"They like to have apartments that have height, the psychology of it.\""
+    ],
     "date": "2001",
     "source": "https://www.france24.com/en/20170919-feuds-flattery-trump-quirky-history-with-un",
     "second_source": "https://www.newyorker.com/magazine/1999/02/22/zone-defense",
+    "sources": [
+      "https://www.nytimes.com/1998/10/16/nyregion/trump-starts-a-new-tower-near-the-un.html",
+      "https://www.nytimes.com/1998/12/20/nyregion/big-names-line-up-against-trump-tower-near-un.html",
+      "https://web.archive.org/web/2016/http://www.nytimes.com/2003/05/08/garden/for-tower-residents-a-new-math.html",
+      "https://nypost.com/2019/09/14/nyc-developers-constantly-lie-about-how-tall-their-buildings-are/"
+    ],
     "claimants": ["hyatt-rent"],
     "art": "trump-world-tower",
     "at": {
@@ -1054,7 +1290,12 @@
     "name": "The Apprentice",
     "place": "Trump Tower",
     "year": "2004",
-    "text": "18.49 million people watched the first one. At nine o'clock, 27.48 million were watching CSI.",
+    "what": "A reality show on NBC, with you as the boss.",
+    "text": "A reality show on NBC, with you as the boss. 18.49 million people watched the first one, on January 8, 2004. At nine o'clock, 27.48 million were watching CSI.",
+    "story": [
+      "It was first shown on a Thursday, right after Friends, from 8:37 to 9:59 in the evening. It was the best start for a new show in a year.",
+      "It was not the most watched show of the evening. From nine o'clock CBS had CSI, a drama about detectives, with nine million more."
+    ],
     "date": "2004-01-08",
     "source": "https://variety.com/2004/tv/news/nbc-s-apprentice-gets-off-to-fast-start-1117898177/",
     "claimants": [],
