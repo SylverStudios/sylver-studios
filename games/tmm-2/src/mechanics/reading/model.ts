@@ -117,7 +117,7 @@ function show(state: GameState, item: Item): GameState {
   });
 }
 
-/** Something happened: a moment on the screen, and a page in the book if it belongs there. */
+/** Something happened: a receipt or a moment on the screen, and a page in the book if it belongs there. */
 export function tell(state: GameState, id: string, paid = 0): GameState {
   const { seen } = reading.of(state);
   if (seen.includes(id)) {
@@ -128,7 +128,7 @@ export function tell(state: GameState, id: string, paid = 0): GameState {
   return chapterOf(id) ? file(shown, item) : shown;
 }
 
-/** What comes with a decision has a card, which says it all, so nothing comes up just ahead of that. */
+/** What comes with a decision has a card, which says it all, so nothing is printed just ahead of that. */
 function bought(state: GameState, thing: string): GameState {
   const id = `thing/${thing}`;
   const { seen } = reading.of(state);
@@ -187,6 +187,9 @@ function hear(state: GameState, event: GameEvent): GameState {
       if (event.from === secondTerm.id && event.who) {
         const page = PAGES.get(event.what);
         return page ? tell(state, `${page}/${event.who}`, event.paid) : state;
+      }
+      if (event.from === works.id && event.who) {
+        return event.what === "upgraded" ? tell(state, `golden/${event.who}`) : state;
       }
       const ending = event.from === "cronies" ? ENDINGS.get(event.what) : undefined;
       return ending && event.who ? part(state, ending, event.who, event.paid) : state;

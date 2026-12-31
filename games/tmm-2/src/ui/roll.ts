@@ -50,7 +50,11 @@ export class Roll {
   }
 
   by(pixels: number): void {
-    this.goal = this.within((this.goal ?? this.now) + pixels);
+    this.to((this.goal ?? this.now) + pixels);
+  }
+
+  to(at: number): void {
+    this.goal = this.within(at);
   }
 
   /** `act` is what a press there would do. It does it as the finger lifts, unless that has moved the card. */

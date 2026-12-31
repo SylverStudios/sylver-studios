@@ -25,7 +25,7 @@ import { upgradeFor } from "../../../src/mechanics/works/upgrades.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hasWords, textsOf } from "./look.ts";
+import { hasWords, pageOf, textsOf } from "./look.ts";
 import type { Asked } from "./stage.ts";
 import { openRow } from "./receipts.ts";
 import { STATES } from "./states.ts";
@@ -76,6 +76,24 @@ async function turnTo(actor: Actor, text: string): Promise<void> {
   }
 }
 
+/** Scrolls a page of RECEIPTS until the first of the words is in sight. */
+async function turnPageTo(actor: Actor, text: string): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    const page = pageOf();
+    const seen = page?.window;
+    const at = textsOf(actor.scene).find((each) => hasWords(each.text, text))?.rect;
+    if (!page || !seen || !at) {
+      return;
+    }
+    const whole = at.y + at.height <= seen.y + seen.height;
+    if (whole || at.y <= seen.y + 30) {
+      return;
+    }
+    page.key("ArrowDown");
+    await actor.play(0.1);
+  }
+}
+
 /** Every answer comes out one way or another by luck. Here it comes out the way that is looked at. */
 async function tell(actor: Actor, thing: string, which: number, outcome: number, asked: Asked) {
   await ask(actor, thing);
@@ -98,6 +116,7 @@ function placeFor(id: string): Save {
   const [kind, which = "", era] = id.split("/");
   switch (kind) {
     case "thing":
+    case "golden":
       return halfway(thingOf(which).era, { mechanics: { works: { done: bought(which) } } });
     case "decision": {
       const card = dilemmaOf(which);
@@ -126,7 +145,15 @@ function placeFor(id: string): Save {
   }
 }
 
-/** Something has just happened, and the map says so. */
+/** Something has just happened, and is on the strip of receipts. */
+async function receipt(actor: Actor, id: string): Promise<null> {
+  await actor.begin(placeFor(id));
+  await actor.tell(id);
+  await actor.play(2);
+  return null;
+}
+
+/** Something has just happened, and the screen says so. */
 async function moment(actor: Actor, id: string): Promise<number | null> {
   await actor.begin(placeFor(id));
   await actor.tell(id);
@@ -144,7 +171,7 @@ async function story(actor: Actor, id: string): Promise<null> {
       return null;
     }
   }
-  if (kind === "thing" || kind === "clipping" || momentOf(actor.state, { id, paid: 0 })) {
+  if (momentOf(actor.state, { id, paid: 0 })) {
     await actor.tell(id);
     await actor.more();
     return null;
@@ -236,6 +263,7 @@ const ACTS: Acts = {
     tell(actor, which, Number(say), Number(outcome), asked),
   story: (actor, { all }) => story(actor, all),
   moment: (actor, { all }) => moment(actor, all),
+  strip: (actor, { all }) => receipt(actor, all),
   async book(actor, { all }) {
     const [, which] = all.split("/");
     await actor.begin(placeFor(all));
@@ -545,5 +573,6 @@ export async function act(actor: Actor, asked: Asked): Promise<number | null> {
   if (name !== "loading" && !isUp(actor, asked.text)) {
     await actor.ask(asked.id, asked.text);
   }
+  await turnPageTo(actor, asked.text);
   return stays ?? null;
 }

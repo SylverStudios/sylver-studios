@@ -1,4 +1,5 @@
 import type { EraId } from "../../src/economy/eras.ts";
+import type { Rect } from "../../src/layout.ts";
 import type { Game, Seen } from "./game.ts";
 import { bought, halfway } from "./staging.ts";
 import type { Save } from "./staging.ts";
@@ -8,6 +9,8 @@ export interface Scene {
   about: string;
   /** What he starts from. Null is somebody who has never played. */
   save: Save | null;
+  /** Words of the game, and what it says in place of them, for what nobody has written yet. */
+  says?: readonly [was: string, now: string];
   /** From the opening card to the moment itself. Unless given, he presses it away and looks around for a second. */
   steps?: (game: Game) => Promise<void>;
   /** Whether that is really what came up. The era is looked at anyway. */
@@ -130,6 +133,92 @@ const barPage = (id: Parameters<Game["open"]>[0], about: string): Scene => ({
   },
   shows: nothingUp,
 });
+
+/** Nothing has happened to him yet that he would be told about. */
+const UNTOLD = { seen: [], book: [], unread: [] };
+const NOBODY = halfway("trust-fund-kid", {
+  cash: 1e6,
+  working: [],
+  cronies: {},
+  mechanics: { reading: UNTOLD, works: { quiet: 1e6 } },
+});
+
+/** What he has yet to buy for the receipts. The jet is on the first tab, and the rest come one after another at the top of the second. */
+const PICKED = new Set([
+  "jet",
+  "photo-book",
+  "trading-cards",
+  "the-suit",
+  "sneakers",
+  "fight-shoes",
+  "watch",
+  "bible",
+]);
+const buysNext = (more: { quiet: number; waiting?: ReadonlyArray<string> }): Save =>
+  halfway("exile", {
+    cash: 1e23,
+    mechanics: {
+      reading: UNTOLD,
+      works: { done: bought("election-2024", 1).filter((id) => !PICKED.has(id)), ...more },
+    },
+  });
+/** So many things bought, and so many of them on the strip when the picture is taken. */
+const receipts = (
+  about: string,
+  buys: number,
+  left: number,
+  then: (game: Game) => Promise<void> = async () => {},
+): Scene => ({
+  about,
+  save: buysNext({ quiet: 1e6 }),
+  async steps(game) {
+    await start(game);
+    for (let i = 0; i < buys; i++) {
+      if (i === 1) {
+        await game.press("0");
+      }
+      await game.press("1");
+      await game.play(i === 0 ? 1.6 : 0.5);
+    }
+    await game.play(1);
+    await then(game);
+  },
+  shows: ({ strip }) => strip.length === left,
+});
+
+/** The end of what the longest page in RECEIPTS says first. */
+const LAST = "Then you explained the message.";
+/** That page, with its first text told so many times over. */
+const page = (about: string, times: number, then: (game: Game) => Promise<void>): Scene => {
+  const id = "decision/the-jacket/1/1";
+  return {
+    about,
+    save: halfway("second-term", {
+      mechanics: { reading: { ...UNTOLD, book: [{ id, paid: 0 }], unread: [id] } },
+    }),
+    ...(times > 1 && {
+      says: [LAST, Array.from({ length: times }, () => `${LAST} ${TOLD}`).join(" ")] as const,
+    }),
+    async steps(game) {
+      await start(game);
+      await game.open("receipts");
+      const { x, y } = cardIn(game);
+      await game.tap({ x: x + 60, y: y + 86, width: 0, height: 0 });
+      await game.play(0.5);
+      await then(game);
+    },
+    // Nothing is new once the page has been open.
+    shows: ({ state }) => JSON.stringify(state.mechanics["reading"]).includes('"unread":[]'),
+  };
+};
+const TOLD =
+  "On Friday you said that you could not do it through an executive order. On Wednesday you did it through an executive order.";
+/** The card that a page of the bar is on. */
+const cardIn = ({ size: { width, height, ratio, scale } }: Game): Rect => {
+  const [across, tall] = [(width * ratio) / scale, (height * ratio) / scale];
+  const card = { width: Math.min(420, across - 12), height: Math.min(300, tall - 12) };
+  return { ...card, x: (across - card.width) / 2, y: (tall - card.height) / 2 };
+};
 
 /** Every scene there is, by its name. `--list` prints them, and the README says how to add one. */
 export const SCENES = {
@@ -271,41 +360,117 @@ export const SCENES = {
   case: served("exile", "case-boxes", "A card with a case that is served on him"),
 
   moment: {
-    about: "He has just bought something, and the map says so",
-    save: halfway("casinos", { cash: 1e12 }),
+    about: "He has just hired somebody, and the row says so",
+    save: NOBODY,
     async steps(game) {
       await start(game);
-      await game.press("1");
+      await game.press("f");
       await game.until(({ moments }) => moments.length > 0);
       await game.play(1);
     },
-    shows: ({ moments }) => moments.some((id) => id.startsWith("thing/")),
-  },
-  moments: {
-    about: "Several things have happened at once",
-    save: halfway("second-term", { cash: 1e30 }),
-    async steps(game) {
-      await start(game);
-      for (let i = 0; i < 3; i++) {
-        await game.press("1");
-        await game.play(0.7);
-      }
-      await game.play(1);
-    },
-    shows: ({ moments }) => moments.length >= 2,
+    shows: ({ moments }) => moments.includes("hired/fred-trump"),
   },
   story: {
     about: "MORE on a moment has opened its story",
-    save: halfway("casinos", { cash: 1e12 }),
+    save: NOBODY,
+    async steps(game) {
+      await start(game);
+      await game.press("f");
+      await game.until(({ moments }) => moments.length > 0);
+      await game.play(1);
+      await game.more("hired/fred-trump");
+    },
+    shows: ({ story }) => story === "hired/fred-trump",
+  },
+
+  "receipt-none": receipts("The printer with nothing in it", 0, 0),
+  "receipt-one": receipts("A receipt, and nothing behind it", 1, 1),
+  "receipt-three": receipts("Two more wait behind it", 3, 3),
+  "receipt-full": receipts("Three more wait behind it, so the printer is full", 4, 4),
+  "receipt-away": receipts(
+    "One that found it full is on its way to RECEIPTS",
+    4,
+    4,
+    async (game) => {
+      await game.press("1");
+      await game.play(0.45);
+    },
+  ),
+  "receipt-torn": receipts("He has torn one off, and it is on its way", 3, 2, async (game) => {
+    await game.press("Enter");
+    await game.play(0.7);
+  }),
+  "receipt-longest": receipts("The longest one, with three behind it", 4, 4, async (game) => {
+    while ((await game.seen()).strip[0] !== "thing/fight-shoes") {
+      await game.press("Enter");
+      await game.play(2);
+      await game.press("1");
+      await game.play(1);
+    }
+    await game.play(1);
+  }),
+  "receipt-rests": receipts("Four of them, a minute later", 4, 4, async (game) => {
+    // One press keeps him awake.
+    await game.play(30);
+    await game.press("Space");
+    await game.play(30);
+  }),
+  "receipt-asleep": receipts("He is asleep, and it waits in the dark", 1, 1, (game) =>
+    game.play(124),
+  ),
+  "receipt-golden": {
+    ...golden(
+      "casinos",
+      ["trump-world-tower", "gm-building", "40-wall-street", "the-727"],
+      1e12,
+      {},
+      "worlds-fair",
+    ),
+    about: "What a golden upgrade was",
+    async steps(game) {
+      await start(game);
+      for (const key of "1234567") {
+        if ((await game.seen()).strip.length === 0) {
+          await game.press(key);
+          await game.play(0.3);
+        }
+      }
+      await game.play(2);
+    },
+    shows: ({ strip }) => strip[0]?.startsWith("golden/") ?? false,
+  },
+  "receipt-card": {
+    ...receipts("A decision has sent the paper up into the printer", 1, 1, async (game) => {
+      await game.until(({ card: up }) => up);
+      await game.play(1);
+    }),
+    save: buysNext({ waiting: ["ticker"], quiet: 6 }),
+  },
+  "receipt-more": receipts("MORE on a receipt has opened its page in RECEIPTS", 1, 0, (game) =>
+    game.file(),
+  ),
+  "page-longest": page("The longest page there is in RECEIPTS", 1, async () => {}),
+  "page-long": page("A page in RECEIPTS that is several times as long", 9, async () => {}),
+  "page-long-middle": page("The same page, halfway down", 9, async (game) => {
+    const { x, y, width, height } = cardIn(game);
+    await game.tap({ x: x + width - 39, y: y + height / 2 + 30, width: 0, height: 0 });
+    await game.play(1);
+  }),
+  "page-long-end": page("The same page, at its end", 9, async (game) => {
+    await game.press("End");
+    await game.play(1);
+  }),
+  "receipt-crony": {
+    about: "A receipt and a few words about somebody at once",
+    save: { ...NOBODY, cash: 1e6 },
     async steps(game) {
       await start(game);
       await game.press("1");
-      await game.until(({ moments }) => moments.length > 0);
-      await game.play(1);
-      const [moment = ""] = (await game.seen()).moments;
-      await game.more(moment);
+      await game.play(2);
+      await game.press("f");
+      await game.play(1.5);
     },
-    shows: ({ story }) => story.startsWith("thing/"),
+    shows: ({ moments, strip }) => moments.length > 0 && strip.length > 0,
   },
 
   "cronies-none": {

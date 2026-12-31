@@ -8,10 +8,12 @@ import { achievements } from "../achievements/slot.ts";
 import { VISITORS } from "../visitors/visitors.ts";
 import { visitors } from "../visitors/slot.ts";
 import { THINGS, thingOf } from "../works/things.ts";
-import { buy, putAway, works } from "../works/model.ts";
-import { MOMENT_KINDS } from "./moment-kinds.ts";
+import { buy, putAway, upgrade, works } from "../works/model.ts";
+import { UPGRADES } from "../works/upgrades.ts";
+import { MOMENT_KINDS, RECEIPT_KINDS } from "./moment-kinds.ts";
 import { momentOf } from "./moments.ts";
 import { readingOf } from "./readings.ts";
+import { slipOf } from "./slips.ts";
 import { read, reading, tell } from "./model.ts";
 import { FIGHTS, JUDGES, TRIBUTES_GIVEN } from "../second-term/facts.ts";
 
@@ -52,6 +54,14 @@ describe("receipts", () => {
     expect(news(once)).toEqual(["thing/shore-haven"]);
     const again = tell(restart(once), "thing/shore-haven");
     expect([news(again), book(again)]).toEqual([["thing/shore-haven"], ["thing/shore-haven"]]);
+  });
+
+  it("prints a golden upgrade once, on the line of its thing", () => {
+    const { thing, needs } = UPGRADES[0]!;
+    const done = works.put({ ...fresh, cash: 1e12 }, { done: [thing], more: { [thing]: needs } });
+    const golden = upgrade(tell(done, `thing/${thing}`), thingOf(thing))!;
+    expect(news(golden)).toEqual([`thing/${thing}`, `golden/${thing}`]);
+    expect(unread(golden), "with the last word on it").toEqual([`golden/${thing}`]);
   });
 
   it("tells how somebody went the first time in an era, and not again", () => {
@@ -104,34 +114,46 @@ describe("receipts", () => {
   });
 
   it("has words for everything that can happen", () => {
-    const kept = [
+    const printed = [
       ...THINGS.map(({ id }) => `thing/${id}`),
-      ...PEOPLE.flatMap(({ id, left }) => [
-        ...["hired", "fired", "left", "goodbye"].map((kind) => `${kind}/${id}`),
-        ...(left ? [`left/${id}/${left.era}`] : []),
-      ]),
+      ...UPGRADES.map(({ thing }) => `golden/${thing}`),
       ...VISITORS.flatMap(({ id, quotes }) => [
         `clipping/${id}`,
         ...quotes.map((_, i) => `clipping/${id}/${i}`),
       ]),
       ...TRIBUTES_GIVEN.map(({ id }) => `tribute/${id}`),
       ...FIGHTS.map(({ state }) => `fight/${state}`),
-      ...JUDGES.flatMap(({ id }) => [`blocked/${id}`, `ruled/${id}`]),
+      ...JUDGES.map(({ id }) => `ruled/${id}`),
     ];
-    for (const id of [...kept, ...ACHIEVEMENTS.map((each) => `achievement/${each.id}`)]) {
-      const { title = "", parts = [] } = readingOf({ id, paid: 0 }) ?? {};
+    const told = [
+      ...PEOPLE.flatMap(({ id, left }) => [
+        ...["hired", "fired", "left", "goodbye"].map((kind) => `${kind}/${id}`),
+        ...(left ? [`left/${id}/${left.era}`] : []),
+      ]),
+      ...JUDGES.map(({ id }) => `blocked/${id}`),
+      ...ACHIEVEMENTS.map((each) => `achievement/${each.id}`),
+    ];
+    for (const id of [...printed, ...told]) {
+      const { title = "", parts = [], sources = [] } = readingOf({ id, paid: 0 }) ?? {};
       expect(title, id).not.toBe("");
       expect(parts.length, `${id} has more to say than its moment`).toBeGreaterThan(0);
       parts.forEach(({ text }) => expect(text, id).not.toBe(""));
+      expect(sources.length, `${id} can be looked up`).toBeGreaterThan(0);
     }
     const brief = ["first-cent", "woken", "unsaved"];
-    for (const id of [...kept, ...brief]) {
+    for (const id of printed) {
+      const { name = "", text = "" } = slipOf({ id, paid: 0 }) ?? {};
+      expect([name, text], id).not.toContain("");
+    }
+    for (const id of [...told, ...brief]) {
       const { name = "", words = "" } = momentOf(fresh, { id, paid: 0 }) ?? {};
       expect(name, id).not.toBe("");
       expect(words.length, `${id}: ${words}`).toBeLessThan(90);
     }
-    const kinds = new Set([...kept, ...brief, "achievement/"].map((id) => id.split("/")[0]));
-    expect(kinds, "every kind is looked at here").toEqual(new Set(MOMENT_KINDS));
+    const kinds = new Set([...printed, ...told, ...brief].map((id) => id.split("/")[0]));
+    expect(kinds, "every kind is looked at here").toEqual(
+      new Set([...MOMENT_KINDS, ...RECEIPT_KINDS]),
+    );
     expect(readingOf({ id: "thing/greenland", paid: 0 })).toBeNull();
   });
 });

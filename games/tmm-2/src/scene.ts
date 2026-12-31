@@ -270,7 +270,7 @@ export class GameScene extends Phaser.Scene {
     this.dusk = new Dusk(this);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
-    this.overlays = new Overlays(this, this.audio);
+    this.overlays = new Overlays(this, this.audio, () => this.settings.now.reducedMotion);
     this.overlays.fill(
       "settings",
       settingsPage(
@@ -293,7 +293,7 @@ export class GameScene extends Phaser.Scene {
       "keys",
       keysPage(this, () => this.session.state.era),
     );
-    this.overlays.fill("changelog", changelogPage(this, this.audio));
+    this.overlays.fill("changelog", changelogPage(this, this.audio, this.overlays.leaf));
     this.createButtons();
     this.createDock();
     this.hush = new Hush(this, [this.trump.zone, ...(BAR_STAYS_AWAKE ? this.dock.zones : [])]);
@@ -333,17 +333,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private makeViews(stage: Stage): Views {
-    receipts(stage);
-    this.moments = moments(stage, (place, which) => {
+    const book = receipts(stage, (id) => this.moments.holds(id));
+    this.moments = moments(stage, book, (place, which) => {
       switch (place) {
         case "thing":
           return this.map.boundsOf(which);
         case "crony":
           return this.lineup.boundsOf(which);
-        case "state":
-          return { ...this.map.locate(which), width: 0, height: 0 };
-        case "crossing":
-          return { ...stage.crossed, width: 0, height: 0 };
         default:
           return null;
       }
@@ -519,11 +515,11 @@ export class GameScene extends Phaser.Scene {
       dusk: this.dusk,
       shop: this.shop,
       overlays: this.overlays,
+      dock: this.dock,
       map: this.map,
       trump: this.trump,
       bubble: this.bubble,
       settings: this.settings.now,
-      crossed: { x: 0, y: 0 },
       landed: null,
       arrived: null,
       greeted: this.greeted,
@@ -874,8 +870,8 @@ export class GameScene extends Phaser.Scene {
       if (this.overlays.open) {
         if (event.key === "Escape") {
           this.overlays.close();
-        } else if (!event.repeat) {
-          this.overlays.key(event.key);
+        } else {
+          this.overlays.key(event.key, event.repeat);
         }
         return;
       }

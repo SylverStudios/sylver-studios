@@ -506,6 +506,12 @@ export const STATES: States = {
     await actor.begin(halfway("second-term", { gone: [] }));
     await actor.tell(ids.join("/"), ids[0] === "blocked" ? 5e5 : 0);
   },
+  /** On the strip of receipts. */
+  async strip(actor, ids) {
+    await actor.begin(halfway("second-term"));
+    await actor.tell(ids.join("/"));
+    await actor.play(2);
+  },
   async goodbyes(actor) {
     await actor.begin(halfway("second-term"));
     actor.put((state) =>

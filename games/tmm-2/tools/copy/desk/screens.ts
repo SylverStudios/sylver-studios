@@ -196,7 +196,7 @@ class Screen {
   }
 
   private report(seen: Seen, before: Seen | undefined): void {
-    const { places, lines, cut, scrolls, fills, staysMs, readMs } = seen;
+    const { places, lines, cut, scrolls, onPage, fills, staysMs, readMs } = seen;
     const { length: lost } = this.frame.contentWindow?.stopwatch.lost ?? [];
     const gaps =
       lost > 0
@@ -221,6 +221,7 @@ class Screen {
       ...gaps,
       { text: `${lines} ${lines === 1 ? "line" : "lines"}.${was}` },
       ...(cut ? [{ text: "Some of it is cut off.", wrong: true }] : []),
+      ...(onPage ? [{ text: "Its page scrolls, and is turned to these words." }] : []),
       ...(scrolls
         ? [{ text: "The card is full, so he has to scroll for the rest.", wrong: true }]
         : full !== null

@@ -24,8 +24,8 @@ async function take(
   { scene, size }: Shot,
   looks: boolean,
 ): Promise<Buffer> {
-  const { save, steps, shows, about }: Scene = SCENES[scene];
-  const game = await Game.open(context, { url, size, save });
+  const { save, says, steps, shows, about }: Scene = SCENES[scene];
+  const game = await Game.open(context, { url, size, save, says });
   const { era } = (await game.seen()).state;
   const wanted = save?.era ?? "trust-fund-kid";
   if (era !== wanted) {
@@ -42,8 +42,8 @@ async function take(
     throw new Error(`The game threw: ${game.errors.join("; ")}`);
   }
   if (!shows(seen)) {
-    const { card, story, moments, room: row, arrived } = seen;
-    const up = { era: seen.state.era, card, story, moments, arrived, room: row };
+    const { card, story, moments, strip, room: row, arrived } = seen;
+    const up = { era: seen.state.era, card, story, moments, strip, arrived, room: row };
     throw new Error(`It does not show this: ${about}. What is up is ${JSON.stringify(up)}`);
   }
   const picture = looks ? await game.picture() : Buffer.alloc(0);

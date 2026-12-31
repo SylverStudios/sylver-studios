@@ -24,7 +24,7 @@ export function keyList(era: EraId): KeyList {
       ...(reached(era, "apprentice") ? [["P", "Post something"] as const] : []),
       ["E", "Catch what flies by"],
       ["ARROWS", "Pick left or right"],
-      ["ENTER", "Put a card away"],
+      ["ENTER", "Tear off a receipt, or put a card away"],
       ["ESC", "Close a page"],
     ],
     people: PEOPLE.filter((def) => isAround(def, era)).map(

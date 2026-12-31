@@ -3,7 +3,9 @@ import { lingerOf } from "../../../src/audio/linger.ts";
 import { layout } from "../../../src/layout.ts";
 import type { Rect } from "../../../src/layout.ts";
 import type { GameScene } from "../../../src/scene.ts";
-import { Roll } from "../../../src/mechanics/works/roll.ts";
+import { Roll } from "../../../src/ui/roll.ts";
+import { GOES_ON } from "../../../src/mechanics/reading/sheet.ts";
+import { Scroller } from "../../../src/ui/scroller.ts";
 import { PIECES } from "./given-pieces.ts";
 import { before, hook } from "./hook.ts";
 import type { Asked } from "./stage.ts";
@@ -24,6 +26,13 @@ before(Roll.prototype, "fit", (_, last: number) => {
   rolls = last;
 });
 
+/** The page of RECEIPTS that is up, if it is one of those that scroll. */
+let pages: Scroller | null = null;
+before(Scroller.prototype, "show", (self, ..._: Parameters<Scroller["show"]>) => {
+  pages = self;
+});
+export const pageOf = (): Scroller | null => (pages?.window ? pages : null);
+
 /** What became of the words on the screen. Every place is in the game's own pixels. */
 export interface Seen {
   /** Where they are. None if they did not come up. */
@@ -36,6 +45,8 @@ export interface Seen {
   cut: boolean;
   /** Its card is as tall as it may be, and the rest is reached by scrolling. */
   scrolls: boolean;
+  /** It is on a page that is meant to scroll. */
+  onPage: boolean;
   /** Of the height that a card may have here, how much it takes, from 0 to 1. Null where it is on no card. */
   fills: number | null;
   /** How long the game leaves it up, in milliseconds, and how long it gives anybody to read as much once. Null where it stays. */
@@ -102,7 +113,21 @@ export function textsOf(scene: GameScene): ReadonlyArray<Printed> {
           width: wide,
           height: tall,
         };
-        all.push({ text: each.text, rect, lines });
+        const first = each.name === GOES_ON ? all.pop() : undefined;
+        all.push(
+          first
+            ? {
+                text: `${first.text} ${each.text}`,
+                rect: {
+                  x: Math.min(first.rect.x, rect.x),
+                  y: first.rect.y,
+                  width: Math.max(first.rect.width, rect.width),
+                  height: rect.y + rect.height - first.rect.y,
+                },
+                lines: first.lines + lines,
+              }
+            : { text: each.text, rect, lines },
+        );
       }
     }
   };
@@ -148,6 +173,7 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
   const card = floor ?? scene["tips"].card();
   const most = floor ? bubble.clear.height : height;
   const screen = { x: 0, y: 0, width, height };
+  const page = pageOf()?.window ?? null;
   // Where the rest of it is behind something else on the same card, that is as far as it is seen.
   const seen = found.map((one) => {
     const { rect } = one;
@@ -162,7 +188,13 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
           each.x + each.width > rect.x &&
           !past(each, floor ?? screen),
       );
-    return { ...rect, height: Math.min(rect.height, ...under.map(({ y }) => y - rect.y - 4)) };
+    const top = Math.max(rect.y, page?.y ?? rect.y);
+    const ends = [
+      rect.y + rect.height,
+      ...(page ? [page.y + page.height] : []),
+      ...under.map(({ y }) => y - 4),
+    ];
+    return { ...rect, y: top, height: Math.max(0, Math.min(...ends) - top) };
   });
   return {
     places: seen,
@@ -172,11 +204,13 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
     cut:
       found.length > 0 &&
       !floor &&
+      !page &&
       // A box made of HTML is over all of the game.
       found.every((one) =>
         past(one.rect, printed.includes(one) ? frameOf(one.rect, scene) : screen),
       ),
     scrolls: floor !== null && rolls > 0,
+    onPage: page !== null,
     fills: card ? Math.min(1, card.height / most) : null,
     staysMs,
     readMs: lingerOf(text) / 2,
