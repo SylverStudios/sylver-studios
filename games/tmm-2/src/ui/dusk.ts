@@ -36,7 +36,9 @@ export class Dusk {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    scene.textures.remove(KEY);
+    if (scene.textures.exists(KEY)) {
+      scene.textures.remove(KEY);
+    }
     this.texture = scene.textures.createCanvas(KEY, 8, 8)!;
     this.veil = scene.add.image(0, 0, KEY).setOrigin(0).setDepth(DEPTH.night).setAlpha(0);
   }
