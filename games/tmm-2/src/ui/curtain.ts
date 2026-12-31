@@ -19,11 +19,12 @@ export const printed = ({ quote, where }: Said): readonly [quote: string, where:
   `– DONALD TRUMP, ${where.toUpperCase()}`,
 ];
 
-/** Breaks the lines between two sentences if that takes no more of them, and otherwise so that they are about as long as each other and no word stands alone. */
+/** Gives each sentence a line of its own if that takes no more of them. Otherwise the lines are about as long as each other, and no word stands alone. */
 export function balance(line: Phaser.GameObjects.BitmapText, room: number): void {
   const words = line.text.replaceAll("\n", " ");
   const { height } = line.setText(words).setMaxWidth(room);
-  if (line.setText(words.replaceAll(". ", ".\n")).height > height) {
+  const sentences = line.setMaxWidth(0).setText(words.replaceAll(". ", ".\n"));
+  if (sentences.width > room || sentences.height > height) {
     line.setText(words);
   }
   let width = room;
