@@ -27,8 +27,9 @@ export function balance(line: Phaser.GameObjects.BitmapText, room: number): void
   if (sentences.width > room || sentences.height > height) {
     line.setText(words);
   }
+  const least = line.setMaxWidth(room).height;
   let width = room;
-  while (width > room / 2 && line.setMaxWidth(width - 4).height <= height) {
+  while (width > room / 2 && line.setMaxWidth(width - 4).height === least) {
     width -= 4;
   }
   line.setMaxWidth(width);
