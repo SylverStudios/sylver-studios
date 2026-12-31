@@ -1904,17 +1904,17 @@
   {
     "id": "q-20001219-my-names-donald-and-you-probably",
     "type": "quote",
-    "text": "My name's Donald and you probably don't know me, but I was watching Maury's show the other day and I must tell you, you really hit me right here.",
+    "text": "Don't ever play him in golf, he's very, very good, believe me.",
     "speaker": "Donald Trump",
     "date": "2000-12-19",
-    "source_url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-maury-show-december-19-2000/#6",
+    "source_url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-maury-show-december-19-2000/#7",
     "era": "casinos",
     "topics": ["celebrities"],
     "note": "Interview: Donald Trump on Maury - December 19, 2000",
     "verified_against": "Factbase transcript",
-    "length": 145,
-    "long": true,
-    "ticker": false
+    "length": 62,
+    "long": false,
+    "ticker": true
   },
   {
     "id": "q-20010724-now-im-a-rich-guy-youre",
