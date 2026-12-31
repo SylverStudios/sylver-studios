@@ -41,6 +41,8 @@ export interface Layout {
 const TICKER = 24;
 const CRONIES = 84;
 const CASH = 60;
+/** On a phone what he makes is beside his money, not under it. */
+const CASH_ROW = 44;
 /** The buttons of the dock from the left: what there is to read about his game, then what he hears, then the rest. */
 export const DOCK = [
   "receipts",
@@ -110,7 +112,7 @@ export function layout(width: number, height: number): Layout {
     };
   }
   // What he presses most is where his thumbs are: the shop on the left, himself on the right.
-  const top = CASH + PLATE;
+  const top = CASH_ROW + PLATE;
   const spare = body - top - CRONIES - 3 - STAGE - (width < FINE.from ? 0 : FINE.more);
   const land = Math.min(
     LAND.most,
@@ -121,9 +123,9 @@ export function layout(width: number, height: number): Layout {
   const plate = width - DOCK_SIZE.width - 12;
   const trump = { x: left, y: stage, width: width - left, height: body - stage };
   return {
-    cash: { x: 0, y: 2, width, height: CASH - 2 },
-    era: { x: 4, y: CASH, width: plate, height: PLATE },
-    dock: { x: width - DOCK_SIZE.width - 4, y: CASH, ...DOCK_SIZE },
+    cash: { x: 0, y: 2, width, height: CASH_ROW - 2 },
+    era: { x: 4, y: CASH_ROW, width: plate, height: PLATE },
+    dock: { x: width - DOCK_SIZE.width - 4, y: CASH_ROW, ...DOCK_SIZE },
     map: { x: 4, y: top, width: width - 8, height: land },
     cronies: { x: 4, y: top + land, width: width - 8, height: CRONIES },
     croniesFrom: 4,
