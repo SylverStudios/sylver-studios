@@ -221,12 +221,16 @@ const view: MakeView = (stage) => {
       y: Math.min(height - 90, Math.max(104, last.y)),
     };
     juice.ring(spot.x, spot.y, good ? 70 : 40, good ? PALETTE.gold : PALETTE.red);
+    const { paper } = stage;
+    const crosses = paper !== null && spot.x + (words.length * WIDE) / 2 > paper.x;
+    const says = { x: spot.x, y: crosses ? Math.max(spot.y, paper.y + paper.height + 62) : spot.y };
+    stage.wordsUntil = scene.time.now + SHOUT_MS;
     if (words !== "") {
-      shout({ x: spot.x, y: spot.y - 24 }, words, good ? PALETTE.gold : PALETTE.red, SHOUT_MS);
+      shout({ x: says.x, y: says.y - 24 }, words, good ? PALETTE.gold : PALETTE.red, SHOUT_MS);
     }
     if (pay !== 0) {
       shout(
-        spot,
+        says,
         `${pay > 0 ? "+" : "-"}${tightMoney(Math.abs(pay))}`,
         pay > 0 ? PALETTE.green : PALETTE.red,
         SHOUT_MS,

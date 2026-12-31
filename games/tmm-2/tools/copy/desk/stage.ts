@@ -2,9 +2,10 @@ import { before, hook } from "./hook.ts";
 import type { Edits } from "./hook.ts";
 import "../../pictures/stopwatch.ts";
 import { GameScene } from "../../../src/scene.ts";
+import { changed } from "../changed.ts";
 import { rewrite } from "./data.ts";
 import { Actor } from "./actor.ts";
-import { look, survey, textsOf } from "./look.ts";
+import { look, printedOn, survey, textsOf } from "./look.ts";
 import type { Seen } from "./look.ts";
 import { act } from "./shots.ts";
 
@@ -47,6 +48,26 @@ await import("../../../src/main.ts");
 await window.stopwatch.ready();
 const actor = new Actor(await first);
 
+/** Brings the game to a moment with these edits in it, the same way each time. */
+async function bring(asked: Asked, edits: Edits): Promise<number | null> {
+  hook.edits = edits;
+  rewrite(edits);
+  window.stopwatch.again();
+  return act(actor, asked);
+}
+
+/** What is still printed at a moment when a piece says something else. */
+async function whateverItSays(asked: Asked, edits: Edits): Promise<ReadonlySet<string>> {
+  const text = changed(asked.text);
+  try {
+    await bring({ ...asked, text }, { ...edits, [asked.id]: text });
+    return new Set(printedOn(actor.scene));
+  } catch {
+    // The game cannot make sense of it, so nothing is known.
+    return new Set();
+  }
+}
+
 let last: Promise<unknown> = Promise.resolve();
 window.stage = {
   leave() {
@@ -66,11 +87,16 @@ window.stage = {
     const next = last
       .catch(() => {})
       .then(async () => {
-        hook.edits = edits;
-        rewrite(edits);
-        const staysMs = await act(actor, asked);
+        let staysMs = await bring(asked, edits);
         await window.stopwatch.draw();
-        return look(actor.scene, asked, staysMs);
+        const seen = look(actor.scene, asked, staysMs);
+        if (!seen.unsure || asked.id === "" || hook.atLoad.has(asked.id)) {
+          return seen;
+        }
+        const others = await whateverItSays(asked, edits);
+        staysMs = await bring(asked, edits);
+        await window.stopwatch.draw();
+        return look(actor.scene, asked, staysMs, others);
       });
     last = next;
     return next;

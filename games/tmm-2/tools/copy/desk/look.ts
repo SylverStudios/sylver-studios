@@ -6,13 +6,14 @@ import type { GameScene } from "../../../src/scene.ts";
 import { Roll } from "../../../src/ui/roll.ts";
 import { GOES_ON } from "../../../src/mechanics/reading/sheet.ts";
 import { Scroller } from "../../../src/ui/scroller.ts";
+import { ENOUGH, sightOf } from "./cover.ts";
 import { PIECES } from "./given-pieces.ts";
 import { before, hook } from "./hook.ts";
 import type { Asked } from "./stage.ts";
 
 type Things = Pick<
   typeof Phaser.GameObjects,
-  "BitmapText" | "Container" | "Image" | "Rectangle" | "Sprite" | "Text"
+  "BitmapText" | "Container" | "Graphics" | "Image" | "Rectangle" | "Sprite" | "Text" | "Zone"
 >;
 /** Whether something on the screen is of one of these kinds. */
 export const isA = <K extends keyof Things>(
@@ -35,8 +36,14 @@ export const pageOf = (): Scroller | null => (pages?.window ? pages : null);
 
 /** What became of the words on the screen. Every place is in the game's own pixels. */
 export interface Seen {
-  /** Where they are. None if they did not come up. */
+  /** Where they are in full view. None if they did not come up, or are behind something. */
   places: ReadonlyArray<Rect>;
+  /** What is in front of them, wherever they are. Empty if they can be read somewhere. */
+  under: ReadonlyArray<string>;
+  /** They are part of something longer, or there more than once, so some of it may be about something else. */
+  unsure: boolean;
+  /** How many other places have the same words in something that is not about them. They are not marked. */
+  strays: number;
   /** The game's own pixels, across and down. */
   width: number;
   height: number;
@@ -81,6 +88,8 @@ export function hasWords(printed: string, piece: string): boolean {
 }
 
 interface Printed {
+  /** What prints it. Null for a box made of HTML, which is over all of the game. */
+  thing: Phaser.GameObjects.BitmapText | Phaser.GameObjects.Text | null;
   text: string;
   rect: Rect;
   lines: number;
@@ -117,6 +126,7 @@ export function textsOf(scene: GameScene): ReadonlyArray<Printed> {
         all.push(
           first
             ? {
+                thing: first.thing,
                 text: `${first.text} ${each.text}`,
                 rect: {
                   x: Math.min(first.rect.x, rect.x),
@@ -126,7 +136,7 @@ export function textsOf(scene: GameScene): ReadonlyArray<Printed> {
                 },
                 lines: first.lines + lines,
               }
-            : { text: each.text, rect, lines },
+            : { thing: each, text: each.text, rect, lines },
         );
       }
     }
@@ -157,18 +167,36 @@ function frameOf({ x, y }: Rect, scene: GameScene): Rect {
   return inShop ? { ...shop, y: 0, height } : { x: 0, y: 0, width, height };
 }
 
-export function look(scene: GameScene, { text }: Asked, staysMs: number | null): Seen {
+/** Everything that is printed, on the screen of the game or over it. */
+export const printedOn = (scene: GameScene): ReadonlyArray<string> => [
+  ...textsOf(scene).map(({ text }) => text),
+  ...boxesOf().map(({ textContent }) => textContent ?? ""),
+];
+
+/** Says what became of some words. `others` is what is printed there whatever they are, so it is not about them. */
+export function look(
+  scene: GameScene,
+  { text }: Asked,
+  staysMs: number | null,
+  others: ReadonlySet<string> = new Set(),
+): Seen {
   const { width, height } = scene.scale;
   const { canvas } = scene.game;
   const zoom = canvas.getBoundingClientRect().width / width;
-  const boxes = boxesOf().map((each) => {
+  const boxes = boxesOf().map((each): Printed => {
     const { x, y, width: wide, height: tall } = each.getBoundingClientRect();
     const rect = { x: x / zoom, y: y / zoom, width: wide / zoom, height: tall / zoom };
     const high = Number.parseFloat(getComputedStyle(each).lineHeight) || tall;
-    return { text: each.textContent ?? "", rect, lines: Math.max(1, Math.round(tall / high)) };
+    return {
+      thing: null,
+      text: each.textContent ?? "",
+      rect,
+      lines: Math.max(1, Math.round(tall / high)),
+    };
   });
   const printed = textsOf(scene);
-  const found = [...printed, ...boxes].filter((each) => hasWords(each.text, text));
+  const all = [...printed, ...boxes].filter((each) => hasWords(each.text, text));
+  const found = all.filter((each) => !others.has(each.text));
   const { floor, bubble } = { floor: scene["floor"].bounds, bubble: scene["bubble"] };
   const card = floor ?? scene["tips"].card();
   const most = floor ? bubble.clear.height : height;
@@ -196,8 +224,19 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
     ];
     return { ...rect, y: top, height: Math.max(0, Math.min(...ends) - top) };
   });
+  const sights = found.map(({ thing, rect }, i) =>
+    seen[i]!.height < 4
+      ? { share: 0, under: ["the edge of its own page"] }
+      : thing
+        ? sightOf(scene, thing, rect)
+        : { share: 1, under: [] },
+  );
+  const places = seen.filter((_, i) => sights[i]!.share >= ENOUGH);
   return {
-    places: seen,
+    places,
+    under: places.length > 0 ? [] : [...new Set(sights.flatMap(({ under }) => under))],
+    strays: all.length - found.length,
+    unsure: found.length > 1 || found.some((each) => plainly(each.text) !== plainly(text)),
     width,
     height,
     lines: Math.max(0, ...found.map(({ lines }) => lines)),

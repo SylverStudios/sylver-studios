@@ -196,7 +196,7 @@ class Screen {
   }
 
   private report(seen: Seen, before: Seen | undefined): void {
-    const { places, lines, cut, scrolls, onPage, fills, staysMs, readMs } = seen;
+    const { places, under, lines, cut, scrolls, onPage, fills, staysMs, readMs } = seen;
     const { length: lost } = this.frame.contentWindow?.stopwatch.lost ?? [];
     const gaps =
       lost > 0
@@ -207,6 +207,16 @@ class Screen {
             },
           ]
         : [];
+    if (under.length > 0) {
+      this.say(
+        {
+          text: `These words cannot be read at this size, so nothing is marked. In front of them is ${under.join(" and ")}.`,
+          wrong: true,
+        },
+        ...gaps,
+      );
+      return;
+    }
     if (places.length === 0) {
       this.say({ text: "These words are not on the screen at this size." }, ...gaps);
       return;
