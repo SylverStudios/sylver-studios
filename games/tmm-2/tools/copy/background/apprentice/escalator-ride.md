@@ -4,6 +4,7 @@
 
 - things/escalator
 - visitors/escalator
+- achievements/with-a-squeegee
 
 ## What happened
 
@@ -18,6 +19,7 @@ The absurdity is a rented crowd being told that there has been no crowd like it.
 ## Line by line
 
 - `things/escalator/text`: "Offered" is exact. The email is certain, but not how many actors came.
+- `achievements/with-a-squeegee/fact`: From _Politico Magazine_'s oral history of the day. Joe Perticone, then of the _Independent Journal Review_, said that he was the first reporter in the door: "There was a guy riding the escalator with a squeegee, and he was, like, squeegeeing as he was riding the escalator to, like, clean the escalator's glass." They were still painting the press riser.
 
 ## In his words
 

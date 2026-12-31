@@ -3,6 +3,7 @@
 ## Pieces
 
 - cronies/anthony-scaramucci
+- achievements/one-scaramucci
 
 ## What happened
 
@@ -21,6 +22,7 @@ The absurdity is that the man hired to manage the president's message lost the j
 - `cronies/anthony-scaramucci/turned/0`: The call to Ryan Lizza, published on July 27, 2017.
 - `cronies/anthony-scaramucci/fired`: From July 21 to July 31 is ten days, or 11 with both ends counted. Trump says 11.
 - `cronies/anthony-scaramucci/ended/text`: The White House had announced that he would "officially begin" on August 15.
+- `achievements/one-scaramucci/fact`: Ten days is July 21 to July 31, 2017. "You say eleven" is his post of August 10, 2019: "Anthony Scaramucci, who was quickly terminated (11 days) from a position that he was totally incapable of handling."
 
 ## In his words
 

@@ -3,6 +3,7 @@
 ## Pieces
 
 - cronies/rudy-giuliani
+- achievements/in-the-mail
 
 ## What happened
 
@@ -25,6 +26,8 @@ The hypocrisy is that Trump says Giuliani was "right about everything" and has g
 - `cronies/rudy-giuliani/fired`: The $2 million is his own figure, given in court in February 2024.
 - `cronies/rudy-giuliani/left/news/1`: The check is the unpaid $2 million.
 - `cronies/rudy-giuliani/ended/text`: The quote is what he told his creditors in February 2024.
+- `achievements/in-the-mail/fact`: "They never paid the legal fees" is what he told a bankruptcy court in February 2024, and "about $2 million" is his own figure. "Bankrupt" is out of date: the judge threw out his bankruptcy case in July 2024. He was disbarred in New York on July 2, 2024, and the medal was given on November 24, 2026.
+- `achievements/in-the-mail/hint`: The game's Giuliani is fired and not paid. The real one was never paid, by his account, and was then pardoned and decorated.
 
 ## In his words
 

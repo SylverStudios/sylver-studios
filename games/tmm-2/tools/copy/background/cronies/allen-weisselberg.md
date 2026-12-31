@@ -3,6 +3,7 @@
 ## Pieces
 
 - cronies/allen-weisselberg
+- achievements/fall-guy
 
 ## What happened
 
@@ -23,6 +24,8 @@ The fraud here is plain, and so is the hypocrisy: Trump called him a crime victi
 - `cronies/allen-weisselberg/fired`: The company had been paying for his parking. That was one of the untaxed perks.
 - `cronies/allen-weisselberg/left/news/1`: He served about 100 days of the five months.
 - `cronies/allen-weisselberg/ended/text`: The first sentence was for tax fraud, the second for lying under oath in 2020 about the statements.
+- `achievements/fall-guy/fact`: Both jail terms are as given: the first, for tax fraud, began in January 2023, and the second, for perjury, was given on April 10, 2024. "He would not" is true as to Trump himself. He did testify for the prosecution against Trump's company. See "In doubt."
+- `achievements/fall-guy/hint`: He was the company's chief financial officer. "Accountant" is loose.
 
 ## In his words
 
