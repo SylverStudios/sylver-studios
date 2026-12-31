@@ -280,7 +280,9 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
         ? `The curtain before ${era.name}`
         : id.endsWith("/ERAS")
           ? "What the eras are called"
-          : names;
+          : id.endsWith("/OPENING")
+            ? "The curtain of a new game"
+            : names;
       return {
         id,
         kind: kindOfCode(id),

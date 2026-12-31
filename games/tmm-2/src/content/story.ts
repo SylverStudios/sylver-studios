@@ -11,18 +11,40 @@ interface Fact {
 
 export type Milestone = readonly [title: string, note: string];
 
+/** His own words, letter for letter. Three dots stand where the sentence was cut. */
+export interface Said {
+  quote: string;
+  /** Where he said it, or who had it from him, and when. */
+  where: string;
+  source: string;
+}
+
 export interface Transition {
-  /** Something he wrote as it began, and where. */
-  post?: { quote: string; where: string; source: string };
+  /** Something he said or wrote about what was just bought, or as the era began. */
+  said: Said;
   /** What he says as the curtain opens. */
   voice: VoiceMoment;
   /** Something true about what was just bought. */
   fact: Fact;
 }
 
+/** What he says about the money, on the curtain that a new game opens. */
+export const OPENING: Said = {
+  quote:
+    "…the working man likes me because he knows I worked hard and didn't inherit what I've built.",
+  where: "Playboy, March 1990",
+  source:
+    "https://web.archive.org/web/20181207200032/https://www.playboy.com/read/playboy-interview-donald-trump-1990",
+};
+
 /** What plays between eras, by the era that begins. */
 export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Transition>> = {
   casinos: {
+    said: {
+      quote: "It's a crazy deal. It's better than working.",
+      where: "GQ, May 1984",
+      source: "https://www.gq.com/story/donald-trump-gq-profile-graydon-carter",
+    },
     voice: "era-casinos",
     fact: {
       text: "Trump Tower has 58 floors. The top one is numbered 68.",
@@ -34,6 +56,11 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   apprentice: {
+    said: {
+      quote: "I don't like firing people.",
+      where: "Reuters, January 1, 2004",
+      source: "https://www.cnn.com/2004/SHOWBIZ/TV/01/01/trump.dumping.reut/index.html",
+    },
     voice: "era-apprentice",
     fact: {
       text: "The first season paid $25,000 an episode. For the second you asked for $6 million an episode.",
@@ -43,6 +70,12 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   "first-term": {
+    said: {
+      quote: "This is beyond anybody's expectations. There's been no crowd like this.",
+      where: "Trump Tower, June 16, 2015",
+      source:
+        "https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-new-york-city",
+    },
     voice: "era-first-term",
     fact: {
       text: "A casting company had offered background actors $50 each to come and cheer.",
@@ -53,7 +86,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   exile: {
-    post: {
+    said: {
       quote: "I WON THIS ELECTION, BY A LOT!",
       where: "Twitter, November 7, 2020",
       source: "https://twitter.com/realDonaldTrump/status/1325099845045071873",
@@ -69,6 +102,12 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
   },
   "second-term": {
+    said: {
+      quote: "America has given us an unprecedented and powerful mandate.",
+      where: "Palm Beach, November 6, 2024",
+      source:
+        "https://www.presidency.ucsb.edu/documents/remarks-accepting-election-the-47th-president-the-united-states-palm-beach-florida",
+    },
     voice: "era-second-term",
     fact: {
       text: "You won 312 electoral votes to 226, and 49.8% of the popular vote.",
