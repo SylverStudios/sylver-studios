@@ -5,6 +5,7 @@ import { ERAS } from "../../src/economy/eras.ts";
 import { clipsIn } from "./catalog.ts";
 import { DATA } from "./fields.ts";
 import { placesOf, unseen } from "./places.ts";
+import earlier from "./earlier.json" with { type: "json" };
 import type { Place } from "./places.ts";
 import type { Piece } from "./reader.ts";
 
@@ -27,7 +28,12 @@ export interface Line extends Piece {
   places: ReadonlyArray<Place>;
   /** Why nobody ever sees it. */
   unseen?: string;
+  /** What it said before the copy was rewritten from the sources, if that was something else. */
+  earlier?: string;
 }
+
+/** What each rewritten piece said before, by its name. `earlier.json` is written once, when a rewrite lands. */
+const EARLIER: Readonly<Record<string, string>> = earlier;
 
 /** What each kind is called on the desk. */
 export interface Kinds {
@@ -270,6 +276,8 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
         part: [part, number].filter(Boolean).join(" ") || "text",
         places: placesOf(piece.id),
         ...(why !== undefined && { unseen: why }),
+        ...(EARLIER[piece.id] !== undefined &&
+          EARLIER[piece.id] !== piece.text && { earlier: EARLIER[piece.id] }),
       };
     });
     if (kind === "code") {

@@ -256,6 +256,9 @@ nav {
 .line .was {
   text-decoration: line-through;
 }
+.line .earlier {
+  font-style: italic;
+}
 .line .marks {
   display: flex;
   gap: 6px;

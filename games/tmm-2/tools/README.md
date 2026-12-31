@@ -86,6 +86,8 @@ An example. To make the story of the Commodore land:
 
 `apply` refuses a piece by its name, and says why, if the game says something else now than when it was edited, if it is locked, or if a real quote in it is no longer word for word. It writes the rest.
 
+**What it said before.** Under a piece that the rewrite from the sources changed, the desk prints what it said before that, from `copy/earlier.json`. Nothing else reads that file, and nothing updates it.
+
 **What is locked.** Quotes, posts, headlines, dates and who said so. They are real, so they stay as they are, but they can be flagged. `copy/fields.ts` says what every string in the data is. A string that it does not know fails the test.
 
 **As pages beside a build.** `pnpm build && pnpm copy build` adds `copy.html`, `copy-stage.html` and the folder `copy` to `dist`. The game's own build has none of them. The preview has a memory of its own, so a game that somebody plays at the same address is safe.
