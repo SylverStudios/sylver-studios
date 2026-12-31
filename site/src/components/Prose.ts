@@ -71,7 +71,6 @@ export const Text = <M>(h: Html.H<M>, source: Source) =>
             src: `https://www.youtube.com/embed/${id}${start === undefined ? "" : `?start=${start}`}`,
             title: "YouTube video",
             loading: "lazy",
-            allow: "accelerometer; encrypted-media; gyroscope; picture-in-picture",
             allowfullscreen: "",
           }),
         ),
