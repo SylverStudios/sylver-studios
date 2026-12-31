@@ -1,7 +1,7 @@
 // "virtual:catalog": what the site knows about each game it publishes. The list of published
 // games and their addresses is _data/games.json. Everything else, down to the art on a game's card,
 // comes from the game's own game.json and the pictures it names in its own folder.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 import type { Game } from "../src/domain/game.ts";
@@ -31,6 +31,19 @@ function share(site: string, slug: string, address: string): Game["share"] {
   // A PNG states its width and height in its first chunk.
   const size = readFileSync(file).subarray(16, 24);
   return { src: shareAddress(slug), width: size.readUInt32BE(0), height: size.readUInt32BE(4) };
+}
+
+/** Whether a game's build in public/ listens for its page unloading. */
+function unloads(site: string, address: string): boolean {
+  const build = path.join(site, "public", address);
+  if (!existsSync(build)) {
+    return false;
+  }
+  return readdirSync(build, { recursive: true, encoding: "utf8" }).some(
+    (file) =>
+      /\.(?:html|js)$/.test(file) &&
+      /addEventListener\(\s*\\?["'`]unload\b/.test(readFileSync(path.join(build, file), "utf8")),
+  );
 }
 
 /**
@@ -76,6 +89,7 @@ export function published(site: string): Array<Game> {
       controls,
       address,
       ...(picture === undefined ? {} : { share: picture }),
+      ...(unloads(site, address) ? { unloads: true } : {}),
       card: {
         ...card,
         glyph: served(card.glyph),
