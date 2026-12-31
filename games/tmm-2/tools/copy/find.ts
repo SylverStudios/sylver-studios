@@ -216,8 +216,9 @@ export interface Checked {
   covered: ReadonlyArray<string>;
   /** How many have the same words somewhere else too, in something that is not about the piece. */
   strays: number;
-  /** Pieces that came up in the first place that the desk shows them in, and those that did not. */
+  /** Previews with the words in them, by piece and place. */
   up: ReadonlyArray<string>;
+  /** Those without. */
   lost: ReadonlyArray<string>;
   failed: ReadonlyArray<string>;
 }
@@ -231,19 +232,17 @@ async function checkAt(
   wanted: (id: string) => boolean,
 ): Promise<Checked> {
   const isTall = size.width < size.height;
-  const shots = new Map<string, Array<{ id: string; text: string; counts: boolean }>>();
+  const shots = new Map<string, Array<{ id: string; text: string }>>();
   let previews = 0;
   for (const { id, text } of readCatalog().pieces.filter(
     ({ id, text: said }) => wanted(id) && !isDate(said),
   )) {
     const all = placesOf(id)
-      .map(({ shot }) => shot)
-      .filter((shot) => isTall || !shot.endsWith(PHONE));
-    const first = (isTall && all.find((shot) => shot.endsWith(PHONE))) || all[0];
-    for (const each of new Set(all)) {
-      const shot = each.replace(PHONE, "");
+      .filter(({ shot }) => isTall || !shot.endsWith(PHONE))
+      .map(({ shot }) => shot.replace(PHONE, ""));
+    for (const shot of new Set(all)) {
       previews += 1;
-      shots.set(shot, [...(shots.get(shot) ?? []), { id, text, counts: each === first }]);
+      shots.set(shot, [...(shots.get(shot) ?? []), { id, text }]);
     }
   }
   const covered: Array<string> = [];
@@ -252,7 +251,7 @@ async function checkAt(
   let strays = 0;
   const look = async (
     page: Page,
-    [shot, mine]: [string, ReadonlyArray<{ id: string; text: string; counts: boolean }>],
+    [shot, mine]: [string, ReadonlyArray<{ id: string; text: string }>],
   ): Promise<void> => {
     const seen = await page.evaluate(
       async ([where, all]) => {
@@ -262,12 +261,12 @@ async function checkAt(
       [shot, mine] as const,
     );
     for (const [i, { up, under, more }] of seen.entries()) {
-      const { id, counts } = mine[i]!;
+      const name = `${mine[i]!.id} at ${shot}`;
       strays += more > 0 ? 1 : 0;
       if (under.length > 0) {
-        covered.push(`${id} at ${shot}, behind ${under.join(" and ")}`);
-      } else if (counts) {
-        (up > 0 ? came : lost).push(id);
+        covered.push(`${name}, behind ${under.join(" and ")}`);
+      } else {
+        (up > 0 ? came : lost).push(name);
       }
     }
   };

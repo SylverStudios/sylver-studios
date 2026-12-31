@@ -85,7 +85,7 @@ export function hasWords(printed: string, piece: string): boolean {
   return new RegExp(before + words + after).test(plainly(printed));
 }
 
-interface Printed {
+export interface Printed {
   /** What prints it. Null for a box made of HTML, which is over all of the game. */
   thing: Phaser.GameObjects.BitmapText | Phaser.GameObjects.Text | null;
   text: string;
@@ -165,31 +165,54 @@ function frameOf({ x, y }: Rect, scene: GameScene): Rect {
   return inShop ? { ...shop, y: 0, height } : { x: 0, y: 0, width, height };
 }
 
+/** What boxes made of HTML say over the game, in the game's own pixels. */
+function boxed({ scale, game }: GameScene): ReadonlyArray<Printed> {
+  const zoom = game.canvas.getBoundingClientRect().width / scale.width;
+  return boxesOf().map((each) => {
+    const { x, y, width, height } = each.getBoundingClientRect();
+    const high = Number.parseFloat(getComputedStyle(each).lineHeight) || height;
+    return {
+      thing: null,
+      text: each.textContent ?? "",
+      rect: { x: x / zoom, y: y / zoom, width: width / zoom, height: height / zoom },
+      lines: Math.max(1, Math.round(height / high)),
+    };
+  });
+}
+
 /** Everything that is printed, on the screen of the game or over it. */
-export const printedOn = (scene: GameScene): ReadonlyArray<string> => [
-  ...textsOf(scene).map(({ text }) => text),
-  ...boxesOf().map(({ textContent }) => textContent ?? ""),
+export const printedOn = (scene: GameScene): ReadonlyArray<Printed> => [
+  ...textsOf(scene),
+  ...boxed(scene),
 ];
+
+/** Those that have some words because they are about them. For each of the others that says the same, the one nearest to it is not. */
+export function aboutIt(
+  all: ReadonlyArray<Printed>,
+  text: string,
+  others: ReadonlyArray<Printed> = [],
+): ReadonlyArray<Printed> {
+  const left = all.filter((each) => hasWords(each.text, text));
+  for (const other of others) {
+    const far = ({ rect }: Printed): number =>
+      Math.hypot(rect.x - other.rect.x, rect.y - other.rect.y);
+    const [nearest] = left
+      .filter((each) => each.text === other.text)
+      .toSorted((a, b) => far(a) - far(b));
+    if (nearest) {
+      left.splice(left.indexOf(nearest), 1);
+    }
+  }
+  return left;
+}
 
 /** Says what became of some words. */
 export function look(scene: GameScene, { text, others }: Asked, staysMs: number | null): Seen {
   const { width, height } = scene.scale;
-  const { canvas } = scene.game;
-  const zoom = canvas.getBoundingClientRect().width / width;
-  const boxes = boxesOf().map((each): Printed => {
-    const { x, y, width: wide, height: tall } = each.getBoundingClientRect();
-    const rect = { x: x / zoom, y: y / zoom, width: wide / zoom, height: tall / zoom };
-    const high = Number.parseFloat(getComputedStyle(each).lineHeight) || tall;
-    return {
-      thing: null,
-      text: each.textContent ?? "",
-      rect,
-      lines: Math.max(1, Math.round(tall / high)),
-    };
-  });
   const printed = textsOf(scene);
-  const all = [...printed, ...boxes].filter((each) => hasWords(each.text, text));
-  const found = all.filter((each) => !others?.has(each.text));
+  const everything = [...printed, ...boxed(scene)];
+  const found = aboutIt(everything, text, others);
+  const all = everything.filter((each) => hasWords(each.text, text));
   const { floor, bubble } = { floor: scene["floor"].bounds, bubble: scene["bubble"] };
   const card = floor ?? scene["tips"].card();
   const most = floor ? bubble.clear.height : height;

@@ -6,7 +6,7 @@ import { changed } from "../changed.ts";
 import { canChange, rewrite } from "./data.ts";
 import { Actor } from "./actor.ts";
 import { look, printedOn, survey, textsOf } from "./look.ts";
-import type { Seen } from "./look.ts";
+import type { Printed, Seen } from "./look.ts";
 import { act } from "./shots.ts";
 
 /** What the desk asks the preview for. */
@@ -17,7 +17,7 @@ export interface Asked {
   id: string;
   text: string;
   /** What is printed there whatever the piece says, and so is not about it. */
-  others?: ReadonlySet<string>;
+  others?: ReadonlyArray<Printed>;
 }
 
 export interface Stage {
@@ -65,27 +65,27 @@ async function whateverTheySay(
   shot: string,
   pieces: ReadonlyArray<Omit<Asked, "shot">>,
   edits: Edits,
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlyArray<Printed>> {
   // What is said once would only change if the page loaded again.
   const now = pieces.flatMap(({ id, text }) =>
     canChange(id) && !hook.atLoad.has(id) ? [{ id, text: changed(text) }] : [],
   );
   const [one] = now;
   if (!one) {
-    return new Set();
+    return [];
   }
   try {
     const others = Object.fromEntries(now.map(({ id, text }) => [id, text]));
     await bring({ shot, ...one }, { ...edits, ...others });
-    return new Set(printedOn(actor.scene));
+    return printedOn(actor.scene);
   } catch {
     // The game cannot make sense of it, so nothing is known.
-    return new Set();
+    return [];
   }
 }
 
 /** The last answer to that, because he types many versions of one piece in a row. */
-let known: { key: string; others: ReadonlySet<string> } | null = null;
+let known: { key: string; others: ReadonlyArray<Printed> } | null = null;
 
 /** Brings the game to a moment, draws it, and looks for the words. The same words about something else do not count. */
 async function show(asked: Asked, edits: Edits): Promise<Seen> {

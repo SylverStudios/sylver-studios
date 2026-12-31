@@ -25,7 +25,7 @@ import { upgradeFor } from "../../../src/mechanics/works/upgrades.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hasWords, pageOf, textsOf } from "./look.ts";
+import { aboutIt, hasWords, pageOf, textsOf } from "./look.ts";
 import type { Asked } from "./stage.ts";
 import { openRow } from "./receipts.ts";
 import { STATES } from "./states.ts";
@@ -34,7 +34,7 @@ const RICH = { cash: 1e40 };
 const eraFor = (id: string | undefined): EraId => eraNamed(id) ?? "second-term";
 /** What is about the words, and not only the same. */
 const printsOf = ({ scene }: Actor, { text, others }: Asked) =>
-  textsOf(scene).filter((each) => hasWords(each.text, text) && !others?.has(each.text));
+  aboutIt(textsOf(scene), text, others);
 const isUp = (actor: Actor, asked: Asked): boolean => printsOf(actor, asked).length > 0;
 
 /** A card about something of his, as it is dealt. */
