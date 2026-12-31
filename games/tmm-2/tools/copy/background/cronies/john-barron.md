@@ -4,6 +4,7 @@
 
 - cronies/john-barron
 - achievements/john-barron
+- visitors/john-barron
 
 ## What happened
 
@@ -43,6 +44,25 @@ He was on the telephone to Jonathan Greenberg, pretending to be Barron, to be mo
 
 > "Most of the assets have been consolidated to Mr. Trump," he said. "You have down Fred Trump [as half owner] . . . but I think you can really use Donald Trump now."
 
+### `visitors/john-barron/quotes/0`
+
+"It" is the World Trade Center. On May 7, 1980 a news agency reported that it might be sold for $1 billion, and "John Barron, vice president of Trump Organization," was asked about it. This is the first time the name is known to have been in print. He was 33 and had not finished a single building of his own. No sale followed. The article itself would not open for this note, so the words are taken from Wikipedia, which cites it.
+
+> The alias first appeared in a May 7, 1980, article where "John Barron, vice president of Trump Organization" spawned rumors of a $1 billion deal to buy the World Trade Center: "I don't know if it's going to happen or not, but it is a possibility."
+
+#### It sure is easier to get a large commission on a $105 million sale than to put up a building
+
+- Date: 1984-08-13
+- Where: as John Barron, to New York magazine
+- Source: https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/
+- Cut: end
+
+Why it fits: Fraud and absurdity: his own invention, explaining why not building the building was a triumph.
+
+He and a partner had just sold a site on Madison Avenue instead of building "Trump Castle" on it.
+
+> When the original plan to build Trump Castle (in New York, instead of Atlantic City) fell apart in 1984, Barron spun the failure as a business win: "It sure is easier to get a large commission on a $105 million sale than to put up a building," New York magazine quoted Barron as saying in its Aug. 13 issue that year
+
 ## Sources
 
 - [The Seattle Times, from The Washington Post, on ten years of Barron](https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/)
@@ -50,3 +70,4 @@ He was on the telephone to Jonathan Greenberg, pretending to be Barron, to be mo
 - [Fortune, May 18, 2016, by a biographer](https://fortune.com/2016/05/18/donald-trump-fake-names/)
 - [NBC News, May 2016, with the testimony](https://www.nbcnews.com/politics/2016-election/trump-denies-posing-publicist-1991-interview-n573766)
 - [TIME, August 25, 2016, on the call to the workers' lawyer](https://time.com/4465744/donald-trump-undocumented-workers/)
+- [Wikipedia, on the first time Barron was in print](https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump)
