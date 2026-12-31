@@ -15,17 +15,17 @@ Eleven days later, at a rally in Colorado Springs, Trump reviewed the evening. "
 
 The next night, in Las Vegas, he did it again, and added that Pitt was "a stiff." Two more quotes come from that speech.
 
-One is about Elizabeth Warren, who was then running for president. She had long said that she had Native American ancestors, and in 2018 she published a DNA test. It supported an ancestor six to ten generations back, which makes her between 1/64 and 1/1,024 Native American. He says that he has more "Indian blood" than she has, and that he has none. Both cannot be true.
+One is about Elizabeth Warren. She had long said that she had Native American ancestors, and in 2018 she published a DNA test. It supported an ancestor six to ten generations back, which makes her between 1/64 and 1/1,024 Native American. He says that he has more "Indian blood" than she has, and that he has none. Both cannot be true.
 
 The other is about the press. He told the crowd that newspapers and cable news would cover nothing, not even a second Titanic, unless he was on it.
 
-The absurdity is a president who gives two evenings to an awards show because an actor made a joke about him. The hypocrisy is the Titanic: the man who says that the news is only ever about him is making sure of it.
+The absurdity is a president who gives two evenings to an awards show, days after an actor's joke about his trial. The hypocrisy is the Titanic: the man who says that the news is only ever about him is making sure of it.
 
 ## In his words
 
 ### `ticker/q-20200220-can-we-get-my-gone-with`
 
-He had been pointing at the press at the back of the hall.
+He had been talking about the press: "look at all that press."
 
 > Trump: By the way, how bad were the Academy Awards this year? Did you see it? [Audience Boos] And the winner is, a movie from South Korea. What the hell was that all about? We got enough problems with South Korea with trade.
 > Trump: On top of it, they give them the best movie of the year. Was it good? I know. You know, I'm looking for like where -- where -- let's get Gone With The Wind. Can we get my Gone With The Wind back, please? Sunset Boulevard, so many great movies. The winner is, from South Korea. I thought it was best foreign film, right?
@@ -67,7 +67,7 @@ He was answering people who had pointed out how old _Gone With the Wind_ is.
 - Where: A rally in Las Vegas, Nevada
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-las-vegas-nevada-february-21-2020/#173
 
-Why it fits: Absurdity: a film review, eleven days after Pitt's joke about the impeachment trial.
+Why it fits: Absurdity: a film review, twelve days after Pitt's joke about the impeachment trial.
 
 It is his next sentence.
 
@@ -88,7 +88,7 @@ He was explaining what he had meant by bringing back _Gone With the Wind_.
 
 ### `ticker/q-20200221-i-have-more-indian-blood-in`
 
-Warren had attacked Michael Bloomberg in a debate two nights before. He calls her Pocahontas.
+Warren had attacked Michael Bloomberg in a debate "the other day." He calls her Pocahontas.
 
 > Trump: Mini Mike, he's a box by kept my home Mini Mike. He was a beauty. What happened? He couldn't breathe? What happened? Mike would like to know. How about that Pocahontas screaming at him. She forgot. She forgot that she lied about her own heritage. She said she was an Indian because she had high cheekbones.
 > Trump: That was the only thing. Remember when I said, I have more Indian blood in me than she has and I have none. I have none. To the best of my knowledge. Wouldn't mind having somebody I happen to have none, and she joked and she went out and got a report on. One, 1024. You know that means? That means, probably I do have more.
@@ -99,7 +99,7 @@ Warren had attacked Michael Bloomberg in a debate two nights before. He calls he
 - Where: A rally in Las Vegas, Nevada
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-las-vegas-nevada-february-21-2020/#51
 
-Why it fits: Fraud: she had a DNA test, and it supported a distant ancestor. He knows it: he gives the number two sentences later.
+Why it fits: Fraud: she had a DNA test, and it supported a distant ancestor. He knows it: he gives the number a few sentences later.
 
 It is just before.
 

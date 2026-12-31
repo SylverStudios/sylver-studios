@@ -7,7 +7,7 @@
 
 ## What happened
 
-On July 25, 2019 he spoke by telephone with the president of Ukraine, Volodymyr Zelensky, and urged him to open investigations of Joe Biden and Biden's son. He was moving at the time to hold back military aid to Ukraine. A whistleblower complained. He called the call "perfect" from then on.
+On July 25, 2019 he spoke by telephone with the president of Ukraine, Volodymyr Zelensky, and urged him to open investigations of Joe Biden and Biden's son. He was moving at the time to hold back military aid to Ukraine. A whistleblower complained. He called the call "perfect," repeatedly.
 
 The House of Representatives impeached him on December 18, 2019, on two articles: abuse of power, and obstruction of Congress. That morning he had posted: "Can you believe that I will be impeached today," and "Say a PRAYER!"
 
@@ -31,7 +31,7 @@ He posted it at 3:39 in the afternoon, as the Senate trial opened. This is the w
 
 Why it fits: Absurdity: a year later the perfect call has become better than perfect, and he counts himself among those who call it so.
 
-He posted it at 7:52 on the morning of December 11, 2020, five weeks after he lost the election. This is the whole post.
+He posted it at 7:52 on the morning of December 11, 2020, five weeks after the election. This is the whole post.
 
 > Trump: Now it turns out that my phone call to the President of Ukraine, which many, including me, have called "perfect", was even better than that. I predicted Biden corruption, said to call the A.G., who perhaps knew of the corruption during the impeachment hoax?
 
@@ -41,7 +41,7 @@ He posted it at 7:52 on the morning of December 11, 2020, five weeks after he lo
 - Where: Twitter
 - Source: https://trump.fm/post/x_1207277859519238100
 
-Why it fits: Hypocrisy: "Read the Transcripts," he says. The transcript is the evidence that the House used.
+Why it fits: Absurdity: on the morning of the vote he asks for a prayer and tells the country to read the transcripts. The note on "READ THE TRANSCRIPT!" has what the readers found.
 
 He posted it at 7:34 on the morning of December 18, 2019, the day of the vote. This is the whole post.
 

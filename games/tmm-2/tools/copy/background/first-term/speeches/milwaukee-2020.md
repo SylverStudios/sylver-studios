@@ -11,7 +11,7 @@ The Democratic candidates for president were holding a debate in Des Moines, Iow
 
 It is the same speech about appliances as at Battle Creek a month before, with more detail. The new bulb costs five times as much "and it makes you look orange." New dishwashers give so little water that they have to be run ten times. Showers drip, and his hair needs "a lot of water."
 
-NPR had looked at these complaints after Battle Creek. The efficiency rules were brought in over many years, under several presidents. A newer dishwasher does take longer. An old bulb is cheaper to buy, a water expert said, but costs more in the end, because it uses far more power and burns out 20 times faster. A group that favors free markets had asked the Department of Energy to allow a new class of dishwasher with a shorter cycle.
+NPR had looked at these complaints after Battle Creek. The efficiency rules were brought in over many years, under several presidents. A newer dishwasher does take longer. An old bulb is cheaper to buy, Peter Gleick of the Pacific Institute said, but costs more in the end, because it uses far more power and burns out 20 times faster. A group that favors free markets had asked the Department of Energy to allow a new class of dishwasher with a shorter cycle.
 
 The absurdity is his own remark, twice, that a president cannot give an elegant speech about dishwashers, sinks, toilets and light bulbs. He gives it anyway. What he wants from the law on light bulbs is to look less orange.
 
@@ -30,11 +30,11 @@ He was listing the rules that he had ended.
 - Where: A rally in Milwaukee, Wisconsin
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-milwaukee-wisconsin-january-14-2020/#98
 
-Why it fits: Absurdity: he sees the problem and goes on for five minutes.
+Why it fits: Absurdity: he sees the problem and goes on through dishwashers, refrigerators, sinks and showers.
 
 It is just before.
 
-> Trump: Somebody said, oh sir, don't mention the light bulb.
+> Trump: Somebody said, oh sir, don't mention the light bulb. You know, it's hard to make an elegant speech when I'm saying I brought back the light bulb.
 
 #### I said to somebody today in environmental protection, how many people do that in the country? Sir, maybe none.
 
@@ -74,7 +74,7 @@ It follows the quote.
 - Where: A rally in Milwaukee, Wisconsin
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-milwaukee-wisconsin-january-14-2020/#103
 
-Why it fits: Absurdity: he is talking to a woman in the crowd about her new dishwasher.
+Why it fits: Absurdity: he condoles with whoever in the crowd has a new dishwasher, and calls her "darling."
 
 He had asked whether anybody had a new one.
 

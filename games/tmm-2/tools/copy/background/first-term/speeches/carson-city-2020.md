@@ -8,7 +8,7 @@
 
 ## What happened
 
-Sixteen days before the election he was back on appliances, at a rally in Carson City, Nevada. This is the last telling of the story that began in the autumn of 2019.
+Sixteen days before the election he was back on appliances, at a rally in Carson City, Nevada. This is a late telling of the story that began in the fall of 2019.
 
 By now, he said, the work was done. He had given the dishwashers their water back, and "now the dishwashers are incredible." He had told his officials to take the restrictors off the faucets. Only the toilet could not be named, because the press would report nothing else. He named it in the same sentence.
 
@@ -34,7 +34,7 @@ He had finished with dishwashers and come to "the three things."
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-carson-city-nevada-october-18-2020/#93
 - Cut: start
 
-Why it fits: Absurdity: he is talking about it, to thousands of people.
+Why it fits: Absurdity: he is talking about it, to a rally.
 
 It is just before the quote.
 
@@ -46,7 +46,7 @@ It is just before the quote.
 - Where: A rally in Carson City, Nevada
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-carson-city-nevada-october-18-2020/#94
 
-Why it fits: Absurdity: his plan to keep the toilets out of the news. Business Insider reported it the same day.
+Why it fits: Absurdity: his plan to keep the toilets out of the news. Business Insider reported it.
 
 It follows the quote.
 

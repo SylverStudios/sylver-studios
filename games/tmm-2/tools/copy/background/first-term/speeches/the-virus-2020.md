@@ -7,7 +7,7 @@
 
 ## What happened
 
-**March 6, 2020.** He visited the Centers for Disease Control and Prevention in Atlanta, wearing a "Keep America Great" campaign hat. The virus was spreading and the financial markets were slowing. The Associated Press called his remarks "scattershot." He called the governor of Washington, the state with the worst outbreak, a "snake." He said that he would rather leave sick passengers on a cruise ship so that they would not be added to the country's count. And, the AP wrote, "he falsely claimed that a test for the virus was available immediately to all who want it."
+**March 6, 2020.** He visited the Centers for Disease Control and Prevention in Atlanta, wearing a "Keep America Great" campaign hat. The virus was spreading and the financial markets were slowing. The Associated Press called his remarks "scattershot." He called the governor of Washington, the state with the worst outbreak, a "snake." He said that he would rather leave the passengers of a cruise ship aboard so that they would not be added to the country's count. And, the AP wrote, "he falsely claimed that a test for the virus was available immediately to all who want it."
 
 Then he explained why he understood the science. His uncle had taught at MIT.
 
@@ -35,7 +35,7 @@ He had just said that the country was prepared for anything.
 
 Why it fits: Absurdity: his explanation of why the doctors were surprised.
 
-It ends the quote.
+It is his next sentence.
 
 > Trump: Every one of these doctors said, "How do you know so much about this?" Maybe I have a natural ability.
 > Trump: Maybe I should have done that instead of running for President.
@@ -50,7 +50,7 @@ Why it fits: Fraud: the Associated Press called the claim false. Tests were not 
 
 He was speaking about testing.
 
-> Trump: anybody that needs a test gets a test.
+> Trump: anybody that needs a test gets a test. We -- they're there. They have the tests. And the tests are beautiful.
 
 ### `ticker/q-20200701-i-sort-of-liked-the-way`
 
@@ -88,7 +88,7 @@ Burman had asked whether he would wear one.
 ## In doubt
 
 - The people who died are not the joke. The joke is on what he said about himself.
-- "People have seen me wearing one," he says. The BBC reports only the factory visit in May, where he took it off before the cameras.
+- He says that "people have seen me wearing one." The BBC reports only the factory visit in May, where he took it off before the cameras.
 
 ## Sources
 
@@ -97,3 +97,4 @@ Burman had asked whether he would wear one.
 - [The interview, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-interview-blake_burman-fox-business-july-1-2020/)
 - [BBC on the masks](https://www.bbc.com/news/world-us-canada-53258792)
 - [The Associated Press, a timeline of his illness](https://apnews.com/article/virus-outbreak-hope-hicks-donald-trump-us-news-health-2054096427c18ed4c0f1f05b4d34e9ea)
+- [NBC News, October 2, 2020, on the hospital](https://www.nbcnews.com/politics/donald-trump/trump-be-transported-walter-reed-medical-center-marine-one-helicopter-n1241899)

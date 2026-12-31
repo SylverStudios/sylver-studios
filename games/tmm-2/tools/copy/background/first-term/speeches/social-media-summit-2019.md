@@ -7,9 +7,9 @@
 
 ## What happened
 
-He invited people to the White House for what he called a social media summit. Facebook and Twitter were not invited. NPR wrote that the guests seemed to be "the Trump Twitterverse": conservative personalities with large followings who say that the companies silence them. The head of Media Matters, a group that watches the press from the left, said that most of them were "far-right extremists."
+He invited people to the White House for what he called a social media summit. Facebook and Twitter were not invited. NPR wrote that the guests seemed to be "the Trump Twitterverse": conservative personalities with large followings who say that the companies silence them. The head of Media Matters, a group that watches the press, said that most of them were "far-right extremists."
 
-He spoke to them for about an hour, mostly about himself. He told them how he watches a post of his turn into "breaking news" on television within two seconds. He said that people come up to him and say, "Sir, I can't follow you."
+The event ran 51 minutes, and he spoke for most of it, mostly about himself. He told them how he watches a post of his turn into "breaking news" on television within two seconds. He said that people come up to him and say, "Sir, I can't follow you."
 
 Both quotes are asides. In one he defends his spelling. In the other he says that the rain on the Fourth of July, a week earlier, had proved that his hair is real.
 
@@ -30,7 +30,7 @@ He was explaining that television reports his posts at once, and his mistakes wi
 - Where: The East Room of the White House
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-social-media-summit-july-11-2019/#45
 
-Why it fits: Absurdity: the most powerful account in the world, described by its owner.
+Why it fits: Absurdity: the account that makes "breaking news" in two seconds, described by its owner.
 
 It is just before.
 
@@ -64,7 +64,7 @@ He was talking about his speech in the rain on the Fourth of July. The transcrip
 
 Why it fits: Absurdity: what the country learned from the Fourth of July, by his account. These are the White House's words for the sentence that Factba.se could not hear.
 
-It is the sentence before the quote.
+It is two sentences before the quote.
 
 > Trump: We had, on the Mall, just the other day — 4th of July — a tremendous success. It was pouring. The weather was just — it was beautiful, in one way. They learned it was my real hair that day — (laughter) — because I was drenched. Well, that is the one good thing. I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm. Let's go over here. Let's go this one, that one — this desert. Let's go to this ocean and get out of the plane. "Sir, the wind is blowing at about 70 miles an hour." I said, "Boy, it's got to be — it's got to be mine."
 

@@ -14,7 +14,7 @@ Six days before the election he held a rally in Bullhead City, Arizona. It was, 
 
 Five quotes are from this speech.
 
-**The wind.** He began with his hair. He does not like it flopping around, he said, but at least the wind had proved that it was his. Then he took a cap, and wanted to know who had worn it before.
+**The wind.** Early on he came to his hair. He does not like it flopping around, he said, but at least the wind had proved that it was his. Then he took a cap, and wanted to know who had worn it before.
 
 **The salon.** Nancy Pelosi, the Speaker of the House, had her hair washed and blown out at a salon in San Francisco. Film showed her inside without a mask on, which was against the city's health guidelines. The owner, Erica Kious, gave the film to Fox News. Pelosi said that she had been set up. He said that he would have his hair done by "that woman."
 
@@ -57,7 +57,7 @@ He had a cap in his hand.
 - Where: A rally in Bullhead City, Arizona
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-bullhead-city-arizona-october-28-2020/#19
 
-Why it fits: Absurdity: he inspects a supporter's hat before he will put it on.
+Why it fits: Absurdity: he inspects the hat before he will put it on.
 
 It is his next sentence.
 

@@ -7,9 +7,9 @@
 
 ## What happened
 
-Sauli Niinistö, the president of Finland, came to the White House on Wednesday, October 2, 2019. The House had opened an impeachment inquiry over Trump's telephone call in July with the president of Ukraine. Twice that day Niinistö sat beside him while he raged at reporters: first in the Oval Office, then at a joint press conference. _The Guardian_ called it "a full-blown impeachment tantrum."
+Sauli Niinistö, the president of Finland, came to the White House on Wednesday, October 2, 2019. The House had opened an impeachment inquiry over Trump's telephone call in July with the president of Ukraine. Twice that day Niinistö was beside him while he raged at reporters: first in the Oval Office, then at a joint press conference. _The Guardian_ called it "a full-blown impeachment tantrum."
 
-**The moat.** The day before, _The New York Times_ had printed part of a book by two of its reporters, Michael Shear and Julie Hirschfeld Davis. It said that he had talked in private of fortifying the border wall with a moat filled with snakes or alligators, of electrifying it and putting spikes on top, and of shooting migrants in the legs. That morning he posted a denial, and used the word himself: "a Moat stuffed with alligators and snakes." In the Oval Office he told the story again, and said that it came from "Washington Post people, so you know it's inaccurate." It came from _The New York Times_.
+**The moat.** The day before, _The New York Times_ had published part of a book by two of its reporters, Michael Shear and Julie Hirschfeld Davis. It said that he had talked in private of fortifying the border wall with a moat filled with snakes or alligators, of electrifying it and putting spikes on top, and of shooting migrants in the legs. That morning he posted a denial, and used the word himself: "a Moat stuffed with alligators and snakes." In the Oval Office he told the story again, and said that it came from "Washington Post people, so you know it's inaccurate." It came from _The New York Times_.
 
 **The genius.** At the press conference Jeff Mason of Reuters asked about his use of the word "treason." He answered with Adam Schiff, the Democrat who chaired the House intelligence committee. Schiff, he said, had made up his words at a hearing. He himself chose his words with great care.
 
@@ -63,7 +63,7 @@ Jeff Mason of Reuters had asked whether he thought that anyone who opposed him w
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-niinisto-finland-october-2-2019/#113
 - Cut: start
 
-Why it fits: Fraud: the record of the call is what the impeachment was built on.
+Why it fits: Fraud: the inquiry followed that conversation, in which he pressed Ukraine's president to investigate a rival.
 
 It is just before.
 

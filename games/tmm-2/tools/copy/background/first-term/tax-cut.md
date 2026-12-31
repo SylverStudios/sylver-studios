@@ -12,7 +12,7 @@ On November 29, 2017 Trump went to St. Charles, Missouri, to sell the Republican
 
 _NBC News_ reported the same day that the claim was wrong. By its count he and his family could save more than $1 billion under the version of the bill that the House had passed.
 
-The final bill gave owners of businesses that pass their profits straight to their owners a deduction of 20 percent of that income. A change made at the last stage, which was in neither the House's bill nor the Senate's, opened the deduction to firms with few employees and a lot of property, such as companies that own rental buildings. "This helps people who have held property for awhile, like Donald Trump," a tax law professor told the _International Business Times_.
+The final bill gave owners of businesses that pass their profits straight to their owners a deduction of 20 percent of that income. A change made at the last stage, which was in neither the House's bill nor the Senate's, opened the deduction to firms with few employees and a lot of property, such as companies that own rental buildings. "This helps people who have held property for awhile, like Donald Trump," a law professor at New York University told the _International Business Times_.
 
 He signed the law on Friday, December 22, and flew to Mar-a-Lago. At dinner that night he told friends at the tables near his: "You all just got a lot richer." Two of them described it to _CBS News_.
 
@@ -22,7 +22,7 @@ The hypocrisy took 23 days. He told the crowd that it would cost him a fortune, 
 
 ## Line by line
 
-- `things/tax-cut/text`: The words in St. Charles were: "This is going to cost me a fortune, this thing — believe me. Believe me, this is not good for me." The words at Mar-a-Lago, on December 22, are as two guests reported them to _CBS News_. There is no recording, and no fuller version. Two other things that he said in St. Charles could stand beside them. One is: "I think my accountants are going crazy right now. It's all right. Hey, look, I'm President." After the laughter he added: "I don't care. I don't care anymore." (It fits because it is the same claim, made as a joke about his own taxes.) The other is: "I have some very wealthy friends — not so happy with me, but that's okay." (It fits because 23 days later he told those friends the opposite.)
+- `things/tax-cut/text`: The words in St. Charles were: "This is going to cost me a fortune, this thing — believe me. Believe me, this is not good for me." The words at Mar-a-Lago, on December 22, are as two guests reported them to _CBS News_. There is no recording, and no fuller version. Two other things that he said in St. Charles could stand beside them. One is: "I think my accountants are going crazy right now. It's all right. Hey, look, I'm President." After the laughter he added: "I don't care. I don't care anymore." (It fits because it is the same claim, made as a joke about his own taxes.) The other is: "I have some very wealthy friends — not so happy with me, but that's okay." (It fits because 23 days later he told friends at his club the opposite.)
 - `things/tax-cut/date`: November 29, 2017 is the speech in St. Charles. The dinner was on December 22.
 - `upgrades/tax-cut/text`: "Leave 20 percent of the profit untaxed" is the 20 percent deduction. "Property owners with few staff" is how the experts described who gained from the late change.
 - `cards/tax-cut/text`: Nobody in the crowd asked. He brought it up himself.
@@ -36,7 +36,7 @@ The hypocrisy took 23 days. He told the crowd that it would cost him a fortune, 
 
 "You all just got a lot richer" rests on two unnamed friends who spoke to _CBS News_. We did not find that the White House confirmed or denied it.
 
-The senator who chaired the committee, Orrin Hatch, said that it was "categorically false" that the late change was written for real estate developers and dropped into the final bill. He said that it came out of the talks between the House and the Senate.
+Senator Orrin Hatch of the Senate Finance Committee said that it was "categorically false" that the late change was written for real estate developers and dropped into the final bill. He said that it came out of the talks between the House and the Senate.
 
 The $11 million is an estimate from one old return. He has never released his returns himself.
 

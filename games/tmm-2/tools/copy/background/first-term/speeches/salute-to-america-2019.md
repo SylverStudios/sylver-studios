@@ -8,7 +8,7 @@
 
 On the Fourth of July 2019 he gave a speech at the Lincoln Memorial, with military aircraft flying over. He called it a Salute to America. It rained.
 
-He went through the history of each armed service. In the part about the Army he said that the Continental Army, formed in 1775, "took over the airports." The first airplane flew in 1903, as he said himself in the same speech. In the next sentence the same army is at Fort McHenry, "under the rockets' red glare," which the Associated Press notes was in the War of 1812.
+He went through the history of each armed service. In the part about the Army he said that the Continental Army, formed in 1775, "took over the airports." The first airplane flew in 1903, as he said himself in the same speech. Two sentences later the same army is at Fort McHenry, "under the rockets' red glare," which the Associated Press notes was in the War of 1812.
 
 The next day he blamed the equipment. "The teleprompter went out," he told reporters. "Right in the middle of that sentence it went out." The BBC reports that he also said it was hard to read in the rain.
 
@@ -29,7 +29,7 @@ He was reading the history of the Army.
 - Where: The Lincoln Memorial, Washington
 - Source: https://www.presidency.ucsb.edu/documents/remarks-salute-america-celebration
 
-Why it fits: Absurdity: it is the next sentence, and the army of 1775 is now in the War of 1812.
+Why it fits: Absurdity: it is two sentences later, and the army of 1775 is now in the War of 1812.
 
 It follows the airports.
 
@@ -43,7 +43,7 @@ It follows the airports.
 
 Why it fits: Absurdity: this is his explanation of the airports.
 
-He was asked about it on Friday, July 5.
+He spoke about it on Friday, July 5.
 
 > "The teleprompter went out," Trump said Friday. "Right in the middle of that sentence it went out." He added: "I knew the speech very well so I was able to do it without a teleprompter."
 

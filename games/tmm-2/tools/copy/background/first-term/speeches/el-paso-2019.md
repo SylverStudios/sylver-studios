@@ -12,7 +12,7 @@ The quote is about Ralph Northam, the Democratic governor of Virginia. At the st
 
 Trump went straight from the moonwalk to abortion. He said that Northam "would even allow a newborn baby to come out into the world," and then "execute the baby." FactCheck.org wrote: "That's not what Northam said." Northam, who is a doctor, had been speaking of a baby born with severe deformities or unable to live, and of the care that it would get. His spokeswoman said that he was "absolutely not" talking about killing infants.
 
-The absurdity is a president who is glad of another man's scandal because, he says, "it keeps us out of the papers." The fraud is what follows: a sentence about executing babies that the governor never said.
+The absurdity is a president who is glad of another man's scandal because, he says, it "keeps us out of the papers." The fraud is what follows: a sentence about executing babies that the governor never said.
 
 ## In his words
 
@@ -41,9 +41,9 @@ It is how he brings Northam in.
 - Where: A rally in El Paso, Texas
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-maga-rally-el-paso-february-11-2019/#49
 
-Why it fits: Hypocrisy: three sentences later he said that the governor would "execute the baby," which the fact checkers found false.
+Why it fits: Hypocrisy: soon afterward he said that the governor would "execute the baby," which the fact checkers found false.
 
-He had been talking about a promise of Barack Obama's on health care.
+He had been talking about the promise "You can keep your doctor."
 
 > Trump: Remember? "You can keep your doctor." Remember that? 28 times, "You can keep it." That didn't happen. It turned out to be alive. Hey, where are the fact checkers? You know, some of the most dishonest people in media are the so-called fact checkers. 28 times, "You can keep your doctor." That didn't turn out to be what he said.
 

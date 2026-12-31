@@ -6,13 +6,13 @@
 
 ## What happened
 
-He met Kim Jong Un of North Korea in Singapore in June 2018. At a rally in West Virginia that September he said: "And then we fell in love, OK? No, really. He wrote me beautiful letters, and they're great letters. We fell in love." The note on North Korea in 2018 has the passage.
+He met Kim Jong Un of North Korea in Singapore in 2018. At a rally in West Virginia that September he said, as _The Independent_ gave it: "And then we fell in love, OK? No, really. He wrote me beautiful letters, and they're great letters. We fell in love." The note on North Korea in 2018 has the passage.
 
-His former national security adviser, John Bolton, published a memoir in June 2020, and went on talking about it. In September 2020, by the president's own post, he had "just heard" that Bolton was talking about his "love letters from Kim Jong Un."
+His former national security adviser, John Bolton, had published a memoir of his time in the White House. In September 2020, by the president's own post, he had just heard that Bolton was talking about his "love letters from Kim Jong Un."
 
 On Monday, September 7, 2020 at 11:44 in the morning he answered with the post in the game: he had been sarcastic, and Bolton was a jerk.
 
-The hypocrisy is the record. He had praised the letters in public for two years. In August 2018 he thanked Kim for "your nice letter." In August 2019 he reported a long one, in which Kim "stated, very nicely" that he would like to meet. Sarcasm is also what he said of his remark about disinfectant and of "the chosen one," as the notes on those say.
+The hypocrisy is the record. He had praised the letters in public, in 2018 and in 2019. In August 2018 he thanked Kim for "your nice letter." In August 2019 he reported a long one, in which Kim "stated, very nicely" that he would like to meet. Sarcasm is also what he said of his remark about disinfectant and of "the chosen one," as the notes on those say.
 
 ## In his words
 

@@ -7,7 +7,7 @@
 
 ## What happened
 
-Social distancing means keeping away from other people so that a virus cannot pass. In March 2020 it was the main advice against the new coronavirus.
+Social distancing means keeping away from other people so that a virus cannot pass. In March 2020 the World Health Organization recommended it against the new coronavirus.
 
 On Saturday morning, March 14, 2020 he posted at 9:45 that he was in meetings on the virus at the White House, "Full report latter!" Two minutes later he posted the two words in the game.
 

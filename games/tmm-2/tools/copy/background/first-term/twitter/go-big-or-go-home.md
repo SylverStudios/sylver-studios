@@ -6,15 +6,15 @@
 
 ## What happened
 
-In the fall of 2020 Congress and the White House were trying to agree on another relief bill for the pandemic. The House Democrats under Nancy Pelosi wanted $2.2 trillion.
+In the fall of 2020 Congress and the White House were trying to agree on another relief bill for the pandemic. The House Democrats under Nancy Pelosi had a proposal of $2.2 trillion, by Al Jazeera's figure.
 
-On October 3, from the hospital, he posted in capitals that the country "WANTS & NEEDS STIMULUS." On October 6, the day after he came home, he posted that Pelosi was not negotiating in good faith: "I have instructed my representatives to stop negotiating until after the election." Within hours he reversed himself, and then asked for small separate bills. Days later he wanted a big one. The White House offered $1.8 trillion, and the Democrats said no.
+On October 3, from the hospital, he posted in capitals that the country "WANTS & NEEDS STIMULUS." On October 6, the day after he came home, he posted that Pelosi was not negotiating in good faith: "I have instructed my representatives to stop negotiating until after the election when, immediately after I win, we will pass a major Stimulus Bill ..." Within hours he reversed himself, and then asked for small separate bills. Days later he wanted a big one. The White House offered $1.8 trillion, and the Democrats said no.
 
 On Tuesday, October 13 at 11:01 in the morning he posted the line in the game. Hours before, Pelosi had written to her colleagues that he "only wants his name on a check to go out before Election Day." The same day the leader of his own party in the Senate, Mitch McConnell, said that the Senate would vote on a bill of $500 billion.
 
 No bill passed before the election.
 
-The hypocrisy is the week. On the 6th he ordered his people to stop. On the 13th it is "Go big or go home!!!" The absurdity is that his own party's leader answered the same day by going small.
+The hypocrisy is the week. On the 6th he ordered his people to stop. On the 13th it is "Go big or go home!!!" The absurdity is that his own party's leader said the same day that the Senate would go small.
 
 ## In his words
 
@@ -58,3 +58,4 @@ He posted it at 1:46 in the afternoon of October 3, 2020, from the hospital. Thi
 - [The post, October 13, 2020](https://trump.fm/post/x_1316031426618327000)
 - [CBS News, October 14, 2020](https://www.cbsnews.com/news/covid-stimulus-bill-trump-congress-go-big-go-home/)
 - [Al Jazeera, October 13, 2020](https://www.aljazeera.com/economy/2020/10/13/trump-says-go-big-as-mcconnell-plans-scaled-down-stimulus-aid)
+- [NPR, December 27, 2020, on the bill that did pass](https://www.npr.org/2020/12/27/950133658/trump-signs-covid-19-relief-package-after-threatening-to-derail-it)

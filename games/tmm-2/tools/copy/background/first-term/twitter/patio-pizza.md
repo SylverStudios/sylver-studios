@@ -10,7 +10,7 @@ Patio Pizza is a pizzeria in St. James, a hamlet on the North Shore of Long Isla
 
 On the morning of Thursday, July 30, 2020 Caligiuri told the story on "Varney & Co." on Fox Business. At 10:26 the president posted the line in the game, and tagged the show.
 
-_Business Insider_ looked at the customer's post. She had put up a photograph of the flag and written that she would not go there again. It found no call for a boycott. Caligiuri said that business was booming.
+By the _New York Post_, _Business Insider_ looked at the customer's post. She had put up a photograph of the flag and written that she would not go there again. It found no call for a boycott. Caligiuri said that business was booming.
 
 _Grub Street_ wrote: "It is logical to conclude that the president was watching the Varney segment." It added that one reviewer on Yelp called the pizza "fair."
 

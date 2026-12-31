@@ -9,7 +9,7 @@
 
 On Friday, May 29, 2020 he was to speak about China in the Rose Garden. At 9:01 that morning he posted the one word in the game. The _Los Angeles Times_ wrote that he was trying "to build anticipation."
 
-It was the same morning as his fight with Twitter, which had hidden one of his posts about the protests in Minneapolis. The note on "REVOKE 230!" tells that story.
+It was the same morning as his fight with Twitter. The note on "REVOKE 230!" tells that story.
 
 The speech came that afternoon, 45 minutes late, and took nine minutes. He said that the United States was "terminating" its relationship with the World Health Organization, and threatened to take away some of Hong Kong's special treatment. He blamed China for the pandemic. He took no questions. The questions would probably have been about George Floyd, who had been killed by a policeman in Minneapolis earlier that week. He did not mention him.
 

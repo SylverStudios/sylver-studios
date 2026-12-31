@@ -48,7 +48,7 @@ It is her answer, as he tells it.
 
 Why it fits: Hypocrisy: he complains in advance that the press will report what he has just said.
 
-He turned to the cameras.
+He went on to what the crowd would see on television.
 
 > Trump: Now you go home and you see this crazy CNN. Fortunately, their ratings are terrible, which is great, but you'll see them say, Donald Trump said he's better looking than JFK.
 

@@ -1,4 +1,4 @@
-# The rain in France, as told to Sean Hannity, September 10, 2020
+# The rain in France, as told to Sean Hannity, September 9, 2020
 
 ## Pieces
 
@@ -25,7 +25,7 @@ Hannity had asked about the article. He was explaining why the helicopter could 
 
 #### It was serious Paris fog.
 
-- Date: 2020-09-10
+- Date: 2020-09-09
 - Where: An interview with Sean Hannity of Fox News
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-hannity-fox-news-september-10-2020/#55
 
@@ -37,7 +37,7 @@ It is just before.
 
 #### we have 21 witnesses, they only have sources.
 
-- Date: 2020-09-10
+- Date: 2020-09-09
 - Where: An interview with Sean Hannity of Fox News
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-hannity-fox-news-september-10-2020/#57
 
@@ -49,6 +49,7 @@ He goes on.
 
 ## In doubt
 
+- The day. Factba.se files the interview under September 10, and the game's piece carries that date. His own posts put it at 9:00 in the evening of Wednesday, September 9: at 7:12 he wrote "Will be interviewed by @SeanHannity tonight at 9:00 P.M. Eastern," and at 9:03 "NOW!" On the evening of the 10th he was at the rally in Freeland. The alternates are dated September 9 here.
 - We could not open _The Atlantic_'s article. What it says is from NPR's report of September 4, 2020.
 - Whether he said "losers" and "suckers" is disputed. He denies it, and the sources are unnamed. Nothing in this note depends on it.
 - The transcript has him say that if he had not made speeches in the rain "you wouldn't be president right now." He may have said "I."

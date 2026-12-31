@@ -14,13 +14,13 @@ The microphone was bad. He stopped to ask whether the people at the back could h
 
 The third quote is the story of his illness once more. This time each doctor "grabbed a different part of my body."
 
-The hypocrisy is the bill. On the last night of the campaign, into a microphone, he tells his staff not to pay a supplier. The absurdity is the refund of half of nothing.
+The hypocrisy is the bill. On the last night of the campaign, into a microphone, he tells someone called Johnny not to pay a supplier. The absurdity is the refund of half of nothing.
 
 ## In his words
 
 ### `ticker/q-20201102-its-the-worst-microphone-ive-ever`
 
-He broke off in the middle of a sentence about Joe Biden.
+He broke off in the middle of a thought about Joe Biden.
 
 > Trump: Look at the people over here they go. Oh, hello. Can you actually hear this? Can you hear this? Because it's the worst microphone I've ever used in my life. Can you actually hear me over there? They can in the back, all the way back. That's good. Thank you.
 
@@ -33,7 +33,7 @@ He broke off in the middle of a sentence about Joe Biden.
 
 Why it fits: Hypocrisy: he gives the order in public.
 
-It follows at once.
+It follows a few sentences later.
 
 > Trump: You know what I keep saying? That Bill. He says, don't pay them. Don't pay him. You hear that, Johnny? Don't pay the damn bill, will you please
 
@@ -64,7 +64,7 @@ He had been telling the story of election night in 2016.
 
 Why it fits: Absurdity: it is the second half of the offer, and it cancels the first.
 
-It is the end of the same sentence.
+It is the next clause of the same sentence.
 
 > Trump: And because of the microphone, we are giving you back half of your admission price, but considering that you paid nothing
 

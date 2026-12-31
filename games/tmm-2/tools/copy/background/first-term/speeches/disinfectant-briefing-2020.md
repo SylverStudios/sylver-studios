@@ -7,7 +7,7 @@
 
 ## What happened
 
-At the daily coronavirus briefing on Thursday, April 23, 2020, a Homeland Security official, William Bryan, presented government research. The virus weakened faster in sunlight and heat. Bleach killed it in saliva within five minutes, and isopropyl alcohol faster still.
+At the coronavirus briefing on Thursday, April 23, 2020, a Homeland Security official, William Bryan, presented government research. The virus weakened faster in sunlight and heat. Bleach killed it in saliva within five minutes, and isopropyl alcohol faster still.
 
 Trump took the microphone back and thought aloud. Could light be brought "inside the body"? And the disinfectant, which "knocks it out in a minute": could something like that be done "by injection inside or almost a cleaning"? Later a reporter pressed him, and he turned to Dr. Deborah Birx of the task force and asked whether she had heard of heat and light as a treatment. "Not as a treatment," she said.
 
@@ -53,7 +53,7 @@ It closes his remarks.
 
 ### `ticker/q-20200423-im-not-a-doctor-but`
 
-Later in the briefing a reporter asked whether it was dangerous to make people think that they would be safe outside in the heat. He turned back to Bryan.
+Later in the briefing a reporter asked whether it was dangerous to make people think that they would be safe outside in the heat. He spoke, it seems, to Bryan.
 
 > Trump: I would like you to speak to the medical doctors to see if there's any way that you can apply light and heat to cure. You know — but if you could. And maybe you can, maybe you can't. Again, I say, maybe you can, maybe you can't. I'm not a doctor. But I'm like a person that has a good you know what.
 > A reporter: But, sir, you're the President.
@@ -65,7 +65,7 @@ Later in the briefing a reporter asked whether it was dangerous to make people t
 - Source: https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-vice-president-pence-members-coronavirus-task-force-press-briefing-31/
 - Cut: start
 
-Why it fits: Absurdity: he puts the question to his own expert, on live television. She had not.
+Why it fits: Absurdity: he puts the question to his own expert, in front of the reporters. She had not.
 
 It is what he did next.
 
@@ -88,7 +88,7 @@ It is in the same answer.
 
 - "A good you know what" is not explained in the transcript. We did not watch the film.
 - The people who were ill are not the joke. Poison centers did report more calls that spring, and the joke has to stay on the man at the microphone.
-- William Bryan's name and title are from the White House transcript, which calls him the acting under secretary. The BBC's report says only "an official."
+- William Bryan's name is from the Associated Press; the White House transcript calls him Bill Bryan and the acting under secretary. The BBC's report says only "an official."
 
 ## Sources
 

@@ -8,7 +8,7 @@
 
 On June 23, 2016 Britain voted to leave the European Union, against what many polls had predicted. In August Trump was behind Hillary Clinton in every major national poll. On August 18 he wrote: "They will soon be calling me MR. BREXIT!" He had said nearly the same to Fox News two days before: "Well, I think I will be called Mr. Brexit."
 
-Six days later, on August 24, he held a rally in Jackson, Mississippi. Halfway through his speech he brought on Nigel Farage, the outgoing leader of the U.K. Independence Party and a leader of the campaign to get Britain out. Farage spoke for about ten minutes. He told the crowd that they could "beat the pollsters." He said that he could not tell Americans how to vote, and then: "If I was an American citizen, I wouldn't vote for Hillary Clinton if you paid me."
+Six days later, on August 24, he held a rally in Jackson, Mississippi. Partway through his speech he brought on Nigel Farage, the outgoing leader of the U.K. Independence Party and a leader of the campaign to get Britain out. Farage spoke for ten minutes by the _BBC_'s account, and for three or four by that of _Mississippi Today_. He told the crowd that they could "beat the pollsters." He said that he could not tell Americans how to vote, and then: "If I was an American citizen, I wouldn't vote for Hillary Clinton if you paid me."
 
 The crowd applauded, and seemed puzzled. A reporter for _The Guardian_ asked people at random before the rally, and eight in ten had never heard of Farage or of Brexit. "He's from the Brits. That's all I know," said one woman.
 
@@ -18,7 +18,7 @@ The absurdity is the nickname. He gave himself the name of another country's ref
 
 ## Line by line
 
-- `things/mr-brexit/text`: "You brought" says more than the sources. Farage was invited to Mississippi by Governor Phil Bryant, and by the account in Banks's book it was Bryant who proposed the speech. Trump introduced him on stage. The post about Mr. Brexit was six days before the rally.
+- `things/mr-brexit/text`: "You brought" says more than the sources. Farage was invited to Mississippi by Governor Phil Bryant, and by the account in Banks's book it was Bryant who proposed the speech. Trump introduced him on stage; by the account in _Mississippi Today_ he had the rally's schedule rearranged so that he could do so himself. The post about Mr. Brexit was six days before the rally.
 
 ## In doubt
 

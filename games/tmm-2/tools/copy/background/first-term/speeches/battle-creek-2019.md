@@ -14,7 +14,7 @@ He spoke for two hours to about 5,400 people. Early on he said: "it doesn't real
 
 Twelve days earlier he had said at the White House that people flush toilets "10 times, 15 times." The newspapers had made much of it. So in Battle Creek he made a show of not saying the word. He asked the crowd what goes with a sink and a shower, mimed the flush, and pointed at a man: "not me, of course not me, but you." Then he said that he was speaking off the record. It was live on television.
 
-NPR found that the rules he blamed on Barack Obama go back to George W. Bush, and were brought in over many years.
+NPR found that the rules, which a White House tweet blamed on the Obama administration, go back to George W. Bush and were brought in over many years.
 
 The absurdity is the split screen that the note on Battle Creek describes, and inside it a smaller one: a president who goes "off the record" in front of the cameras, about toilets, on the night of his impeachment.
 
@@ -39,18 +39,17 @@ It is his next sentence.
 
 > Trump: Battle Creek. I've been eating Battle Creek cereals for a long time, too much, too much. They're still making great cereal, right? I hope.
 
-#### it doesn't really feel like we're being impeached.
+#### I had a beautiful life. What the hell did I do this for?
 
 - Date: 2019-12-18
 - Where: A rally at Kellogg Arena, Battle Creek, Michigan
-- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-battle-creek-mi-december-18-2019/#3
-- Cut: start
+- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-battle-creek-mi-december-18-2019/#6
 
-Why it fits: Absurdity: he was being impeached as he said it.
+Why it fits: Absurdity: he asks it on the night that he was impeached.
 
-This is from the first minutes of the speech.
+This is from the start of the speech, where he tells of having been man of the year in Michigan.
 
-> Trump: By the way, by the way, [Crowd chanting "Boo!"] by the way, it doesn't really feel like we're being impeached. The country is doing better than ever before. We did nothing wrong.
+> Trump: I was the man of the year in Michigan. Can you believe it? Longtime. That was long before I ever decided to do this. I was happy. I had a beautiful life. What the hell did I do this for? But look how we're doing. Do we love it? I love it.
 
 ### `ticker/q-20191218-remember-the-dishwasher-you-press-it`
 
@@ -110,7 +109,7 @@ He was miming the flush.
 
 Why it fits: Absurdity: he said it into the microphones of a rally shown live.
 
-It is two sentences after the quote.
+It comes three sentences after the quote.
 
 > Trump: They don't even mention that. So I didn't mention that. OK, I go off the record. But you know what, it's terrible.
 
@@ -125,3 +124,4 @@ It is two sentences after the quote.
 - [NPR on the appliances](https://www.npr.org/2019/12/27/791707318/trump-vs-toilets-and-showers-dishwashers-and-light-bulbs)
 - [WWMT on the rally](https://wwmt.com/news/state/president-donald-trump-delivers-fiery-2-hour-speech-in-battle-creek-amid-impeachment-vote)
 - [NPR on the impeachment](https://www.npr.org/2019/12/18/789020525/president-trump-impeached-by-the-house-in-historic-rebuke)
+- [NBC News on the White House meeting of December 6](https://www.nbcnews.com/politics/donald-trump/trump-says-epa-looking-toilets-my-suggestion-n1097511)

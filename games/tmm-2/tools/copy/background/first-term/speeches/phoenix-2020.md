@@ -8,7 +8,7 @@
 
 He held a "Latinos for Trump" roundtable at the Arizona Grand Resort in Phoenix. It lasted an hour and 17 minutes.
 
-In his thanks at the start he came to Arte Moreno, who owns the Los Angeles Angels baseball team. He asked Moreno how one of his players was doing, and then about another, Mike Trout: was he as good as they say? Somebody answered, "One of the best."
+In his thanks at the start he came to Arte Moreno, who owns the Los Angeles Angels baseball team. He asked Moreno how one of his players was doing, and then about another, Mike Trout: was he as good as they say? Moreno answered, "One of the best."
 
 The quote is his half of that exchange. As the transcript has it, it barely makes sense.
 
@@ -52,8 +52,8 @@ It is how he comes to Moreno.
 
 ## In doubt
 
-- The words. The transcript was made by machine from the sound, and this passage is confused: "He said he's better. He's better. Right? But they say is the best player in baseball." We could not find the passage in the American Presidency Project's text of the event to compare.
-- The transcript calls the other speaker only "Speaker 1." It may be Moreno.
+- The words. The transcript was made by machine from the sound, and this passage is confused: "He said he's better. He's better. Right? But they say is the best player in baseball." The American Presidency Project's text has the same passage with one word more, "But they say he's the best player in baseball." The game's piece keeps Factba.se's words.
+- The transcript calls the other speaker only "Speaker 1." The American Presidency Project's text gives the answer "One of the best" to Arte Moreno.
 
 ## Sources
 

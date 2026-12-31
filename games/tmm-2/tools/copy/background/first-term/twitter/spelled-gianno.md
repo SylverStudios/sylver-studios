@@ -10,7 +10,7 @@ At 5:08 in the afternoon of Monday, February 24, 2020 he recommended a book to h
 
 The author's name is Gianno Caldwell. Eleven minutes later he posted the correction, which is the quote in the game. It gives the right spelling and nothing else.
 
-The absurdity is the quote by itself. Read without the post before it, it is three words about nothing.
+The absurdity is the quote by itself. Read without the post before it, it is two words about nothing.
 
 ## In his words
 

@@ -9,7 +9,7 @@
 
 This is the interview in which he said "person, woman, man, camera, TV." The note on the five words tells the story: the test is a short screening for early signs of dementia, he took it in 2018, and in 2020 he held it up as proof that he was sharper than Joe Biden.
 
-Both quotes here are from the same answer. In it he says the five words four times. He adds two details that the test does not have: "extra points" for saying the words in order, and doctors who say "That's amazing." The words on the real test are not connected to each other. _The Guardian_ gave one list: "Face, velvet, church, daisy, red." His five are things that he could see from his chair.
+Both quotes here are from the same answer. In it he says the five words four times. He adds two details of his own: "extra points" for saying the words in order, and doctors who say "That's amazing." _The Guardian_ gave one list from the real test: "Face, velvet, church, daisy, red." His five are things that he could see from his chair.
 
 One quote is cited to Factba.se and the other to Rev. They are two transcripts of the same recording, and they differ by a word here and there.
 
@@ -44,7 +44,7 @@ It follows at once.
 
 Why it fits: Absurdity: he is explaining the rules of a memory test to a doctor.
 
-It is the sentence before the quote.
+It is a few sentences before the quote.
 
 > Trump: In other words, they ask you to -- they give you five names, and you have to repeat them.
 > Trump: And that's OK. If you repeat them out of order, it's OK, but you know, it's not as good.
@@ -63,7 +63,7 @@ This is the first time he gives the five words.
 
 Why it fits: Absurdity: the test is meant to be passed by anyone who is well.
 
-It is the end of the answer.
+It is near the end of the answer.
 
 > Trump: I'd never heard of it. And I got a perfect mark and the doctors they said very few people can do that.
 

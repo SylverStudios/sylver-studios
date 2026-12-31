@@ -12,9 +12,9 @@ On June 5, 2020 he went to Bangor, Maine, and signed a proclamation that opened 
 
 On Wednesday, June 24 at 8:40 in the evening he posted that Obama had "destroyed the lobster and fishing industry in Maine," and the words in the game. Just after midnight he added that it had been his "great honor to free up 5000 square miles of ocean off the coast of Maine."
 
-FactCheck.org called the claim false. What had hurt Maine's lobstermen was his own trade war. He put tariffs on China, and on July 6, 2018 China answered with tariffs on American goods, lobster among them, of up to 35 percent. China began to buy its lobster from Canada.
+FactCheck.org called the claim false. One thing that had hit Maine's lobstermen hard was his own trade war. He put tariffs on China, and on July 6, 2018 China answered with tariffs on American goods, lobster among them, of up to 35 percent. China began to buy its lobster from Canada.
 
-The fraud is the blame. Obama's monument had not yet touched a lobster boat, and the tariff that did was an answer to his own. The ocean that he freed is off Massachusetts.
+The fraud is the blame. Obama's monument had not yet touched a lobster boat, and the tariff that did was an answer to his own. The ocean that he freed is about 130 miles off Cape Cod.
 
 ## In his words
 
@@ -30,7 +30,7 @@ He posted it at 8:40 in the evening. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_1276004198199558100
 
-Why it fits: Absurdity: the monument is about 130 miles off Cape Cod, which is in Massachusetts.
+Why it fits: Absurdity: by FactCheck.org the monument is about 130 miles off Cape Cod, "off the New England coast," and not off Maine.
 
 He posted it at eight minutes past midnight, on June 25, 2020. This is the whole post.
 

@@ -6,7 +6,7 @@
 
 ## What happened
 
-At 12:54 in the morning of Friday, October 2, 2020 he posted that he and his wife had tested positive for Covid-19. He was 74, and his weight put him at higher risk. After that post he was silent all day, which was unusual.
+At 12:54 in the morning of Friday, October 2, 2020 he posted that he and his wife had tested positive for Covid-19. He was 74, and his weight put him at higher risk. After that post he was silent until the evening, which was unusual. At 6:31, on landing near the hospital, he posted a video of 18 seconds.
 
 Shortly after 6:15 that evening he was flown by helicopter to Walter Reed, the military hospital in Bethesda, Maryland. The White House called it a precaution. His doctor, Sean Conley, said that night that he was "doing very well," was "not requiring any supplemental oxygen," and had been started on remdesivir, a drug that was still experimental.
 
@@ -30,7 +30,7 @@ He posted it at 11:31 at night, from the hospital. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_1311892190680014800
 
-Why it fits: Absurdity: the biggest news of the campaign, posted at six minutes to one in the morning.
+Why it fits: Absurdity: the president has the virus, and says so at six minutes to one in the morning.
 
 He posted it at 12:54 in the morning of October 2, 2020. This is the whole post.
 

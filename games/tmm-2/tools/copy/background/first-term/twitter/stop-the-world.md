@@ -6,9 +6,9 @@
 
 ## What happened
 
-Friday, December 11, 2020 was the day on which the drug agency was to clear the first vaccine against Covid-19, and the day on which the Supreme Court was to answer the Texas case against the election. The notes on the Pfizer post and on "WISDOM & COURAGE!!!" tell both stories.
+Friday, December 11, 2020 was the day on which the drug agency cleared the first vaccine against Covid-19, in the evening, and the Supreme Court refused the Texas case against the election. The notes on the Pfizer post and on "WISDOM & COURAGE!!!" tell both stories.
 
-He began posting before seven. At 7:11 he called the Food and Drug Administration "a big, old, slow turtle." At 7:22 he wrote that the swine flu vaccine under President Obama, "with Joe Biden in charge," had been a disaster, and that Biden's people wanted to "take over" a medical miracle: "I don't think so!" At 7:26 came the line in the game. At 7:52 he was back to his telephone call with Ukraine. At 8:16 he wrote that the Court would find it easier to act "now that the Biden Administration will be a scandal plagued mess for years to come."
+He began posting before seven. At 7:11 he called the Food and Drug Administration "a big, old, slow turtle." At 7:22 he wrote that the swine flu vaccine under President Obama, "with Joe Biden in charge," had been a disaster, and that Biden's people wanted to "take over" a medical miracle: "I don't think so!" At 7:26 came the line in the game. At 7:52 he was back to his telephone call with Ukraine. At 8:16 he wrote that the Court would find it easier to act now that "the Biden Administration will be a scandal plagued mess for years to come."
 
 He did not say what he meant by it, and no report that we opened explains it. HuffPost collected the replies. A doctor wrote: "Your behavior says otherwise."
 

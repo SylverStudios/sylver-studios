@@ -15,7 +15,7 @@ Before the speech Melania Trump had told NBC: "I read it once over, and that's a
 
 On Wednesday the campaign put out a statement by Meredith McIver, a writer at the Trump Organization. She said that Melania Trump had read her passages from Michelle Obama's speech, and that she had written them down and put them in. "This was my mistake," she wrote. She offered to resign. Trump refused, and told her "that people make innocent mistakes."
 
-The same day he wrote: "Good news is Melania's speech got more publicity than any in the history of politics especially if you believe that all press is good press!"
+That morning, before the statement, he wrote: "Good news is Melania's speech got more publicity than any in the history of politics especially if you believe that all press is good press!"
 
 The absurdity is the subject. The copied lines were the ones about keeping your word.
 

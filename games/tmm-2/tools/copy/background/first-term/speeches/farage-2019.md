@@ -6,7 +6,7 @@
 
 ## What happened
 
-October 31, 2019 was the day on which Britain had been due to leave the European Union. It did not. An election had been called for December 12. That evening Trump telephoned the radio show of Nigel Farage, the Brexit campaigner, on the London station LBC.
+October 31, 2019 was the day on which Britain had been due to leave the European Union. It did not. An election had been called for December 12. That evening Nigel Farage, the Brexit campaigner, played on his LBC radio show a telephone call that he had had with Trump.
 
 He used the call to step into the election. He said that Boris Johnson's agreement with Europe would stop a trade deal with America: "you can't do it, you can't trade." He said that Jeremy Corbyn, the Labour leader, would be "so bad" as prime minister. _The Guardian_ reported that he called on Johnson and Farage to join forces. Corbyn said that he was trying to interfere in the election.
 
@@ -42,7 +42,7 @@ It is the next sentence.
 - Where: By telephone to Nigel Farage's show on LBC radio
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nigel-farage-lbc-october-31-2019/#35
 
-Why it fits: Fraud, perhaps: nobody has shown where the number comes from, and in the same call he said that Johnson's deal made a trade deal impossible.
+Why it fits: Fraud, perhaps: he gives no source for the number, and in the same call he said that Johnson's deal made a trade deal impossible.
 
 He was promising what Britain would gain.
 
@@ -51,7 +51,7 @@ He was promising what Britain would gain.
 ## In doubt
 
 - What the "certain step" is. He does not say, and neither do the reports that we read.
-- "Four to five times" is his figure. The transcript spells "You're" as it is given here.
+- His figure is "four to five times." The transcript spells "You're" as it is given here.
 
 ## Sources
 
