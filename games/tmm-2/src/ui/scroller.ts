@@ -4,6 +4,7 @@ import type { AudioDirector } from "../audio/director.ts";
 import type { Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import { cropped } from "./crop.ts";
+import type { Leaf } from "./leaf.ts";
 import { Roll } from "./roll.ts";
 
 /** How wide the bar beside a long page is, and how tall the arrow at each of its ends. */
@@ -34,20 +35,31 @@ export class Scroller {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
   private readonly settings: Readonly<Settings>;
+  /** What it is on. A finger that goes across moves that. */
+  private readonly leaf: Leaf;
   private readonly roll = new Roll();
   private shown: Shown | null = null;
   /** The finger on the bar, and how far below the top of the thumb it is. */
   private thumb: { id: number; under: number } | null = null;
 
-  constructor(scene: Phaser.Scene, audio: AudioDirector, settings: Readonly<Settings>) {
+  constructor(
+    scene: Phaser.Scene,
+    { audio, settings, leaf }: { audio: AudioDirector; settings: Readonly<Settings>; leaf: Leaf },
+  ) {
     this.scene = scene;
     this.audio = audio;
     this.settings = settings;
+    this.leaf = leaf;
     const { input, time } = scene;
-    input.on("pointermove", ({ id, worldY }: Phaser.Input.Pointer) => {
-      if (this.live) {
+    input.on("pointermove", ({ id, worldY, wasTouch }: Phaser.Input.Pointer) => {
+      if (!this.live) {
+        return;
+      }
+      this.slideThumb(id, worldY);
+      if (leaf.way === "across") {
+        this.roll.halt();
+      } else if (!wasTouch || leaf.way !== null) {
         this.roll.drag(id, worldY, time.now);
-        this.slideThumb(id, worldY);
       }
     });
     const lift = ({ id }: Phaser.Input.Pointer): void => {
@@ -93,9 +105,10 @@ export class Scroller {
     this.thumb = null;
   }
 
-  /** Puts a page on a card, `tall` from its top. If that is more than the window has, the bar takes the last of its width. */
+  /** Puts a page on a leaf of a card, `tall` from its top. If that is more than the window has, the bar takes the last of its width. */
   show(
     card: Phaser.GameObjects.Container,
+    on: Phaser.GameObjects.Container,
     window: Rect,
     {
       parts,
@@ -123,15 +136,22 @@ export class Scroller {
         .on("pointerdown", (pointer: Phaser.Input.Pointer) => this.grab(pointer, act)),
     );
     const body = cropped(scene, [...parts, ...zones], () =>
-      over > 0 ? { top: card.y + window.y * card.scale, height: window.height * card.scale } : null,
+      over > 0
+        ? {
+            x: card.x + window.x * card.scale,
+            y: card.y + window.y * card.scale,
+            width: window.width * card.scale,
+            height: window.height * card.scale,
+          }
+        : null,
     );
     body.setX(window.x);
     const bar = scene.add.graphics();
-    card.add([under, body, bar]);
+    on.add([under, body, bar]);
     this.shown = { card, window, body, bar, presses: zones, tall };
     this.roll.fit(over);
     if (over > 0) {
-      this.addBar(card, window);
+      this.addBar(card, on, window);
     }
     this.slide();
   }
@@ -167,16 +187,21 @@ export class Scroller {
   }
 
   private grab(pointer: Phaser.Input.Pointer, act?: () => void): void {
+    this.leaf.hold(pointer);
     this.roll.grab(pointer.id, pointer.worldY, this.scene.time.now, act);
   }
 
-  private addBar(card: Phaser.GameObjects.Container, { x, y, width, height }: Rect): void {
+  private addBar(
+    card: Phaser.GameObjects.Container,
+    on: Phaser.GameObjects.Container,
+    { x, y, width, height }: Rect,
+  ): void {
     const zone = (top: number, tall: number) => {
       const made = this.scene.add
         .zone(x + width - BAR, top, BAR, tall)
         .setOrigin(0)
         .setInteractive({ useHandCursor: true });
-      card.add(made);
+      on.add(made);
       return made;
     };
     for (const way of [-1, 1] as const) {

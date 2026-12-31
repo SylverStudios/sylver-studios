@@ -980,6 +980,66 @@ test(
   },
 );
 
+const PHONE = [
+  { width: 390, height: 664 },
+  { scale: 3, hasTouch: true, isMobile: true },
+];
+
+test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
+  const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
+  const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
+  // The X, with Wilshire Hall right under it.
+  const CROSS = [350, 164];
+  await page.keyboard.press("Enter");
+  await play(page, 3);
+  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+  await play(page, 0.5);
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.equal(await story(page), "");
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.match(await story(page), /wilshire-hall/, "the next press is for the map");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a swipe turns to the next page, and only sideways", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill(PHONE[0], unopened(), PHONE[1]);
+  const unread = async () => (await savedState(page)).mechanics.reading.unread;
+  const touch = await context.newCDPSession(page);
+  const send = (type, ...at) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at.length > 0 ? [{ x: at[0], y: at[1] }] : [],
+    });
+  const swipe = async (across, along) => {
+    await send("touchStart", 195, 380);
+    for (let i = 1; i <= 5; i++) {
+      await send("touchMove", 195 + (across * i) / 5, 380 + (along * i) / 5);
+      await play(page, 0.03);
+    }
+    await send("touchEnd");
+    await play(page, 0.8);
+  };
+  await page.keyboard.press("Enter");
+  await play(page, 1);
+  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+  await play(page, 0.5);
+  await page.touchscreen.tap(65, 190);
+  await play(page, 0.3);
+  await page.touchscreen.tap(110, 246);
+  await play(page, 0.5);
+  assert.equal((await unread()).length, 2, "one is open");
+  await swipe(120, 0);
+  await swipe(-60, 110);
+  assert.equal((await unread()).length, 2, "none comes before it, and up or down turns nothing");
+  await swipe(-120, 20);
+  assert.deepEqual(await unread(), ["hired/fred-trump"], "the next one is open");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 /** Everything that is up: what it is, and where its MORE is on the page if it has one. */
 const momentsUp = (page) =>
   page.evaluate(() => {

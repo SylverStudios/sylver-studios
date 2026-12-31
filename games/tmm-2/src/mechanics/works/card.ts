@@ -436,7 +436,12 @@ export class Card {
       const { foot, root, page } = this;
       return foot === null || !moves()
         ? null
-        : { top: root.y + (page.y + STRIP) * root.scale, height: (foot - STRIP) * root.scale };
+        : {
+            x: 0,
+            y: root.y + (page.y + STRIP) * root.scale,
+            width: this.scene.scale.width,
+            height: (foot - STRIP) * root.scale,
+          };
     });
   }
 

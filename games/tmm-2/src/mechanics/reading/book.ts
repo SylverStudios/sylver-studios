@@ -104,7 +104,7 @@ export interface Book {
 /** RECEIPTS: everything he bought, everything he decided and what came of it, and how everybody left. `holds` is for what is still on its way there. */
 export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
   const { scene, audio, overlays, settings } = stage;
-  const scroller = new Scroller(scene, audio, settings);
+  const scroller = new Scroller(scene, { audio, settings, leaf: overlays.leaf });
   let chapter: Chapter = "bought";
   let open: number | null = null;
   let sheet = 0;
@@ -116,8 +116,10 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     const { book } = reading.of(stage.state);
     const unread = unreadNow();
     const isNew = ({ id }: Entry): boolean => unread.includes(id);
+    /** The card, and then what a finger swipes on it. */
+    let on = card;
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
-      card.add(thing);
+      on.add(thing);
       return thing;
     };
     const say = (
@@ -213,6 +215,13 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       );
     };
 
+    const swiped = {
+      x: area.x,
+      y: inner.y + HEAD - 1,
+      width: right - area.x,
+      height: tall - HEAD - 7,
+    };
+
     const showPage = (words: Reading): void => {
       const sites = [...new Map(words.sources.map((url) => [url, siteOf(url)]))];
       const need = LINK.head + Math.ceil(sites.length / 2) * LINK.row;
@@ -267,7 +276,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       const end = story.height - STRIP;
       const { art, presses } = cite(end + 3, across);
       const tall = across === inner.width ? view.height : end + need + 5;
-      scroller.show(card, view, {
+      scroller.show(card, on, view, {
         parts: [story.root.setY(-STRIP), ...art],
         tall,
         presses,
@@ -281,6 +290,8 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       if (all.length > 1) {
         turn(open, 1, go);
       }
+      const here = open;
+      on = overlays.leaf.add(card, swiped, (by) => (all[here + by] ? () => go(here + by) : null));
       showPage(one.reading);
       return (ms) => scroller.update(ms);
     }
@@ -307,6 +318,15 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       });
     }
     line(inner.y + HEAD - 3);
+    on = overlays.leaf.add(card, swiped, (by) =>
+      sheet + by >= 0 && sheet + by < sheets
+        ? () => {
+            sheet += by;
+            go(null);
+          }
+        : null,
+    );
+    const rules = add(scene.add.graphics()).fillStyle(0xe2_d9_c2);
     const across = (inner.width - (columns - 1) * 10) / columns;
     all.slice(sheet * each, (sheet + 1) * each).forEach((entry, k) => {
       const x = inner.x + Math.floor(k / lines) * (across + 10);
@@ -318,7 +338,9 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
           .setInteractive({ useHandCursor: true })
           .on("pointerover", () => plate.setFillStyle(0xff_e9_a8, 1))
           .on("pointerout", () => plate.setFillStyle(0xff_e9_a8, 0))
-          .on("pointerdown", () => go(sheet * each + k)),
+          .on("pointerdown", (pointer: Phaser.Input.Pointer) =>
+            overlays.leaf.hold(pointer, () => go(sheet * each + k)),
+          ),
       );
       const most = Math.floor((across - 12) / LETTER);
       const short = (words: string): string =>
@@ -330,7 +352,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
         mark(x + across - 5, y + 6);
       }
       if (k % lines < lines - 1) {
-        paper.fillStyle(0xe2_d9_c2).fillRect(x, y + ROW - 1, across, 1);
+        rules.fillRect(x, y + ROW - 1, across, 1);
       }
     });
   };

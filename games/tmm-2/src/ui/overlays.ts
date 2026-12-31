@@ -3,6 +3,7 @@ import { FRAME, PALETTE } from "../art/art.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { Leaf } from "./leaf.ts";
 
 export type OverlayId =
   | "achievements"
@@ -49,6 +50,8 @@ const HEADING = 26;
 
 /** Framed cards over the dimmed game: one at a time, closed by the X, a press outside, or Escape. */
 export class Overlays {
+  /** What a finger swipes to turn the page of whatever is open. */
+  readonly leaf: Leaf;
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
   private readonly pages = new Map<OverlayId, Opening & { page: Page }>();
@@ -56,7 +59,8 @@ export class Overlays {
   private showing: OverlayId | null = null;
   private tick: ((deltaMs: number) => void) | void = undefined;
 
-  constructor(scene: Phaser.Scene, audio: AudioDirector) {
+  constructor(scene: Phaser.Scene, audio: AudioDirector, calm: () => boolean) {
+    this.leaf = new Leaf(scene, calm);
     this.scene = scene;
     this.audio = audio;
   }
@@ -82,6 +86,7 @@ export class Overlays {
 
   show(id: OverlayId): void {
     this.showing = id;
+    this.leaf.reset();
     this.pages.get(id)?.opens?.();
     this.audio.play("ui-press", 0.5);
     this.build();
@@ -100,6 +105,7 @@ export class Overlays {
       this.audio.play("ui-press", 0.4, 0.85);
     }
     this.showing = null;
+    this.leaf.reset();
     this.clear();
   }
 
@@ -161,10 +167,12 @@ export class Overlays {
 
   update(deltaMs: number): void {
     this.tick?.(deltaMs);
+    this.leaf.update(deltaMs);
   }
 
   private clear(): void {
     this.tick = undefined;
+    this.leaf.clear();
     if (this.card) {
       this.scene.tweens.killTweensOf(this.card);
       this.card.destroy();

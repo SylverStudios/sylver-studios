@@ -579,6 +579,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       !stage.hush.asleep &&
       open.at !== scene.time.now &&
       !floor.taken &&
+      !floor.closed &&
       !inside(open.bounds, pointer)
     ) {
       close();

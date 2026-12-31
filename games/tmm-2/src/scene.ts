@@ -270,7 +270,7 @@ export class GameScene extends Phaser.Scene {
     this.dusk = new Dusk(this);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
-    this.overlays = new Overlays(this, this.audio);
+    this.overlays = new Overlays(this, this.audio, () => this.settings.now.reducedMotion);
     this.overlays.fill(
       "settings",
       settingsPage(
@@ -293,7 +293,7 @@ export class GameScene extends Phaser.Scene {
       "keys",
       keysPage(this, () => this.session.state.era),
     );
-    this.overlays.fill("changelog", changelogPage(this, this.audio));
+    this.overlays.fill("changelog", changelogPage(this, this.audio, this.overlays.leaf));
     this.createButtons();
     this.createDock();
     this.hush = new Hush(this, [this.trump.zone, ...(BAR_STAYS_AWAKE ? this.dock.zones : [])]);
