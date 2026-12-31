@@ -19,11 +19,15 @@ export const printed = ({ quote, where }: Said): readonly [quote: string, where:
   `– DONALD TRUMP, ${where.toUpperCase()}`,
 ];
 
-/** Breaks the lines so that they are about as long as each other, and no word stands alone on the last. */
+/** Breaks the lines between two sentences if that takes no more of them, and otherwise so that they are about as long as each other and no word stands alone. */
 export function balance(line: Phaser.GameObjects.BitmapText, room: number): void {
-  const { height } = line.setMaxWidth(room);
+  const words = line.text.replaceAll("\n", " ");
+  const { height } = line.setText(words).setMaxWidth(room);
+  if (line.setText(words.replaceAll(". ", ".\n")).height > height) {
+    line.setText(words);
+  }
   let width = room;
-  while (width > room / 2 && line.setMaxWidth(width - 4).height === height) {
+  while (width > room / 2 && line.setMaxWidth(width - 4).height <= height) {
     width -= 4;
   }
   line.setMaxWidth(width);
