@@ -1039,7 +1039,7 @@
   {
     "thing": "baja",
     "heading": "A hole in the ground",
-    "text": "The builders cannot raise the money. The buyers have paid $32 million in deposits, and it is gone.",
+    "text": "Trump Ocean Resort Baja was to be apartment towers on the coast of Mexico. The money has run out, and the buyers' deposits, $32 million, are spent. They thought they were buying from you.",
     "answers": [
       {
         "says": "Give the deposits back",
@@ -1087,7 +1087,7 @@
       "$32 million": "2009",
       "$7.25 million": "2012"
     },
-    "after": "You said that you had only lent your name. The builders paid the buyers $7.25 million. In 2013 you settled with them too, and the terms are secret.",
+    "after": "Your company said that you had only licensed your name, though you had written to the buyers as a developer. The builders settled for $7.25 million, and you in 2013, on secret terms.",
     "byline": "LOS ANGELES TIMES, 2009 AND 2013",
     "sources": [
       "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
@@ -1098,7 +1098,7 @@
   {
     "thing": "trump-soho",
     "heading": "How many are sold?",
-    "text": "Buyers ask how many of the apartments have gone. About 16 in every 100 have.",
+    "text": "Trump SoHo, the Manhattan hotel and apartment tower with your name on it, is slow to sell. Buyers ask how many units have gone. By their later count, about 16 in every 100.",
     "answers": [
       {
         "says": "Tell them 16",
@@ -1144,7 +1144,7 @@
         "really": true
       }
     ],
-    "after": "Buyers said that they had been told 60 percent. In 2011 they got back 90 percent of $3.16 million in deposits. Nobody admitted doing wrong.",
+    "after": "Buyers sued, saying they had been told that as many as 60 percent were gone when 16 percent were. In 2011 they got back 90 percent of their $3.16 million in deposits. Nobody admitted doing wrong.",
     "byline": "THE REAL DEAL, 2011; THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.therealdeal.com/new-york/2011/11/03/bayrock-group-and-sapir-organization-settle-federal-lawsuit-at-trump-soho-at-246-spring-street-give-buyers-refunds/",
@@ -1154,7 +1154,7 @@
   {
     "thing": "palos-verdes",
     "heading": "54 feet too tall",
-    "text": "The city allows a pole of 16 feet. Yours is 70, and nobody gave you a permit.",
+    "text": "At your golf course on the cliffs near Los Angeles you have put up a flagpole of 70 feet. The town allows 16, and you did not ask. A councilman wants it down.",
     "answers": [
       {
         "says": "Take it down",
@@ -1163,7 +1163,7 @@
             "odds": 100,
             "stamp": "DOWN",
             "good": false,
-            "result": "You can see the ocean again. You cannot see your flag.",
+            "result": "It comes down. You paid to put it up, and you pay to take it down.",
             "effects": {
               "money": -10
             }
@@ -1196,7 +1196,7 @@
         "really": true
       }
     ],
-    "after": "The council let the flagpole stand, by 3 votes to 2. The next year it ordered you to pull out a 10-foot hedge.",
+    "after": "The council let the flagpole stay, by 3 votes to 2. The next year you planted ficus trees to hide houses that you found ugly, and the council voted unanimously to have them out.",
     "byline": "LOS ANGELES TIMES, 2008; ASSOCIATED PRESS, 2007",
     "sources": [
       "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
@@ -1206,7 +1206,7 @@
   {
     "thing": "lowes-island",
     "heading": "The river of blood",
-    "text": "You want a plaque to say that so many soldiers died at this spot that the river ran red. Historians say that nobody did.",
+    "text": "At your golf club on the Potomac River in Virginia, you want a plaque saying that so many soldiers died at this spot that the water turned red. Historians know of no battle here.",
     "answers": [
       {
         "says": "Leave it out",
@@ -1248,7 +1248,7 @@
         "really": true
       }
     ],
-    "after": "The plaque went up with your name on it. Told that historians disagreed, you asked, \"Were they there?\"",
+    "after": "The plaque went up, with your full name underneath. The nearest battle was 11 miles up the river. Told what historians said, you asked: \"How would they know that? Were they there?\"",
     "byline": "THE NEW YORK TIMES AND CBS NEWS, 2015",
     "sources": [
       "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
@@ -1258,7 +1258,7 @@
   {
     "thing": "westchester",
     "heading": "A hole in one",
-    "text": "A golfer has won the $1 million. But your club set the tee too close to the hole, and the insurers will not pay.",
+    "text": "A charity tournament at your golf club offered $1 million for a hole in one, and a golfer made one. The tee was too close, so the insurers will not pay. He turns to the club.",
     "answers": [
       {
         "says": "Pay him",
@@ -1308,7 +1308,7 @@
       "$1 million": "2010",
       "$158,000": "2012"
     },
-    "after": "The club agreed to give $158,000 to a charity he chose. The money came out of your own charity, the Trump Foundation.",
+    "after": "He sued. The club agreed to give money to a charity of his choice, and his foundation got $158,000. The check came from your charity, the Trump Foundation, whose money was almost all other people's.",
     "byline": "THE WASHINGTON POST, 2016",
     "sources": [
       "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html",
@@ -1318,7 +1318,7 @@
   {
     "thing": "jupiter",
     "heading": "65 people want to leave",
-    "text": "They asked to leave before you bought the club, and are waiting for their deposits. That is as much as $210,000 each.",
+    "text": "You have bought a golf club in Florida. Members who had asked to leave are waiting their turn for their deposits, as much as $210,000 each. Under the old rules they may play until then.",
     "answers": [
       {
         "says": "Give them back",
@@ -1365,7 +1365,7 @@
     "years": {
       "$210,000": "2012"
     },
-    "after": "In 2017 a federal judge ordered the club to pay them $5.7 million.",
+    "after": "\"I do not want them to utilize the club nor do I want their dues,\" you wrote. The club charged them dues anyway. In 2017 a federal judge ordered it to pay them $5.7 million.",
     "byline": "ASSOCIATED PRESS AND NBC NEWS, 2017",
     "sources": [
       "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
@@ -1375,7 +1375,7 @@
   {
     "thing": "doral",
     "heading": "The paint bill",
-    "text": "A small shop is still owed $32,000 for the paint. It will settle for $26,000.",
+    "text": "You are doing up Doral, your golf resort near Miami. A small shop that sold paint for the work is still owed $32,000. Its owner offers to settle for $26,000.",
     "answers": [
       {
         "says": "Pay for the paint",
@@ -1424,7 +1424,7 @@
       "$26,000": "2014",
       "$300,000": "2017"
     },
-    "after": "An appeals court made your company pay more than $300,000. Nearly all of it was for the shop's lawyer.",
+    "after": "The resort refused, over a mistake in a form that he had copied from your own people's paper. He won, and won on appeal. With his lawyer's fees the bill was more than $300,000.",
     "byline": "NBC NEWS, 2017",
     "sources": [
       "https://www.nbcnews.com/news/us-news/paint-shop-owner-juan-carlos-enriquez-took-trump-won-n747756"
@@ -1433,7 +1433,7 @@
   {
     "thing": "trump-university",
     "heading": "It is not a university",
-    "text": "New York State says that you may not call it one. You charge up to $35,000 for it.",
+    "text": "Trump University sells courses on real estate in hotel meeting rooms, for up to $35,000. New York State writes that it may not be called a university. Rename it, or sell it harder.",
     "answers": [
       {
         "says": "Call it something else",
@@ -1482,7 +1482,7 @@
     "years": {
       "$35,000": "2005–2011"
     },
-    "after": "You had said that you picked the teachers by hand. Under oath, you did not recognize a single name. In 2016 you agreed to pay $25 million.",
+    "after": "The advertisements said that you had \"handpicked\" the teachers. Under oath, you did not recognize one name. Ten days after you were elected president in 2016, you settled for $25 million.",
     "byline": "CNN, 2016",
     "sources": [
       "https://www.cnn.com/2016/05/27/news/trump-university",
@@ -1493,7 +1493,7 @@
   {
     "thing": "chicago",
     "heading": "$40 million, and it is due",
-    "text": "It is 2008. The bank wants its loan back, and the $40 million that you promised yourself.",
+    "text": "It is 2008, in the financial crisis. The loan on your Chicago tower is due, and with it the $40 million that you promised to repay yourself. The contract allows more time after floods or riots.",
     "answers": [
       {
         "says": "Pay what I promised",
@@ -1545,7 +1545,7 @@
       "$270 million": "from 2010",
       "$99 million": "2012"
     },
-    "after": "Your lenders forgave about $270 million. Then Deutsche Bank lent you another $99 million.",
+    "after": "Your lenders let you off about $270 million. Could the buyers of your apartments plead the crash too? No, you said: \"They don't have a force majeure clause.\"",
     "byline": "THE NEW YORK TIMES, 2008 AND 2020",
     "sources": [
       "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
@@ -1555,7 +1555,7 @@
   {
     "thing": "winery",
     "heading": "The house on your lawn",
-    "text": "The bank owns the big house, and wants $16 million for it. You own the lawn.",
+    "text": "Beside your new vineyard in Virginia stands a house of 45 rooms. Bank of America owns it and wants $16 million. You own the 217 acres around it, which is all of the lawn.",
     "answers": [
       {
         "says": "Pay the $16 million",
@@ -1602,7 +1602,7 @@
     "years": {
       "$16 million": "2011"
     },
-    "after": "You let the lawn go to seed, and put up signs that said \"No Trespassing.\" In 2012 the bank sold you the house for $6.7 million.",
+    "after": "You stopped mowing, and put up signs. \"Maybe someone is stupid enough to buy the house,\" you said. \"I wish them luck.\" Nobody was. In 2012 the bank sold it to you for $6.7 million.",
     "byline": "BUSINESS INSIDER, 2011; FORBES, 2015",
     "sources": [
       "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",

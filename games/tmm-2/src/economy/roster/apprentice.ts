@@ -4,14 +4,14 @@ import type { Deed, PersonDef } from "../cronies.ts";
 const BIRTHRIGHTS: ReadonlyArray<Deed> = [
   {
     name: "Judges",
-    note: "In 2006 you replaced both of your boardroom advisers with your children.",
+    note: "In 2006 you replaced both of your advisers on The Apprentice with your children.",
     source: "https://www.rte.ie/entertainment/2006/0901/407754-apprentice/",
     second_source:
       "https://www.hollywoodreporter.com/news/politics-news/donald-trumps-bad-behavior-at-nbc-2-4076199/",
   },
   {
     name: "Advice",
-    note: "$747,622 in consulting fees, paid to your own daughter and taken off your taxes.",
+    note: "Your company deducted $747,622 as a consulting fee. Ivanka, already an executive there, reported receiving exactly that from a consulting firm.",
     source:
       "https://www.businessinsider.com/trump-paid-ivanka-700000-plus-for-consulting-times-investigation-says-2020-9",
     second_source:
@@ -26,7 +26,7 @@ const BIRTHRIGHTS: ReadonlyArray<Deed> = [
   },
   {
     name: "The Fifth",
-    note: "Eric used his right to say nothing more than 500 times, in six hours.",
+    note: "Questioned by New York's attorney general in 2020, Eric used his right to say nothing more than 500 times, in six hours.",
     source:
       "https://www.bloomberg.com/news/articles/2022-01-19/eric-trump-invoked-fifth-amendment-about-500-times-n-y-ag-says",
     second_source:
@@ -34,18 +34,18 @@ const BIRTHRIGHTS: ReadonlyArray<Deed> = [
   },
   {
     name: "Jared",
-    note: "$2 billion from Saudi Arabia, whose own advisers found his firm unsatisfactory in all aspects.",
+    note: "Ivanka's husband, Jared Kushner, got $2 billion from a Saudi fund for his new firm. The fund's advisers had called its operations \"unsatisfactory in all aspects.\"",
     source: "https://www.nytimes.com/2022/04/10/us/jared-kushner-saudi-investment-fund.html",
     second_source:
       "https://www.union-bulletin.com/seattle_times/before-giving-billions-to-jared-kushner-saudi-investment-fund-had-big-doubts/article_5007ea35-48bd-558c-882e-01f8f0a61efb.html",
   },
   {
     name: "Crypto",
-    note: "The family took in more than $800 million selling crypto in half a year.",
+    note: "By Reuters's count, the family took in more than $800 million from crypto in the first half of 2025.",
     source:
       "https://www.reuters.com/investigations/inside-trump-familys-global-crypto-cash-machine-2025-10-28/",
     second_source:
-      "https://www.reuters.com/investigations/how-reuters-tallied-trump-organizations-crypto-income-2025-10-28/",
+      "https://www.newsweek.com/how-much-donald-trump-earning-crypto-during-presidency-10959978",
   },
 ];
 
@@ -80,7 +80,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       word: "JAILED",
       how: "jail",
       news: ["MICHAEL FLIPPED!", "HE TESTIFIED. THE JURY SAID GUILTY 34 TIMES."],
-      text: "You said in June 2018 that he was not your lawyer anymore. He went to prison on May 6, 2019, partly for paying Stormy Daniels.",
+      text: "You said in June 2018 that he was not your lawyer anymore. He went to prison on May 6, 2019, partly for paying the porn actor Stormy Daniels to keep quiet before the 2016 election.",
       date: "2019-05-06",
       sources: [
         "https://www.cbsnews.com/news/trump-says-michael-cohen-isnt-his-lawyer-anymore/",
@@ -101,7 +101,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/1100683974899363840",
     },
     ended: {
-      text: "Michael went to prison, partly for paying Stormy Daniels $130,000. In 2024 he told a jury who ordered it. The jury said guilty on all 34 counts.",
+      text: "Michael went to prison, partly for paying the porn actor Stormy Daniels $130,000 to keep quiet. In 2024 he told a jury that you had ordered it. The jury said guilty on all 34 counts.",
       date: "2024-05-30",
       sources: [
         "https://apnews.com/article/trump-trial-deliberations-jury-testimony-verdict-85558c6d08efb434d05b694364470aa0",
@@ -154,8 +154,11 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       era: "first-term",
       word: "FIRED",
       how: "walk",
-      news: ["OMAROSA PRESSED PLAY!", "ON MEET THE PRESS. THERE MAY BE 200 MORE TAPES."],
-      text: "General Kelly fired Omarosa in the Situation Room in December 2017. She had a recorder running.",
+      news: [
+        "OMAROSA PRESSED PLAY!",
+        "ON MEET THE PRESS. SHE IS SAID TO HAVE AS MANY AS 200 TAPES.",
+      ],
+      text: "Your chief of staff, General Kelly, fired Omarosa in December 2017 in the Situation Room, a secure room where recorders are not allowed. She had one running.",
       date: "2017-12-13",
       sources: [
         "https://www.cnn.com/2018/08/12/politics/omarosa-manigault-newman-john-kelly",
@@ -175,7 +178,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/941094961482780672",
     },
     ended: {
-      text: "Omarosa was fired in the Situation Room in December 2017. She had a recorder running, and played it on Meet the Press.",
+      text: "Omarosa was fired in December 2017 in the Situation Room, where recorders are not allowed. She had one running, and played it on Meet the Press.",
       date: "2017-12-13",
       sources: [
         "https://www.nytimes.com/2018/08/12/us/politics/omarosa-trump-tape.html",
@@ -209,12 +212,15 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     job: { kind: "boost", target: "all", times: 1.19, label: "ALL" },
     shelfLife: Infinity,
     deeds: BIRTHRIGHTS,
-    hired: ["THE CHILDREN ARE HERE", "THEY LIKE THE CHAIR. THEY WILL NOT BE GIVING IT BACK."],
+    hired: [
+      "THE CHILDREN ARE HERE",
+      "THEY HAVE THE CHAIRS BESIDE YOU ON THE SHOW. THEY ARE KEEPING THEM.",
+    ],
     meets: "cronies/meet-children",
     bark: "cronies/children",
     farewell: "cronies/children",
     ended: {
-      text: "In 2024 a judge barred Eric and Don Jr. from running a New York company for two years. They are still here.",
+      text: "In 2024 a judge found that Eric and Don Jr. had helped to exaggerate your wealth to banks and insurers, and barred them from running a New York company for two years. They are still here.",
       date: "2024-02-16",
       sources: [
         "https://apnews.com/article/trump-civil-fraud-verdict-engoron-244024861f0df886543c157c9fc5b3e4",
@@ -251,10 +257,12 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "CUT!",
     bark: "cronies/burnett",
     ended: {
-      text: "Mark never left. In 2025 he was your special envoy to the United Kingdom.",
+      text: "In October 2016 Mark put out a statement: \"I am NOT 'Pro-Trump.'\" Two months later he was at a fund-raiser for you. In 2025 he was your special envoy to the United Kingdom, for part of the year.",
       date: "2025-02-13",
       sources: [
         "https://www.gov.uk/government/news/pm-meeting-with-president-trumps-special-envoy-to-the-uk-mark-burnett-13-february-2025",
+        "https://www.politico.eu/article/donald-trump-mark-burnett-apprentice-boss-left-special-envoy-role-months-ago/",
+        "https://www.newyorker.com/magazine/2019/01/07/how-mark-burnett-resurrected-donald-trump-as-an-icon-of-american-success",
       ],
     },
     sources: [
@@ -287,9 +295,12 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       label: "INCOME",
     },
     shelfLife: 240,
-    hired: ["SHE SITS AT YOUR RIGHT HAND", "SHE HELPS YOU SAY IT. SHE RUNS YOUR GOLF CLUBS TOO."],
+    hired: [
+      "SHE SITS BESIDE YOU",
+      "SHE ADVISES YOU ON WHOM TO FIRE. SHE RUNS YOUR GOLF CLUBS TOO.",
+    ],
     turned: ["CAROLYN IS TOO FAMOUS", "AND IVANKA WANTS THE CHAIR. FIRE HER!"],
-    fired: "SHE KNOWS THE LINE. SHE HELPED YOU PRACTICE.",
+    fired: "SHE KNOWS THE LINE. SHE ADVISED YOU ON WHO SHOULD HEAR IT.",
     left: {
       era: "apprentice",
       word: "FIRED",
@@ -304,7 +315,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     bark: "cronies/hers",
     ended: {
-      text: "Carolyn had worked for you for 11 years. She said you parted as friends in 2006. The papers said you fired her.",
+      text: "By her count Carolyn had worked for you for 11 years. She said you parted as friends in 2006. The papers said you fired her.",
       date: "2006-09-06",
       sources: [
         "https://abcnews.com/GMA/story?id=2399555",
@@ -348,10 +359,11 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     bark: "hire",
     ended: {
-      text: "George was dropped from the boardroom in 2006 for Don Jr. A network veteran said that you got really jealous.",
+      text: "George lost his chair on the show to Don Jr. in 2006. A network veteran said that you got really jealous. George said that he had not wanted to move to Los Angeles.",
       date: "2006",
       sources: [
         "https://www.hollywoodreporter.com/news/politics-news/donald-trumps-bad-behavior-at-nbc-2-4076199/",
+        "https://www.deseret.com/2006/11/6/19984083/trump-s-attorney-offers-tips/",
       ],
     },
     sources: [
@@ -387,22 +399,35 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       "YOU'RE HIRED!",
       "THE FIRST WINNER. HIS PRIZE IS A JOB, LOOKING AFTER YOUR CHICAGO TOWER.",
     ],
-    turned: ["BILL WANTS TO GO HOME", "THE TOWER IS NOT FINISHED. FIRE HIM BEFORE HE QUITS!"],
+    turned: ["BILL SAYS HE IS LEAVING", "THE TOWER IS NOT FINISHED. FIRE HIM BEFORE HE QUITS!"],
     fired: "FIRST PRIZE WAS A JOB. SECOND PRIZE WAS NO JOB.",
     left: {
       era: "apprentice",
       word: "QUIT",
       how: "walk",
-      news: ["BILL IS LEAVING!", "HIS CONTRACT RAN OUT BEFORE THE TOWER WENT UP."],
-      text: "Bill said in 2005 that he would go when his contract ended in March 2006, before the Chicago tower was finished.",
-      date: "2006-03",
-      sources: ["https://www.cbsnews.com/news/trumps-1st-apprentice-eyes-future/"],
+      news: [
+        "BILL HAS LEFT!",
+        "HE IS SAID TO HAVE LEFT IN 2007, TWO YEARS BEFORE THE TOWER WAS DONE.",
+      ],
+      text: "Bill said in 2005 that he would go when his contract ended in March 2006. Instead he signed on for a third year. He is reported to have left in 2007, two years before the Chicago tower was finished.",
+      date: "2007",
+      sources: [
+        "https://www.cbsnews.com/news/trumps-1st-apprentice-eyes-future/",
+        "https://people.com/celebrity/bill-rancic/",
+        "https://www.thelist.com/1597086/inside-bill-rancic-career-since-the-apprentice/",
+        "https://www.skyscraper.org/supertall/building/trump-international-hotel-tower/",
+      ],
     },
     bark: "hire",
     ended: {
-      text: "Bill won $250,000 a year to look after your tower in Chicago. He said he would leave before it was finished.",
-      date: "2006-03",
-      sources: ["https://www.cbsnews.com/news/trumps-1st-apprentice-eyes-future/"],
+      text: "Bill won a job at $250,000 a year, looking after your tower in Chicago. He is reported to have left in 2007, two years before it was finished.",
+      date: "2007",
+      sources: [
+        "https://www.cbsnews.com/news/trumps-1st-apprentice-eyes-future/",
+        "https://people.com/celebrity/bill-rancic/",
+        "https://www.thelist.com/1597086/inside-bill-rancic-career-since-the-apprentice/",
+        "https://www.skyscraper.org/supertall/building/trump-international-hotel-tower/",
+      ],
     },
     sources: [
       "https://www.cbsnews.com/news/trumps-1st-apprentice-eyes-future/",
@@ -425,7 +450,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     shelfLife: 330,
     hired: [
       "HE WALKS THEM TO THE DOOR",
-      "AN OLD NEW YORK DETECTIVE. FIRING ANYBODY ELSE PAYS MORE.",
+      "YOUR BODYGUARD, ONCE A DETECTIVE. FIRING ANYBODY ELSE PAYS MORE.",
     ],
     turned: [
       "KEITH IS PACKING",
@@ -436,7 +461,10 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       era: "first-term",
       word: "QUIT",
       how: "walk",
-      news: ["KEITH QUIT!", "HE CARRIED JAMES COMEY'S LETTER. THEN HE CARRIED HIS OWN BOX."],
+      news: [
+        "KEITH QUIT!",
+        "HE CARRIED THE LETTER THAT FIRED THE HEAD OF THE FBI. THEN HE CARRIED HIS OWN BOX.",
+      ],
       text: "Keith took the letter that fired James Comey to the FBI. He left the White House himself in September 2017, after friction with General Kelly.",
       date: "2017-09",
       sources: [
@@ -483,7 +511,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     shelfLife: 140,
     hired: ["DENNIS IS BACK", "YOU FIRED HIM IN 2009. TELEVISION FORGIVES."],
-    turned: ["DENNIS MISSPELLED MELANIA", "ON YOUR OWN SHOW. IT SAYS MILANIA. FIRE HIM!"],
+    turned: ["DENNIS'S TEAM MISSPELLED MELANIA", "ON YOUR OWN SHOW. IT SAYS MILANIA. FIRE HIM!"],
     fired: "F-I-R-E-D. YOU CHECKED THE SPELLING.",
     left: {
       era: "apprentice",
@@ -522,11 +550,12 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     leaves: "apprentice",
     comes: { apprentice: "trump-soho" },
     intro: {
-      text: "A developer, once convicted of fraud. His firm rents from you.",
+      text: "A twice-convicted developer. His firm rents offices in Trump Tower.",
       date: "2007",
       sources: [
         "https://apnews.com/united-states-presidential-election-general-news-events-29c255c0b69a48258ecae69a61612537",
         "https://www.npr.org/2017/11/07/560849787/trump-soho-a-shiny-hotel-wrapped-in-glass-but-hiding-mysteries",
+        "https://abcnews.com/Politics/memory-lapse-trump-seeks-distance-advisor-past-ties/story?id=34600826",
       ],
     },
     hotkey: "s",

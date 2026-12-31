@@ -1315,10 +1315,18 @@
     "name": "The Mansion",
     "place": "Palm Beach",
     "year": "2004",
-    "text": "You outbid Jeffrey Epstein for it: $41 million, at a bankruptcy auction. Four years later you sold it for $95 million.",
+    "what": "A mansion on the beach in Palm Beach, sold at auction.",
+    "text": "A beachfront mansion in Palm Beach called the House of Friendship. In 2004 you outbid your friend Jeffrey Epstein for it, at $41.35 million. In 2008 you sold it for a reported $95 million.",
+    "story": [
+      "Its name was Maison de l'Amitié. It had about 60,000 square feet and 475 feet of beach. Its owner, the health-care magnate Abe Gosman, had gone bankrupt, and in November 2004 the court put it up for auction.",
+      "The trustee who ran the sale described the bidding between you and Epstein as \"two very large Palm Beach egos going at it.\" It is one of several reasons that have been given for the end of the friendship. In 2019, after Epstein was arrested, you said that the two of you had not spoken in 15 years.",
+      "You had the house painted and showed it off as remade. In July 2008 it went to Dmitry Rybolovlev, a Russian who had made his fortune in fertilizer. Your spokesperson said that no American home had ever sold for more.",
+      "While it was for sale, a gossip writer named Jose Lambiet was shown around. He had been there in Gosman's day and saw little that was new. You \"told us the fixtures in one of the bathrooms were gold,\" he said, \"but as he walked away, I scratched a faucet with my fingernails and it was just gold-covered paint.\""
+    ],
     "date": "2004",
     "source": "https://www.theguardian.com/world/2008/jul/17/donaldtrump.usa",
     "second_source": "https://www.pbs.org/newshour/politics/the-facts-and-timeline-of-trump-and-epsteins-falling-out",
+    "sources": ["https://www.miamiherald.com/news/business/article135187364.html"],
     "art": "maison",
     "at": {
       "x": 299,
@@ -1335,10 +1343,20 @@
     "name": "Trump Tampa",
     "place": "Tampa",
     "year": "2005",
-    "text": "Your partners agreed to pay $4 million for your name. The 52-story tower was never built.",
+    "what": "An apartment tower of 52 stories, planned for Tampa.",
+    "text": "A 52-story apartment tower announced for Tampa in 2005. It was not yours. Local developers, led by a former professional wrestler, had agreed to pay $4 million for your name. It was never built.",
+    "story": [
+      "You announced it on January 10, 2005: 190 apartments, for $220 million, ready near the end of 2007. The developers would pay you for the name, and half of the profits besides. The contract said that nobody might reveal this.",
+      "In February you came to Tampa for a party with more than 600 guests, and reporters asked about your part in it. You said that you had a \"substantial\" stake, and would have liked more, but the apartments were selling too well: \"when they're selling that well they don't let you do that.\" You had not put in a dime.",
+      "The ground was too soft for 52 stories. The builders dropped out, and the bank loan never came. In May 2007, with the developers more than $1 million behind on your fees, you sued them and took your name away. You attached the secret contract to the lawsuit. That is how many of the buyers found out.",
+      "The buyers had put down deposits, and half of that money had been spent on the building. Some lost more than $250,000. You had been paid about $1.8 million of the $4 million. In 2009 you sued the developers again, for $13,448.35 each."
+    ],
     "date": "2005-01-10",
     "source": "https://www.propublica.org/article/pump-and-trump-the-tampa-files",
     "second_source": "https://www.heraldnet.com/2005/01/10/trump-plans-monument-to-his-ego-in-tampa-fla/",
+    "sources": [
+      "https://www.tampabay.com/news/business/realestate/buyers-still-feel-burned-by-donald-trump-after-tampa-condo-tower-failure/2239499/"
+    ],
     "art": "trump-tampa",
     "at": {
       "x": 230,
@@ -1354,10 +1372,21 @@
     "name": "Trump University",
     "place": "Manhattan",
     "year": "2005",
-    "text": "The state wrote in 2005 to say that you could not call it a university. You called it one until 2010.",
+    "what": "Courses on making money in real estate, under your name.",
+    "text": "Courses on making money in real estate, taught in hotel meeting rooms. In 2005 New York State wrote that it could not be called a university. You called it one until 2010.",
+    "story": [
+      "It was set up in 2004, began online and moved into hotels. A first workshop was free. There the students were sold more, and some paid as much as $35,000.",
+      "The state's education department wrote to you by name on May 27, 2005. The school had no charter, so it could not be called a university, and it could not teach in the state without a license. The company promised to stop teaching there and did not. It dropped the word in May 2010 and became the Trump Entrepreneur Initiative. By that October it had closed.",
+      "The advertisements said that the teachers were \"handpicked\" by you, and you said so yourself in a video. In December 2015 lawyers for the students questioned you under oath and read you the teachers' names. You did not recognize one. You agreed that you had not chosen them.",
+      "The state sued in 2013 for more than 5,000 students who had paid about $40 million. Two groups of students sued too. You often said that you did not settle lawsuits. On November 18, 2016, ten days after you were elected president, you settled all three for $25 million. The cases never went to trial, so no court ruled that it was a fraud."
+    ],
     "date": "2005-05-27",
     "source": "https://www.nycourts.gov/reporter/3dseries/2016/2016_01430.htm",
     "second_source": "https://ag.ny.gov/press-release/2013/ag-schneiderman-sues-donald-trump-trump-university-michael-sexton-defrauding",
+    "sources": [
+      "https://www.cnn.com/2016/05/27/news/trump-university",
+      "https://www.cnn.com/2016/11/18/news/trump-university-settlement"
+    ],
     "art": "trump-university",
     "at": {
       "x": 276,
@@ -1374,10 +1403,20 @@
     "name": "Bedminster",
     "place": "New Jersey",
     "year": "2004",
-    "text": "Eight goats and 113 acres of hay make part of your golf club a farm, which cuts the tax on it.",
+    "what": "A golf club in New Jersey, once John DeLorean's estate.",
+    "text": "Your golf club in New Jersey, opened in 2004. Its eight goats and 113 acres of hay make part of it a farm when the tax bill comes.",
+    "story": [
+      "The land at Bedminster had been the estate of John DeLorean, who made the car in Back to the Future. Your company bought it in 2002 for about $35 million, and the club opened in July 2004.",
+      "New Jersey taxes farmland very lightly, to keep the state from being built over. In 2016 The Wall Street Journal found that part of your club counted as a farm. Together with another of your clubs, you paid less than $1,000 a year on land that would otherwise have cost about $80,000. \"A golf course no matter how you slice it is not a farm,\" said the state's Sierra Club. Joining the clubs cost more than $100,000.",
+      "You also wanted to be buried there. In 2007 you asked for a mausoleum. When the town objected you asked for more than 1,000 graves, then ten for the family, and then a second cemetery with 284 graves for sale. A consultant of yours explained the attraction. \"It's one thing to be buried in a typical cemetery,\" he said. \"But it's another if you're buried alongside the fifth fairway of Trump National.\"",
+      "The cemetery could hardly have been one more way to avoid tax. The wooded lot already counted as a farm, because some of its trees are turned into mulch, and the tax on it was $16.31 a year. The plans were approved. In March 2017 nothing had been built."
+    ],
     "date": "2016-04",
     "source": "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html",
     "second_source": "https://time.com/4765663/bedminster-golf-club-trump-visit-facts/",
+    "sources": [
+      "https://www.heraldnet.com/2017/03/10/the-mystery-of-donald-trump-and-the-new-jersey-cemetery/"
+    ],
     "art": "bedminster",
     "at": {
       "x": 227,
@@ -1393,10 +1432,20 @@
     "name": "Trump Las Vegas",
     "place": "Nevada",
     "year": "begun 2005",
-    "text": "It is wrapped in 24-karat gold glass, 64 stories of it. It has no casino.",
+    "what": "A hotel tower of 64 stories near the Las Vegas Strip.",
+    "text": "A 64-story tower near the Las Vegas Strip, wrapped in glass coated with 24-karat gold. You had owned three casinos in Atlantic City. This one opened in 2008 without a slot machine.",
+    "story": [
+      "You broke ground on July 12, 2005. \"We're going to be the top of the heap,\" you said. Your partner was Phil Ruffin, a billionaire who owned the land. The gold is a thin coating on the glass.",
+      "It opened in the spring of 2008 with no slot machine and no card table. You said: \"I didn't want to own a casino. I wanted to do something different.\"",
+      "In 2020 The New York Times found something in your tax records. In 2016, while you ran for president and were short of cash, the hotel suddenly paid more than $21 million to companies of yours, and the money went on to you. Most of it passed through a company with no employees and no clear purpose. The hotel wrote it all off as a business cost. Late in the campaign you gave your own campaign $10 million.",
+      "The Times could not say what the payments were for. A tax professor told it that if they were not for real expenses, deducting them would be illegal. The White House called the story \"politically motivated\" and said that you had earned the money."
+    ],
     "date": "2005-07-12",
     "source": "https://www.nbcnews.com/id/wbna8556458",
     "second_source": "https://www.reviewjournal.com/business/lots-of-luxe/",
+    "sources": [
+      "https://www.nytimes.com/interactive/2020/10/09/us/donald-trump-taxes-las-vegas.html"
+    ],
     "art": "las-vegas",
     "at": {
       "x": 101,
@@ -1412,10 +1461,18 @@
     "name": "Trump Vodka",
     "place": "Connecticut",
     "year": "2006",
-    "text": "You do not drink. You said that the Trump and tonic would be the most called-for cocktail in America.",
+    "what": "A vodka with your name on the bottle.",
+    "text": "A vodka with your name on it, from a small company in Connecticut. You do not drink. You predicted that the most called-for cocktail in America would be the T&T, the Trump and tonic.",
+    "story": [
+      "The company, Drinks Americas, announced it at the end of 2005 as \"The World's Finest Super Premium Vodka.\" It had no distillery yet. You gave the T&T until the next summer.",
+      "Your late brother was an alcoholic. You said on the radio that selling vodka was \"like tobacco companies making cigarettes and then advertising 'Don't smoke.'\" Then you added: \"But it's a legal product, and if I don't sell it, someone else will.\"",
+      "You were promised about half of the profits, and at least $2 million by November 2008. Shares in the company that you had signed with were selling for less than a dollar. Its telephone number had belonged to a pizza parlor, and people still rang up for calzones. The distillery that it found in the Netherlands did not have big enough tanks. \"I don't know if it tasted so good,\" the distiller said. \"I'm not a vodka drinker.\"",
+      "It stopped selling in America after a few years. \"The company cratered,\" said its founder. When you laid out your products at a victory party in 2016, during your campaign for president, you mentioned the vodka. There was none on the table."
+    ],
     "date": "2006",
     "source": "https://www.bloomberg.com/features/2016-trump-vodka/",
     "second_source": "https://www.courant.com/2006/01/18/tasting-celebrity/",
+    "sources": ["https://www.cbsnews.com/news/trump-vodka-line/"],
     "art": "trump-vodka",
     "at": {
       "x": 284,
@@ -1431,10 +1488,22 @@
     "name": "Palos Verdes",
     "place": "California",
     "year": "2006",
-    "text": "You put up a 70-foot flagpole without asking. The flag on it is the size of a studio apartment.",
+    "what": "A golf course on the cliffs near Los Angeles.",
+    "text": "A golf course on the cliffs near Los Angeles, bought cheap after a landslide took most of the 18th hole. You put up a 70-foot flagpole without asking. The town allowed 16 feet.",
+    "story": [
+      "You bought it in 2002 for $27 million. The last owners had gone bankrupt.",
+      "The flagpole went up in 2006. When a councilman, Doug Stern, objected, you wrote that he \"doesn't want to take down a flagpole, he wants to take down the American flag.\" The flag was 25 feet by 15. The council let it stay by 3 votes to 2. \"Congratulations to us for providing the kind of publicity a real estate developer seeks,\" said the mayor, who had voted against.",
+      "The next year you planted a row of ficus trees to hide houses that you found ugly. They hid the ocean from the people inside. The council voted unanimously to have them out. \"There's no plant as beautiful as the ficus,\" you said.",
+      "Then came the driving range. You had wanted to build houses there, and for eight years the town's geologists said that the ground was not safe. In 2014 you signed a promise never to build on it and took a tax deduction of $25 million for your sacrifice. The year before, fighting your property tax, you had said that most of the same land was worth $900,000. You went on using it as a driving range. \"It doesn't do us a whole lot of good,\" said a board member of the charity that you made the promise to."
+    ],
     "date": "2006",
     "source": "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
     "second_source": "https://www.deseret.com/2006/9/22/19975388/3-2-city-vote-says-trump-can-keep-flagpole-on-land/",
+    "sources": [
+      "https://www.presstelegram.com/general-news/20071207/donald-trumps-hedge-at-rancho-palos-verdes-golf-club-to-be-removed/",
+      "https://www.reuters.com/world/us/special-report-how-trump-scored-big-tax-break-conserving-golf-range-2021-04-30/",
+      "https://ag.ny.gov/sites/default/files/doc_11_memorandum_of_law.pdf"
+    ],
     "art": "palos-verdes",
     "at": {
       "x": 78,
@@ -1451,10 +1520,23 @@
     "name": "Trump SoHo",
     "place": "Manhattan",
     "year": "named 2006",
-    "text": "You do not own it. You are paid for the name, and for looking after the hotel.",
+    "what": "A hotel and apartment tower in lower Manhattan.",
+    "text": "A hotel and apartment tower in lower Manhattan. It was not yours: two other companies owned it and paid you for the name and for running the hotel. Nor was it quite in SoHo.",
+    "story": [
+      "You unveiled it on June 5, 2006, live in the last episode of the season of The Apprentice. The winner could choose to work on it. The owners were two companies called Bayrock and Sapir.",
+      "It did not have a permit. You later told New York magazine how quietly you had gone about it: \"Once we got them, we announced.\" The magazine checked. The first permit came three and a half months after the broadcast, and the city made your partners change their application eleven times. That December the diggers cut into an old churchyard and turned up human bones.",
+      "It was slow to sell. Buyers sued, saying they had been told that as many as 60 percent of the units were gone when 16 percent were. In November 2011 they got back 90 percent of their $3.16 million in deposits, and nobody admitted doing wrong. Their numbers were never tested at a trial. The New York Times reported in 2016 that a criminal inquiry into the sales had also been closed.",
+      "It opened in 2010. In November 2017, with business falling off, its owners paid to end your contract, and your name came down."
+    ],
     "date": "2010",
     "source": "https://www.npr.org/sections/thetwo-way/2017/11/22/566062681/trump-organization-cuts-ties-to-controversial-soho-hotel",
     "second_source": "https://www.cbsnews.com/news/struggling-trump-hotel-in-soho-bought-out/",
+    "sources": [
+      "https://nymag.com/news/features/45591/",
+      "https://www.villagevoice.com/stump-the-trump/",
+      "https://www.therealdeal.com/new-york/2011/11/03/bayrock-group-and-sapir-organization-settle-federal-lawsuit-at-trump-soho-at-246-spring-street-give-buyers-refunds/",
+      "https://www.nytimes.com/2016/04/06/us/politics/donald-trump-soho-settlement.html"
+    ],
     "art": "trump-soho",
     "at": {
       "x": 301,
@@ -1471,10 +1553,20 @@
     "name": "Trump Waikiki",
     "place": "Honolulu",
     "year": "2006",
-    "text": "More than 460 suites sold in a few hours, for $700 million. You did not build it. You rented it your name.",
+    "what": "A hotel tower planned for Waikiki Beach in Honolulu.",
+    "text": "A tower of 464 hotel suites planned for Waikiki Beach. In 2006 they all sold in a few hours, for $700 million. You did not build it. You lent your name, for a fee.",
+    "story": [
+      "The suites were sold on November 9, 2006, and the builders said that it was a record for one day. The singer Don Ho bought two. \"I would have bought out the entire 23rd floor, but someone beat me to it,\" he said.",
+      "The builder was Irongate, a company from Los Angeles that was working on Trump Baja in the same months. In 2009 buyers sued Irongate because their contracts had called you a co-developer, and you were not one.",
+      "In March 2016, before Hawaii's Republicans voted, you told them about your great hotel and the many people you employed there. Your company ran the hotel, so you did have people working for you there, on the owner's money. But the hotel's own website said that it \"is not owned, developed or sold by Donald J. Trump.\"",
+      "When CBS News pointed this out, your spokeswoman explained the arrangement with some pride: \"He licenses his name for millions of dollars, meaning he has no downside but a lot of upside.\""
+    ],
     "date": "2006-11",
     "source": "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
     "second_source": "https://www.hawaiimagazine.com/is-donald-trumps-name-still-on-waikikis-nearly-done-trump-hotel/",
+    "sources": [
+      "https://www.cbsnews.com/news/donald-trump-claims-he-employs-many-people-at-honolulu-hotel/"
+    ],
     "art": "waikiki",
     "at": {
       "x": 126,
@@ -1490,10 +1582,16 @@
     "name": "Walk of Fame",
     "place": "Hollywood",
     "year": "2007",
-    "text": "A star in the sidewalk costs $15,000, and a promise to turn up when they unveil it.",
+    "what": "A star with your name in the sidewalk of Hollywood Boulevard.",
+    "text": "Your star in the sidewalk of Hollywood Boulevard, given in 2007 for The Apprentice. It is an honor with an invoice: those chosen are charged $15,000, and must promise to come to the ceremony.",
+    "story": [
+      "You got it on January 16, 2007. The Hollywood Chamber of Commerce, which runs the Walk of Fame, set out the rules on its website that month. Anybody may nominate a celebrity, \"including a fan,\" as long as the celebrity agrees in writing. A committee of five meets once a year, in June.",
+      "Those chosen are charged \"$15,000 upon selection,\" which pays for making the star and looking after it. Nobody hid the price, and it was not yours alone."
+    ],
     "date": "2007-01-16",
     "source": "https://web.archive.org/web/20070128204038/http://www.hollywoodchamber.net/icons/faq.asp",
     "second_source": "https://web.archive.org/web/20070117032356/http://www.hollywoodchamber.net/icons/nomination.asp",
+    "sources": [],
     "art": "walk-of-fame",
     "at": {
       "x": 128,
@@ -1510,10 +1608,20 @@
     "name": "Trump Baja",
     "place": "Mexico",
     "year": "2006",
-    "text": "188 homes with a view of the sea sold in one day, at a hotel in San Diego. None of them was ever built.",
+    "what": "Apartment towers planned for the coast of Mexico.",
+    "text": "Apartment towers planned for the coast of Mexico, just south of the border. At a party in San Diego in 2006, 188 apartments sold in one day for $122 million. None was ever built.",
+    "story": [
+      "It was called Trump Ocean Resort Baja, and the party was in a hotel in December 2006. The buyers thought that they were buying from you. You told The San Diego Union-Tribune that you were a \"significant\" investor. In a video for buyers you said that you were proud \"that when I build, I have investors that follow me all over.\" In the same video Ivanka said: \"I actually chose to buy a unit in the first tower.\" In August 2007 you signed a letter to the buyers as one of the developers.",
+      "In 2008 the money ran out. Early in 2009 the buyers were told that their deposits, $32.2 million in all, were spent. What was left was a highway billboard with your face on it, a closed showroom and a hole in the ground. One couple had paid $250,000. \"I can't even stand to see Trump's face on TV,\" the wife said.",
+      "Now your company said that you had only licensed your name. The builders settled in 2012 for $7.25 million, with a group of 198 buyers who said that they had lost $22 million. You settled in November 2013, and the terms are secret."
+    ],
     "date": "2006-12",
     "source": "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
     "second_source": "https://www.sandiegouniontribune.com/2012/10/05/investors-in-trump-ocean-baja-reach-725-million-settlement/",
+    "sources": [
+      "https://www.latimes.com/business/la-fi-mo-donald-trump-settles-baja-mexico-condo-resort-lawsuit-20131127-story.html",
+      "https://www.staugustine.com/story/news/nation-world/2016/06/28/trumps-failed-baja-resort-fits-business-pattern/16304632007/"
+    ],
     "art": "baja",
     "at": {
       "x": 96,
@@ -1530,10 +1638,20 @@
     "name": "New Orleans",
     "place": "New Orleans",
     "year": "2007",
-    "text": "Seventy stories, announced days before Hurricane Katrina. In 2016 the site was still a parking lot.",
+    "what": "A tower of 70 stories planned for New Orleans.",
+    "text": "A 70-story tower, to be the tallest in Louisiana, announced four days before Hurricane Katrina. You said that you would stay. Nothing was built. In 2025 the site was a parking lot.",
+    "story": [
+      "You announced it on August 25, 2005, with more than 700 apartments and hotel rooms. You called New Orleans a \"sexy city.\"",
+      "After the storm you told The Times-Picayune: \"The Trump organization stands behind the people of New Orleans as they rebuild their great city.\" Years later, questioned under oath about another project, you said that right after the storm you had offered the developers their money back to get out of it.",
+      "As in Tampa, the builders were from Florida and you lent your name. In March 2007 the city council approved the plan. The website opened with Don Jr. and Ivanka in masquerade masks, which dissolved from their faces as the words \"Live Luxury\" and \"Live Opulence\" went by. It ended with a photograph of you in a mask and the words \"Live It Yourself.\"",
+      "The lot was sold at a foreclosure auction in 2011 for $6.5 million, to a man who runs parking lots."
+    ],
     "date": "2007-03-15",
     "source": "https://www.planetizen.com/node/23286",
     "second_source": "https://www.houmatoday.com/story/business/2016/03/04/what-ever-happened-to-planned-trump-tower-skyscraper-in-new-orleans/27158310007/",
+    "sources": [
+      "https://www.rollingstone.com/politics/politics-features/trump-vowed-new-orleans-katrina-real-estate-project-1235418837/"
+    ],
     "art": "new-orleans",
     "at": {
       "x": 198,
@@ -1549,10 +1667,20 @@
     "name": "WrestleMania 23",
     "place": "Detroit",
     "year": "2007",
-    "text": "Your wrestler beat Vince McMahon's wrestler. So you shaved Vince McMahon's head.",
+    "what": "A professional wrestling show in Detroit, with you in it.",
+    "text": "At a wrestling show in Detroit, you and Vince McMahon, who ran the company, each chose a wrestler. The loser would have his head shaved. Yours won, and you shaved McMahon bald.",
+    "story": [
+      "It was at Ford Field on April 1, 2007, in front of 80,103 people. The match was called the Battle of the Billionaires. Your man was Bobby Lashley. McMahon's was Umaga, \"the Samoan Bulldozer.\" The bet was your hair against his.",
+      "Wrestling shows are scripted, and the story called for Lashley to win. He helped you with the shaving, in the ring. Then the referee, Stone Cold Steve Austin, knocked you down with his own famous move, the Stone Cold Stunner.",
+      "The company, World Wrestling Entertainment, said that it was the best-selling day in its history, with more than $5.38 million in tickets. Between 2007 and 2009 McMahon and his wife Linda gave $5 million to the Trump Foundation, which made them its most generous outside donors."
+    ],
     "date": "2007-04-01",
     "source": "https://www.espn.com/espn/print?id=2821823&type=story",
     "second_source": "https://corporate.wwe.com/f/docs/press-releases/04012007_854.pdf",
+    "sources": [
+      "https://www.si.com/extra-mustard/2017/03/30/donald-trump-vince-mcmahon-wrestlemania-hair-match",
+      "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html"
+    ],
     "art": "wrestlemania",
     "at": {
       "x": 229,
@@ -1569,10 +1697,18 @@
     "name": "Trump Chicago",
     "place": "Illinois",
     "year": "2008",
-    "text": "Deutsche Bank agreed to lend $640 million to build it. You promised $40 million of that yourself.",
+    "what": "A hotel and apartment tower of 92 floors in Chicago.",
+    "text": "A 92-floor tower in Chicago. Deutsche Bank led the lenders, with up to $640 million, and you promised to repay $40 million yourself. It came due in the financial crisis of 2008.",
+    "story": [
+      "The loan came due on November 7, 2008, with $334 million still owed. Days before, you sued the bank for $3 billion. Your contract gave you more time after floods, riots, strikes or any other event outside your control, and you said that the crash was one. \"Would you consider the biggest depression we have had in this country since 1929 to be such an event? I would,\" you told The New York Times.",
+      "The reporter asked whether people who had agreed to buy your apartments at the old prices might use the same excuse. No, you said: \"They don't have a force majeure clause.\"",
+      "You and the bank settled in July 2010. Tax records show that you were let off about $270 million. In 2012 another part of the same bank lent you $99 million, and you used it to pay the first part back.",
+      "On your tax return for 2008, with the tower still going up, you had declared your stake in it worthless. In tax law that means that you expected never to make a profit after paying the lenders. It gave you losses of as much as $651 million. The tax office later argued that you had gone on to claim the same losses a second time. ProPublica and the Times worked out that losing the argument could cost you more than $100 million."
+    ],
     "date": "2008",
     "source": "https://www.bostonglobe.com/2020/10/28/nation/how-trump-maneuvered-his-way-out-trouble-chicago/",
     "second_source": "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
+    "sources": ["https://www.propublica.org/article/trump-irs-audit-chicago-hotel-taxes"],
     "art": "chicago",
     "at": {
       "x": 199,
@@ -1588,10 +1724,19 @@
     "name": "Trump Steaks",
     "place": "San Francisco",
     "year": "2007",
-    "text": "A gadget shop sold them for two months. Its boss said, \"We literally sold almost no steaks.\"",
+    "what": "Frozen steaks with your name on them, sold by mail.",
+    "text": "Frozen steaks with your name on them, sold by the Sharper Image, a chain best known for massage chairs. They lasted about two months. \"We literally sold almost no steaks,\" said its chief executive.",
+    "story": [
+      "You launched them on May 8, 2007 at a branch of the Sharper Image in New York. The chain sold electronics in shopping malls. The steaks came by mail, from $199 for a small box to $999 for 16 steaks and 24 burgers.",
+      "The chief executive, Jerry Levin, thought the idea \"truly a non sequitur,\" and asked what you wanted. There were two conditions, he said. \"Donald wanted his picture on the front of a Sharper Image catalog when we introduced this, and he wanted his picture in every one of our stores.\"",
+      "\"When it comes to great steaks, I've just raised the stakes!\" you said in the commercial. Levin's account of the sales: \"If we sold $50,000 of steaks grand total, I'd be surprised.\"",
+      "The meat came from Buckhead Beef. When your casinos went bankrupt in 2004 they had owed that company $715,240.",
+      "In March 2016, at a victory party during your campaign for president, you showed off a table of \"Trump Steaks\" to prove that the business was alive. Reporters saw that the packets came from another butcher."
+    ],
     "date": "2007",
     "source": "https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/",
     "second_source": "https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html",
+    "sources": [],
     "art": "trump-steaks",
     "at": {
       "x": 78,
@@ -1607,10 +1752,21 @@
     "name": "Lowes Island",
     "place": "Virginia",
     "year": "2009",
-    "text": "You bought it for $13 million, and cut down more than 400 trees so that the golfers could see the river.",
+    "what": "A golf club on the Potomac River in Virginia.",
+    "text": "A golf club on the Potomac River in Virginia. You paid $13 million, cut down more than 400 trees to show the river, and put up a plaque to a battle that historians say never happened.",
+    "story": [
+      "You bought the club in 2009 and named it after yourself. The plaque is on a flagpole with a stone base, between the 14th hole and the 15th tee. It says: \"Many great American soldiers, both of the North and South, died at this spot. The casualties were so great that the water would turn red and thus became known as 'The River of Blood.'\" Your full name is underneath.",
+      "In November 2015 The New York Times asked historians. \"No. Uh-uh. No way. Nothing like that ever happened there,\" said one. The nearest thing was a battle 11 miles up the river.",
+      "Told this, you asked: \"How would they know that? Were they there?\" You said that \"numerous historians\" had told you, but you did not remember their names. Then you said that they had told your people. \"Write your story the way you want to write it,\" you finished. \"You don't have to talk to anybody.\"",
+      "New members had paid deposits that the club would have to give back one day. In your statement for the banks for 2014 you explained why you counted that debt as nothing: you had the money for years without cost, and somebody new would probably pay it back for you. So you had \"to value this liability at zero.\""
+    ],
     "date": "2009",
     "source": "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
     "second_source": "https://www.virginiaplaces.org/parktour/oldgolfcourses.html",
+    "sources": [
+      "https://www.cbsnews.com/news/report-plaque-on-trump-golf-course-historically-inaccurate/",
+      "https://ag.ny.gov/sites/default/files/2023-10/px-00730-june-30-2014-statement-of-financial-condition.pdf"
+    ],
     "art": "lowes-island",
     "at": {
       "x": 256,
@@ -1627,10 +1783,18 @@
     "name": "Your 757",
     "place": "LaGuardia",
     "year": "2011",
-    "text": "You bought it from Paul Allen of Microsoft for about $100 million. The seat belts are plated in gold.",
+    "what": "A Boeing 757 airliner, refitted as your private plane.",
+    "text": "A Boeing 757 airliner, bought in 2011 from Paul Allen, who started Microsoft with Bill Gates. The price is usually given as about $100 million. You had the seat belts plated in 24-karat gold.",
+    "story": [
+      "You bought it in February 2011 and had it refitted, with your name on the side.",
+      "It first landed at LaGuardia airport in New York that June, and aviation writers noticed something: the last two presidents had campaigned in 757s. Were you going to run? \"It's a big plane,\" you told The Palm Beach Post. \"We'll see what happens.\"",
+      "You said that you had chosen it for the neighbors, too: \"one of the quietest planes there is. I did that for the people of Palm Beach.\"",
+      "You were still using it when you ran for president in 2024. It is often called Trump Force One."
+    ],
     "date": "2011-02",
     "source": "https://www.yahoo.com/news/politics/articles/day-trumps-private-plane-feared-090544803.html",
     "second_source": "https://www.nycaviation.com/2011/06/donald-trumps-new-jet-arrives-in-new-york-is-it-a-campaign-plane/15872",
+    "sources": [],
     "art": "the-757",
     "at": {
       "x": 166,
@@ -1646,10 +1810,22 @@
     "name": "Westchester",
     "place": "New York",
     "year": "2010",
-    "text": "A charity tournament here offered $1 million for a hole in one. Then somebody made one.",
+    "what": "A golf club in Westchester County, New York.",
+    "text": "Your golf club in Westchester County, New York. At a charity tournament in 2010, a hole in one on the 13th was worth $1 million. Somebody made one. Then the insurers read the rules.",
+    "story": [
+      "The basketball player Alonzo Mourning held the tournament for his charity in August 2010, and an insurance company was to pay the prize. The golfer was Martin Greenberg. The ball had to travel at least 150 yards, and the tee had been set too close. The insurers refused to pay, and Greenberg sued the charity and your club.",
+      "They settled. The club agreed to give money to a charity of Greenberg's choice, and his own foundation received $158,000. The check came from the Donald J. Trump Foundation, whose money had come almost entirely from other people. Using a charity's money to pay a business's debts is called self-dealing, and the law forbids it. Your campaign told CBS News that you had owed nothing. You had helped, it said, out of the \"goodness of his heart.\"",
+      "In 2015 you told the government that this club was worth more than $50 million. In the same year your lawyers told the tax office that it was worth $1.4 million. The town valued it at $13.5 million. \"That is crazy low,\" said the town's assessor. Your lawyer called it an opening bid: \"you can never get more than you ask for.\""
+    ],
     "date": "2010-08",
     "source": "https://golf.com/news/donald-trump-stiffed-winner-of-1m-hole-in-one-contest-report-says/",
     "second_source": "https://www.cbsnews.com/news/donald-j-trump-foundation-accused-of-raising-charitable-money-to-pay-legal-fees/",
+    "sources": [
+      "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html",
+      "https://www.esquire.com/news-politics/politics/news/a48763/trump-foundation-lawsuit-settlements/",
+      "https://www.usatoday.com/story/news/politics/onpolitics/2015/09/04/trump-seeks-to-slash-taxes-on-golf-course-he-valued-at-50-million/81597622/",
+      "https://www.theguardian.com/us-news/2016/mar/12/donald-trump-briarcliff-manor-golf-course-tax"
+    ],
     "art": "westchester",
     "at": {
       "x": 309,
@@ -1666,10 +1842,21 @@
     "name": "Trump Winery",
     "place": "Virginia",
     "year": "2011",
-    "text": "The vineyard cost you $6.2 million. For less than $500,000 more you got the land around the big house.",
+    "what": "A vineyard in Virginia, beside a house of 45 rooms.",
+    "text": "A vineyard in Virginia, bought in 2011 for $6.2 million. First you had bought the 217 acres around the 45-room house beside it, for less than $500,000. A bank still owned the house.",
+    "story": [
+      "Patricia Kluge had once been married to the richest man in America. In Virginia she had a house with 45 rooms, Albemarle House, and a vineyard, and she borrowed about $65 million to build them up. She could not pay it back, and the banks took both.",
+      "You did not start with the house. You bought the land around it from the trustees of her son. The vineyard followed in May 2011, with $1.7 million more for the equipment and stock. Now Bank of America owned a mansion with no front yard, no back yard and hardly any driveway, and wanted $16 million for it.",
+      "You offered $3.6 million. You stopped mowing the lawn, and put up signs: \"No Trespassing. This Land is Owned by Trump Virginia Acquisitions LLC.\" \"Maybe someone is stupid enough to buy the house,\" you told The Wall Street Journal. \"I wish them luck.\" Nobody was. In October 2012 the bank sold it to you for $6.7 million. She had once asked $100 million.",
+      "The winery is run by your son Eric. In December 2016, weeks after you had won an election on jobs for Americans, it asked the government for six foreign workers at $10.72 an hour. You have said that it is \"almost impossible\" to find Americans for such work."
+    ],
     "date": "2011-05",
     "source": "https://www.forbesindia.com/article/checkin/the-art-of-the-steal/40563/1",
     "second_source": "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",
+    "sources": [
+      "https://money.cnn.com/2016/12/22/news/companies/trump-foreign-workers/index.html",
+      "https://www.buzzfeednews.com/article/jessicagarrison/trump-vineyards-seeks-more-foreign-workers"
+    ],
     "art": "winery",
     "at": {
       "x": 226,
@@ -1685,10 +1872,22 @@
     "name": "Trump Jupiter",
     "place": "Florida",
     "year": "2012",
-    "text": "It cost only $5 million, because the members' deposits came with it. You might have to pay back $41 million.",
+    "what": "A golf club in Jupiter, Florida, bought from Ritz-Carlton.",
+    "text": "A golf club in Jupiter, Florida, bought from Ritz-Carlton in 2012 for only $5 million. With it came $41 million of members' deposits, which they might one day ask to have back.",
+    "story": [
+      "Some members had already asked. They were on a waiting list to leave, and under the old rules they could go on playing until their turn came. You wrote to them: \"As the owner of the club, I do not want them to utilize the club nor do I want their dues.\" A few months later the club charged them dues anyway.",
+      "Under oath your son Eric agreed that paying for a club that you may not enter \"would violate a fundamental rule of life.\"",
+      "Sixty-five of them sued. In February 2017 a federal judge ordered the club to give them back $4.8 million in deposits, with interest, $5.77 million in all. You appealed, and in 2018 they settled for $5.4 million.",
+      "You used the same deposits in another way. In your papers for the banks you counted the $41 million as part of what you had paid for the club, and so gave it a value of $62 million within a year. You also added up to 30 percent for your own name, while the same papers said that the value of your name was not included. In 2023 a New York judge called that a \"double dip.\""
+    ],
     "date": "2012",
     "source": "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
     "second_source": "https://www.nbcnews.com/news/us-news/trump-jupiter-golf-club-loses-lawsuit-must-pay-ex-members-n715571",
+    "sources": [
+      "https://www.palmbeachpost.com/story/news/politics/2018/04/20/judge-oks-accord-between-trump/6771641007/",
+      "https://ag.ny.gov/sites/default/files/2023-04/tto_complaint.pdf",
+      "https://www.courthousenews.com/wp-content/uploads/2023/10/trump-appeal-engoron-summary-judgement.pdf"
+    ],
     "art": "jupiter",
     "at": {
       "x": 262,
@@ -1704,10 +1903,19 @@
     "name": "The Portrait",
     "place": "Palm Beach",
     "year": "2014",
-    "text": "Your charity paid $10,000 for it at an auction. Nobody else had made a bid.",
+    "what": "A painting of you, four feet tall.",
+    "text": "A painting of you, four feet tall, auctioned at a charity evening at Mar-a-Lago in 2014. It sold for $10,000, to your own charity. Your lawyer told a judge that nobody else had bid.",
+    "story": [
+      "The evening was for a children's charity, and the buyer was the Donald J. Trump Foundation. In 2018 New York's attorney general sued the foundation, and this was one of the examples. Your lawyer, Alan Futerfas, explained to the judge that you had only offered the $10,000 to \"get the bidding started.\" Then, he said, \"no one else bids, they're stuck with the painting.\"",
+      "By then the painting had been found on a wall at your golf resort in Doral. A charity may not buy things to decorate the businesses of the person who runs it.",
+      "It was not even the first. In 2007 your wife bid $20,000 for a portrait of you six feet tall, and the foundation paid for that one too."
+    ],
     "date": "2014",
     "source": "https://thehill.com/homenews/administration/413200-trump-charity-had-to-buy-portrait-of-president-because-no-one-else/",
     "second_source": "https://www.miaminewtimes.com/news/trump-portrait-cost-10000-because-no-one-else-wanted-it-attorneys-in-new-york-lawsuit-say-10858542/",
+    "sources": [
+      "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html"
+    ],
     "art": "portrait",
     "at": {
       "x": 302,
@@ -1724,10 +1932,22 @@
     "name": "Trump Doral",
     "place": "Miami",
     "year": "2012",
-    "text": "You paid $150 million for it, and planned to spend $200 million more on doing it up.",
+    "what": "A golf resort near Miami, bought out of bankruptcy.",
+    "text": "A golf resort near Miami, bought out of bankruptcy in 2012 for $150 million. You planned to spend more than $200 million doing it up. The last $32,000 of the paint went to court.",
+    "story": [
+      "You agreed to buy it in February 2012. \"I have friends that are very successful people and they love to garden,\" you said. \"And I like to garden, too, I guess, in a much bigger way.\"",
+      "To pay for it you went to Deutsche Bank. The part of the bank that lends on buildings asked for at least 10 percent. The part that looks after rich people would lend at between 1.8 and 4.1 percent if you guaranteed the loan yourself, on the strength of your wealth. \"It doesn't get better than this,\" Ivanka wrote to her colleagues. The New York court that tried you for fraud in 2023 and 2024 found that the papers describing that wealth were false. A higher court in 2025 took away the money that you had been ordered to pay, and left the finding standing for a further appeal.",
+      "A small shop in Miami, The Paint Spot, sold $142,000 of paint for the work. The last $32,000 was never paid. The owner, Juan Carlos Enriquez, offered to settle for $26,000. The resort refused, and argued that he had named the wrong subcontractor on a form. He had copied it from a paper that your own people gave him.",
+      "He won, and won again on appeal in April 2017. With his lawyer's fees, which were $283,949.91, the bill was more than $300,000. In between he had voted for you. \"Politics and business are two different things,\" he said."
+    ],
     "date": "2012-02-27",
     "source": "https://www.foxsports.com/stories/golf/trump-plans-to-inject-200m-into-doral",
     "second_source": "https://www.espn.com/golf/story/_/id/7625286/donald-trump-buying-doral-hotel-country-club-150-million",
+    "sources": [
+      "https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf",
+      "https://www.nbcnews.com/news/us-news/paint-shop-owner-juan-carlos-enriquez-took-trump-won-n747756",
+      "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
+    ],
     "art": "doral",
     "at": {
       "x": 263,
@@ -1744,10 +1964,17 @@
     "name": "Ferry Point",
     "place": "The Bronx",
     "year": "2015",
-    "text": "New York City spent $127 million turning a garbage dump into a golf course. Then it let you run it.",
+    "what": "A golf course in the Bronx, built on a garbage dump.",
+    "text": "A golf course in the Bronx, on an old garbage dump. New York City spent $127 million making it, and in 2011 gave your company a contract to run it for 20 years.",
+    "story": [
+      "Ferry Point was a garbage dump for decades. The contract came in December 2011, and the city asked almost nothing. For the first four years you paid no rent at all. After that you would pay 7 percent of what the course took in, or at least $300,000. The city also paid for the water and the sewers, about $1 million a year. In return you were to build a clubhouse for $10 million. \"I doubt I'll ever forget what a terrible deal it was for NYC taxpayers,\" said the city's former comptroller, John Liu.",
+      "It opened in 2015. It stands across the street from public housing, behind a black fence and a row of evergreens. A round at the weekend cost city residents $172.",
+      "In the year that you were elected president the rounds fell by 7 percent, and the parties by almost half."
+    ],
     "date": "2015",
     "source": "https://www.ndtvprofit.com/business/business-sags-at-trumps-new-york-golf-course-as-players-stay-away-1706959-10484434",
     "second_source": "https://wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
+    "sources": ["https://nypost.com/2012/01/09/citys-gift-of-green-to-trump-in-golf-deal/"],
     "art": "ferry-point",
     "at": {
       "x": 303,
@@ -1763,10 +1990,21 @@
     "name": "The Escalator",
     "place": "Manhattan",
     "year": "2015",
-    "text": "You rode it down to say that you were running for president. A casting agency had offered people $50 to come and cheer.",
+    "what": "The escalator down to the lobby of Trump Tower.",
+    "text": "On June 16, 2015 you rode the escalator down into the lobby of Trump Tower to say that you were running for president. A casting company had offered actors $50 to come and cheer.",
+    "story": [
+      "You came down behind your wife, with Neil Young's \"Rockin' in the Free World\" playing. That morning a man had been riding up and down with a squeegee to clean the glass.",
+      "The crowd was made up of your staff, reporters, tourists who had just been handed T-shirts, and, by several accounts, people who had been paid. Four days earlier a casting company had offered actors $50 to come, \"wear t-shirts and carry signs and help cheer him.\" Your campaign manager denied it.",
+      "\"That is some group of people,\" you began. \"Thousands.\" Lawyers for the election commission, which looked into the actors, later put it at hundreds. In the speech that followed you said that Mexico was sending rapists, and promised a wall.",
+      "It was the start of your presidency. An adviser to a rival, who watched it, said: \"It seemed like a joke at the time.\""
+    ],
     "date": "2015-06-16",
     "source": "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/",
     "second_source": "https://www.nbcnews.com/news/latino/donald-trump-announces-presidential-bid-trashing-mexico-mexicans-n376521",
+    "sources": [
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-announcement-speech-new-york-ny-june-16-2015/",
+      "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/"
+    ],
     "art": "escalator",
     "at": {
       "x": 258,
