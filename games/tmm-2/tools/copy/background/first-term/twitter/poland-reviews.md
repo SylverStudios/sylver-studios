@@ -8,11 +8,11 @@
 
 On Thursday, July 6, 2017, on his way to the G-20 meeting in Germany, Trump gave a speech in Krasinski Square in Warsaw. The crowd cheered him and chanted his name. The _New York Times_ put "Warm Reception" in its headline.
 
-The reception had been arranged. The Associated Press reported that Poland's government "had reportedly promised the U.S. president enthusiastic crowds in its formal invitation — and it clearly delivered." The police put the crowd at 15,000, and many in it said that they had come from distant towns in buses organized by the governing party, Law and Justice. "The event was a bit stage-managed," the Times wrote. When Trump greeted Lech Walesa, who is an opponent of the governing party's leader, many in the crowd booed.
+The reception had been helped along. The _Denver Post_'s report from Warsaw said that Poland's government "had reportedly promised the U.S. president enthusiastic crowds in its formal invitation — and it clearly delivered." The police put the crowd at 15,000, and many in it said that they had come from distant towns in buses organized by the governing party, Law and Justice. "The event was a bit stage-managed," the Times wrote. When Trump acknowledged Lech Walesa, who was in the audience and is an adversary of the governing party's leader, many in the crowd booed.
 
 He posted the line in the game the next morning from Germany. It was 2:59 in the morning in Washington. Forty-one minutes later he posted that "Everyone here is talking about" a Democratic Party computer server. Four minutes after that he posted that the press "will never cover me accurately but who cares!"
 
-The absurdity is the reviews. The crowd that gave them had been promised in the invitation and brought in by bus, and within the hour the man who thanked everyone for them was saying that he did not care how he was covered.
+The absurdity is the reviews. The crowd had reportedly been promised in the invitation, and many in it had come in buses organized by the governing party. Within the hour the man who thanked everyone for the reviews was saying that he did not care how he was covered.
 
 ## In his words
 
@@ -53,4 +53,4 @@ He posted it at 3:40 that morning, Washington time. This is the whole post.
 - [His post of July 7, 2017](https://trump.fm/post/x_883229270943911936)
 - [His post of July 7, 2017](https://trump.fm/post/x_883230130885324802)
 - [The New York Times, July 6, 2017](https://www.nytimes.com/2017/07/06/world/europe/donald-trump-warsaw-speech.html)
-- [The Associated Press in the Denver Post, July 6, 2017](https://www.denverpost.com/2017/07/06/donald-trump-welcomed-in-poland/)
+- [The Denver Post, July 6, 2017](https://www.denverpost.com/2017/07/06/donald-trump-welcomed-in-poland/)

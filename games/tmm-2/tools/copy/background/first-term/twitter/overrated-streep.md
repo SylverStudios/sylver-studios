@@ -10,7 +10,7 @@ On Sunday, January 8, 2017, Meryl Streep accepted the Cecil B. DeMille Award at 
 
 Trump told the Times that night that he had not watched the speech. At 6:27 the next morning he posted the line in the game, and he finished the thought in two more posts. He had never mocked the reporter, he wrote, but had only shown him "groveling" when he "totally changed a 16 year old story."
 
-FactCheck.org called that false: "the reporter never changed his story." Kovaleski had written in 2001 that "a number of people" in Jersey City were "allegedly seen celebrating" the attacks of September 11. Trump had said that he saw "thousands and thousands." Kovaleski said that he did not recall anyone speaking of thousands, or even hundreds.
+FactCheck.org called that false: "the reporter never changed his story." Kovaleski had co-written a story for the _Washington Post_ in 2001 that said "a number of people" in Jersey City were "allegedly seen celebrating" the attacks of September 11. Trump had said that he saw "thousands and thousands." Kovaleski said that he did not recall anyone speaking of thousands, or even hundreds.
 
 Seventeen months before the Golden Globes, the _Hollywood Reporter_ had asked Trump which actresses he loved. "Meryl Streep is excellent; she's a fine person, too," he said.
 

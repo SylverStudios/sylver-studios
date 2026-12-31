@@ -9,9 +9,9 @@
 
 On Wednesday, July 24, 2019, Robert Mueller testified about his report before two House committees, one after the other. Trump, the Associated Press reported, "said he probably wouldn't watch," and then "tweeted and retweeted more than two dozen times on Mueller's testimony." "As it ended," the AP wrote, he posted the line that the game uses. Then he walked out to the reporters on the South Lawn. "It's over," he said, and he called the investigation "this ridiculous hoax, this witch hunt."
 
-The truth that was told under oath that day was a different one. The chairman of the Judiciary Committee, Jerry Nadler, asked Mueller: "Did you actually totally exonerate the president?" Mueller answered: "No." PBS NewsHour wrote that Mueller "did not exonerate President Donald Trump on the question of obstruction of justice," and called the president's line about total exoneration a "false claim." Fox News reported that Mueller also denied that his investigation was a "witch hunt."
+The truth that was told to the committee that day was a different one. The chairman of the Judiciary Committee, Jerry Nadler, asked Mueller: "Did you actually totally exonerate the president?" Mueller answered: "No." PBS NewsHour wrote that Mueller "did not exonerate President Donald Trump on the question of obstruction of justice," and called the president's line about total exoneration a "false claim." Fox News reported that Mueller also denied that his investigation was a "witch hunt."
 
-The fraud is the slogan. He posted that truth is a force of nature at the end of a day on which the witness had said, under oath, that the report did not clear him, and then he told the cameras that it had.
+The fraud is the slogan. He posted that truth is a force of nature at the end of a day on which the witness had told Congress that the report did not clear him, and then he told the cameras "It's over" and called the investigation a hoax.
 
 ## In his words
 
@@ -41,7 +41,7 @@ He posted it at 10:51 that morning, during the first hearing. This is the whole 
 
 Why it fits: Absurdity: the man who said that he probably would not watch thanked the Democrats for the first three hours.
 
-He posted it at 1:04 that afternoon, between the two hearings. This is the whole post.
+He posted it at 1:04 that afternoon, after the first hearing. This is the whole post.
 
 > Trump: I would like to thank the Democrats for holding this morning's hearing. Now, after 3 hours, Robert Mueller has to subject himself to #ShiftySchiff - an Embarrassment to our Country!
 

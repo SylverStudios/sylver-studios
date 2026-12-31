@@ -10,7 +10,7 @@ In August 2019 it came out that Trump had asked his aides about buying Greenland
 
 On Monday evening he made a joke of it. He posted, in the Associated Press's words, "a doctored photo of a glistening Trump skyscraper looming over a small village in the Arctic territory," with the promise that the game uses.
 
-The joke lasted a day. On Tuesday night he called off a visit to Denmark that was two weeks away, because Frederiksen "would have no interest in discussing the purchase of Greenland." On Wednesday he told reporters that her words were "not nice." NPR's headline said that he called her "nasty." Frederiksen said that she had received the news "with regret and surprise."
+The joke lasted a day. On Tuesday night he called off a visit to Denmark that was two weeks away, because Frederiksen "would have no interest in discussing the purchase of Greenland." On Wednesday he told reporters that her words were "not nice." NPR's headline said that he called her "nasty." Frederiksen said that she had received the news with "regret and surprise."
 
 The absurdity is the punch line. On Monday buying Greenland was his own joke, and on Tuesday it was his reason to cancel a visit to an ally that would not talk about selling.
 

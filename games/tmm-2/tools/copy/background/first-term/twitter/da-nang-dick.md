@@ -6,7 +6,7 @@
 
 ## What happened
 
-On Friday, December 7, 2018, the special counsel filed sentencing memos about Trump's former lawyer, Michael Cohen, and his former campaign chairman, Paul Manafort. Senator Richard Blumenthal of Connecticut went on MSNBC and said that "the walls are closing in on Donald Trump and his inner circle, including his family."
+On Friday, December 7, 2018, prosecutors made court filings about Trump's former lawyer, Michael Cohen, and his former campaign chairman, Paul Manafort. Senator Richard Blumenthal of Connecticut went on MSNBC and said that "the walls are closing in on Donald Trump and his inner circle, including his family."
 
 Trump answered the next afternoon from Air Force One, on his way to the Army-Navy football game in Philadelphia, in two posts. The game uses the second.
 
@@ -14,7 +14,7 @@ There was something to answer with. Blumenthal, FactCheck.org wrote, "wrongly cl
 
 The battle scene is another matter. Two months before these posts FactCheck.org had found that Trump "has stretched the facts about Blumenthal's misstatements to absurd lengths." He had said that Blumenthal "went around telling war stories" and talked of "soldiers dying left and right." The verdict: "Blumenthal never said any of those things." The same article added a note: "Trump also got five deferments, including a final one for bone spurs in his heels, during the Vietnam War." He has never served in the military.
 
-The hypocrisy is the accuser. Blumenthal misstated where he had served. The man mocking him had the same five deferments and did not serve at all, and the bullets in the post are his own invention.
+The hypocrisy is the accuser. Blumenthal misstated where he had served. The man mocking him had five deferments of his own and did not serve at all, and the bullets in the post are his own invention.
 
 ## In his words
 

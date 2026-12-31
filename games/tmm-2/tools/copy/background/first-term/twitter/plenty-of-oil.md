@@ -9,11 +9,11 @@
 
 On Saturday, September 14, 2019, attacks on two oil facilities in Saudi Arabia, the BBC reported, "knocked out about 5% of global supply." The two sites handled about half of the kingdom's output.
 
-On Sunday evening, before trading began, Trump posted about it at 5:55 and again at 6:50. At 5:55 he authorized the release of oil from the Strategic Petroleum Reserve, "if needed." At 6:50 he wrote that the United States was "locked and loaded depending on verification, but are waiting to hear from the Kingdom as to who they believe was the cause of this attack, and under what terms we would proceed!" In the same minute he posted the two words that the game uses.
+On Sunday evening Trump posted about it at 5:55 and again at 6:50. At 5:55 he authorized the release of oil from the Strategic Petroleum Reserve, "if needed." At 6:50 he wrote that the United States was "locked and loaded depending on verification, but are waiting to hear from the Kingdom as to who they believe was the cause of this attack, and under what terms we would proceed!" In the same minute he posted the two words that the game uses.
 
 The market gave its view on Monday. "Oil prices ended nearly 15% higher on Monday, with the Brent benchmark seeing its biggest jump in about 30 years," the BBC reported. Brent "initially surged 20% at the start of trading." The BBC added that prices "fell back after President Donald Trump vowed to release US reserves."
 
-The absurdity is the pair of posts. In one minute he told the world that the American military was waiting for Saudi Arabia to name the culprit and the terms, and that there was nothing to worry about. The next day oil had its biggest jump in about 30 years.
+The absurdity is the pair of posts. In one minute he told the world that the United States was "locked and loaded" and waiting for Saudi Arabia to name the culprit and the terms, and that there was nothing to worry about. The next day Brent crude had its biggest jump in about 30 years.
 
 ## In his words
 

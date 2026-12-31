@@ -8,7 +8,7 @@
 
 Hillary Clinton accepted the Democratic nomination in Philadelphia on Thursday night, July 28, 2016. Trump had accepted the Republican one in Cleveland a week earlier. He posted the line in the game the next morning, eleven minutes after a post that called her speech "very average." Fifty-three minutes later he added that she had "mentioned me 22 times in her very long and very boring speech."
 
-On the made-up facts, the fact-checkers gave him two. The Associated Press wrote that she "wrongly implied" that he had proposed banning Islam, when he had proposed to stop foreign Muslims from entering the country. FactCheck.org wrote that she "misrepresented" his line "I alone can fix it." The rest of what she said about him held up. The AP confirmed that contractors in Atlantic City had gone bust because his company did not pay what it owed them, and that he had his branded products made overseas. The same AP report said that Trump, at a rally in Iowa before her speech, had told a story about the Iran nuclear deal "that was more fiction than fact."
+On the made-up facts, the fact-checkers gave him two. The Associated Press wrote that she "wrongly implied" that he had proposed banning Islam, when he had proposed to stop foreign Muslims from entering the country. FactCheck.org wrote that she "misrepresented" his line "I alone can fix it." The other things that the AP checked held up. The AP confirmed that contractors in Atlantic City had gone bust because his company did not pay what it owed them, and that he had his branded products made overseas. The same AP report said that Trump, at a rally in Iowa before her speech, had told a story about the Iran nuclear deal "that was more fiction than fact."
 
 On the length, ABC News timed both speeches. Hers ran 66 minutes and 18 seconds. His ran 75 minutes and 6 seconds, and The Hill, citing C-SPAN, reported that it was the longest acceptance speech since at least 1972.
 
@@ -40,7 +40,7 @@ He posted it fifty-three minutes after the line in the game. This is the whole p
 - Where: Twitter
 - Source: https://trump.fm/post/x_759524001613918208
 
-Why it fits: Absurdity: two days later he is still scoring the two speeches, this time by audience, 34.9 million viewers to 33.7 million.
+Why it fits: Absurdity: two days after her speech he is still scoring the two, this time by audience, 34.9 million viewers to 33.7 million.
 
 He posted it on the evening of July 30, 2016. This is the whole post.
 

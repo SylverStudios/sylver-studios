@@ -10,9 +10,9 @@ CNN showed the second Republican debate on September 16, 2015, from the Reagan L
 
 Trump posted the line in the game at 1:17 the next afternoon. He had asked for more than flowers before. On September 5 he posted that the price of an advertisement during the debate had gone "from $5000 to $200,000" because of him, and ended: "PAY CHARITY?" CBS News reported that he also wrote to Jeff Zucker, the president of CNN: "While I refuse to brag, and you know very well, this tremendous increase in viewer interest is due 100% to Donald J. Trump."
 
-On November 30, at a rally in Macon, Georgia, he raised the price of the next CNN debate. "I won't do the debate unless they pay me 5 million dollars," he said. The money would go to veterans. Zucker's answer was: "No. We do not pay candidates to appear at debates." Trump took part anyway. "I don't think I have the kind of leverage I'd like to have in a deal," he told the _Washington Post_.
+On November 30, at a rally in Macon, Georgia, he raised the price of the next CNN debate. "I won't do the debate unless they pay me 5 million dollars," he said. The money would go to veterans. Zucker's answer was: "No. We do not pay candidates to appear at debates." Trump said that he would take part anyway. "I don't think I have the kind of leverage I'd like to have in a deal," he told the _Washington Post_.
 
-The absurdity is a candidate for president who sends a news network the bill for covering him: first flowers, then a share of the advertising, then $5 million.
+The absurdity is a candidate for president who sends a news network the bill for covering him: first a share of the advertising, then flowers, then $5 million.
 
 ## In his words
 
@@ -41,7 +41,7 @@ He posted it on September 5, 2015. This is the whole post.
 - Where: A rally in Macon, Georgia
 - Source: https://www.cbsnews.com/news/trump-says-hell-debate-on-cnn-if-it-donates-5m/
 
-Why it fits: Absurdity: the thank-you note became an invoice. CNN said no, and he did the debate.
+Why it fits: Absurdity: the thank-you note became an invoice. CNN said no, and he said: "So, I'll do the debate."
 
 He was talking about the next Republican debate on CNN, on December 15. He said that the money would go to veterans.
 
@@ -51,6 +51,7 @@ He was talking about the next Republican debate on CNN, on December 15. He said 
 
 - [The post, September 17, 2015](https://trump.fm/post/x_644560712665329664)
 - [His post of September 5, 2015](https://trump.fm/post/x_640139404829401088)
+- [His post of September 17, 2015, 1:18 p.m.](https://trump.fm/post/x_644561043402944512)
 - [USA Today, September 17, 2015, on the ratings](https://www.usatoday.com/story/life/tv/2015/09/17/republican-debate-draws-229-million-on-cnn/32566595/)
 - [Time, September 2015, on the ratings](https://time.com/4038905/gop-debate-viewers-cnn/)
 - [CBS News, on the rally in Macon](https://www.cbsnews.com/news/trump-says-hell-debate-on-cnn-if-it-donates-5m/)

@@ -7,9 +7,9 @@
 
 ## What happened
 
-South Carolina's Republican primary was on Saturday, February 20, 2016, and in the week before it the candidates called one another liars. At the debate in Greenville on February 13, Trump said of Ted Cruz: "You are the single biggest liar." Marco Rubio said the same thing in his own way. "He's lying. And I think it's disturbing," he told reporters in Beaufort that week. Trump posted the first line in the game on the Thursday morning, two days before the vote.
+South Carolina's Republican primary was on Saturday, February 20, 2016, and in the week before it the candidates called one another liars. At the debate in Greenville on February 13, Trump said of Ted Cruz: "You are the single biggest liar." Marco Rubio said the same thing in his own way. "He's lying. And I think it's disturbing," he said in Beaufort that week. Trump posted the first line in the game on the Thursday morning, two days before the vote.
 
-Cruz had given them something to work with. As Iowa voted, his supporters had spread the false word that Ben Carson was leaving the race, and Iowa's secretary of state had condemned his campaign for mailing voters notices of election "violations." National Right to Life called one of his attacks on Rubio "inaccurate and misleading."
+Cruz had given them something to work with. As Iowa voted, his supporters had spread the false word that Ben Carson was leaving the race, and Iowa's secretary of state had condemned his campaign for sending voters bogus notices of election "violations." National Right to Life called one of his attacks on Rubio "inaccurate and misleading."
 
 Trump won South Carolina. Evangelicals were 72 percent of the voters, by the exit polls, and he took 33 percent of them to 27 percent for Cruz.
 
@@ -19,7 +19,7 @@ The man who was keeping score had a record of his own. Two months earlier Politi
 
 In October 2018 Cruz was running for the Senate again and Trump went to Houston to hold a rally for him. "He's not lyin' Ted anymore, he's beautiful Ted," he said.
 
-The hypocrisy is the judge. The man who called Cruz the single biggest liar held that year's Lie of the Year himself, and he dropped the charge when Cruz became useful.
+The hypocrisy is the judge. The man who called Cruz the single biggest liar held the 2015 Lie of the Year himself, and he dropped the charge once the two of them were on the same side.
 
 ## In his words
 

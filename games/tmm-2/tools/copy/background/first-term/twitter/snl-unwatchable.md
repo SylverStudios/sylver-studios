@@ -11,7 +11,7 @@ Trump hosted _Saturday Night Live_ on November 7, 2015. The next day he thanked 
 
 In the fall of 2016 Alec Baldwin played him on the show. Trump posted in October that it was time to retire the "boring and unfunny show." On November 20 he called it "totally one-sided" and asked: "Equal time for us?"
 
-On Saturday, December 3, the show opened with Baldwin's Trump at a security briefing. He could not stop looking at his phone and passing along posts from strangers, among them a 16-year-old high school student. Trump had really done that. About an hour later, while the show was still on the air, the president-elect posted the line in the game.
+On Saturday, December 3, the show opened with Baldwin's Trump at a security briefing. He could not stop looking at his phone and passing along posts from strangers, among them a 16-year-old high school student. Trump had really done that. About an hour later, by NBC News's account, while the show was still on the air, the president-elect posted the line in the game.
 
 Baldwin replied on Twitter: "Release your tax returns and I'll stop."
 

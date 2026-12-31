@@ -6,7 +6,7 @@
 
 ## What happened
 
-New Year's Day 2019 was the eleventh day of a partial government shutdown. CBS News described Trump as "locked in a stalemate with congressional Democrats" over the money for a border wall. At 8:08 that morning he wished everyone a happy New Year in capital letters. The game uses the first sentence. The post goes on: "JUST CALM DOWN AND ENJOY THE RIDE."
+New Year's Day 2019 was the eleventh day of a partial government shutdown. CBS News described Trump as "locked in a stalemate with congressional Democrats" over the money for a border wall. At 8:08 that morning he wished everyone a happy New Year in capital letters. The game uses the first sentence. Later in the post he wrote "JUST CALM DOWN AND ENJOY THE RIDE" and that great things were happening for the country.
 
 CBS News noted that it was not the first greeting of its kind. He had wished "the haters" a happy Veterans Day in 2013, a happy Father's Day in 2014, and a happy New Year in 2014 and in 2017, among others.
 
@@ -14,7 +14,7 @@ The calm lasted eighty-four minutes. At 9:32 he posted: "The Democrats, much as 
 
 The ride went on until January 25. By then the shutdown was the longest in the country's history, at 35 days, and the Associated Press reported that "about 800,000 federal employees missed their second consecutive paycheck." The deal that ended it, the AP reported, "contains no new money for the wall."
 
-The absurdity is the advice. He told the country to calm down and enjoy the ride on the eleventh day of a shutdown that cost about 800,000 federal workers two paychecks.
+The absurdity is the advice. He told the country to calm down and enjoy the ride on the eleventh day of a shutdown in which about 800,000 federal workers missed two paychecks.
 
 ## In his words
 

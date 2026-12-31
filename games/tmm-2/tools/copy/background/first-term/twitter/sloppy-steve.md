@@ -14,13 +14,13 @@ Trump answered with a statement. "Steve Bannon has nothing to do with me or my p
 
 On the following Tuesday Bannon stepped down as executive chairman of Breitbart.
 
-The hypocrisy is the service record. The man who "has nothing to do with me or my presidency" had joined the campaign for its last months and sat in the White House as chief strategist, and five months earlier Trump had thanked him for it.
+The hypocrisy is the service record. The man who "has nothing to do with me or my presidency" had joined the campaign for its last months and sat in the White House as chief strategist, and less than five months earlier Trump had thanked him for it.
 
 ## In his words
 
 ### `ticker/q-20180105-sloppy-steve-bannon-who-cried`
 
-He posted it at 11:32 on a Friday night, thirteen hours after his post about the Mercers. The game uses one sentence from the middle.
+He posted it at 11:32 on a Friday night, thirteen hours after his post about the Mercers. The game uses most of one sentence from the middle, without "He used."
 
 > Trump: Michael Wolff is a total loser who made up stories in order to sell this really boring and untruthful book. He used Sloppy Steve Bannon, who cried when he got fired and begged for his job. Now Sloppy Steve has been dumped like a dog by almost everyone. Too bad! https://t.co/mEeUhk5ZV9
 
@@ -30,7 +30,7 @@ He posted it at 11:32 on a Friday night, thirteen hours after his post about the
 - Where: Twitter
 - Source: https://trump.fm/post/x_949303089416294400
 
-Why it fits: Hypocrisy: the leaker was his own chief strategist, hired by him and thanked by him five months before.
+Why it fits: Hypocrisy: the leaker was his own chief strategist, hired by him and thanked by him less than five months before.
 
 He posted it at 10:34 that morning. This is the whole post.
 
@@ -39,7 +39,7 @@ He posted it at 10:34 that morning. This is the whole post.
 #### Steve Bannon has nothing to do with me or my presidency.
 
 - Date: 2018-01
-- Where: A written statement from the White House
+- Where: A statement
 - Source: https://www.chicagotribune.com/2018/01/09/bannon-leaves-breitbart-after-blow-up-over-comments-in-trump-book/
 
 Why it fits: Hypocrisy: the man with nothing to do with his presidency had been its chief strategist for seven months.
@@ -53,5 +53,5 @@ It was his answer to what Bannon said in Wolff's book.
 - [The post, January 5, 2018](https://trump.fm/post/x_949498795074736100)
 - [His post of August 19, 2017](https://trump.fm/post/x_898870621584596993)
 - [His post of January 5, 2018](https://trump.fm/post/x_949303089416294400)
-- [The Washington Post in the Chicago Tribune, January 9, 2018](https://www.chicagotribune.com/2018/01/09/bannon-leaves-breitbart-after-blow-up-over-comments-in-trump-book/)
+- [Chicago Tribune, January 9, 2018](https://www.chicagotribune.com/2018/01/09/bannon-leaves-breitbart-after-blow-up-over-comments-in-trump-book/)
 - [Vox, January 9, 2018](https://www.vox.com/2018/1/9/16870916/steve-bannon-departs-breitbart-trump-fire-and-fury-backlash)

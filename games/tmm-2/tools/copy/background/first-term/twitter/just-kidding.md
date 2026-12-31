@@ -10,7 +10,7 @@ In November 2019 the stock market kept setting records, and Trump kept score. On
 
 "Trump tweeted about the stock market more than a dozen times in November as it repeatedly edged into record highs," the Associated Press counted. Of this post it wrote: "On one occasion, his boastfulness became too much even for him."
 
-A month later, on a day when stocks fell sharply, he had a different account of his habits. "If the stock market goes up or down — I don't watch the stock market. I watch jobs," he said at the NATO summit in London. The AP's verdict: "This is not true. Trump watches the stock market."
+A month later, on a day when stocks fell sharply, he had a different account of his habits. "If the stock market goes up or down — I don't watch the stock market. I watch jobs," he said at the NATO summit in London. The AP's verdict: "This is not true. Trump watches the stock market," it wrote, and it pointed to his posts.
 
 The hypocrisy is the scorekeeping. He posted about the market more than a dozen times in a month and told the country that it was lucky to have him, and on a bad day he said that he does not watch the stock market.
 
@@ -28,7 +28,7 @@ He posted it at 8:30 on a Wednesday morning. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_1165277725541765000
 
-Why it fits: Absurdity: ten weeks earlier he had needed two posts to explain that "I am the chosen one" was a joke as well.
+Why it fits: Absurdity: more than ten weeks earlier he had needed two posts to explain that "I am the chosen one" was a joke as well.
 
 He posted it on Saturday, August 24, 2019, as the first of two posts.
 

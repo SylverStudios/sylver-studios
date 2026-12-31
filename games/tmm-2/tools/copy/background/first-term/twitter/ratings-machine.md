@@ -33,7 +33,7 @@ He posted it at 7:34 on a Friday morning and finished the sentence eight minutes
 - Where: Twitter
 - Source: https://trump.fm/post/x_643987188489699328
 
-Why it fits: Hypocrisy: sixteen months before he cheered the show's fall, he hoped that it would do well, because part of the profits was his.
+Why it fits: Hypocrisy: almost sixteen months before he cheered the show's fall, he hoped that it would do well, because part of the profits was his.
 
 He posted it on September 15, 2015. This is the whole post.
 

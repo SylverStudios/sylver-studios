@@ -12,7 +12,7 @@ Trump flew to Paris on Friday, November 9, 2018, for the ceremonies that marked 
 
 On Saturday morning Trump posted the line that the game uses. After his meeting with Macron that day he was due at the American cemetery at Belleau, where, the _Guardian_ wrote, "nearly 2,000 US marines died in a ferocious battle in June 1918." The visit, the paper reported, "was cancelled because it was raining." The White House spoke of "scheduling and logistical difficulties caused by the weather" and sent his chief of staff, John Kelly, and General Joseph Dunford. NBC News reported that the two "did make the roughly 50-mile long drive," and that Macron and Chancellor Angela Merkel of Germany "traveled a similar distance by car to another commemorative event."
 
-On Tuesday morning, back in Washington, he posted about France five times in an hour and forty minutes: the Germans in Paris, French tariffs on wine, Macron's approval rating, his own slogan with France in it, and last the cemetery. NBC News noted that the day was "the anniversary of the devastating terror attacks across Paris three years ago." Macron's office declined to comment.
+On Tuesday morning, back in Washington, he posted about France five times in an hour and forty minutes: the Germans in Paris, French tariffs on wine, Macron's approval rating, his own slogan with France in it, and last the cemetery. At 10:49 he posted the cemetery line again with "Cemetery" spelled right. NBC News noted that the day was "the anniversary of the devastating terror attacks across Paris three years ago." Macron's office declined to comment.
 
 The hypocrisy is the celebration. He asked whether anything was better to celebrate than the end of that war, his visit to the Americans who died in it was called off for rain the same day, and three days later he told his hosts how France would have done without them.
 
@@ -80,6 +80,7 @@ He posted it at 6:50 that morning, the first of the run. This is the whole post.
 - [The post, November 13, 2018](https://trump.fm/post/x_1062333882610171907)
 - [His post of November 13, 2018](https://trump.fm/post/x_1062333534214520832)
 - [His post of November 13, 2018](https://trump.fm/post/x_1062311785787744256)
+- [His post of November 13, 2018, 10:49 a.m.](https://trump.fm/post/x_1062371844836261891)
 - [The Associated Press, November 10, 2018](https://apnews.com/article/ap-top-news-world-war-i-france-germany-north-america-7794953c20994db6aa62dcc4a1260f92)
 - [NPR, November 10, 2018](https://www.npr.org/2018/11/10/666518584/trumps-meeting-in-paris-to-commemorate-end-of-world-war-i-starts-with-a-spat)
 - [The Guardian, November 10, 2018](https://www.theguardian.com/us-news/2018/nov/10/trump-baltics-balkans-mixup-le-monde-belleau-cemetery-paris)

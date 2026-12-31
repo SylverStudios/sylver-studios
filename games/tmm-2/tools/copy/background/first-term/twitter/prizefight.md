@@ -44,4 +44,5 @@ He posted it at 1:57 that afternoon, as the first of two posts.
 - [His post of November 20, 2019](https://trump.fm/post/x_1197227388683206700)
 - [The Associated Press, November 20, 2019](https://apnews.com/article/donald-trump-ap-top-news-politics-russia-impeachments-6486944b076b4df99a583a3a7c85574d)
 - [NBC News, November 20, 2019](https://www.nbcnews.com/politics/trump-impeachment-inquiry/trump-claims-sondland-testimony-exonerates-him-it-s-all-over-n1087011)
+- [NPR, December 18, 2019, on the impeachment](https://www.npr.org/2019/12/18/789020525/president-trump-impeached-by-the-house-in-historic-rebuke)
 - [The Associated Press, December 2019, on the impeachment two days before December 20](https://apnews.com/space-force-will-start-small-but-let-trump-claim-a-big-win-0ef42bcb81ccba91eed9384cfb5e9fcb)

@@ -15,7 +15,7 @@ The next day he signed the first veto of his presidency. "Congress has the freed
 
 In 2014, when the president was Barack Obama, Trump had a rule for this. "Repubs must not allow Pres Obama to subvert the Constitution of the US for his own benefit & because he is unable to negotiate w/ Congress," he wrote.
 
-The hypocrisy is the emergency. By his own account he did not need it, he used it to go around Congress for the money, and he vetoed Congress when it objected. In 2014 he had called that subverting the Constitution.
+The hypocrisy is the emergency. By his own account he did not need it, he used it to go around Congress for the money, and he vetoed Congress when it objected. In 2014 he had accused another president of subverting the Constitution because he could not negotiate with Congress.
 
 ## In his words
 
@@ -31,7 +31,7 @@ He posted it at 3:16 on a Thursday afternoon, moments after the Senate voted 59 
 - Where: Twitter
 - Source: https://trump.fm/post/x_535441553079431168
 
-Why it fits: Hypocrisy: when another president acted without Congress, he called it subverting the Constitution "because he is unable to negotiate w/ Congress."
+Why it fits: Hypocrisy: when he thought that another president was going around Congress, he called it subverting the Constitution "because he is unable to negotiate w/ Congress."
 
 He posted it on Thursday, November 20, 2014, about President Obama. This is the whole post.
 
@@ -43,7 +43,7 @@ He posted it on Thursday, November 20, 2014, about President Obama. This is the 
 - Where: Twitter
 - Source: https://trump.fm/post/x_1106279613431509000
 
-Why it fits: Fraud: he says that the resolution "would OPEN BORDERS," and what it did was end his emergency declaration and leave the money where Congress had put it.
+Why it fits: Fraud: he says that the resolution "would OPEN BORDERS," and what it would have done was end his emergency declaration and leave the money where Congress had put it.
 
 He posted it twenty-seven minutes later. This is the whole post.
 

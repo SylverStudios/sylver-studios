@@ -9,7 +9,7 @@
 
 Jeb Bush finished far back in Iowa on February 1, 2016, and needed New Hampshire. That week his mother, Barbara Bush, who was 90, flew up from Houston to campaign with him. She was asked about Trump. "I'm sick of him," she told CNN. To CBS News she said: "I don't know how women can vote for someone who said what he said about Megyn Kelly."
 
-Trump posted the first line in the game on the Saturday morning, February 6. It was not his first use of the word. On January 22, after she appeared in an advertisement for her son, he posted that "mom can't help you with ISIS, the Chinese or with Putin." His own family was on the trail that week: on January 31 he posted a video of his daughter Ivanka showing Iowans how to caucus for him.
+Trump posted the first line in the game on the Saturday morning, February 6. It was not his first use of the word. On January 22, after she appeared in an advertisement for her son, he posted that "mom can't help you with ISIS, the Chinese or with Putin." His own family was in his campaign too: on January 31 he posted a video of his daughter Ivanka showing Iowans how to caucus for him.
 
 The second line came on February 10, the morning after he won New Hampshire. In the early count he had 35 percent to Bush's 11. Bush had been using the phrase for two months. "He is a gifted politician," he said in December. "I'm not saying that as a compliment." He went on: Trump "knows how to prey on people's fears and their angst," and is "a great entertainer." Trump's campaign had already cut the "gifted politician" lines into an advertisement headed "Jeb can't stop raving about Trump."
 
@@ -41,7 +41,7 @@ He posted it on January 31, 2016, with a link to the video. This is the whole po
 - Where: Twitter
 - Source: https://trump.fm/post/x_690701138899898368
 
-Why it fits: Absurdity: the first "mommy," two weeks earlier, about a woman of 90 who had made an advertisement for her son.
+Why it fits: Absurdity: an earlier "mommy," two weeks before, about a woman of 90 who had made an advertisement for her son.
 
 He posted it on January 22, 2016. This is the whole post.
 
@@ -61,7 +61,7 @@ He posted it at 10:22 on a Wednesday morning, the morning after the New Hampshir
 
 Why it fits: Absurdity: two days before the post he was already repeating Bush's insult as if it were praise.
 
-He had called in to answer an interview in which Bush called him a whiner and a liar.
+He had called in to answer an interview about Bush's post, which called him a loser, a liar and a whiner.
 
 > Trump: He's not a guy that can be president. He doesn't have what he takes. And he goes around saying about me, he's a gifted politician, a highly gifted politician, about me, and then he goes, he's a great entertainer. But then he goes really hostile, because he sees how well I'm doing.
 
@@ -83,6 +83,7 @@ He posted it on February 11, 2016. This is the whole post.
 - [The second post, February 10, 2016](https://trump.fm/post/x_697440600535203842)
 - [His post of January 22, 2016](https://trump.fm/post/x_690701138899898368)
 - [His post of January 31, 2016](https://trump.fm/post/x_693866510578651138)
+- [His post of February 11, 2016, 2:45 p.m.](https://trump.fm/post/x_697869206893756416)
 - [USA Today, February 6, 2016](https://www.usatoday.com/story/news/politics/onpolitics/2016/02/06/jeb-bush-donald-trump/79922352/)
 - [CBS News, February 2016, the interview with Barbara Bush](https://www.cbsnews.com/news/elections-2016-jeb-bush-barbara-bush-new-hampshire/)
 - [CNN, transcript of December 10, 2015](https://transcripts.cnn.com/show/es/date/2015-12-10/segment/03)

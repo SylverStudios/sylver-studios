@@ -9,7 +9,7 @@
 
 Trump has a joke for cold days: if it is cold outside, the planet cannot be warming. He made it on Twitter for years. Two of the posts are in the game.
 
-The first came on the morning of Monday, October 19, 2015, during an early cold snap. NBC News answered that week that 2015 was "still on track to be the warmest year on record." It was. In January 2016 the government's weather and climate agency, NOAA, announced that 2015 had been the Earth's warmest year on record, by the widest margin.
+The first came on the morning of Monday, October 19, 2015, during an early cold snap. NBC News answered that week that 2015 was "still on track to be the warmest year on record." It was. After the year ended, the government's weather and climate agency, NOAA, announced that 2015 had been the Earth's warmest year on record, by the widest margin.
 
 The second came on December 28, 2017, with a forecast of record cold for New Year's Eve in the East. On PBS, Michael Oppenheimer, a professor of geosciences at Princeton, explained the difference. "This cold snap is weather," he said. "Climate is the long-term average of weather." He called the post's claim that the United States was going to pay trillions of dollars "a complete fabrication": the cuts would have cost "a few billion dollars, not a few trillion dollars."
 
@@ -41,7 +41,7 @@ He posted it on February 15, 2015. This is the whole post.
 
 ### `ticker/q-20171228-in-the-east-it-could-be`
 
-He posted it at 7:01 in the evening, three days before New Year's Eve. This is the whole post.
+He posted it at 7:01 in the evening, three days before New Year's Eve. This is the whole post. The game uses the first part, up to "good old Global Warming."
 
 > Trump: In the East, it could be the COLDEST New Year's Eve on record. Perhaps we could use a little bit of that good old Global Warming that our Country, but not other countries, was going to pay TRILLIONS OF DOLLARS to protect against. Bundle up!
 
@@ -74,6 +74,8 @@ He posted it on January 20, 2019. This is the whole post.
 - [The post, October 19, 2015](https://trump.fm/post/x_656100109386674176)
 - [The post, December 28, 2017](https://trump.fm/post/x_946531657229701120)
 - [His post of January 20, 2019](https://trump.fm/post/x_1086971499725160400)
+- [His post of February 15, 2015, 6:37 p.m.](https://trump.fm/post/x_567105378132172800)
+- [His post of November 21, 2018, 7:23 p.m.](https://trump.fm/post/x_1065400254151954432)
 - [NBC News, October 2015](https://www.nbcnews.com/politics/2016-election/falling-temps-reignite-global-warming-debate-gop-n451566)
 - [NOAA, January 2016, on 2015](https://www.noaa.gov/news/its-official-2015-was-earths-warmest-year-by-widest-margin-on-record)
 - [PBS NewsHour, December 29, 2017](https://www.pbs.org/newshour/show/fact-checking-trumps-tweet-about-cold-weather-and-climate-change)

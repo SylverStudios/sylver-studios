@@ -6,13 +6,13 @@
 
 ## What happened
 
-The last primaries were on Tuesday, June 7, 2016. That night Trump spoke at his golf club in Briarcliff Manor, in Westchester County, New York. CBS News reported that he "gave the speech with the assistance of teleprompters," a tool that he had mocked in other politicians. "He has even called for banning them for presidential candidates," CBS wrote.
+The last Republican primaries were on Tuesday, June 7, 2016. That night Trump spoke at his golf club in Briarcliff Manor, in Westchester County, New York. CBS News reported that he "gave the speech with the assistance of teleprompters," a tool that he had mocked in other politicians. "He has even called for banning them for presidential candidates," CBS wrote.
 
 The care had a reason. He had said repeatedly that Judge Gonzalo Curiel could not be fair to him in the Trump University case because of the judge's Mexican heritage. Paul Ryan, the Speaker of the House, called that the "textbook definition of a racist comment," and Senator Mark Kirk of Illinois withdrew his support. CBS called the speech "restrained" and recalled that he had given measured election-night speeches before. "Each time, a new firestorm has erupted soon after," it wrote.
 
 He posted the line in the game the next morning, with "thr" for "the" and "recieved" for "received."
 
-On the votes he had a point, as far as it went. "Our campaign received more primary votes than any GOP campaign in history," he said in the speech. PolitiFact counted about 13.3 million, against the old Republican record of 11.5 million, set by George W. Bush. It also counted more than 16 million votes for other candidates, which gave him a second record: the most votes ever cast against a Republican in the primaries.
+On the votes he had a point, as far as it went. "Our campaign received more primary votes than any GOP campaign in history," he said in the speech. PolitiFact gave his total as about 13.3 million, by Real Clear Politics' count, against the old Republican record of 11.5 million, set by George W. Bush. It also reported more than 16 million votes for other candidates, by a _Washington Post_ analysis, which gave him a second record: the most votes ever cast against a Republican in the primaries.
 
 The hypocrisy is the machine. The speech that he thanked everyone for praising was read from the device that he had mocked in his rivals and wanted kept from candidates.
 
@@ -45,7 +45,7 @@ He posted it on September 5, 2015, six minutes after the first post here.
 
 Why it fits: Fraud: four days after he wrote "by a lot," PolitiFact found him about 150,000 votes past the old record by one count and still short of it by another.
 
-He posted it on May 28, 2016, ten days before the last primaries. This is the whole post.
+He posted it on May 28, 2016, ten days before the last Republican primaries. This is the whole post.
 
 > Trump: I (we) broke the all-time record for most votes gotten in a Republican Primary - by a lot - and with many states left to go! Thank you.
 

@@ -70,7 +70,7 @@ The two men had told him that the ambassador in Ukraine was speaking against him
 - The transcript marks every guest "Unidentified," so we cannot say who spoke which line. ABC News reported that Parnas and Fruman were the ones who spoke of the ambassador.
 - That the dinner was at the Trump International Hotel in Washington is from Factba.se's note at the head of the transcript. The hotel has its own note, first-term/dc-hotel.
 - PBS calls her the "then-U.S. Ambassador." We did not open a source on how or when she left the post, or for the articles of impeachment.
-- Kim Jong-un's golf: we found nothing on it.
+- Kim Jong Un's golf: we found nothing on it.
 
 ## Sources
 

@@ -12,7 +12,7 @@ Trump answered at 11:44 the next morning, in two posts a minute apart. Twelve mi
 
 In December Trump told the story again, and this time Beck was the one "fired like a dog."
 
-In May 2018 Beck put on a red "Make America Great Again" hat on his radio show. "I will vote for him in 2020! Gladly!" he said.
+While Trump was president Beck put on a red "Make America Great Again" hat on his radio show. "I will vote for him in 2020! Gladly!" he said.
 
 The absurdity is that nobody is allowed simply to disagree with him. Beck "speaks badly of me only because I refuse to do his show," and every critic is failing, crying, or fired like a dog.
 
@@ -31,7 +31,7 @@ He posted it at 11:44 on a Thursday morning, the day after the article. The seco
 - Where: Twitter
 - Source: https://trump.fm/post/x_652150749082746881
 
-Why it fits: Absurdity: twelve minutes later the next critic was fired like a dog. Erickson had announced himself that he was leaving.
+Why it fits: Absurdity: thirteen minutes later the next critic was fired like a dog. Erickson had announced himself that he was leaving.
 
 He posted it at 11:57 the same morning. This is the whole post.
 
@@ -54,6 +54,7 @@ He posted it on December 16, 2015. This is the whole post.
 - [The post, October 8, 2015](https://trump.fm/post/x_652147456428212224)
 - [His post on Erickson, the same morning](https://trump.fm/post/x_652150749082746881)
 - [His post of December 16, 2015](https://trump.fm/post/x_677339850752806912)
+- [His post of October 8, 2015, 11:45 a.m.](https://trump.fm/post/x_652147714902220800)
 - [CNN Money, October 8, 2015](https://money.cnn.com/2015/10/08/media/donald-trump-slams-erick-erickson-glenn-beck/index.html)
 - [Business Insider, October 2015](https://www.businessinsider.com/donald-trump-glenn-beck-nut-job-2015-10)
 - [Washington Examiner, May 2018, on Beck's hat](https://www.washingtonexaminer.com/news/1090671/glenn-beck-dons-maga-hat-i-will-gladly-vote-for-trump-in-2020/)

@@ -8,7 +8,7 @@
 
 Trump won the Indiana primary on Tuesday, May 3, 2016. Afterward Senator Elizabeth Warren of Massachusetts wrote on Twitter that he had "built his campaign on racism, sexism and xenophobia."
 
-He answered on Friday evening, May 6, with three posts in two minutes. They gave her a nickname and went back to a dispute from her 2012 Senate race. She had said that she had Native American ancestry, her opponent had demanded documented proof, and she had said that her heritage "had been passed down in words, not on paper."
+He answered on Friday evening, May 6, with three posts in under a minute. They gave her a nickname and went back to a dispute from her 2012 Senate race. She had said that she had Native American ancestry, her opponent had demanded documented proof, and she had said that her heritage had been passed down in words, not on paper.
 
 Warren replied that night. "For a guy with" the best words, she wrote, "that's a pretty lame nickname." At 10:44 he posted about her twice more in the same minute. The first of the two is the line in the game.
 
@@ -16,7 +16,7 @@ He kept at it. On May 11 he posted about her at least eight times, and one of th
 
 There were no documents behind her claim, and the _Boston Globe_ in 2018 called it "unsubstantiated." But his charge that Friday was that her career was "totally based on a lie," and that was false. The Globe went through the records and interviewed the people who had a part in hiring her. It found "clear evidence" that the claim "was never considered by the Harvard Law faculty," or by the four law schools that hired her before Harvard.
 
-The absurdity is who is ranting. He wrote three posts about her, she answered, and in his fourth and fifth posts of the evening he reported that she was on a rant.
+The absurdity is who is ranting. He wrote three posts about her, she answered, and in his fourth and fifth posts about her that evening he reported that she was on a rant.
 
 ## In his words
 

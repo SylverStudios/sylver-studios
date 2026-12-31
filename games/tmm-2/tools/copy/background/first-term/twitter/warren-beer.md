@@ -8,7 +8,7 @@
 
 On New Year's Eve 2018, the day she announced that she was forming a committee to explore a run for president, Senator Elizabeth Warren of Massachusetts streamed a video from her kitchen on Instagram. "Hold on a second — I'm gonna get me a beer," she said. Her husband, Bruce Mann, came into the room for a moment.
 
-Thirteen days later, on the snowy Sunday of the government shutdown, Trump reviewed the video in two posts. In the first he wrote that if Warren had made "this commercial from Bighorn or Wounded Knee instead of her kitchen, with her husband dressed in full Indian garb, it would have been a smash!" Eleven minutes later came the post that the game uses, about her words to her husband.
+Thirteen days later, on the snowy Sunday of the government shutdown, Trump reviewed the video in two posts, the first of them sent twice (at 9:08 and, with a comma added, at 9:52). In the first he wrote that if Warren had made "this commercial from Bighorn or Wounded Knee instead of her kitchen, with her husband dressed in full Indian garb, it would have been a smash!" Ten minutes later came the post that the game uses, about her words to her husband.
 
 Wounded Knee, the BBC wrote, "was one of the worst native massacres in US history." The National Congress of American Indians answered the next day: "We condemn in the strongest possible terms the casual and callous use of these events as part of a political attack." Their memories, it said, "should not be desecrated as a rhetorical punch line." The chairman of the Rosebud Sioux Tribe said that Trump "should apologize immediately."
 
@@ -18,7 +18,7 @@ The absurdity is the reviewer. On the twenty-third day of a shutdown the preside
 
 ### `ticker/q-20190113-best-line-in-the-elizabeth-warren`
 
-He posted it at 10:03 on a Sunday evening, eleven minutes after the post about Wounded Knee. This is the whole post.
+He posted it at 10:03 on a Sunday evening, ten minutes after the second sending of the post about Wounded Knee. This is the whole post.
 
 > Trump: Best line in the Elizabeth Warren beer catastrophe is, to her husband, "Thank you for being here. I'm glad you're here" It's their house, he's supposed to be there!
 
@@ -30,7 +30,7 @@ He posted it at 10:03 on a Sunday evening, eleven minutes after the post about W
 
 Why it fits: Absurdity: for a joke about a kitchen video he reached for the site of a massacre, and Native American leaders asked him to apologize.
 
-He posted it at 9:52 that evening, with a link to the video. This is the whole post.
+He posted it at 9:52 that evening. This is the whole post.
 
 > Trump: If Elizabeth Warren, often referred to by me as Pocahontas, did this commercial from Bighorn or Wounded Knee instead of her kitchen, with her husband dressed in full Indian garb, it would have been a smash! https://t.co/D5KWr8EPan
 
@@ -38,6 +38,7 @@ He posted it at 9:52 that evening, with a link to the video. This is the whole p
 
 - [The post, January 13, 2019](https://trump.fm/post/x_1084647050208333800)
 - [His post of January 13, 2019](https://trump.fm/post/x_1084644517238714400)
+- [His post of January 13, 2019, 9:08 p.m.](https://trump.fm/post/x_1084633230467309600)
 - [Roll Call, January 14, 2019](https://rollcall.com/2019/01/14/trumps-snow-day-twitter-rant-spills-into-monday-with-attacks-on-dems)
 - [USA Today, January 13, 2019](https://www.usatoday.com/story/news/politics/2019/01/13/donald-trump-mocks-elizabeth-warrens-instagram-video/2567424002/)
 - [Fox News, January 2019](https://www.foxnews.com/politics/trump-mocks-elizabeth-warren-with-wounded-knee-reference-over-instagram-livestream)

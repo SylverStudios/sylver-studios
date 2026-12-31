@@ -9,7 +9,7 @@
 
 On Tuesday, October 2, 2018, five weeks before the midterm elections, Trump posted one sentence in capital letters.
 
-The voters answered on November 6. "Democrats seized the House majority from President Donald Trump's Republican Party on Tuesday in a suburban revolt," the Associated Press reported that night. The Republicans "gained ground in the Senate." When the last House race was called a month later, NBC News gave the count: "Democrats have gained 40 House seats," for 235 seats to the Republicans' 199.
+The voters answered on November 6. "Democrats seized the House majority from President Donald Trump's Republican Party on Tuesday in a suburban revolt," the Associated Press reported. The Republicans "gained ground in the Senate." A month later, when NBC News called a late race in California, it gave the count: "Democrats have gained 40 House seats," for 235 seats to the Republicans' 199.
 
 The absurdity is the test he set. By his own sentence, the voters who gave the Democrats 40 more seats in the House were tired of winning.
 

@@ -1,4 +1,4 @@
-# Kim Jong-un, 2018: the rebounder, the condos and the love letters
+# Kim Jong Un, 2018: the rebounder, the condos and the love letters
 
 ## Pieces
 
@@ -8,7 +8,7 @@
 
 ## What happened
 
-By his own account he and Kim Jong-un, the ruler of North Korea, had been "really being tough" with each other. On June 12, 2018, they met in Singapore. Three quotes in the ticker follow that story.
+By his own account he and Kim Jong Un, the ruler of North Korea, had been "really being tough" with each other. On June 12, 2018, they met in Singapore. Three quotes in the ticker follow that story.
 
 June 8. Before he boarded his helicopter, he took questions. A reporter asked whether Dennis Rodman, the former basketball player, had been invited to North Korea. In the same exchange he said that he was thinking of a pardon for Muhammad Ali and that he had "an absolute right" to pardon himself.
 

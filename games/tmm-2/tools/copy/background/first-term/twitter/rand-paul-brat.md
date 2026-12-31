@@ -31,7 +31,7 @@ He posted it at 8:41 on a Monday evening, hours after Paul's conference call. Th
 - Where: Twitter
 - Source: https://trump.fm/post/x_648875968275304448
 
-Why it fits: Absurdity: he announced that his own posts had driven Paul out of the race. Paul ran until Iowa had voted.
+Why it fits: Absurdity: he announced that his own statements had driven Paul out of the race. Paul ran until Iowa had voted.
 
 He posted it on September 29, 2015. This is the whole post.
 
