@@ -193,6 +193,11 @@ export function pool(canvas: HTMLCanvasElement, report: Report) {
     camera.updateProjectionMatrix();
     renderer.setSize(dims.x, dims.y, false);
     reflection.setSize(Math.round(dims.x * 0.55), Math.round(dims.y * 0.55));
+    // Three.js also makes a target's mipmaps as it allocates it. Nothing is drawn there yet, so
+    // the browser has to fill it with zeros first, and Firefox warns of it.
+    reflection.texture.generateMipmaps = false;
+    renderer.initRenderTarget(reflection);
+    reflection.texture.generateMipmaps = true;
     underside.copy(camera);
     underside.position.z *= -1;
     underside.lookAt(0, 0, 0);
