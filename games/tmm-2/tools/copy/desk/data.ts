@@ -9,6 +9,7 @@ import { BUFFS } from "../../../src/mechanics/works/buffs.ts";
 import { CASES, DILEMMAS } from "../../../src/mechanics/works/dilemmas.ts";
 import { THINGS } from "../../../src/mechanics/works/things.ts";
 import { UPGRADES } from "../../../src/mechanics/works/upgrades.ts";
+import { NAMED } from "../fields.ts";
 import type { Edits } from "./hook.ts";
 
 /** What the game has read out of each file, and what each thing in it goes by. */
@@ -48,6 +49,10 @@ function placeOf(id: string): readonly [owner: object, name: string] | null {
 }
 
 const originals = new Map<string, unknown>();
+
+/** Whether the game would say something else if this were edited. Nothing here can change the names that the code goes by, or the quotes in some of the files. */
+export const canChange = (id: string): boolean =>
+  id.startsWith("code/") ? !NAMED.some((name) => id.startsWith(name)) : placeOf(id) !== null;
 
 /** Puts what he has written into what the game has read, and back what he has taken back. */
 export function rewrite(edits: Edits): void {

@@ -51,16 +51,20 @@ function bringIn(file: string, dry: boolean): void {
 
 function report({ name, previews, covered, strays, lost, failed }: Checked): void {
   print(
-    `${name}: ${previews} previews. ${covered.length} have something in front of the words, ${lost.length} never come up and ${failed.length} broke. In ${strays} the same words are somewhere else too, and are not marked there.`,
+    `${name}: ${previews} previews. ${covered.length} have something in front of the words, ${lost.length} are not on the screen at this size and ${failed.length} broke. In ${strays} the same words are somewhere else too, and are not marked there.`,
   );
-  [...covered, ...lost.map((id) => `${id} did not come up`), ...failed].forEach((each) =>
+  [...covered, ...lost.map((id) => `${id} is not there`), ...failed].forEach((each) =>
     print(`  ${each}`),
   );
 }
 
 async function look(words = ""): Promise<void> {
   const all = await check((id) => id.includes(words), report);
-  if (all.some(({ covered, lost, failed }) => covered.length + lost.length + failed.length > 0)) {
+  const seen = new Set(all.flatMap(({ up }) => up));
+  const never = [...new Set(all.flatMap(({ lost }) => lost))].filter((id) => !seen.has(id));
+  print(`${never.length} pieces come up at no size.`);
+  never.forEach((each) => print(`  ${each}`));
+  if (never.length > 0 || all.some(({ covered, failed }) => covered.length + failed.length > 0)) {
     process.exitCode = 1;
   }
 }

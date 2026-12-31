@@ -40,8 +40,6 @@ export interface Seen {
   places: ReadonlyArray<Rect>;
   /** What is in front of them, wherever they are. Empty if they can be read somewhere. */
   under: ReadonlyArray<string>;
-  /** They are part of something longer, or there more than once, so some of it may be about something else. */
-  unsure: boolean;
   /** How many other places have the same words in something that is not about them. They are not marked. */
   strays: number;
   /** The game's own pixels, across and down. */
@@ -173,13 +171,8 @@ export const printedOn = (scene: GameScene): ReadonlyArray<string> => [
   ...boxesOf().map(({ textContent }) => textContent ?? ""),
 ];
 
-/** Says what became of some words. `others` is what is printed there whatever they are, so it is not about them. */
-export function look(
-  scene: GameScene,
-  { text }: Asked,
-  staysMs: number | null,
-  others: ReadonlySet<string> = new Set(),
-): Seen {
+/** Says what became of some words. */
+export function look(scene: GameScene, { text, others }: Asked, staysMs: number | null): Seen {
   const { width, height } = scene.scale;
   const { canvas } = scene.game;
   const zoom = canvas.getBoundingClientRect().width / width;
@@ -196,7 +189,7 @@ export function look(
   });
   const printed = textsOf(scene);
   const all = [...printed, ...boxes].filter((each) => hasWords(each.text, text));
-  const found = all.filter((each) => !others.has(each.text));
+  const found = all.filter((each) => !others?.has(each.text));
   const { floor, bubble } = { floor: scene["floor"].bounds, bubble: scene["bubble"] };
   const card = floor ?? scene["tips"].card();
   const most = floor ? bubble.clear.height : height;
@@ -236,7 +229,6 @@ export function look(
     places,
     under: places.length > 0 ? [] : [...new Set(sights.flatMap(({ under }) => under))],
     strays: all.length - found.length,
-    unsure: found.length > 1 || found.some((each) => plainly(each.text) !== plainly(text)),
     width,
     height,
     lines: Math.max(0, ...found.map(({ lines }) => lines)),
