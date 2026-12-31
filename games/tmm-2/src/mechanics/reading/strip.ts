@@ -208,7 +208,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
 
   /** The words of one with its top at y. Whatever would be above `from` is still in the printer. */
   const words = (
-    { name, lines, sum, height }: Printed,
+    { name, text, lines, sum, height }: Printed,
     { x, y, width }: Pick<Rect, "x" | "y" | "width">,
     from: number,
     foot: boolean,
@@ -225,7 +225,11 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       y + at >= from ? [write(scene, { ...where, y: y + at }, font, color, says)] : [];
     return [
       ...row(FIT.name, "label-plain", PALETTE.crimson, name.toUpperCase()),
-      ...lines.flatMap((says, i) => row(FIT.body + i * FIT.line, "body", PALETTE.ink, says)),
+      ...(y + FIT.body >= from
+        ? row(FIT.body, "body", PALETTE.ink, text).map((all) =>
+            all.setLineSpacing(1).setMaxWidth(width - FIT.pad * 2),
+          )
+        : lines.flatMap((says, i) => row(FIT.body + i * FIT.line, "body", PALETTE.ink, says))),
       ...(sum === "" ? [] : sum.split("\n")).flatMap((says, i) =>
         row(under + i * FIT.sum, "label-plain", PALETTE.ink, says),
       ),

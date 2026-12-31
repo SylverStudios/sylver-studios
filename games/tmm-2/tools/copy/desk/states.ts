@@ -507,7 +507,9 @@ export const STATES: States = {
   async sources(actor, ids) {
     await STATES["receipt"]?.(actor, ids);
     const says = "code/mechanics/reading/book/receipts/page/showPage#";
-    await actor.pressWords(hook.edits[`${says}3`] ?? "SOURCES >");
+    if (!(await actor.pressWords(hook.edits[`${says}3`] ?? "SOURCES >"))) {
+      await actor.pressWords(hook.edits[`${says}2`] ?? "MORE >");
+    }
     await actor.play(0.2);
   },
   async moment(actor, ids) {
