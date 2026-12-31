@@ -13,6 +13,10 @@ export interface Stopwatch {
   run: (ms: number) => Promise<void>;
   /** Runs one more frame, and draws it. */
   draw: () => Promise<void>;
+  /** Throws the same dice as at the start again, so that what comes next comes the same way twice. */
+  again: () => void;
+  /** Lets something draw for itself, while no time goes by. */
+  drawing: <T>(act: () => T) => T;
   /** The addresses of pictures that never came. The game goes on without them. */
   readonly lost: ReadonlyArray<string>;
 }
@@ -324,6 +328,17 @@ window.stopwatch = {
     drawn = true;
     await step();
     drawn = false;
+  },
+  again() {
+    dice = 1;
+  },
+  drawing(act) {
+    drawn = true;
+    try {
+      return act();
+    } finally {
+      drawn = false;
+    }
   },
 };
 

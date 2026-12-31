@@ -5,6 +5,7 @@ import type { Page } from "playwright-core";
 import { launch, serve } from "../pictures/browser.ts";
 import { Mistake } from "../command.ts";
 import { GAME, readCatalog } from "./catalog.ts";
+import { changed } from "./changed.ts";
 import { isKnown, PHONE, placesOf, unseen } from "./places.ts";
 import type { Piece } from "./reader.ts";
 import { MOMENTS, ON_A_PHONE } from "./survey.ts";
@@ -110,12 +111,6 @@ export const survey = (
     (shot) => shot,
   );
 
-/** The same words with one letter changed, so that they need as much room as before. The game leaves words out where they are too long. */
-const changed = (text: string): string => {
-  const now = text.replace(/(^|\})([^{}]*?)[A-Za-z]/, "$1$2Z");
-  return now === text ? `Z${text}` : now;
-};
-
 /** The first of these places where a piece is seen to change when somebody edits it. Two pieces may say the same, and only one of them is there. */
 async function proven(
   pieces: ReadonlyArray<Piece>,
@@ -180,14 +175,21 @@ export async function find(): Promise<ReadonlyArray<string>> {
         }
       })),
     );
-    const left = code.filter(({ id }) => {
-      const [first] = all[id] ?? [];
-      return !isKnown(id) && (first === undefined || !seen.get(id)?.includes(first));
-    });
-    const some = new Map([...seen].map(([id, places]) => [id, places.slice(0, MOST)]));
+    const left = code.filter(({ id }) => !isKnown(id));
+    // The place for the big screen comes first, and does for a phone too if the words can be read there.
+    const some = new Map(
+      [...seen].map(([id, places]) => {
+        const [first] = all[id] ?? [];
+        const rest = places.filter((shot) => shot !== first).slice(0, MOST);
+        return [id, first === undefined ? rest : [first, ...rest]];
+      }),
+    );
     const { found, failed: broken } = await proven(left, some, size);
     failed.push(...broken);
-    found.forEach((shot, id) => (all[id] = [...(all[id] ?? []), shot + suffix]));
+    found.forEach((shot, id) => {
+      const before = all[id] ?? [];
+      all[id] = before.includes(shot) ? before : [...before, shot + suffix];
+    });
   }
   if (failed.length > 0) {
     throw new Mistake(
@@ -199,47 +201,98 @@ export async function find(): Promise<ReadonlyArray<string>> {
   return code.filter(({ id }) => !all[id] && !isKnown(id)).map(({ id }) => id);
 }
 
-/** Goes through every piece that he can edit, in the first place that the desk shows it in, and gives back those that are not there. */
-export async function check(
+/** The sizes that the desk shows every piece in. */
+const SIZES = [
+  { width: 1280, height: 720 },
+  { width: 390, height: 664 },
+  { width: 320, height: 568 },
+];
+
+/** What is wrong with the previews of one size. */
+export interface Checked {
+  name: string;
+  previews: number;
+  /** Those with something in front of the words. */
+  covered: ReadonlyArray<string>;
+  /** How many have the same words somewhere else too, in something that is not about the piece. */
+  strays: number;
+  /** Previews with the words in them, by piece and place. */
+  up: ReadonlyArray<string>;
+  /** Those without. */
+  lost: ReadonlyArray<string>;
+  failed: ReadonlyArray<string>;
+}
+
+/** The game writes a date its own way, so that it is never on the screen as it is in the file. */
+const isDate = (text: string): boolean => /^\d{4}-\d{2}/.test(text);
+
+/** Looks at every piece in every place that the desk has for it, at one size. */
+async function checkAt(
   size: { width: number; height: number },
-  wanted: (id: string) => boolean = () => true,
-): Promise<ReadonlyArray<string>> {
-  await make();
+  wanted: (id: string) => boolean,
+): Promise<Checked> {
+  const isTall = size.width < size.height;
   const shots = new Map<string, Array<{ id: string; text: string }>>();
-  for (const { id, text, lock } of readCatalog().pieces) {
-    const all = placesOf(id).map(({ shot }) => shot);
-    const onPhone = size.width < size.height ? all.find((shot) => shot.endsWith(PHONE)) : undefined;
-    const shot = (onPhone ?? all.find((each) => !each.endsWith(PHONE)))?.replace(PHONE, "");
-    if (shot && !lock && wanted(id)) {
+  let previews = 0;
+  for (const { id, text } of readCatalog().pieces.filter(
+    ({ id, text: said }) => wanted(id) && !isDate(said),
+  )) {
+    const all = placesOf(id)
+      .filter(({ shot }) => isTall || !shot.endsWith(PHONE))
+      .map(({ shot }) => shot.replace(PHONE, ""));
+    for (const shot of new Set(all)) {
+      previews += 1;
       shots.set(shot, [...(shots.get(shot) ?? []), { id, text }]);
     }
   }
+  const covered: Array<string> = [];
+  const came: Array<string> = [];
   const lost: Array<string> = [];
-  const failed = await each(
-    [...shots],
-    size,
-    async (page, [shot, mine]) => {
-      lost.push(
-        ...(await page.evaluate(
-          async ([where, all]) => {
-            const stage = window.stage!;
-            const gone: Array<string> = [];
-            for (const [i, one] of all.entries()) {
-              const asked = { shot: where, ...one };
-              if (i > 0 && (await stage.still(asked)).places.length > 0) {
-                continue;
-              }
-              if ((await stage.show(asked, {})).places.length === 0) {
-                gone.push(one.id);
-              }
-            }
-            return gone;
-          },
-          [shot, mine] as const,
-        )),
-      );
-    },
-    ([shot]) => shot,
-  );
-  return [...lost, ...failed];
+  let strays = 0;
+  const look = async (
+    page: Page,
+    [shot, mine]: [string, ReadonlyArray<{ id: string; text: string }>],
+  ): Promise<void> => {
+    const seen = await page.evaluate(
+      async ([where, all]) => {
+        const looks = await window.stage!.check(where, all);
+        return looks.map(({ places, under, strays: more }) => ({ up: places.length, under, more }));
+      },
+      [shot, mine] as const,
+    );
+    for (const [i, { up, under, more }] of seen.entries()) {
+      const name = `${mine[i]!.id} at ${shot}`;
+      strays += more > 0 ? 1 : 0;
+      if (under.length > 0) {
+        covered.push(`${name}, behind ${under.join(" and ")}`);
+      } else {
+        (up > 0 ? came : lost).push(name);
+      }
+    }
+  };
+  const failed = await each([...shots], size, look, ([shot]) => shot);
+  return {
+    name: `${size.width}x${size.height}`,
+    previews,
+    covered,
+    strays,
+    up: came,
+    lost,
+    failed,
+  };
+}
+
+/** Looks at every preview that the desk can show, and says where the words are not in full view. */
+export async function check(
+  wanted: (id: string) => boolean = () => true,
+  told: (each: Checked) => void = () => {},
+): Promise<ReadonlyArray<Checked>> {
+  await make();
+  const all: Array<Checked> = [];
+  for (const size of SIZES) {
+    const one = await checkAt(size, wanted);
+    told(one);
+    all.push(one);
+  }
+  return all;
 }

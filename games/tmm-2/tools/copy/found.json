@@ -159,8 +159,14 @@
   "code/mechanics/posting/view/view/finish": ["seek/frenzy/0"],
   "code/mechanics/posting/words/counted#1": ["story/post/516382177798680576"],
   "code/mechanics/posting/words/counted#2": ["story/post/516382177798680576"],
-  "code/mechanics/posting/words/phoneTip/title#1": ["seek/card/case-boxes/exile"],
-  "code/mechanics/posting/words/phoneTip/body#1": ["seek/card/case-boxes/exile"],
+  "code/mechanics/posting/words/phoneTip/title#1": [
+    "seek/card/case-boxes/exile",
+    "seek/phone/exile/0/banned@phone"
+  ],
+  "code/mechanics/posting/words/phoneTip/body#1": [
+    "seek/card/case-boxes/exile",
+    "seek/phone/exile/0/banned@phone"
+  ],
   "code/mechanics/posting/words/phoneTip/title#2": ["seek/frenzy/10"],
   "code/mechanics/posting/words/phoneTip/body#2": ["seek/frenzy/10"],
   "code/mechanics/posting/words/phoneTip/alsoAtNight": ["seek/night/typed"],
@@ -315,8 +321,10 @@
   "code/mechanics/works/last-page/LastPage/show": ["seek/end/worse"],
   "code/mechanics/works/view/verdict/onward/says": ["seek/card/taj-mahal/casinos/1/0/-2.4e7/1.8e5"],
   "code/mechanics/works/view/view/veil": ["seek/veil@phone"],
-  "code/mechanics/works/view/view/shut": ["seek/card/taj-mahal/casinos"],
-  "code/mechanics/works/view/view/conclude": ["tell/case-boxes/1/0"],
+  "code/mechanics/works/view/view/shut": [
+    "seek/card/case-boxes/exile",
+    "seek/card/private-wall/first-term/1/0@phone"
+  ],
   "code/mechanics/works/words/fameLine#1": ["seek/at/trust-fund-kid"],
   "code/mechanics/works/words/fameLine#2": ["seek/at/exile"],
   "code/mechanics/works/words/fameTip/title": ["seek/at/trust-fund-kid"],
@@ -471,7 +479,6 @@
   "code/scene/GameScene/greet/action#1": ["seek/back/awake"],
   "code/scene/GameScene/greet/action#2": ["seek/welcome"],
   "code/scene/GameScene/firstCent": ["seek/first/1"],
-  "code/scene/GameScene/hire/back#1": ["seek/does/rehire/andy-and-wes"],
   "code/scene/GameScene/hire/back#2": ["seek/does/rehire"],
   "code/scene/GameScene/hire": ["seek/does/hire"],
   "code/scene/GameScene/raise": ["seek/does/raise"],
@@ -484,7 +491,6 @@
   "code/ui/curtain/printed": ["seek/welcome"],
   "code/ui/curtain/Curtain/constructor/go": ["curtain/casinos"],
   "code/ui/exits/Exits/promote#1": ["seek/does/fire/jd-vance"],
-  "code/ui/exits/Exits/promote#2": ["seek/does/fire/jd-vance"],
   "code/ui/exits/Exits/stiff": ["seek/does/fire/rudy-giuliani"],
   "code/ui/exits/Exits/leave/news#1": ["seek/does/goes/allen-weisselberg"],
   "code/ui/exits/Exits/leave/news#2": ["seek/does/goes/rudy-giuliani"],
@@ -500,12 +506,12 @@
   "code/ui/lineup/Lineup/press/why#3": ["seek/refused/nobody"],
   "code/ui/lineup/Lineup/press/why#4": ["seek/refused/raised"],
   "code/ui/lineup/Lineup/press/why#5": ["seek/refused/full"],
-  "code/ui/lineup/Lineup/showSeat/word": ["seek/welcome"],
+  "code/ui/lineup/Lineup/showSeat/word": ["seek/first/0"],
   "code/ui/lineup/Lineup/showSeat/until#1": ["seek/crew/roy-cohn/turned"],
   "code/ui/lineup/Lineup/showSeat/until#2": ["seek/crew/mike-lindell/turned"],
   "code/ui/lineup/Lineup/showSeat#1": ["seek/at/trust-fund-kid"],
   "code/ui/lineup/Lineup/showSeat#2": ["seek/all-away"],
-  "code/ui/lineup/Lineup/showSeat#3": ["seek/welcome"],
+  "code/ui/lineup/Lineup/showSeat#3": ["seek/first/0"],
   "code/ui/lineup/Lineup/showSeat/labels#1": ["seek/crew/roy-cohn/unpaid"],
   "code/ui/lineup/Lineup/showSeat/labels#2": [
     "seek/crew/allen-weisselberg/unpaid",
@@ -546,6 +552,6 @@
   "code/ui/settings-page/settingsPage#3": ["seek/settings"],
   "code/ui/settings-page/settingsPage#4": ["seek/settings@phone"],
   "code/ui/settings-page/settingsPage/words": ["seek/settings"],
-  "code/ui/shop/Shop/constructor": ["seek/welcome@phone"],
+  "code/ui/shop/Shop/constructor": ["seek/first/0@phone"],
   "code/ui/ticker/Ticker/constructor": ["seek/at/trust-fund-kid"]
 }
