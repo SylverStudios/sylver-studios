@@ -6,16 +6,12 @@ import { cronyOf, hiredLine } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { ACHIEVEMENTS } from "../achievements/list.ts";
-import { VISITORS } from "../visitors/visitors.ts";
-import { dateline } from "../visitors/words.ts";
-import { thingOf } from "../works/things.ts";
 import { MOMENT_KINDS } from "./moment-kinds.ts";
 import type { Item } from "./readings.ts";
-import { fightWith, judgeOf, tributeOf } from "../second-term/facts.ts";
-import { gave, offers } from "../works/words.ts";
+import { judgeOf } from "../second-term/facts.ts";
 
 /** What a moment points at. */
-export type Place = "state" | "thing" | "crony" | "trophy" | "gear" | "crossing" | "till" | "map";
+export type Place = "thing" | "crony" | "trophy" | "gear" | "till" | "map";
 
 /** Something that is on the screen for a few seconds. */
 export interface Moment {
@@ -53,11 +49,6 @@ function made(state: GameState, { id, paid }: Item): Moment | null {
   const [name = "", which = "", era] = id.split("/");
   const kind = MOMENT_KINDS.find((each) => each === name);
   switch (kind) {
-    case "thing": {
-      const thing = thingOf(which);
-      const words = thing.kind === "finale" ? "" : offers(state, thing);
-      return { name: thing.name, words, at: "thing", which, seconds: SHORT };
-    }
     case "hired": {
       const { name } = person(which);
       return {
@@ -96,31 +87,10 @@ function made(state: GameState, { id, paid }: Item): Moment | null {
       const name = `Goodbye, ${first}`;
       return { name, words: "", at: "map", which, seconds: LONG };
     }
-    case "clipping": {
-      const { name, happened } = VISITORS.find((each) => each.id === which)!;
-      return { name, words: dateline(happened), at: "crossing", which, seconds: SHORT };
-    }
-    case "tribute":
-      return {
-        name: tributeOf(which).name,
-        words: paid > 0 ? `+${tightMoney(paid)}` : gave(tributeOf(which)),
-        at: "crossing",
-        which,
-        seconds: LONG,
-      };
-    case "fight": {
-      const { name } = fightWith(which)!;
-      return { name, words: `${which.toUpperCase()} IS GOLD`, at: "state", which, seconds: SHORT };
-    }
     case "blocked": {
       const { thing, who, what, did } = judgeOf(which)!;
       const words = paid > 0 ? `-${tightMoney(paid)} A SECOND` : did;
       return { name: `${who} blocks ${what}`, words, at: "thing", which: thing, seconds: LONG };
-    }
-    case "ruled": {
-      const { thing, what, end } = judgeOf(which)!;
-      const name = `${what[0]!.toUpperCase()}${what.slice(1)} pays again`;
-      return { name, words: end, at: "thing", which: thing, seconds: LONG };
     }
     case "achievement": {
       const { name } = ACHIEVEMENTS.find((each) => each.id === which)!;

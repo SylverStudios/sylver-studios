@@ -13,6 +13,7 @@ import { byline, dateline } from "../visitors/words.ts";
 import { dilemmaOf, subjectOf, withYears } from "../works/dilemmas.ts";
 import { isThing, thingOf } from "../works/things.ts";
 import { inShop, upClose } from "../works/pictures.ts";
+import { upgradeFor } from "../works/upgrades.ts";
 import { fightWith, isTribute, judgeOf, tributeOf } from "../second-term/facts.ts";
 import { aboutOf } from "../works/words.ts";
 
@@ -43,6 +44,8 @@ export interface Reading {
   /** A joke of ours, in capitals. */
   note?: string;
   parts: ReadonlyArray<Part>;
+  /** Where it can be looked up. */
+  sources: ReadonlyArray<string>;
 }
 
 /** Something that happened. The name says all there is to know: "thing/mar-a-lago". `paid` is what it brought him, or for a decision what it cost him if that left him in the red. */
@@ -53,6 +56,14 @@ export const pictureOf = (art: string): Picture => ({
   small: inShop(art).icon,
 });
 
+const citedBy = ({
+  source,
+  second_source: second,
+}: {
+  source: string;
+  second_source?: string | undefined;
+}): ReadonlyArray<string> => (second === undefined ? [source] : [source, second]);
+
 const said = ({ text, date }: Quote): Part => ({
   text: `“${text}”`,
   by: `DONALD TRUMP, ${dated(date).toUpperCase()}`,
@@ -60,7 +71,7 @@ const said = ({ text, date }: Quote): Part => ({
 
 /** The chapters of the book, and what goes into each. Anything else is only ever a moment. */
 const KINDS = {
-  bought: ["thing"],
+  bought: ["thing", "golden"],
   decided: ["decision"],
   cronies: ["hired", "stiffed", "fired", "flipped", "left", "goodbye"],
   news: ["clipping", "tribute", "fight", "ruled"],
@@ -72,9 +83,9 @@ export const CHAPTERS: ReadonlyArray<Chapter> = ["bought", "decided", "cronies",
 export const chapterOf = (id: string): Chapter | undefined =>
   CHAPTERS.find((each) => KINDS[each].some((kind) => id.startsWith(`${kind}/`)));
 
-/** Which line of RECEIPTS something is on. All there is about one person is on one. */
+/** Which line of RECEIPTS something is on. All there is about one person is on one, and so is a thing with its golden upgrade. */
 export const entryOf = (id: string): string =>
-  chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id;
+  chapterOf(id) === "cronies" ? `crony/${id.split("/")[1]}` : id.replace(/^golden\//, "thing/");
 
 /** How it is told when somebody goes by themselves, in an era in which they did not. */
 function lost(def: PersonDef, paid: number): readonly [title: string, note: string] {
@@ -116,6 +127,7 @@ function aboutPerson(
       picture: { texture: `person-${id}`, frame: 0 },
       note,
       parts: first ? [said(first)] : [],
+      sources: [...(first ? citedBy(first) : []), ...(left ? left.sources : ended.sources)],
     };
   };
   const truth: Part = {
@@ -167,16 +179,25 @@ export function readingOf({ id, paid }: Item): Reading | null {
   const [kind = "", which = "", ...rest] = id.split("/");
   const [first = 0, second = 0] = rest.map(Number);
   switch (kind) {
-    case "thing": {
-      if (!isThing(which)) {
+    case "thing":
+    case "golden": {
+      const golden = kind === "golden" ? upgradeFor(which) : undefined;
+      if (!isThing(which) || (kind === "golden" && !golden)) {
         return null;
       }
-      const { name, place, year, text, art } = thingOf(which);
+      const thing = thingOf(which);
+      const { name, place, year, text, art } = thing;
       return {
         kicker: (place === name || place === "" ? year : `${place}, ${year}`).toUpperCase(),
         title: name,
         picture: pictureOf(art),
-        parts: [{ head: REALLY, text }],
+        parts: [
+          { head: REALLY, text },
+          ...(golden
+            ? [{ head: `GOLDEN UPGRADE: ${golden.name.toUpperCase()}`, text: golden.text }]
+            : []),
+        ],
+        sources: [...citedBy(thing), ...(golden ? citedBy(golden) : [])],
       };
     }
     case "decision": {
@@ -202,6 +223,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
           },
           { head: REALLY, text: withYears(card, card.after), by: card.byline },
         ],
+        sources: card.sources,
       };
     }
     case "clipping": {
@@ -221,6 +243,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
               { head: "WHAT HAPPENED", ...happened },
             ]
           : [happened],
+        sources: [...(quote ? [quote.url] : []), ...facts.sources],
       };
     }
     case "post": {
@@ -232,6 +255,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
             picture: { texture: "posting/avatar", scale: 2 },
             note: "@realDonaldTrump",
             parts: [{ text: found.text, by: [stamp(found), counted(found)].join("\n").trim() }],
+            sources: [found.url],
           }
         : null;
     }
@@ -239,12 +263,13 @@ export function readingOf({ id, paid }: Item): Reading | null {
       if (!isTribute(which)) {
         return null;
       }
-      const { name, line, happened } = tributeOf(which);
+      const { name, line, happened, sources } = tributeOf(which);
       return {
         kicker: "A GIFT",
         title: name,
         picture: { texture: `second-term/${which}-gift` },
         parts: [{ text: line, by: dateline(happened) }],
+        sources,
       };
     }
     case "fight": {
@@ -257,6 +282,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
               { text: fight.line, by: dateline(fight.happened) },
               { head: "HOW IT ENDED", text: `${fight.ended}.` },
             ],
+            sources: fight.sources,
           }
         : null;
     }
@@ -272,6 +298,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
               { text: judge.text, by: dateline(judge.happened) },
               ...(kind === "ruled" ? [{ head: "HOW IT ENDED", text: judge.ended }] : []),
             ],
+            sources: judge.sources,
           }
         : null;
     }
@@ -284,6 +311,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
             title: earned.name,
             picture: { texture: "achievements/icons", frame, scale: 2 },
             parts: [{ text: earned.fact, by: cite(earned) }],
+            sources: earned.sources,
           }
         : null;
     }

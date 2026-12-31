@@ -543,12 +543,6 @@ const view: MakeView = (stage) => {
     done.label?.setVisible(false);
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
-    // What it says about it goes over the shoes of whoever brought it, so that his face is seen.
-    const over = id === "jet" ? 0 : done.size.height / 2;
-    stage.crossed = {
-      x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
-      y: last.y + over,
-    };
     const line = spokenOn(`tribute/${which}`);
     if (line) {
       audio.speak(line);

@@ -333,17 +333,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private makeViews(stage: Stage): Views {
-    receipts(stage);
-    this.moments = moments(stage, (place, which) => {
+    const book = receipts(stage, (id) => this.moments.holds(id));
+    this.moments = moments(stage, book, (place, which) => {
       switch (place) {
         case "thing":
           return this.map.boundsOf(which);
         case "crony":
           return this.lineup.boundsOf(which);
-        case "state":
-          return { ...this.map.locate(which), width: 0, height: 0 };
-        case "crossing":
-          return { ...stage.crossed, width: 0, height: 0 };
         default:
           return null;
       }
@@ -519,11 +515,11 @@ export class GameScene extends Phaser.Scene {
       dusk: this.dusk,
       shop: this.shop,
       overlays: this.overlays,
+      dock: this.dock,
       map: this.map,
       trump: this.trump,
       bubble: this.bubble,
       settings: this.settings.now,
-      crossed: { x: 0, y: 0 },
       landed: null,
       arrived: null,
       greeted: this.greeted,

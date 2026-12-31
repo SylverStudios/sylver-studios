@@ -18,6 +18,7 @@ export interface Place {
 
 const at = (name: string, shot: string): Place => ({ name, shot });
 const byThing = new Map(things.map((each) => [each.id, each]));
+const decided = new Set<string>(cards.map(({ thing }) => thing));
 
 interface Outcome {
   result: string;
@@ -45,15 +46,21 @@ function aboutThing(id: string, field: string, i: string): ReadonlyArray<Place> 
   const kind = byThing.get(id)?.kind;
   const story = at("Its story", `story/thing/${id}`);
   const shop = at("For sale", `shop/${id}`);
-  const moment = at("Just bought", `moment/thing/${id}`);
+  // What comes with a decision has a card in place of a receipt.
+  const receipt = decided.has(id) ? [] : [at("Its receipt", `strip/thing/${id}`)];
   if (field === "steps") {
     return i === "0" ? [] : [at("Money put into it", `seek/grew/${id}/${Number(i) - 1}`)];
   }
   const map = at("On the map", `map/${id}`);
   return field === "name"
-    ? [shop, moment, story, ...(kind === "building" ? [at("In what he has", `more/${id}/1`)] : [])]
+    ? [
+        shop,
+        ...receipt,
+        story,
+        ...(kind === "building" ? [at("In what he has", `more/${id}/1`)] : []),
+      ]
     : field === "text"
-      ? [story, shop, map]
+      ? [...receipt, story]
       : [story, map];
 }
 
@@ -156,7 +163,6 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
   ["mechanics/works/words/mysteryTip/rest#2", ["What is this?", "seek/undecided"]],
   ["scene/VERB#1", ["Before the first click", "seek/first/0"]],
   ["mechanics/visitors/words/byline", ["Its story", "story/clipping/pizza/0"]],
-  ["mechanics/works/words/offers#1", ["Just bought", "moment/thing/trump-the-game"]],
   ["playtest/switch-eras/openEras/waiting#2", ["Eras", "seek/eras/here"]],
   ["mechanics/works/things/GROUPS#1", ["On its tab", "seek/shelf/casinos/PROPERTY"]],
   ["mechanics/works/things/GROUPS#2", ["On its tab", "seek/shelf/casinos/SHOWBIZ"]],
@@ -212,8 +218,12 @@ export function placesOf(id: string): ReadonlyArray<Place> {
       return aboutThing(which, field, path[0] ?? "0");
     case "upgrades":
       return field === "name"
-        ? [at("For sale", `gold/${which}`)]
-        : [at("For sale, asked about", `gold/${which}/tip`)];
+        ? [
+            at("For sale", `gold/${which}`),
+            at("Its receipt", `strip/golden/${which}`),
+            at("Its story", `story/golden/${which}`),
+          ]
+        : [at("Its receipt", `strip/golden/${which}`), at("Its story", `story/golden/${which}`)];
     case "cards":
     case "cases":
       return aboutCard(which, field, path);
@@ -225,20 +235,23 @@ export function placesOf(id: string): ReadonlyArray<Place> {
         : field === "name"
           ? [
               at("As it is brought", `gift/${which}`),
-              at("Just taken", `moment/tribute/${which}`),
+              at("Its receipt", `strip/tribute/${which}`),
               at("Its story", `story/tribute/${which}`),
             ]
-          : [at("Its story", `story/tribute/${which}`)];
+          : [
+              ...(field === "line" ? [at("Its receipt", `strip/tribute/${which}`)] : []),
+              at("Its story", `story/tribute/${which}`),
+            ];
     case "fights":
       return [
-        ...(field === "name" ? [at("Just picked", `moment/fight/${which}`)] : []),
+        ...(["name", "line"].includes(field) ? [at("Its receipt", `strip/fight/${which}`)] : []),
         at("Its story", `story/fight/${which}`),
       ];
     case "judges":
       return ["what", "who", "did"].includes(field)
         ? [at("Just blocked", `moment/blocked/${which}`), at("The story", `story/blocked/${which}`)]
         : field === "end"
-          ? [at("It pays again", `moment/ruled/${which}`)]
+          ? [at("Its receipt, once it pays again", `strip/ruled/${which}`)]
           : field === "ended"
             ? [at("How it ended", `story/ruled/${which}`)]
             : [at("The story", `story/blocked/${which}`)];
@@ -250,10 +263,10 @@ export function placesOf(id: string): ReadonlyArray<Place> {
         : field === "name"
           ? [
               at("Asked about", `visitor/${which}/tip`),
-              at("Just gone by", `moment/clipping/${which}`),
+              at("Its receipt", `strip/clipping/${which}`),
               story,
             ]
-          : [story];
+          : [...(field === "fact" ? [at("Its receipt", `strip/clipping/${which}`)] : []), story];
     }
     case "achievements":
       return field === "hint"

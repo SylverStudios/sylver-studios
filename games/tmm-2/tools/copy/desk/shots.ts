@@ -98,6 +98,7 @@ function placeFor(id: string): Save {
   const [kind, which = "", era] = id.split("/");
   switch (kind) {
     case "thing":
+    case "golden":
       return halfway(thingOf(which).era, { mechanics: { works: { done: bought(which) } } });
     case "decision": {
       const card = dilemmaOf(which);
@@ -126,7 +127,15 @@ function placeFor(id: string): Save {
   }
 }
 
-/** Something has just happened, and the map says so. */
+/** Something has just happened, and is on the strip of receipts. */
+async function receipt(actor: Actor, id: string): Promise<null> {
+  await actor.begin(placeFor(id));
+  await actor.tell(id);
+  await actor.play(2);
+  return null;
+}
+
+/** Something has just happened, and the screen says so. */
 async function moment(actor: Actor, id: string): Promise<number | null> {
   await actor.begin(placeFor(id));
   await actor.tell(id);
@@ -144,7 +153,7 @@ async function story(actor: Actor, id: string): Promise<null> {
       return null;
     }
   }
-  if (kind === "thing" || kind === "clipping" || momentOf(actor.state, { id, paid: 0 })) {
+  if (momentOf(actor.state, { id, paid: 0 })) {
     await actor.tell(id);
     await actor.more();
     return null;
@@ -236,6 +245,7 @@ const ACTS: Acts = {
     tell(actor, which, Number(say), Number(outcome), asked),
   story: (actor, { all }) => story(actor, all),
   moment: (actor, { all }) => moment(actor, all),
+  strip: (actor, { all }) => receipt(actor, all),
   async book(actor, { all }) {
     const [, which] = all.split("/");
     await actor.begin(placeFor(all));

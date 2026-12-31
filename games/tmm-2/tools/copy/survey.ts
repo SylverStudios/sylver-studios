@@ -174,11 +174,8 @@ export const MOMENTS: ReadonlyArray<string> = [
   ...seek("map", "fight", "slide", "count", "broke", "stay"),
   ...seek(
     "moment",
-    "thing/commodore",
-    "clipping/orb",
     "achievement/one-scaramucci",
     "blocked/kennedy-center",
-    "ruled/kennedy-center",
     "first-cent",
     "woken",
     "unsaved",
@@ -187,6 +184,7 @@ export const MOMENTS: ReadonlyArray<string> = [
     "left/allen-weisselberg/second-term",
     "left/rudy-giuliani/second-term",
   ),
+  ...seek("strip", "thing/commodore", "clipping/orb", "ruled/kennedy-center"),
   ...seek("goodbyes"),
   ...[
     "thing/commodore",

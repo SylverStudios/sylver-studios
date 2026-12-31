@@ -2,6 +2,7 @@ import type { Lines } from "../audio/voice.ts";
 import achievements from "./achievements/assets.ts";
 import cronies from "./cronies/assets.ts";
 import posting from "./posting/assets.ts";
+import reading from "./reading/assets.ts";
 import secondTerm from "./second-term/assets.ts";
 import visitors from "./visitors/assets.ts";
 import works from "./works/assets.ts";
@@ -24,6 +25,7 @@ export const MECHANIC_ASSETS: ReadonlyArray<MechanicAssets> = [
   visitors,
   posting,
   achievements,
+  reading,
   secondTerm,
   works,
 ];

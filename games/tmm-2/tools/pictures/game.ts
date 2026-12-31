@@ -16,6 +16,8 @@ export interface Seen {
   /** The story that is open, and the moments that are up, each by its name. */
   story: string;
   moments: ReadonlyArray<string>;
+  /** What is on the strip of receipts, the one he reads first. */
+  strip: ReadonlyArray<string>;
   /** Who has just turned up. */
   arrived: string;
   /** Everybody in the row, and how they stand: "roy-cohn/turned". */
@@ -179,7 +181,11 @@ export class Game {
   }
 
   /** Where the game says that something is, by the name it has there. Each may give a second place. */
-  private async placeOf(list: "moments" | "room", name: string, second = false): Promise<Rect> {
+  private async placeOf(
+    list: "moments" | "room" | "strip",
+    name: string,
+    second = false,
+  ): Promise<Rect> {
     const all = at(await this.page.evaluate((id) => document.body.dataset[id], list));
     const [, ...places] = all.map((each) => each.split("@")).find(([id]) => id === name) ?? [];
     const [x, y] = (places[second ? 1 : 0] ?? "").split(",").map(Number);
@@ -192,6 +198,13 @@ export class Game {
   /** Presses MORE on a moment. */
   async more(moment: string): Promise<void> {
     await this.tap(await this.placeOf("moments", moment, true));
+    await this.play(0.5);
+  }
+
+  /** Presses MORE on the receipt he is reading. */
+  async file(): Promise<void> {
+    const [first = ""] = (await this.seen()).strip;
+    await this.tap(await this.placeOf("strip", first, true));
     await this.play(0.5);
   }
 
@@ -219,6 +232,7 @@ export class Game {
         open,
         arrived: who,
         moments,
+        strip,
         room: row,
         says: words,
       } = document.body.dataset;
@@ -228,6 +242,7 @@ export class Game {
         story: open ?? "",
         arrived: who ?? "",
         moments,
+        strip,
         room: row,
         says: words ?? "",
       };
@@ -245,6 +260,7 @@ export class Game {
       arrived,
       says,
       moments: namesIn(lists.moments),
+      strip: namesIn(lists.strip),
       room: namesIn(lists.room),
     };
   }

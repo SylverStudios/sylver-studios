@@ -91,15 +91,30 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
   });
 }
 
-/** RECEIPTS: everything he bought, everything he decided and what came of it, and how everybody left. */
-export function receipts(stage: Stage): void {
+/** Where it can be looked up, in one button for each site. */
+const LINK = { row: 19, tall: 18, head: 14 };
+const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+
+export interface Book {
+  /** Opens RECEIPTS at the page of something. */
+  show: (id: string) => void;
+}
+
+/** RECEIPTS: everything he bought, everything he decided and what came of it, and how everybody left. `holds` is for what is still on its way there. */
+export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
   const { scene, audio, overlays } = stage;
   let chapter: Chapter = "bought";
   let open: number | null = null;
   let sheet = 0;
+  /** Where one page does not hold a story with its sources, whether he is looking at those. */
+  let turned = false;
+  let wanted: string | null = null;
+  const unreadNow = (): ReadonlyArray<string> =>
+    reading.of(stage.state).unread.filter((id) => !holds(id));
 
   const page: Page = (card, area) => {
-    const { book, unread } = reading.of(stage.state);
+    const { book } = reading.of(stage.state);
+    const unread = unreadNow();
     const isNew = ({ id }: Entry): boolean => unread.includes(id);
     const add = <T extends Phaser.GameObjects.GameObject>(thing: T): T => {
       card.add(thing);
@@ -114,6 +129,7 @@ export function receipts(stage: Stage): void {
     ) => add(scene.add.bitmapText(x, y, font, words).setTint(tint));
     const go = (where: number | null): void => {
       open = where;
+      turned = false;
       const opened = where === null ? undefined : all[where];
       stage.reads((state) => (opened ? read(state, opened.id) : state));
       audio.play("ui-press", 0.4);
@@ -197,6 +213,66 @@ export function receipts(stage: Stage): void {
       );
     };
 
+    const showPage = (words: Reading): void => {
+      const { sources } = words;
+      const sites = [...new Map(sources.map((url) => [url, siteOf(url)]))];
+      const need = LINK.head + Math.ceil(sites.length / 2) * LINK.row;
+      const room = inner.height - HEAD;
+      const top = inner.y + HEAD;
+      const foot = inner.y + inner.height - 12;
+      const cite = (y: number): void => {
+        say(inner.x + 8, y, "SOURCES", PALETTE.crimson, "label-plain");
+        const wide = Math.floor((inner.width - 16) / 2);
+        const most = Math.floor((wide - 20) / LETTER);
+        sites.forEach(([url, site], i) => {
+          const x = inner.x + 8 + (i % 2) * wide;
+          const at = y + LINK.head - 2 + Math.floor(i / 2) * LINK.row;
+          const name = site.length > most ? `${site.slice(0, most - 2)}..` : site;
+          add(
+            scene.add
+              .rectangle(x, at, wide - 4, LINK.tall - 1, 0xe9_e0_ca)
+              .setOrigin(0)
+              .setStrokeStyle(1, 0xc9_bf_a6),
+          );
+          say(x + 4, at + 5, name.toUpperCase(), PALETTE.ink, "label-plain");
+          say(x + wide - 13, at + 5, ">", PALETTE.crimson, "label-plain");
+          // A browser opens a page only for a finger that has been lifted.
+          add(
+            scene.add
+              .zone(x, at, wide - 4, LINK.tall)
+              .setOrigin(0)
+              .setInteractive({ useHandCursor: true })
+              .on("pointerup", () => window.open(url, "_blank", "noopener")),
+          );
+        });
+      };
+      const flip = (says: string, right: boolean): void => {
+        const x = right ? edge - 8 : inner.x + 8;
+        add(say(x, foot, says, PALETTE.crimson, "label-plain").setOrigin(right ? 1 : 0, 0));
+        press({ x: right ? edge - 100 : area.x, y: foot - 12, width: 100, height: 30 }, () => {
+          turned = !turned;
+          audio.play("ui-press", 0.4);
+          overlays.build();
+        });
+      };
+      if (turned) {
+        cite(top + 4);
+        flip("< BACK", false);
+        return;
+      }
+      const whole = print(scene, words, inner.width, room - need);
+      const fits = whole.height <= room - need;
+      if (!fits) {
+        whole.root.destroy();
+      }
+      const { root, height } = fits ? whole : print(scene, words, inner.width, room - 16);
+      add(root.setPosition(inner.x, top));
+      if (fits) {
+        cite(top + height + 3);
+      } else {
+        flip("SOURCES >", true);
+      }
+    };
     const one = open === null ? undefined : all[open];
     if (open !== null && one) {
       say(inner.x, inner.y, `< ALL ${NAMES[chapter]}`, PALETTE.crimson, "label-plain");
@@ -204,9 +280,7 @@ export function receipts(stage: Stage): void {
       if (all.length > 1) {
         turn(open, 1, go);
       }
-      const room = inner.height - HEAD;
-      const { root } = print(scene, one.reading, inner.width, room);
-      add(root.setPosition(inner.x, inner.y + HEAD));
+      showPage(one.reading);
       return;
     }
 
@@ -260,15 +334,31 @@ export function receipts(stage: Stage): void {
     });
   };
   overlays.fill("receipts", page, {
-    unread: () => reading.of(stage.state).unread.length,
+    unread: () => unreadNow().length,
     // At the list he looked at last, unless only another has something new.
     opens: () => {
-      const chapters = reading.of(stage.state).unread.map(chapterOf);
+      const chapters = unreadNow().map(chapterOf);
       if (!chapters.includes(chapter)) {
         chapter = chapters.at(-1) ?? chapter;
       }
       open = null;
+      turned = false;
       sheet = 0;
+      if (wanted !== null) {
+        const line = entryOf(wanted);
+        chapter = chapterOf(wanted) ?? chapter;
+        const at = entriesOf(reading.of(stage.state).book, chapter).findIndex(
+          ({ id }) => entryOf(id) === line,
+        );
+        open = at < 0 ? null : at;
+        wanted = null;
+      }
     },
   });
+  return {
+    show(id) {
+      wanted = id;
+      overlays.show("receipts");
+    },
+  };
 }

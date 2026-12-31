@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
-import { MOMENT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
+import { MOMENT_KINDS, RECEIPT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
 import { launch, serve } from "../tools/pictures/browser.ts";
 import { SCENES } from "../tools/pictures/scenes.ts";
 import { shoot } from "../tools/pictures/shoot.ts";
@@ -756,8 +756,6 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await context.close();
 });
 
-/** Where it stands on the map at 1280 by 720. */
-const MAR_A_LAGO = [950, 422];
 const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
 const story = (page) => page.evaluate(() => document.body.dataset.open);
 /** Everything is for sale, and he can pay for all of it. */
@@ -848,61 +846,93 @@ test(
   async () => {
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      {
-        version: 1,
-        savedAt: Date.now(),
-        state: {
-          era: "casinos",
-          cash: 2e7,
-          lifetimeEarned: 5000,
-          clicks: 9,
-          mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, quiet: 900 } },
-        },
-      },
+      { version: 1, savedAt: Date.now(), state: SCENES.moment.save },
     );
-    const ID = "thing/mar-a-lago";
+    const ID = "hired/fred-trump";
     await page.keyboard.press("Enter");
     await play(page, 1);
-    await page.keyboard.press("2");
+    await page.keyboard.press("f");
     await play(page, 1);
-    const at = await momentAt(page, ID);
-    await page.mouse.move(...at);
+    await page.mouse.move(...(await momentAt(page, ID)));
     await play(page, 20);
     assert.ok(await momentAt(page, ID), "it stays while it is pointed at");
-    await page.mouse.move(150, 420);
-    await play(page, 4.5);
-    assert.equal(await momentAt(page, ID), null, "and has no more time than it had left");
-    await page.keyboard.press("1");
-    assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
-    await page.keyboard.press("4");
-    const { more } = (await savedState(page)).mechanics.works;
-    assert.equal(Object.values(more).length, 1, "and sells more of what he has");
-    await play(page, 1);
-    const [{ id }] = await momentsUp(page);
-    await page.mouse.click(...(await momentAt(page, id)));
+    await page.mouse.click(...(await momentAt(page, ID)));
     await play(page, 0.3);
-    assert.deepEqual([await momentAt(page, id), await story(page)], [null, ""], "a click ends it");
-    await page.keyboard.press("0");
-    await page.keyboard.press("2");
-    await page.keyboard.press("2");
+    assert.deepEqual([await momentAt(page, ID), await story(page)], [null, ""], "a click ends it");
+    await page.keyboard.press("r");
     await play(page, 1);
-    const [, last] = await momentsUp(page);
-    await page.mouse.click(...last.more);
+    const [{ id, more }] = await momentsUp(page);
+    await page.mouse.click(...more);
     await play(page, 20);
-    assert.equal(await story(page), last.id, "MORE opens it, and it stays while it is open");
-    const inSight = () => page.evaluate(() => document.body.dataset.moments);
-    assert.equal(await inSight(), "", "and nothing is half behind it");
+    assert.equal(await story(page), id, "MORE opens it, and it stays while it is open");
     const { clicks } = await savedState(page);
     await page.mouse.click(150, 420);
     await play(page, 0.1);
     assert.equal(await story(page), "");
     assert.equal((await savedState(page)).clicks, clicks + 1, "the press that shut it counts");
-    assert.notEqual(await inSight(), "", "what was behind it had waited");
-    await play(page, 9);
-    assert.equal(await inSight(), "", "and goes by itself");
-    await page.mouse.click(...MAR_A_LAGO);
-    await play(page, 0.1);
-    assert.equal(await story(page), ID, "the map tells it again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+/** What is on the strip of receipts, the one he reads first, and where the ends of its foot are on the page once it hangs still. */
+const stripOf = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return (document.body.dataset.strip || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((each) => {
+        const [id, ...ends] = each.split("@");
+        const [tear, more] = ends.map((end) => end.split(",").map((at) => at * zoom));
+        return { id, kind: id.split("/")[0], tear, more };
+      });
+  });
+
+test(
+  "a receipt waits to be read, goes to RECEIPTS, and makes way for the next",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { version: 1, savedAt: Date.now(), state: SCENES["receipt-full"].save },
+    );
+    const up = async () => (await stripOf(page)).map(({ id }) => id);
+    const unread = async () => (await savedState(page)).mechanics.reading.unread;
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.keyboard.press("1");
+    await play(page, 2);
+    await page.mouse.move(...(await stripOf(page))[0].tear);
+    await page.keyboard.press("0");
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("1");
+      await play(page, 1);
+    }
+    const all = await up();
+    assert.equal(all.length, 4, "three wait behind it, and no more");
+    const [, , , , last] = await unread();
+    assert.ok(!all.includes(last), "the next goes straight to RECEIPTS");
+    await play(page, 30);
+    assert.deepEqual(await up(), all, "it stays while it is pointed at");
+    await page.mouse.move(150, 420);
+    await play(page, 16);
+    assert.deepEqual(await up(), all.slice(1), "then it tears itself off");
+    assert.ok((await unread()).includes(all[0]), "and has not been read");
+    await play(page, 2);
+    await page.keyboard.press("Enter");
+    await play(page, 2);
+    assert.deepEqual(await up(), all.slice(2), "ENTER tears it off");
+    assert.ok(!(await unread()).includes(all[1]), "which counts as read");
+    const { clicks } = await savedState(page);
+    await page.mouse.click(...(await stripOf(page))[0].more);
+    await play(page, 1);
+    await page.keyboard.press("Space");
+    assert.equal((await savedState(page)).clicks, clicks, "MORE opens a page over the game");
+    await page.keyboard.press("Escape");
+    await play(page, 2);
+    assert.deepEqual(await up(), all.slice(3));
     assert.deepEqual(errors, []);
     await context.close();
   },
@@ -928,7 +958,7 @@ const atWork = (id, served) => ({ cronies: { [id]: { served } }, working: [id] }
 /** Where the next state to pick a fight with stands on the map at 1280 by 720. */
 const CALIFORNIA = [452, 340];
 
-/** Where each kind of moment comes from. Between them they bring up every one there is. */
+/** Where each kind of moment and receipt comes from. Between them they bring up every one there is. */
 const momentMakers = (things) => {
   const calm = { visitors: { seed: 7, wait: 900 } };
   const rich = { cash: 1e6, lifetimeEarned: 1e6, clicks: 50 };
@@ -948,7 +978,7 @@ const momentMakers = (things) => {
   return [
     {
       state: { ...atWork("fred-trump", 245), cash: 1e6, mechanics: { ...begun, ...calm } },
-      kinds: ["honors", "first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
+      kinds: ["first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
       steps: ["Space", "1", "f", "r", "full"],
     },
     {
@@ -980,6 +1010,7 @@ const momentMakers = (things) => {
       kinds: ["fight"],
       steps: [...Array(4).fill(""), CALIFORNIA],
     },
+    { state: SCENES["receipt-golden"].save, kinds: ["golden"], steps: ["3", ""] },
     {
       state: { ...rich, idle: 119, mechanics: { ...begun, ...calm } },
       kinds: ["woken"],
@@ -1001,7 +1032,7 @@ const steady = () => ({
   },
 });
 
-test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
+test("MORE on every kind of moment or receipt opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
     await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
   );
@@ -1030,13 +1061,16 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
       }
       for (let i = 0; i < 4; i++) {
         await play(page, 0.6);
-        for (const { id, kind } of await momentsUp(page)) {
+        const receipts = (await stripOf(page)).filter(({ more }) => more);
+        for (const { id, kind } of [...(await momentsUp(page)), ...receipts]) {
           if (seen.has(kind)) {
             continue;
           }
           // It flies in from its thing, and is printed again with what he says. Then MORE stands still.
           await play(page, 0.3);
-          const now = (await momentsUp(page)).find((each) => each.id === id);
+          const now = [...(await momentsUp(page)), ...(await stripOf(page))].find(
+            (each) => each.id === id,
+          );
           if (!now) {
             continue;
           }
@@ -1047,11 +1081,10 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
           await page.mouse.click(...now.more);
           await play(page, 0.3);
           const opened = await page.evaluate(() => document.body.dataset.open);
-          if (kind === "honors") {
-            assert.equal(await cardUp(page), "", "nothing else came up");
+          if (RECEIPT_KINDS.includes(kind)) {
             const { clicks } = await savedState(page);
             await page.keyboard.press("Space");
-            assert.equal((await savedState(page)).clicks, clicks, "all of them are on a page");
+            assert.equal((await savedState(page)).clicks, clicks, `MORE on ${id} opens its page`);
           } else {
             assert.equal(opened, id, `MORE on ${id}`);
           }
@@ -1064,7 +1097,11 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
     await context.close();
   }
   const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
-  assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
+  assert.deepEqual(
+    new Set(seen.keys()),
+    new Set([...MOMENT_KINDS, ...RECEIPT_KINDS]),
+    "every kind came up",
+  );
   assert.deepEqual(bare, ["first-cent", "woken", "unsaved"], "these have nothing more to say");
 });
 
@@ -1679,7 +1716,7 @@ test(
     const announced = [];
     for (let i = 0; i < 70 && (await cardUp(page)) !== "dilemma"; i++) {
       await play(page, 0.1);
-      announced.push(...(await momentsUp(page)).map(({ id }) => id));
+      announced.push(...(await stripOf(page)).map(({ id }) => id));
     }
     assert.equal(await cardUp(page), "dilemma");
     assert.ok(!announced.includes("thing/convention-center"), "nothing announces the card");

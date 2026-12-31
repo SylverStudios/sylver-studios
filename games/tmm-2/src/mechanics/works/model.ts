@@ -475,13 +475,16 @@ export function upgrade(state: GameState, thing: Thing): GameState | null {
   const paid = takesUpgrade(state, thing) ? spend(state, upgradePrice(state, thing)) : null;
   return (
     paid &&
-    tell(
-      thankCutters(
-        works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
-        upgradePrice(state, thing),
+    emit(
+      tell(
+        thankCutters(
+          works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
+          upgradePrice(state, thing),
+        ),
+        thing.id,
+        "upgraded",
       ),
-      thing.id,
-      "upgraded",
+      { type: "mechanic", from: works.id, what: "upgraded", who: thing.id },
     )
   );
 }
