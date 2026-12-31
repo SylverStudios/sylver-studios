@@ -118,10 +118,17 @@ const past = ({ x, y, width: wide, height: tall }: Rect, box: Rect): boolean =>
   x + wide > box.x + box.width + 1 ||
   y + tall > box.y + box.height + 1;
 
-/** What cuts off words that stand here: the shop's list, or else the screen. */
-function frameOf({ x, y }: Rect, { scale: { width, height } }: GameScene): Rect {
+const isIn = (x: number, y: number, box: Rect): boolean =>
+  x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
+
+/** What cuts off words that stand here: the shop's list, unless they are on something over it, or else the screen. */
+function frameOf({ x, y }: Rect, scene: GameScene): Rect {
+  const { width, height } = scene.scale;
   const { shop } = layout(width, height);
-  const inShop = x >= shop.x && x < shop.x + shop.width && y >= shop.y && y < shop.y + shop.height;
+  const { root, plate } = { root: scene["guide"]["root"], plate: scene["guide"]["plate"] };
+  const over = [scene["tips"].card(), root.visible ? plate.getBounds() : null];
+  const inShop =
+    isIn(x, y, shop) && !scene["covered"] && !over.some((each) => each && isIn(x, y, each));
   return inShop ? { ...shop, y: 0, height } : { x: 0, y: 0, width, height };
 }
 
@@ -162,7 +169,13 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
     width,
     height,
     lines: Math.max(0, ...found.map(({ lines }) => lines)),
-    cut: found.length > 0 && !floor && found.every(({ rect }) => past(rect, frameOf(rect, scene))),
+    cut:
+      found.length > 0 &&
+      !floor &&
+      // A box made of HTML is over all of the game.
+      found.every((one) =>
+        past(one.rect, printed.includes(one) ? frameOf(one.rect, scene) : screen),
+      ),
     scrolls: floor !== null && rolls > 0,
     fills: card ? Math.min(1, card.height / most) : null,
     staysMs,
