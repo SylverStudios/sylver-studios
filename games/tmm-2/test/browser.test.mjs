@@ -998,6 +998,30 @@ const steady = () => ({
   },
 });
 
+const PHONE = [
+  { width: 390, height: 664 },
+  { scale: 3, hasTouch: true, isMobile: true },
+];
+
+test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
+  const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
+  const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
+  // The X, with Wilshire Hall right under it.
+  const CROSS = [350, 164];
+  await page.keyboard.press("Enter");
+  await play(page, 3);
+  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+  await play(page, 0.5);
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.equal(await story(page), "");
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.match(await story(page), /wilshire-hall/, "the next press is for the map");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
     await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
