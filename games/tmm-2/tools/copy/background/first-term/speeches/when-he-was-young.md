@@ -8,9 +8,9 @@
 
 ## What happened
 
-Three times in these two years he stopped a speech to tell the crowd about himself as a boy. Each time he was in front of working people whose votes he wanted.
+Three times in these two years he stopped a speech to tell the crowd about himself as a boy. Twice he was in front of working people whose votes he wanted; the third time was a rally.
 
-**Crosby, Texas, April 10, 2019.** At a training center of the operating engineers' union, 25 miles from Houston, he signed two executive orders to make it easier to build oil and gas pipelines and harder for states to block them. The union trains people to drive cranes and bulldozers. He told them that he used to work the machines himself, on his father's jobs, when he was very young.
+**Crosby, Texas, April 10, 2019.** At a training center of the operating engineers' union, 25 miles from Houston, he signed two executive orders to make it easier to build oil and gas pipelines and harder for states to block them. The union trains people to drive cranes and dozers. He told them that he used to work the machines himself, on his father's jobs, when he was very young.
 
 **Monaca, Pennsylvania, August 13, 2019.** Shell was building a petrochemical plant there, to turn natural gas into plastic. He told the workers: "It was the Trump administration that made it possible. No one else." Shell had announced the plant in 2012, when Barack Obama was president. The workers had been told that the visit was not mandatory, but that those who stayed away would not get overtime pay that Friday. A Shell spokesman confirmed it.
 
@@ -22,7 +22,7 @@ The absurdity is the boy: too young to work a machine and working one, four year
 
 ### `ticker/q-20190410-i-was-much-too-young-to`
 
-He had just seen the cranes and bulldozers outside.
+He had just seen the cranes and dozers outside.
 
 > Trump: Here at the IUOE International Training and Education Center, operators are perfecting their skills on cranes and pipelifters, sidebooms, and angle dozers. I just saw them all outside. I'd love to work -- I used to work machines.
 > Trump: I'd work them -- my father would have a job -- when I was very young. I won't say it because they'll report me. [Laughter] But I was much too young to work a machine. But I used to work a machine.

@@ -13,9 +13,9 @@ Daniel Dale of CNN, who says that he has checked every public word of Trump's si
 
 **The farmers.** In 2017 he signed an order to begin undoing an Obama rule on which waters the federal government may regulate. He tells farmers that the people standing behind him wept. Dale looked at the film: it "shows that nobody standing behind Trump was crying." He told the story to the American Farm Bureau Federation in January 2019, and again a year later, on January 19, 2020, in Austin, Texas. That is the second quote.
 
-**The miner.** On April 15, 2019, at a truck dealer's in Burnsville, Minnesota, he told a meeting about taxes that a man had come up to him in tears, six or seven months earlier, to thank him for iron ore. He asked a man beside him, "Tom," to remember it. We found no other account of it.
+**The miner.** On April 15, 2019, at a truck dealer's in Burnsville, Minnesota, he told a meeting about taxes that a man had come up to him in tears, six or seven months earlier, to thank him for iron ore. He asked "Tom" to remember it, probably Representative Tom Emmer, whom he thanks later in the speech. We found no other account of it.
 
-The fraud is the crying, where there is film. The absurdity is that the men get tougher each time. By 2020 some of them had not cried as babies.
+The fraud is the crying, where there is film. The absurdity is that the men get tougher and more numerous. In January 2019 one of them might not have cried "when he was a baby." By 2020 it was some of them.
 
 ## In his words
 
@@ -45,9 +45,9 @@ It is what the man said, as Trump tells it.
 - Where: A meeting about taxes, Burnsville, Minnesota
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-roundtable-economy-taxes-burnsville-minnesota-april-15-2019/#19
 
-Why it fits: Fraud, perhaps: Dale found that stories of this kind are the ones he is most likely to have made up.
+Why it fits: Fraud, perhaps: Dale calls his tales of tough men in tears "suspiciously similar."
 
-He turned to the man beside him.
+He was speaking to Tom: "You were standing with me."
 
 > Trump: A lot of great things. But I never forgot that statement.
 

@@ -7,7 +7,7 @@
 
 ## What happened
 
-On August 12, 2017 white nationalists and neo-Nazis held a rally called Unite the Right in Charlottesville, Virginia. That day one of them, James Alex Fields Jr., drove his car into a crowd of people who had come to oppose it. He killed Heather Heyer, who was 32, and injured more than 30 others. He is in prison for life.
+On August 12, 2017 white supremacists and neo-Nazis held a rally called Unite the Right in Charlottesville, Virginia. That day one of them, James Alex Fields Jr., drove his car into a crowd of people who had come to oppose it. He killed Heather Heyer, who was 32, and injured more than 30 others. He is in prison for life.
 
 Three days later Trump took questions at Trump Tower in New York, after remarks about infrastructure. "I think there's blame on both sides," he said. A reporter said that the neo-Nazis had started it. He answered: "you had some very bad people in that group, but you also had people that were very fine people, on both sides." A little later he said that he was "not talking about the neo-Nazis and the white nationalists — because they should be condemned totally."
 
@@ -21,13 +21,13 @@ The absurdity is the answer to a plain question. Asked whether he would visit a 
 
 ## Line by line
 
-- `things/charlottesville/text`: The sources call it a white nationalist rally, at which neo-Nazis marched. "On your way out" is right: the official transcript marks a break after his "Thank you," and the question about going came after it. A reporter said the word "winery" first.
+- `things/charlottesville/text`: The sources call it a rally of white supremacists and neo-Nazis. "On your way out" is right: the official transcript marks a break after his "Thank you," and the question about going came after it. A reporter said the word "winery" first.
 - `cards/charlottesville/text`: The question was: "Will you go to Charlottesville? Will you go to check out what happened?"
 - `cards/charlottesville/answers/0/says`: What he said about blame, at this press conference, was: "I think there's blame on both sides."
 - `cards/charlottesville/answers/1/says`: This is what he did. He never said whether he would go.
 - `cards/charlottesville/answers/1/outcomes/0/stamp`: These are his words: "It is the winery."
 - `cards/charlottesville/answers/1/outcomes/1/result`: This is not what happened. Reporters asked at once: "Where is it?" and "Is it a winery or something?"
-- `cards/charlottesville/after`: Both quotations are exact, and they are in this order, in the same press conference. The fuller words of the second are in the fourth paragraph above. Two other sentences from the same answer could stand here. One is: "I mean, I know a lot about Charlottesville. Charlottesville is a great place that's been very badly hurt over the last couple of days." (It fits because it is how he explained bringing up the winery.) The other is: "I own, actually, one of the largest wineries in the United States. It's in Charlottesville." (It fits because it is the claim that the last two sentences of the line correct.)
+- `cards/charlottesville/after`: Both quotations are exact, and they are in this order, in the same press conference. The fuller words of the second are in the fourth paragraph above. Two other sentences from the same answer could stand here. One is: "I mean, I know a lot about Charlottesville. Charlottesville is a great place that's been very badly hurt over the last couple of days." (It fits because it is how he explained bringing up the winery.) The other, when he was asked where the house was, is: "It's in Charlottesville. You'll see." (It fits because it is his whole answer to "Where is it?")
 - `cards/charlottesville/byline`: The White House transcript has his words. _Town & Country_ has the size of the winery.
 
 ## In doubt

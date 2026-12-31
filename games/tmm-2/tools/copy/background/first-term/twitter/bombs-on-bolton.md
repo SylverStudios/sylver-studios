@@ -8,7 +8,7 @@
 
 John Bolton was his national security adviser for a year and a half. Then he wrote a memoir of it, which was unflattering. The government went to court to stop the book, on the ground that it held classified information and had not been cleared.
 
-On Saturday, June 20, 2020 Judge Royce Lamberth, who had been appointed by Ronald Reagan, refused. The book was due out on Tuesday, and hundreds of thousands of copies had already been sent around the world. "The damage is done," he wrote. "There is no restoring the status quo." But he also wrote that Bolton had "gambled with the national security of the United States" and had exposed himself to civil "and potentially criminal" liability.
+On Saturday, June 20, 2020 Judge Royce Lamberth, who had been appointed by Ronald Reagan, refused. The book was due out on Tuesday, and hundreds of thousands of copies had already been sent around the world. He wrote that "the damage is done. There is no restoring the status quo." But he also wrote that Bolton had "gambled with the national security of the United States" and had exposed himself to civil "and potentially criminal" liability.
 
 He posted about it four times that morning. At 10:46 Bolton was "all washed up until I brought him back and gave him a chance." At 11:40 the ruling was a "BIG COURT WIN," and then came the line in the game.
 

@@ -32,7 +32,7 @@ He had said that his approval rating was 95 percent, and that Ronald Reagan came
 
 Why it fits: Fraud: that was among Republicans. Among everyone, Lincoln won 75 to 25.
 
-It is the sentence before.
+It is two sentences before.
 
 > Trump: All I know is, we won against Abraham, Honest Abe. We won 53 to 47. Do you believe that, Abraham Lincoln?
 
@@ -73,7 +73,7 @@ It is his next sentence.
 - Where: A rally in Toledo, Ohio
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-toledo-ohio-january-9-2020/#76
 
-Why it fits: Fraud, probably: no poll of the whole country gave him anything like it. He does not say whom the poll asked.
+Why it fits: Fraud, probably: he does not say whom the poll asked. In 2018 his "over 90%" was a figure for Republicans.
 
 It is just before the Lincoln poll.
 

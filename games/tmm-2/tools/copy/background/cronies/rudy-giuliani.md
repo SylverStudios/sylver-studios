@@ -11,7 +11,7 @@ Rudy Giuliani was a federal prosecutor who went after the mob, and then the mayo
 
 He backed Trump early. In October 2016, on the Sunday after the _Access Hollywood_ tape came out, he was the only person to go on the national talk shows to defend him, and conceded that what Trump described was sexual assault. In April 2018 he became one of Trump's lawyers in the Russia investigation. In 2019 he looked in Ukraine for material against Joe Biden, and prosecutors investigated him for it.
 
-After the election of 2020 he led the attempt to overturn it. On November 7 he was in the parking lot of a landscaping company in Philadelphia, near a sex shop and a crematorium, when the networks called the race for Biden. An associate asked the campaign for $20,000 a day for him. Trump reportedly told his aides not to pay.
+After the election of 2020 he led the attempt to overturn it. On November 7 he held a news conference in the parking lot of a landscaping company in Philadelphia, near a sex shop and a crematorium, minutes after Joe Biden had been declared the winner. An associate asked the campaign for $20,000 a day for him. Trump reportedly told his aides not to pay.
 
 It ruined him. In December 2023 a jury awarded $148 million to two Georgia election workers, Ruby Freeman and Shaye Moss, whom he had falsely accused of fraud. He filed for bankruptcy, and a judge threw the case out for "uncooperative conduct." New York disbarred him on July 2, 2024, and Washington did later. In January 2025 he settled with the two women, on terms that were not disclosed, and kept his homes.
 

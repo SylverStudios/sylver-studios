@@ -7,7 +7,7 @@
 
 ## What happened
 
-By the end of June 2020 he was well behind in the polls. A national poll by Pew had Joe Biden at 54 percent and him at 44. He was under pressure over the pandemic, over the protests after George Floyd's death, and over reports that Russia had offered the Taliban money to kill American soldiers.
+By the end of June 2020 he was well behind in the polls. A national poll by Pew had Joe Biden at 54 percent and him at 44. He was under pressure over the pandemic, over the Black Lives Matter protests, and over reports that Russia had offered the Taliban money to kill American soldiers.
 
 On Tuesday, June 30 at 10:49 in the morning he posted the three words in the game. That morning he had reposted statements by his director of national intelligence about the reports on Russia.
 

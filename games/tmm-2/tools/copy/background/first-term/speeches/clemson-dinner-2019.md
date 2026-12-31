@@ -11,13 +11,13 @@ The football team of Clemson University, the college champions, came to the Whit
 
 Both quotes are from that evening, a few minutes apart. First he showed the table to reporters and said that there were 300 hamburgers. Then the players came in, and he told them that he had sent out for about 1,000. _The Washington Post_ studied the photographs and put the whole bill at about $2,900.
 
-The absurdity is the number, which more than triples between the State Dining Room and the East Room. The hypocrisy is his reason for the menu: he says "because of the shutdown," and the shutdown came from his own refusal to sign.
+The absurdity is the number, which more than triples between the State Dining Room and the East Room. The hypocrisy is his reason for the menu: he says "because of the shutdown," and the shutdown came from his own refusal to support a spending bill.
 
 ## In his words
 
 ### `ticker/q-20190114-we-have-pizzas-we-have-300`
 
-He was standing behind the table of boxes with the reporters. This is the first number of the evening.
+He was showing the table to the reporters. This is the first number of the evening.
 
 > Trump: If it's American, I like it. It's all-American stuff. So -- but it's good stuff. And we have the national champion team , as you know Clemson Tigers. And they a fantastic game against Alabama, and they're all here, they're right outside the room, and I think we're going to let you see them.
 > Trump: But I'll bet you as much food as we have, we have pizzas, we have 300 hamburgers, many, many french fries, all of our favorite foods. I want to see what's here when we leave, because I don't think it's going to be much.
@@ -43,7 +43,7 @@ It is his next sentence.
 
 Why it fits: Absurdity: a reporter had asked whether he preferred McDonald's or Wendy's. He would not choose.
 
-A reporter had called it a tough question.
+Somebody in the room had called it a tough question.
 
 > Hunter Walker: Do you prefer McDonald's or Wendy's?
 > Trump: I like them all.

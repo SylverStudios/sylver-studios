@@ -75,7 +75,7 @@ It is just before.
 
 Why it fits: Absurdity: he means the night he was elected.
 
-It is the sentence before the wind.
+It is a few sentences before the wind.
 
 > Trump: No, that was one of the greatest -- that was one of the greatest evenings ever.
 > Trump: There are those who say it was the most exciting evening in the history of television -- the highest-rated evening in the history of television.

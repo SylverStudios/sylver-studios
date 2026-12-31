@@ -6,7 +6,7 @@
 
 ## What happened
 
-On Wednesday evening, October 7, 2020 Vice President Mike Pence debated Senator Kamala Harris. The president was at the White House, two days out of the hospital, and followed it on Twitter.
+On Wednesday evening, October 7, 2020 Vice President Mike Pence debated Senator Kamala Harris. The president followed it on Twitter. He had left the hospital two days before, as the note on "FEELING GREAT!" tells.
 
 When Harris said that "Joe Biden will not ban fracking," he posted a video of her saying in 2019: "There's no question I'm in favor of banning fracking." At 9:55 he posted the line in the game. "She" is Harris. He did not say which gaffe he meant.
 

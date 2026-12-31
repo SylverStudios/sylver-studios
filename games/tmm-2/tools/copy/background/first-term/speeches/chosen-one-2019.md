@@ -12,7 +12,7 @@ Hours earlier he had posted his thanks to Wayne Allyn Root, whom _The Guardian_ 
 
 Two days later a reporter asked what he had meant. "It was sarcasm," he said. "It was joking." The next morning he posted that he had "jokingly" said it, and that the press was claiming that he had a "Messiah complex."
 
-The absurdity is the day: the second coming of God in the morning, the chosen one in the afternoon, and a joke by the weekend.
+The absurdity is the day: the second coming of God in the morning, the chosen one hours later, and a joke by the weekend.
 
 ## In his words
 

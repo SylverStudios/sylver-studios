@@ -9,7 +9,7 @@
 
 In 2017 the administration had eight samples of a border wall built at Otay Mesa, near San Diego, facing Tijuana. They were of steel and concrete, each 30 feet high, and six private contractors built them. The Border Patrol called it a $5 million project.
 
-Late that year military special forces and Border Patrol teams spent weeks trying to get over, under and through them, with jackhammers, ladders and blowtorches. The report on the tests is dated February 2018. The public radio station KPBS obtained it, heavily blacked out, and it says that every one of the eight was "vulnerable to at least one breaching technique."
+Late that year military special forces and Border Patrol teams spent weeks trying to get over, under and through them, with jackhammers, ladders and blowtorches. The report on the tests is dated February 2018. The public radio station KPBS obtained it, heavily blacked out, and reported that every one of the eight was "vulnerable to at least one breaching technique."
 
 Trump came to inspect them on March 13, 2018. "If you don't have a wall system, we're not going to have a country," he said. In January 2019 _NBC News_ published a photograph from the tests of a steel sample that had been sawed through. He said: "that's a wall designed by previous administrations." It had been built under his.
 
@@ -17,11 +17,11 @@ A Swiss-Icelandic artist, Christoph Büchel, treated the samples as art. He set 
 
 On February 27, 2019 the samples were knocked down to make room for a new fence. They had "served their purpose," said the border agency.
 
-The absurdity is the test. The samples were built to be tested, the test beat every one of them, and the only person who asked to keep them was an artist.
+The absurdity is the test. The samples were built to be tested, the test beat every one of them, and the petition to keep them came from an artist.
 
 ## Line by line
 
-- `things/eight-samples/text`: "$5 million" is the Border Patrol's figure for the project, with the demolition included. The report's words are that each was "vulnerable to at least one breaching technique," and the methods are blacked out. They were knocked down on February 27, 2019.
+- `things/eight-samples/text`: "$5 million" is the Border Patrol's figure for the project, with the demolition included. KPBS's words are that every one was "vulnerable to at least one breaching technique"; in the report the methods are blacked out. They were knocked down on February 27, 2019.
 - `things/eight-samples/date`: March 13, 2018 is the day he inspected them.
 - `upgrades/eight-samples/text`: The artist is Christoph Büchel. He asked for the monument under the Antiquities Act of 1906, in a petition that he posted again on the White House's website in February 2018.
 

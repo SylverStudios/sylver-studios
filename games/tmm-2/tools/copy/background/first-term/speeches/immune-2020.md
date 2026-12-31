@@ -14,7 +14,7 @@ Early on Friday, October 2, 2020 he announced that he had the coronavirus. That 
 
 From then to the election he told the story of his illness at rally after rally, and it grew.
 
-**The specimen.** On October 8 he told Maria Bartiromo of Fox Business that he was back because he was "a perfect, physical specimen" and "extremely young." In the same interview he called the Regeneron drug "a cure." It was experimental and had no authorization then. On November 21 the Food and Drug Administration authorized it for emergency use in patients with mild to moderate illness who were at high risk.
+**The specimen.** On October 8 he told Maria Bartiromo of Fox Business that he was back because he was "a perfect, physical specimen" and "extremely young." In the same interview he called the Regeneron drug "a cure." It was experimental and had no authorization then. The Food and Drug Administration later authorized it for emergency use in patients with mild to moderate illness who were at high risk.
 
 **The kisses.** On October 11 he posted that he "can't get it (immune), and can't give it." Twitter put a warning on the post. FactCheck.org wrote that immunity, "at least for now," was "a reasonable assumption." But he also said that experts used to promise immunity for life and had cut it to four months once he was the patient. They had not changed their view, FactCheck.org wrote: how long it lasts was unknown, and it was unlikely to be for life. At his rallies he offered to prove it by kissing the crowd.
 
@@ -34,11 +34,11 @@ She had asked how he came back so strongly, and whether the antibody drugs would
 #### Perhaps a couple of pounds we could lose here and there
 
 - Date: 2020-10-08
-- Where: An interview by telephone with Maria Bartiromo of Fox Business
+- Where: An interview with Maria Bartiromo of Fox Business
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-fox-business-maria-bartiromo-october-8-2020/#43
 - Cut: end
 
-Why it fits: Absurdity: the perfect specimen, two sentences later.
+Why it fits: Absurdity: the perfect specimen, one question later.
 
 She had asked about his symptoms.
 
@@ -48,7 +48,7 @@ She had asked about his symptoms.
 #### I view it as a cure because I took it.
 
 - Date: 2020-10-08
-- Where: An interview by telephone with Maria Bartiromo of Fox Business
+- Where: An interview with Maria Bartiromo of Fox Business
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-fox-business-maria-bartiromo-october-8-2020/#45
 
 Why it fits: Fraud: it was an unapproved drug, and his evidence is himself.
@@ -84,7 +84,7 @@ It is just before.
 
 Why it fits: Absurdity: a man eight days out of a hospital, to a crowd in a pandemic.
 
-It is the sentence before the quote.
+It is three sentences before the quote.
 
 > Trump: I'm not going to do that and now I'm immune they tell me, I'm immune. I could come down and start kissing everybody. I'll kiss every guy, man and woman, man and woman.
 
@@ -136,7 +136,7 @@ He was telling the story of the hospital.
 
 Why it fits: Absurdity: what he remembers of the best medical care in the world.
 
-It is how the story begins.
+It is early in the story.
 
 > Trump: These doctors, they're great. But they, I had so many doctors and each one of them studied different parts of the body and I had a moment where almost every one of them was touching me simultaneously and I, I didn't like it.
 
@@ -154,7 +154,7 @@ He was telling them that he had to go.
 
 ### `ticker/q-20201027-id-like-to-say-my-immune`
 
-He had said that he was making the treatment available to everyone.
+He had begun to say what he was doing with the treatment that he received.
 
 > Trump: You hear about Europe, 42% less, much better than Europe. I'm working to make the breakthrough treatment that I received. I did. I had this thing called Regeneron. I don't know. I'd like to say it had nothing to do. I'd like to say my immune system is just like Barron Trump. You know? The First Lady had it.
 > Trump: I had it. Barron had it. They said, "Sir, Barron has tested positive." Like, 12 minutes later, I said, "How's Barron doing?" "Oh, he's okay now, sir. He threw it away." He just took that and threw it away, you know. A young one that has strong immune systems, but I'd like to say the treatment didn't do anything for me.
@@ -188,6 +188,7 @@ It is his next thought.
 
 - The people who were ill and who died are not the joke. Every one of these lines is about him.
 - That he ripped his shirt off is his story. Nobody else tells it.
+- The agency's release on the authorization of the Regeneron drug, as saved, shows no date, so the note says only "later."
 - The dates of his illness are counted from the Associated Press's timeline, which gives the days of the week: he went to the hospital on Friday, October 2 and left on Monday, October 5.
 
 ## Sources

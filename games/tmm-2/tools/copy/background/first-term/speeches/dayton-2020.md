@@ -7,13 +7,13 @@
 
 ## What happened
 
-He has a long quarrel with the Navy's newest aircraft carrier, the USS Gerald R. Ford. The ship launches planes with an electromagnetic catapult in place of the old steam one, and it has new elevators to bring up its bombs. It was years late: it was to have gone to sea in 2018. Soon after he took office in 2017 he said of the new catapult that "you have to be Albert Einstein to figure it out," and he has said ever since that the Navy should go back to steam.
+He has a long quarrel with the Navy's newest aircraft carrier, the USS Gerald R. Ford. The ship launches planes with an electromagnetic catapult in place of the old steam one, and it has new elevators to bring up its bombs. It was years late: it was to have deployed in 2018. Soon after he took office in 2017 he said of the new catapult that "you have to be Albert Einstein to figure it out," and he has said ever since that the Navy should go back to steam.
 
 In Dayton, Ohio, in a speech to workers, he went through it all again. First the catapult. Then the elevators, which he said lift the planes, and which should have been hydraulic, like a tractor. A tractor, he said, is so tough that when lightning hits it, the lightning gets hurt.
 
 The elevators that were in trouble do not lift planes. They are 11 weapons elevators that carry bombs up from the magazines. And two months before the speech the Navy had certified the sixth of them as working. He told the crowd that "the elevators don't work," and that he had said two years earlier that they never would.
 
-He has not let it go. In August 2026, in his second term, he issued a memorandum ordering the Navy to plan a return to steam catapults and to replace the weapons elevators, beginning with the fourth ship of the class, the USS Doris Miller. The Associated Press wrote that it "would likely cost billions of dollars." The company that makes the catapult told _Stars and Stripes_ that its work for that ship was nearly half done.
+He has not let it go. In August 2026, in his second term, he issued a memorandum ordering the Navy to plan a return to steam catapults and to replace the weapons elevators, beginning with the fourth ship of the class, the USS Doris Miller. The Associated Press wrote that it "would likely cost billions of dollars." The company that makes the catapult told the Associated Press that its work for that ship was already halfway complete.
 
 The absurdity is the engineering: magnets are "a new technology that's about 200 years off," and the proof is a tractor that wounds lightning.
 
@@ -33,7 +33,7 @@ He had finished with the catapult and its cost.
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-american-worker-dayton-september-21-2020/#131
 - Cut: start
 
-Why it fits: Absurdity: he is reviewing the Navy's most expensive warship for a hall of workers. We did not check the $900 million.
+Why it fits: Absurdity: he is reviewing the Navy's most expensive warship for a crowd of workers. We did not check the $900 million.
 
 It is just before.
 

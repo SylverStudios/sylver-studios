@@ -10,7 +10,7 @@
 
 ## What happened
 
-He calls wind turbines windmills, and he attacked them twice at length in 2019. _The Guardian_ notes that he is accused of having begun when wind farms were proposed near the golf course that he owns in Scotland.
+He calls wind turbines windmills, and he attacked them all through 2019. Two of those speeches are in the game. _The Guardian_ notes that he is accused of having begun when wind farms were proposed near the golf course that he owns in Scotland.
 
 **April 2.** At a fundraising dinner of the National Republican Congressional Committee he said that a windmill near a house takes 75 percent off its value, that "they say the noise causes cancer," and that a windmill is "a graveyard for birds." FactCheck.org went through all three:
 
@@ -22,7 +22,7 @@ He calls wind turbines windmills, and he attacked them twice at length in 2019. 
 
 Wind turbines do kill birds. The U.S. Fish and Wildlife Service puts the number for turbines on land at about 234,000 a year. On the same list, cats kill about 2.4 billion, and the glass of buildings about 599 million. He builds towers.
 
-The fraud is the cancer, which he made up or took from someone at his table: "You told me that one." The absurdity is the bird lover who does not mention the windows.
+The fraud is the cancer. Factba.se hears "You told me that one," as if somebody there had told him; FactCheck.org hears "you tell me that one." The absurdity is the bird lover who does not mention the windows.
 
 ## In his words
 
@@ -77,7 +77,7 @@ It is two sentences before.
 
 ### `ticker/q-20190402-let-me-see-what-i-look`
 
-This is earlier in the same speech, and has nothing to do with wind. He caught sight of himself on a screen in the middle of a sentence about regulations.
+This is earlier in the same speech, and has nothing to do with wind. He stopped between two sentences about regulations to look at himself.
 
 > Trump: To liberate our citizens from bureaucracy we've slashed almost 30,000 pages of job killing regulations from the Federal Register. That's an all-time record no matter how long a president was in office. Let me see what I look like, huh? Good. I don't see much of a bald spot there. I'm very -- I'm always afraid to look in those cameras.
 
@@ -113,17 +113,17 @@ He had said that making the turbines sends fumes into the air.
 > Trump: It's our air, their air, everything -- right? So they make these things and then they put them up. And if you own a house within vision of some of these monsters, your house is worth 50 percent of the price. They're noisy. They kill the birds. You want to see a bird graveyard? You just go. Take a look.
 > Trump: A bird graveyard. Go under a windmill someday. You'll see more birds than you've ever seen ever in your life. You know, in California, they were killing the bald eagle. If you shoot a bald eagle, they want to put you in jail for 10 years. A windmill will kill many bald eagles. It's true.
 
-#### I never understood wind. You know, I know windmills very much. I've studied it better than anybody I know.
+#### If you shoot a bald eagle, they want to put you in jail for 10 years.
 
 - Date: 2019-12-21
 - Where: Turning Point USA's student summit, West Palm Beach, Florida
-- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-turning-point-usa-student-summit-december-21-2019/#81
+- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-turning-point-usa-student-summit-december-21-2019/#84
 
-Why it fits: Absurdity: three sentences, and the first cancels the other two.
+Why it fits: Fraud: Vox says that the most is two years. In April he had said five.
 
-This is how the passage begins.
+It is two sentences after the quote.
 
-> Trump: We'll have an economy based on wind. I never understood wind. You know, I know windmills very much. I've studied it better than anybody I know.
+> Trump: You know, in California, they were killing the bald eagle. If you shoot a bald eagle, they want to put you in jail for 10 years. A windmill will kill many bald eagles. It's true.
 
 #### You know we have a world, right? So the world is tiny compared to the universe.
 
@@ -170,11 +170,11 @@ It is his next point.
 
 ## In doubt
 
-- "You told me that one" suggests that somebody at the dinner had given him the cancer story. We do not know who.
+- "You told me that one," as Factba.se has it, suggests that somebody at the dinner had given him the cancer story. FactCheck.org hears "you tell me that one, okay?" We do not know which is right, or who it would be.
 - The statue for the birds: we found no account of one.
 - In line 40 of the dinner transcript the speaker is not named. The words are plainly his, and we have marked them so.
 - The jail term in December: Vox says that the most is two years. We did not read the law itself.
-- Out of date: in his second term he has acted on it. In December 2025 his administration halted five large offshore wind projects. By February 2, 2026 federal judges had let all five go on. The Associated Press wrote that his goal is "to not let any 'windmills' be built."
+- Out of date: in his second term he has acted on it. In December 2025 his administration halted five large offshore wind projects. By early February 2026 federal judges had let all five go on. The Associated Press wrote that his goal is "to not let any 'windmills' be built."
 
 ## Sources
 

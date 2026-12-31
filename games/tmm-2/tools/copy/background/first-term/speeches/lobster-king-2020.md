@@ -10,7 +10,7 @@ He flew to Bangor, Maine, and sat for an hour with eight people from the fishing
 
 Then the talk turned to trade. Maine's lobstermen had lost their markets. Paul LePage, the former governor, told him that China had put a heavy tariff on American lobster, and that Europe charged a tariff that Canada did not pay. Trump's answer was more tariffs. He would tax European cars until Europe gave way: "Watch how fast that tariff comes off." He put his trade adviser, Peter Navarro, in charge, and crowned him.
 
-China's tariff on American lobster dated from 2018, the year in which Trump began his trade war with China. Maine's governor, Mills, urged him to find a better trade policy with Europe and China instead of what she called "misguided plans" for retaliatory tariffs. On June 24 he signed a memorandum giving lobstermen the same kind of aid that farmers were getting for their losses in the trade war.
+China's tariff on American lobster dated from 2018, the year in which Trump began his trade war with China. Maine's governor, Mills, urged him to find a better trade policy with Europe and China instead of what she called "misguided plans" for retaliatory tariffs. On June 24 Navarro said that he had signed a memorandum directing that lobstermen get the same kind of aid that farmers were getting for their losses in the trade war.
 
 The hypocrisy is the rescue. The lobstermen were hurt by a tariff that answered his tariffs, and he appoints a king to save them with more.
 

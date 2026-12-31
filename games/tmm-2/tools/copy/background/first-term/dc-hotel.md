@@ -36,11 +36,11 @@ His company sold the lease in May 2022, after he had left office, for $375 milli
 
 The sources give different dates for the opening: September 2016 in _NBC News_, October 2016 in the _Associated Press_.
 
-The Democrats in Congress said that under the new arrangement the profits stay in the hotel while he is in office, for him to collect afterward. The agency's letter treated that as enough. No court ruled on the lease.
+The Democrats in Congress said that under the new arrangement the profits stay in the hotel while he is in office, for him to collect afterward. The agency's letter treated that as enough. We found no court ruling on the lease clause in these sources.
 
 A committee of the House found that the hotel lost more than $70 million while he was president, so "benefit" is arguable. The sale is put at a profit of about $100 million.
 
-In January 2025 _The Wall Street Journal_ reported that Eric Trump had talked to the bank that now controls the lease about buying it back. The talks were described as preliminary. We found nothing on what came of them.
+In January 2025 _The Wall Street Journal_ reported that Eric Trump had talked to the bank that now controls the lease about buying it back. We found nothing on what came of them.
 
 Of _Reuters_ on T-Mobile and the _Associated Press_ on the sale, only the opening lines would open. The figures here are from _The Verge_ and _NBC News_.
 

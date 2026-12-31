@@ -8,7 +8,7 @@
 
 ## What happened
 
-Mar-a-Lago is Trump's private club in Palm Beach, Florida. On January 1, 2017, between his election and his inauguration, the fee to join went from $100,000 to $200,000. Members also pay $14,000 a year. He called the club the Winter White House. Barack Obama's former ethics lawyer, Norm Eisen, called the increase a "not very subtle exploitation of the fact that the club's figurehead is now president."
+Mar-a-Lago is Trump's private club in Palm Beach, Florida. On January 1, 2017, between his election and his inauguration, the fee to join went from $100,000 to $200,000. Members also pay $14,000 a year. _CNBC_ wrote that he planned to use it as his occasional "Winter White House." Barack Obama's former ethics lawyer, Norm Eisen, called the increase a "not very subtle exploitation of the fact that the club's figurehead is now president of the U.S."
 
 The government became a customer. The State Department offered $200,000 for all the rooms that federal staff would need there over his first term. The club refused, and billed the most that the rules allow: three times the government's usual rate, or $546 a night.
 
@@ -34,7 +34,7 @@ Nobody has established who drank. The club's catering director wrote that she wa
 
 The three men said that they gave advice freely, "seeking nothing at all in return," and that they "did not make or implement any type of policy." The House committees were led by Democrats. A lawsuit said that the three were an advisory committee under the law, and the government argued that they were not.
 
-Our sources call them associates of Trump "bolstered by their connection" to the club. _ProPublica_ says that Perlmutter dines there with him when he visits. We did not find a source that says in so many words that all three were paying members.
+Our sources call them associates of Trump "bolstered by their connection" to the club. _ProPublica_ says that Perlmutter dines there with him when he visits. _Stars and Stripes_ calls them "three members of former President Donald Trump's Mar-a-Lago resort." No source says what they paid.
 
 _The New York Times_ on the fee would open only in part. _CNBC_ has the figures.
 

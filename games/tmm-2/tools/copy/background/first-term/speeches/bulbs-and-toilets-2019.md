@@ -1,4 +1,4 @@
-# Light bulbs and toilets, autumn 2019
+# Light bulbs and toilets, fall 2019
 
 ## Pieces
 
@@ -7,13 +7,13 @@
 
 ## What happened
 
-In the autumn of 2019 he took up the cause of the old light bulb and the old toilet. These are the first two quotes of a theme that ran to the election. The rallies where he acted it out have their own notes: Battle Creek, Milwaukee and Carson City.
+In the fall of 2019 he took up the cause of the old light bulb and the old toilet. These are the first two quotes of a theme that ran to the election. The rallies where he acted it out have their own notes: Battle Creek, Milwaukee and Carson City.
 
 **The bulb.** On September 4, 2019 his Department of Energy announced that it was withdrawing a planned widening of the efficiency rules for light bulbs. Eight days later, at a dinner of House Republicans in Baltimore, he explained why. The new bulb was expensive, it was dangerous when it broke, and "most importantly" its light was bad: "I always look orange."
 
-FactCheck.org went through it. The rules come from a law of 2007, passed by both parties and signed by George W. Bush. It did not ban all incandescent bulbs. What he says about gases and hazardous waste is true, in part, of compact fluorescent bulbs, which contain mercury. But those were less than 5 percent of sales by early 2019. More than 70 percent were LEDs, which have no such risk and in most cases give light as good or better "at a cheaper lifetime cost."
+FactCheck.org went through it. The rules come from a law of 2007, passed by both parties under George W. Bush. It did not ban all incandescent bulbs. What he says about gases and hazardous waste is true, in part, of compact fluorescent bulbs, which contain mercury. But those were less than 5 percent of sales by early 2019. More than 70 percent were LEDs, which have no such risk and in most cases give light as good or better "at a cheaper lifetime cost."
 
-**The toilet.** On December 6, at a White House meeting with small-business owners, he said that people were "flushing toilets 10 times, 15 times, as opposed to once," and that the Environmental Protection Agency was looking into it "at my suggestion." The note on the toilet tells that story. A water expert told NPR that all this was nostalgia for a time when "toilets used 4 gallons a flush."
+**The toilet.** On December 6, at a White House meeting with small-business owners, he said that people were "flushing toilets 10 times, 15 times, as opposed to once," and that the Environmental Protection Agency was looking into it "at my suggestion." The note on the toilet tells that story. NPR wrote that Peter Gleick of the Pacific Institute saw in all this nostalgia for a time when "toilets used 4 gallons a flush."
 
 The absurdity is the reason of state. A federal rule is rolled back, and the president's first argument is his own color.
 
@@ -47,9 +47,9 @@ It is how he begins.
 
 Why it fits: Hypocrisy: he is describing a kind of bulb that hardly anyone was buying any more.
 
-He had been reading out the warning on the box.
+He had been giving his version of the warning.
 
-> Trump: It's gasses inside. And read what they say: "If it breaks, bring it to your local whatever. Have it wrapped, have it this." What are we doing?
+> Trump: It's gasses inside. And read what they say: "If it breaks, bring it to your local whatever. Have it wrapped, have it this." What are we doing? What are we doing?
 
 ### `ticker/q-20191206-people-are-flushing-toilets-10`
 

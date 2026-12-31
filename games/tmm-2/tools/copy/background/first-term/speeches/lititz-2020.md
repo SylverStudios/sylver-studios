@@ -15,7 +15,7 @@ The second comes at the very end, in a list of Pennsylvania's history. At Gettys
 
 He told it again in April 2024, in what PennLive called "an inexplicable Irish brogue," and it was widely mocked. Michael Steele, a former chairman of the Republican National Committee, answered him: "You have no idea what the hell actually happened at Gettysburg." A Civil War historian quoted by _Newsweek_ called the 2024 remarks "unhinged."
 
-The absurdity is the cell phones: the battle of 1863 was lost, in his telling, for want of a call to the general.
+The absurdity is the cell phones: the battle of 1863 was lost, in his telling, for want of a call from the general.
 
 ## In his words
 
@@ -64,7 +64,7 @@ He was near the end, listing what had happened in Pennsylvania.
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-lititz-pennsylvania-october-26-2020/#253
 - Cut: end
 
-Why it fits: Fraud, perhaps: we found nothing to show that Lee said it.
+Why it fits: Fraud, perhaps: a historian says that Lee was not known "to have issued downslope-only orders."
 
 It is just before the quote.
 
@@ -84,8 +84,7 @@ It follows the quote.
 
 ## In doubt
 
-- Whether Lee ever said it. The reports that we read mock the story and do not trace the words. We found no source for them.
-- The critics were answering the 2024 version. We found no check of the 2020 one.
+- Whether Lee ever said it. PennLive quotes a journalist who calls it a "dopey invented quote" and says that it was "a key part of his 2020 rally speeches"; the historian quoted by _Newsweek_ says that Lee was not known "to have issued downslope-only orders." Nobody traces the words to a source.
 - Rev's transcript of the same rally has "Never fight uphill, boys," without "me."
 
 ## Sources

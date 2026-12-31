@@ -6,7 +6,7 @@
 
 ## What happened
 
-The day after Bob Woodward's tapes came out, he held a rally in an airport hangar at Freeland, Michigan. The Associated Press counted several thousand people, "packed shoulder-to-shoulder" and mostly without masks, with Air Force One behind him.
+Amid the fallout from Bob Woodward's new book, he held a rally in an airport hangar at Freeland, Michigan. The Associated Press counted several thousand people, "packed shoulder-to-shoulder" and mostly without masks, with Air Force One behind him.
 
 He told a story that he tells often. Before he moved the American embassy in Israel to Jerusalem, he says, every king, queen and prime minister telephoned to beg him not to. He had his staff say that he would call back in a few days. Then he announced the move, returned the calls and told them that it was too late.
 

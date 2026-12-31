@@ -8,7 +8,7 @@
 
 Cindy Adams is the gossip columnist of the _New York Post_. By her account they have been friends for 50 years. _Vanity Fair_ wrote that he "has long had a kind of codependent relationship with the New York City tabloids."
 
-She turned 90 in April 2020. He telephoned her that week from the Oval Office, with the call on the speaker. By her own column she told him not to worry about Joe Biden. She had planned a dinner for 500 people, which the pandemic canceled.
+She turned 90 in April 2020. He telephoned her that week from the Oval Office, with the call on the speaker. By her account to _Vanity Fair_ she told him not to worry about Joe Biden. She had planned a dinner for 500 people, which the pandemic canceled.
 
 On Wednesday, April 22 at 7:03 in the morning he posted the birthday greeting in the game. Three minutes earlier he had announced an executive order to stop immigration. Fifty minutes later he promised special care for "our beloved seniors (except me!)." He was 73.
 

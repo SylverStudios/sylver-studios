@@ -7,7 +7,7 @@
 
 ## What happened
 
-In the autumn of 2020 he flew from one airport rally to the next, and the plane behind him became part of the speech.
+In the fall of 2020 he flew from one airport rally to the next, and the plane behind him became part of the speech.
 
 **Swanton, Ohio, September 21.** At Toledo's airport he opened by describing the inside of Air Force One, where he had just seen a poll on television that showed Ohio tied. The plane, he said, has more televisions than any plane in history: in the closets, in the bathrooms, on the floor and on the ceilings. The poll, he said, was fake.
 

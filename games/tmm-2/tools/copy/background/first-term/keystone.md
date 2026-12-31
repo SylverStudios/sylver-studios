@@ -24,7 +24,7 @@ The hypocrisy is the exemption. He announced the rule with this pipeline as his 
 
 - `things/keystone/text`: The fuller words, from the conference on February 24, 2017, are in the second paragraph above. They go on: "If they want a pipeline in the United States, they're going to use pipe that's made in the United States, do we agree?" Another thing that he said could stand here. The day before, at the White House, he told the head of U.S. Steel: "We put you heavy into the pipeline business because we approved, as you know, the Keystone pipeline and Dakota, but they have to buy, meaning steel, so I'll say U.S. steel, but steel made in this country and pipelines made in this country." (It fits because he said it to a steel executive eight days before the exemption.)
 - `things/keystone/date`: The game has March 24, 2017. Harvard's record, which is the game's source, says that the permit was signed on March 23.
-- `upgrades/keystone/text`: "At once" is his word "immediately." The $250,000 is the lowest value of the range on his disclosure of July 2015. His spokesman said in December 2016 that he had sold all his stocks in June 2016.
+- `upgrades/keystone/text`: "At once" is his word "immediately." The $250,000 is _The Guardian_'s "at least $250,000," from his disclosure of July 2015. His spokesman said in December 2016 that he had sold all his stocks in June 2016.
 - `cards/keystone/text`: "Lying in a field" stands for the spokeswoman's "literally sitting there." Half of the pipe was to be American-made, by TransCanada's own account of 2012.
 - `cards/keystone/answers/0/says`: He did not do this.
 - `cards/keystone/answers/1/says`: This is nearer to what happened. He did not announce it. A spokeswoman said it to reporters on Air Force One.

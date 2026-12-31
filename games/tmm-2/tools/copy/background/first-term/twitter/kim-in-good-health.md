@@ -6,13 +6,13 @@
 
 ## What happened
 
-All through the summer of 2020 there were rumors that Kim Jong Un was gravely ill. One had him in a coma, with his sister in charge. He appeared at a party meeting in late August.
+All through the summer of 2020 there were rumors that Kim Jong Un was gravely ill. One had him in a coma, with some of his powers passed to his sister. He appeared at a party meeting in late August.
 
 On Wednesday, September 9 the first reports came out of Bob Woodward's book _Rage_. Woodward had 25 letters between the two men that had not been published. The president had told him that Kim "tells me everything," and that Kim had given him a "graphic account" of how he had his own uncle killed. Several reports suggested that Kim had played him with flattery.
 
 On Thursday, September 10 at 8:45 in the morning he posted the line in the game. A few minutes earlier he had been attacking the governor of New York.
 
-_The Independent_ wrote: "It is unclear why the president felt the need to tweet about the health of the North Korean dictator."
+_The Independent_ wrote: "It is unclear why the president felt the need to tweet about the health of the North Korean dictator ..."
 
 The absurdity is the bulletin. The president of the United States vouches for the health of the ruler of North Korea, and adds a word of admiration, on the day after a book showed how fond of him he was.
 
@@ -30,9 +30,9 @@ He posted it at 8:45 in the morning. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_1256696015702425600
 
-Why it fits: Absurdity: he is glad, "for one," that the dictator is well.
+Why it fits: Absurdity: he is glad, "for one," that someone is back and well.
 
-He posted it on the afternoon of May 2, 2020, with a link. This is the whole post.
+He posted it on the afternoon of May 2, 2020, with a link. The post names no one. We take it to be about Kim, and did not open the link. This is the whole post.
 
 > Trump: I, for one, am glad to see he is back, and well! https://t.co/mIWVeRMnOJ
 
