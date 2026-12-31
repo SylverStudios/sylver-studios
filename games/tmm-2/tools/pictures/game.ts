@@ -90,7 +90,17 @@ export class Game {
   /** Opens a build of the game at `url` with a save, or with none. */
   static async open(
     context: BrowserContext,
-    { url, size, save }: { url: string; size: Size; save: Save | null },
+    {
+      url,
+      size,
+      save,
+      says,
+    }: {
+      url: string;
+      size: Size;
+      save: Save | null;
+      says?: readonly [was: string, now: string] | undefined;
+    },
   ): Promise<Game> {
     const game = new Game(await context.newPage(), size);
     const raw = save && JSON.stringify({ version: 1, savedAt: NOW, state: save });
@@ -102,6 +112,20 @@ export class Game {
         }
       }
     }, raw);
+    if (says) {
+      let found = false;
+      await game.page.route("**/*.js", async (route) => {
+        const response = await route.fetch();
+        const code = await response.text();
+        found ||= code.includes(says[0]);
+        await route.fulfill({ response, body: code.replaceAll(...says) });
+      });
+      game.page.once("load", () => {
+        if (!found) {
+          game.errors.push(`The game does not say "${says[0]}" anywhere.`);
+        }
+      });
+    }
     await game.page.goto(url);
     await game.page.evaluate(() => window.stopwatch.ready());
     return game;

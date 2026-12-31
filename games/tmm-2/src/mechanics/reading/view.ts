@@ -681,8 +681,6 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         asleep,
         covered: floor.taken || isCounting(state),
         over: opened(),
-        hint: tips.bounds,
-        mouse,
         crowded: live.length > 0,
       });
       sayGoodbye();

@@ -5,13 +5,14 @@ import { ERAS } from "../../economy/eras.ts";
 import type { Rect } from "../../layout.ts";
 import type { Stage } from "../../stage/stage.ts";
 import type { Page } from "../../ui/overlays.ts";
+import { BAR, Scroller } from "../../ui/scroller.ts";
 import { markAt } from "../../ui/mark.ts";
 import { pager } from "../../ui/pager.ts";
 import { dilemmaOf } from "../works/dilemmas.ts";
 import { CHAPTERS, chapterOf, entryOf, readingOf } from "./readings.ts";
 import type { Chapter, Item, Reading } from "./readings.ts";
 import { read, reading } from "./model.ts";
-import { PAPER, print } from "./sheet.ts";
+import { PAPER, print, strip, STRIP } from "./sheet.ts";
 
 const TAB = 17;
 const HEAD = 15;
@@ -91,8 +92,8 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
   });
 }
 
-/** Where it can be looked up, in one button for each site, and the row at the foot that turns the page. */
-const LINK = { row: 19, tall: 18, head: 14, foot: 16 };
+/** Where it can be looked up, in one button for each site. */
+const LINK = { row: 19, tall: 18, head: 14 };
 const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
 
 export interface Book {
@@ -102,12 +103,11 @@ export interface Book {
 
 /** RECEIPTS: everything he bought, everything he decided and what came of it, and how everybody left. `holds` is for what is still on its way there. */
 export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
-  const { scene, audio, overlays } = stage;
+  const { scene, audio, overlays, settings } = stage;
+  const scroller = new Scroller(scene, audio, settings);
   let chapter: Chapter = "bought";
   let open: number | null = null;
   let sheet = 0;
-  /** Where one page does not hold a story with its sources, whether he is looking at those. */
-  let turned = false;
   let wanted: string | null = null;
   const unreadNow = (): ReadonlyArray<string> =>
     reading.of(stage.state).unread.filter((id) => !holds(id));
@@ -129,7 +129,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     ) => add(scene.add.bitmapText(x, y, font, words).setTint(tint));
     const go = (where: number | null): void => {
       open = where;
-      turned = false;
+      scroller.reset();
       const opened = where === null ? undefined : all[where];
       stage.reads((state) => (opened ? read(state, opened.id) : state));
       audio.play("ui-press", 0.4);
@@ -214,75 +214,65 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     };
 
     const showPage = (words: Reading): void => {
-      const { sources } = words;
-      const sites = [...new Map(sources.map((url) => [url, siteOf(url)]))];
+      const sites = [...new Map(words.sources.map((url) => [url, siteOf(url)]))];
       const need = LINK.head + Math.ceil(sites.length / 2) * LINK.row;
-      const room = inner.height - HEAD;
-      const top = inner.y + HEAD;
-      const foot = inner.y + inner.height - 12;
-      const cite = (y: number): void => {
-        say(inner.x + 8, y, "SOURCES", PALETTE.crimson, "label-plain");
-        const wide = Math.floor((inner.width - 16) / 2);
+      const view = {
+        x: inner.x,
+        y: inner.y + HEAD + STRIP,
+        width: inner.width,
+        height: inner.height - HEAD - STRIP,
+      };
+      const write = (x: number, y: number, says: string, tint: number) =>
+        scene.add.bitmapText(x, y, "label-plain", says).setTint(tint);
+      /** The links, from so far down the page. */
+      const cite = (y: number, across: number) => {
+        const wide = Math.floor((across - 16) / 2);
         const most = Math.floor((wide - 20) / LETTER);
-        sites.forEach(([url, site], i) => {
-          const x = inner.x + 8 + (i % 2) * wide;
+        const links = sites.map(([url, site], i) => {
+          const x = 8 + (i % 2) * wide;
           const at = y + LINK.head - 2 + Math.floor(i / 2) * LINK.row;
           const name = site.length > most ? `${site.slice(0, most - 2)}..` : site;
-          add(
-            scene.add
-              .rectangle(x, at, wide - 4, LINK.tall - 1, 0xe9_e0_ca)
-              .setOrigin(0)
-              .setStrokeStyle(1, 0xc9_bf_a6),
-          );
-          say(x + 4, at + 5, name.toUpperCase(), PALETTE.ink, "label-plain");
-          say(x + wide - 13, at + 5, ">", PALETTE.crimson, "label-plain");
-          // A browser opens a page only for a finger that has been lifted.
-          add(
-            scene.add
-              .zone(x, at, wide - 4, LINK.tall)
-              .setOrigin(0)
-              .setInteractive({ useHandCursor: true })
-              .on("pointerup", () => window.open(url, "_blank", "noopener")),
-          );
+          return {
+            art: [
+              scene.add
+                .rectangle(x, at, wide - 4, LINK.tall - 1, 0xe9_e0_ca)
+                .setOrigin(0)
+                .setStrokeStyle(1, 0xc9_bf_a6),
+              write(x + 4, at + 5, name.toUpperCase(), PALETTE.ink),
+              write(x + wide - 13, at + 5, ">", PALETTE.crimson),
+            ],
+            press: {
+              x,
+              y: at,
+              width: wide - 4,
+              height: LINK.tall,
+              act: () => void window.open(url, "_blank", "noopener"),
+            },
+          };
         });
+        return {
+          art: [write(8, y, "SOURCES", PALETTE.crimson), ...links.flatMap(({ art }) => art)],
+          presses: links.map(({ press }) => press),
+        };
       };
-      const flip = (label: Phaser.GameObjects.BitmapText, right: boolean): void => {
-        const x = right ? edge - 8 : inner.x + 8;
-        label.setPosition(x, foot).setOrigin(right ? 1 : 0, 0);
-        press({ x: right ? edge - 100 : area.x, y: foot - 12, width: 100, height: 30 }, () => {
-          turned = !turned;
-          audio.play("ui-press", 0.4);
-          overlays.build();
-        });
-      };
-      const lay = (what: Reading, tallest: number) => {
-        const sheet = print(scene, what, inner.width, tallest);
-        if (sheet.height <= tallest) {
-          add(sheet.root.setPosition(inner.x, top));
-          return sheet.height;
-        }
-        sheet.root.destroy();
-        return null;
-      };
-      const whole = turned ? null : lay(words, room - need);
-      if (whole !== null) {
-        cite(top + whole + 3);
-        return;
+      const most = view.height + STRIP - need;
+      let across = inner.width;
+      let story = print(scene, words, across, most);
+      if (story.height > most) {
+        // It has to be scrolled, so there is no need to crowd it.
+        story.root.destroy();
+        across -= BAR;
+        story = print(scene, words, across, Infinity);
       }
-      // On two pages: the story and then its sources, or the end of the story with those.
-      const least = room - LINK.foot;
-      const { parts, kicker, title } = words;
-      const { root, height } = print(scene, words, inner.width, least);
-      root.destroy();
-      const splits = height > least;
-      if (turned) {
-        const rest = { kicker, title, parts: parts.slice(-1), sources };
-        cite(top + (splits ? (lay(rest, least - need) ?? 0) + 3 : 4));
-        flip(say(0, 0, "< BACK", PALETTE.crimson, "label-plain"), false);
-        return;
-      }
-      lay(splits ? { ...words, parts: parts.slice(0, -1) } : words, least);
-      flip(say(0, 0, splits ? "MORE >" : "SOURCES >", PALETTE.crimson, "label-plain"), true);
+      const end = story.height - STRIP;
+      const { art, presses } = cite(end + 3, across);
+      const tall = across === inner.width ? view.height : end + need + 5;
+      scroller.show(card, view, {
+        parts: [story.root.setY(-STRIP), ...art],
+        tall,
+        presses,
+      });
+      add(strip(scene, words.kicker, inner.width).setPosition(inner.x, inner.y + HEAD));
     };
     const one = open === null ? undefined : all[open];
     if (open !== null && one) {
@@ -292,7 +282,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
         turn(open, 1, go);
       }
       showPage(one.reading);
-      return;
+      return (ms) => scroller.update(ms);
     }
 
     if (all.length === 0) {
@@ -345,6 +335,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     });
   };
   overlays.fill("receipts", page, {
+    key: (key) => scroller.key(key),
     unread: () => unreadNow().length,
     // At the list he looked at last, unless only another has something new.
     opens: () => {
@@ -353,7 +344,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
         chapter = chapters.at(-1) ?? chapter;
       }
       open = null;
-      turned = false;
+      scroller.reset();
       sheet = 0;
       if (wanted !== null) {
         const line = entryOf(wanted);

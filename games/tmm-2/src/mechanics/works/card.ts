@@ -7,12 +7,13 @@ import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
 import type { Stage } from "../../stage/stage.ts";
 import { ARROW, drawSign } from "../../ui/arrow.ts";
+import { cropped } from "../../ui/crop.ts";
+import { Roll } from "../../ui/roll.ts";
 import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "../reading/portrait.ts";
 import type { Picture } from "../reading/readings.ts";
 import { medallion } from "./buff-tray.ts";
-import { Roll } from "./roll.ts";
 import { figureOf } from "./words.ts";
 import type { Change } from "./words.ts";
 
@@ -182,7 +183,7 @@ export class Card {
           }
         }),
     );
-    this.back = this.cutOff([this.stock, this.tear]);
+    this.back = this.cutOff([this.stock, this.tear], () => this.told !== null);
     this.body = this.cutOff([
       this.portrait.root,
       this.said,
@@ -427,25 +428,16 @@ export class Card {
   }
 
   /** What is past either end of the card is not drawn. */
-  private cutOff(parts: Array<Phaser.GameObjects.GameObject>): Phaser.GameObjects.Container {
-    const { scene } = this;
-    const all = scene.add.container(0, 0, parts);
-    all.addRenderStep((renderer, object, context, matrix, step = 0, list, at) => {
-      const { foot } = this;
-      if (foot === null || (all === this.back && !this.told)) {
-        all.renderWebGLStep(renderer, object, context, matrix, step + 1, list, at);
-        return;
-      }
-      const { y, scale } = this.root;
-      const cut = context.getClone();
-      const top = Math.round(y + (this.page.y + STRIP) * scale);
-      cut.setScissorBox(0, top, scene.scale.width, Math.round((foot - STRIP) * scale));
-      cut.setScissorEnable(true);
-      cut.use();
-      all.renderWebGLStep(renderer, object, cut, matrix, step + 1, list, at);
-      cut.release();
-    }, 0);
-    return all;
+  private cutOff(
+    parts: Array<Phaser.GameObjects.GameObject>,
+    moves: () => boolean = () => true,
+  ): Phaser.GameObjects.Container {
+    return cropped(this.scene, parts, () => {
+      const { foot, root, page } = this;
+      return foot === null || !moves()
+        ? null
+        : { top: root.y + (page.y + STRIP) * root.scale, height: (foot - STRIP) * root.scale };
+    });
   }
 
   /** `act` is what a press there does, once it is plain that it is a press. */

@@ -160,16 +160,8 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
   ["mechanics/visitors/words/KINDS#3", ["While it lasts", "seek/notes/property"]],
   ["mechanics/reading/readings/readingOf/parts/head#1", ["Its story", "story/golden/shore-haven"]],
   [
-    "mechanics/reading/book/receipts/page/showPage#1",
-    ["On its second page", "seek/sources/decision/oil-dinner/0/0"],
-  ],
-  [
-    "mechanics/reading/book/receipts/page/showPage#2",
-    ["Its page, on a phone", `seek/receipt/decision/trump-village/1/0${PHONE}`],
-  ],
-  [
-    "mechanics/reading/book/receipts/page/showPage#3",
-    ["Its page", "seek/receipt/decision/oil-dinner/0/0"],
+    "mechanics/reading/book/receipts/page/showPage/cite/art",
+    ["Its page", "seek/receipt/decision/taj-mahal/0/0"],
   ],
   ["mechanics/works/words/offers#1", ["For sale", "shop/trump-the-game"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],

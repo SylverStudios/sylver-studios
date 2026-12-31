@@ -870,8 +870,8 @@ export class GameScene extends Phaser.Scene {
       if (this.overlays.open) {
         if (event.key === "Escape") {
           this.overlays.close();
-        } else if (!event.repeat) {
-          this.overlays.key(event.key);
+        } else {
+          this.overlays.key(event.key, event.repeat);
         }
         return;
       }

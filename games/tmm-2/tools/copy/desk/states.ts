@@ -11,7 +11,6 @@ import { asPlaytest } from "../../../src/playtest/playtest.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hook } from "./hook.ts";
 import { openRow } from "./receipts.ts";
 
 type State = (actor: Actor, args: ReadonlyArray<string>) => Promise<void>;
@@ -502,15 +501,6 @@ export const STATES: States = {
   async receipt(actor, ids) {
     await STATES["receipts"]?.(actor, ids);
     await openRow(actor);
-  },
-  /** The second page of that, where one does not hold it. */
-  async sources(actor, ids) {
-    await STATES["receipt"]?.(actor, ids);
-    const says = "code/mechanics/reading/book/receipts/page/showPage#";
-    if (!(await actor.pressWords(hook.edits[`${says}3`] ?? "SOURCES >"))) {
-      await actor.pressWords(hook.edits[`${says}2`] ?? "MORE >");
-    }
-    await actor.play(0.2);
   },
   async moment(actor, ids) {
     await actor.begin(halfway("second-term", { gone: [] }));

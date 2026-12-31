@@ -40,7 +40,7 @@ export interface Opening {
   /** How much of what it holds he has not had open. */
   unread?: () => number;
   /** Hears every key but Escape while it is open. */
-  key?: (key: string) => void;
+  key?: (key: string, repeat: boolean) => void;
 }
 
 const MOST = { width: 420, height: 300 };
@@ -74,9 +74,9 @@ export class Overlays {
     return this.pages.get(id)?.unread?.() ?? 0;
   }
 
-  key(key: string): void {
+  key(key: string, repeat: boolean): void {
     if (this.showing) {
-      this.pages.get(this.showing)?.key?.(key);
+      this.pages.get(this.showing)?.key?.(key, repeat);
     }
   }
 

@@ -904,7 +904,6 @@ test(
     await play(page, 1);
     await page.keyboard.press("1");
     await play(page, 2);
-    await page.mouse.move(...(await stripOf(page))[0].tear);
     await page.keyboard.press("0");
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("1");
@@ -914,17 +913,15 @@ test(
     assert.equal(all.length, 4, "three wait behind it, and no more");
     const [, , , , last] = await unread();
     assert.ok(!all.includes(last), "the next goes straight to RECEIPTS");
-    await play(page, 30);
-    assert.deepEqual(await up(), all, "it stays while it is pointed at");
-    await page.mouse.move(150, 420);
-    await play(page, 16);
-    assert.deepEqual(await up(), all.slice(1), "then it tears itself off");
-    assert.ok((await unread()).includes(all[0]), "and has not been read");
-    await play(page, 2);
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("Space");
+      await play(page, 40);
+    }
+    assert.deepEqual(await up(), all, "none leaves by itself");
     await page.keyboard.press("Enter");
     await play(page, 2);
-    assert.deepEqual(await up(), all.slice(2), "ENTER tears it off");
-    assert.ok(!(await unread()).includes(all[1]), "which counts as read");
+    assert.deepEqual(await up(), all.slice(1), "ENTER tears it off");
+    assert.ok(!(await unread()).includes(all[0]), "which counts as read");
     const { clicks } = await savedState(page);
     await page.mouse.click(...(await stripOf(page))[0].more);
     await play(page, 1);
@@ -932,7 +929,52 @@ test(
     assert.equal((await savedState(page)).clicks, clicks, "MORE opens a page over the game");
     await page.keyboard.press("Escape");
     await play(page, 2);
-    assert.deepEqual(await up(), all.slice(3));
+    assert.deepEqual(await up(), all.slice(2));
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
+  "a page of RECEIPTS that is too long scrolls to its sources",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 390, height: 664 },
+      { version: 1, savedAt: Date.now(), state: SCENES["page-longest"].save },
+      { scale: 3, hasTouch: true, isMobile: true },
+    );
+    const SOURCE = [240, 495];
+    await page.evaluate(() => {
+      window.opened = [];
+      window.open = (link) => window.opened.push(link);
+    });
+    const links = () => page.evaluate(() => window.opened.length);
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+    await play(page, 0.5);
+    await page.touchscreen.tap(110, 246);
+    await play(page, 0.5);
+    await page.touchscreen.tap(...SOURCE);
+    await play(page, 0.2);
+    assert.equal(await links(), 0, "they are further down");
+    const touch = await context.newCDPSession(page);
+    const send = (type, y) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 240, y }] : [] });
+    for (let i = 0; i < 3; i++) {
+      await send("touchStart", 495);
+      for (let y = 495; y >= 295; y -= 40) {
+        await send("touchMove", y);
+        await play(page, 0.05);
+      }
+      await send("touchEnd");
+      await play(page, 1);
+    }
+    assert.equal(await links(), 0, "a finger that moves the page presses nothing on it");
+    await page.touchscreen.tap(...SOURCE);
+    await play(page, 0.2);
+    assert.equal(await links(), 1);
     assert.deepEqual(errors, []);
     await context.close();
   },

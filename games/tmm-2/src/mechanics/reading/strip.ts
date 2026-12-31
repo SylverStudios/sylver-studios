@@ -5,7 +5,6 @@ import { DEPTH } from "../../juice/juice.ts";
 import { centerOf, dockButton, grown, overlap } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
 import type { Stage } from "../../stage/stage.ts";
-import { GIDDY } from "../../ui/trump.ts";
 import { FLIES, send, TAKES } from "./flight.ts";
 import { read } from "./model.ts";
 import { cutPaper, perforate, write } from "./paper.ts";
@@ -30,12 +29,6 @@ const FULL = { ms: 900, step: 150 };
 const LAND_MS = 260;
 /** From one that finds the printer full to the next. */
 const APART_MS = 300;
-/** The excitement at which he counts as let go of again. It is under that at which nothing prints, or the paper would go up and down. */
-const CALMER = GIDDY.cheers - 0.1;
-/** How long it hangs on a phone once he has unrolled it. */
-const UNROLLED_MS = 9000;
-/** A finger down for longer than this was keeping it there, not pressing it. */
-const HOLD_MS = 380;
 const GRAY = 0x8a_80_78;
 const DARK = 0x4a_2a_1a;
 const LIGHTS = [
@@ -44,14 +37,10 @@ const LIGHTS = [
   { x: 27, width: 30 },
 ];
 
-/** Time enough to read it twice. */
-const readMs = ({ text }: Slip): number => 3000 + text.length * 100;
-
 interface Printed extends Slip {
   item: Item;
   lines: ReadonlyArray<string>;
   height: number;
-  leftMs: number;
 }
 
 type Ask = "tear" | "more";
@@ -62,9 +51,6 @@ export interface Now {
   covered: boolean;
   /** Whatever is open over the map. The paper is never half behind it. */
   over: ReadonlyArray<Rect>;
-  /** What is in front of it only while it is pointed at. */
-  hint: Rect | null;
-  mouse: { worldX: number; worldY: number } | null;
   /** A few words about something else are on the map. On a phone they need the room. */
   crowded: boolean;
 }
@@ -95,21 +81,19 @@ interface Ways {
   uncrowd: () => void;
 }
 
-/** Everything he buys and everything that happens to him, on one strip of receipt paper. He tears one off, or it does so itself once he has had the time to read it and another waits. */
+/** Everything he buys and everything that happens to him, on one strip of receipt paper. Each stays until he tears it off. */
 export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   const { scene, audio, settings, tips } = stage;
   let layout: Layout | null = null;
   let slips: ReadonlyArray<Printed> = [];
-  /** What happened while there was no reading it. */
-  let held: ReadonlyArray<Item> = [];
+  /** What has happened and is not printed yet, because the paper is moving or out of the way. */
+  let coming: ReadonlyArray<Item> = [];
   const aboard = new Set<string>();
   /** Where the cut line is, below the slot. */
   let cut = 0;
   let speed = SPEED.print;
-  let rolled = false;
   let away = false;
   let crowded = false;
-  let holding = false;
   let moving = false;
   /** What is left of each: the light for one that has landed, that for a full printer, and the wait before the next. */
   let landedMs = 0;
@@ -117,7 +101,6 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   let restMs = 0;
   let apartMs = 0;
   let asked: Ask | null = null;
-  let finger: Phaser.Input.Pointer | null = null;
   let bounds: Rect | null = null;
   let drawn = "";
 
@@ -139,20 +122,10 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   const art = scene.add.container(0, 0);
   const zoneFor = (act: Ask) => {
     const zone = scene.add.zone(0, 0, 1, 1).setOrigin(0).setInteractive({ useHandCursor: true });
-    return zone
-      .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-        tips.take(pointer);
-        if (pointer.wasTouch) {
-          finger = pointer;
-        } else {
-          asked = act;
-        }
-      })
-      .on("pointerup", (pointer: Phaser.Input.Pointer) => {
-        if (finger === pointer && pointer.upTime - pointer.downTime < HOLD_MS) {
-          asked = act;
-        }
-      });
+    return zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      tips.take(pointer);
+      asked = act;
+    });
   };
   const paperZone = zoneFor("tear");
   const moreZone = zoneFor("more");
@@ -167,7 +140,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     text.destroy();
     return (wrappedText || words).split("\n").map((each) => each.trim());
   };
-  const printed = (item: Item, slip: Slip, leftMs: number): Printed => {
+  const printed = (item: Item, slip: Slip): Printed => {
     const lines = wrap(slip.text, spot().width - FIT.pad * 2);
     const sums = slip.sum === "" ? 0 : slip.sum.split("\n").length;
     return {
@@ -175,18 +148,16 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       item,
       lines,
       height: FIT.body + 1 + lines.length * FIT.line + sums * FIT.sum + FIT.foot,
-      leftMs,
     };
   };
 
-  const isRolled = (): boolean => rolled || crowded;
   const tail = (): number => (slips.length > 1 ? PEEK.first + (slips.length - 2) * PEEK.more : 0);
   const goal = (): number => {
     const [first] = slips;
     if (!first) {
       return 0;
     }
-    return away ? -first.height - 3 : isRolled() ? FIT.rolled - first.height : tail();
+    return away ? -first.height - 3 : crowded ? FIT.rolled - first.height : tail();
   };
   const hangs = (to: number): Rect | null => {
     const [first] = slips;
@@ -260,7 +231,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       }
       perforate(g, { x, y, width }, 0x7a_6e_64);
     }
-    if (isRolled()) {
+    if (crowded) {
       const at = { x: x + FIT.pad, y: bottom - FIT.footAt };
       art.add(write(scene, at, "label-plain", PALETTE.crimson, first.name.toUpperCase()));
     } else {
@@ -306,15 +277,9 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     // The one that says FULL goes off and on again three times when one is turned away.
     const blinks = !calm() && Math.floor(fullMs / FULL.step) % 2 === 1;
     const lit = asleep ? 0 : blinks ? Math.min(waiting, WAITS - 1) : waiting;
-    const lamp = asleep
-      ? DARK
-      : landedMs > 0 || moving
-        ? PALETTE.green
-        : holding && held.length > 0
-          ? PALETTE.gold
-          : DARK;
+    const lamp = asleep ? DARK : landedMs > 0 || moving ? PALETTE.green : DARK;
     const names = slips.map(({ item }) => item.id).join(" ");
-    const now = [line, names, isRolled(), lit, lamp].join();
+    const now = [line, names, crowded, lit, lamp].join();
     if (now === drawn) {
       return;
     }
@@ -322,7 +287,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     art.removeAll(true);
     bounds = hangs(line);
     paperZone.input!.enabled = bounds !== null;
-    moreZone.input!.enabled = bounds !== null && !isRolled();
+    moreZone.input!.enabled = bounds !== null && !crowded;
     if (first && bounds) {
       drawPaper(first, line);
     }
@@ -409,33 +374,28 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       turnAway(item, slip);
       return;
     }
-    const one = printed(item, slip, readMs(slip));
+    const one = printed(item, slip);
     if (slips.length === 0) {
       cut = -one.height;
       speed = SPEED.print;
-      rolled = false;
       audio.play("reading/print", 0.22);
     } else {
       // One that is still coming out goes on as fast as it was.
-      speed = cut < 0 && !isRolled() ? speed : SPEED.shift;
+      speed = cut < 0 && !crowded ? speed : SPEED.shift;
       audio.play("reading/feed", 0.16);
     }
     slips = [...slips, one];
   };
 
-  const tearOff = (byHim: boolean): void => {
+  const tearOff = (): void => {
     const [first, ...rest] = slips;
     if (!first) {
       return;
     }
-    if (byHim) {
-      stage.note((state) => read(state, first.item.id));
-    }
+    stage.note((state) => read(state, first.item.id));
     audio.play("reading/tear", 0.3);
     fly(first);
     slips = rest;
-    rolled = false;
-    finger = null;
     speed = SPEED.print;
     const [next] = rest;
     // Its name was just above the cut line, so that is where its foot is now.
@@ -451,14 +411,12 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     if (!first) {
       return;
     }
-    if (isRolled()) {
+    if (crowded) {
       uncrowd();
-      rolled = false;
       speed = SPEED.wind;
-      slips = [{ ...first, leftMs: UNROLLED_MS }, ...slips.slice(1)];
       return;
     }
-    tearOff(true);
+    tearOff();
     if (ask === "more") {
       file(first.item);
     }
@@ -467,7 +425,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   /** Moves the paper to where it belongs. */
   const wind = (ms: number): void => {
     const to = goal();
-    if (away || isRolled()) {
+    if (away || crowded) {
       speed = SPEED.wind;
     }
     const step = (ms * speed) / 1000;
@@ -477,28 +435,6 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       cut = cut < to ? Math.min(to, cut + step) : Math.max(to, cut - step);
     }
     moving = slips.length > 0 && cut !== to;
-  };
-
-  /** The time he has for the one that hangs there runs out. */
-  const runOut = (ms: number): void => {
-    const [first, ...rest] = slips;
-    if (!first) {
-      return;
-    }
-    if (isRolled()) {
-      // Rolled up with another behind it, it has had its time.
-      if (rolled && !crowded && rest.length > 0) {
-        tearOff(false);
-      }
-      return;
-    }
-    const leftMs = first.leftMs - ms;
-    slips = [{ ...first, leftMs }, ...rest];
-    if (leftMs <= 0 && rest.length > 0) {
-      tearOff(false);
-    } else if (leftMs <= 0) {
-      rolled = tall();
-    }
   };
 
   return {
@@ -514,14 +450,14 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
         return false;
       }
       aboard.add(item.id);
-      held = [...held, item];
+      coming = [...coming, item];
       return true;
     },
     crowd(now) {
       crowded = now && tall();
     },
     tear() {
-      if (!bounds || away || isRolled()) {
+      if (!bounds || away || crowded) {
         return false;
       }
       asked = "tear";
@@ -529,64 +465,48 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
     },
     place(spots) {
       layout = spots;
-      slips = slips.map((one) => printed(one.item, one, one.leftMs));
+      slips = slips.map((one) => printed(one.item, one));
       cut = goal();
       drawn = "";
       draw(false);
     },
     empty() {
       slips = [];
-      held = [];
+      coming = [];
       aboard.clear();
       cut = 0;
-      rolled = false;
       asked = null;
-      finger = null;
       if (layout) {
         draw(false);
       }
     },
-    update(ms, { asleep, covered, over, hint, mouse, crowded: others }) {
+    update(ms, { asleep, covered, over, crowded: others }) {
       if (!asleep) {
         landedMs = Math.max(0, landedMs - ms);
         fullMs = Math.max(0, fullMs - ms);
         restMs = Math.max(0, restMs - ms);
         apartMs = Math.max(0, apartMs - ms);
         crowded = others && tall();
-        const { excitement } = stage.trump;
-        holding = excitement >= (holding ? CALMER : GIDDY.cheers);
         const [first] = slips;
-        const area = first && hangs(isRolled() ? FIT.rolled - first.height : tail());
+        const area = first && hangs(crowded ? FIT.rolled - first.height : tail());
         const buried = area ? over.some((each) => overlap(grown(each, 4), area)) : false;
-        away = covered || buried || (tall() && holding);
+        away = covered || buried;
         if (asked && !covered) {
           answer(asked);
         }
-        if (!finger?.isDown) {
-          finger = null;
-        }
-        const still = !away && !holding;
-        if (still && !moving && restMs === 0 && apartMs === 0 && held.length > 0) {
-          const [item, ...rest] = held;
-          held = rest;
-          print(item!);
+        const [next, ...later] = coming;
+        if (next && !away && !moving && restMs === 0 && apartMs === 0) {
+          coming = later;
+          print(next);
         }
         wind(ms);
-        const pointed =
-          bounds !== null &&
-          mouse !== null &&
-          overlap(bounds, { x: mouse.worldX, y: mouse.worldY, width: 0.1, height: 0.1 });
-        const behind = bounds !== null && hint !== null && overlap(bounds, hint);
-        if (still && !moving && !pointed && !behind && finger === null) {
-          runOut(ms);
-        }
       }
       asked = null;
       draw(asleep);
       const [first, ...rest] = slips;
       const { x, width } = spot();
       const foot = bounds ? Math.round(bounds.y + bounds.height - 11) : 0;
-      const ready = first && bounds && !away && !moving && !isRolled();
+      const ready = first && bounds && !away && !moving && !crowded;
       document.body.dataset.strip = [
         ...(first
           ? [ready ? `${first.item.id}@${x + 22},${foot}@${x + width - 22},${foot}` : first.item.id]

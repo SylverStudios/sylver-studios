@@ -24,8 +24,8 @@ async function take(
   { scene, size }: Shot,
   looks: boolean,
 ): Promise<Buffer> {
-  const { save, steps, shows, about }: Scene = SCENES[scene];
-  const game = await Game.open(context, { url, size, save });
+  const { save, says, steps, shows, about }: Scene = SCENES[scene];
+  const game = await Game.open(context, { url, size, save, says });
   const { era } = (await game.seen()).state;
   const wanted = save?.era ?? "trust-fund-kid";
   if (era !== wanted) {

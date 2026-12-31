@@ -25,7 +25,7 @@ import { upgradeFor } from "../../../src/mechanics/works/upgrades.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hasWords, textsOf } from "./look.ts";
+import { hasWords, pageOf, textsOf } from "./look.ts";
 import type { Asked } from "./stage.ts";
 import { openRow } from "./receipts.ts";
 import { STATES } from "./states.ts";
@@ -73,6 +73,24 @@ async function turnTo(actor: Actor, text: string): Promise<void> {
     }
     scene["views"].firstKey("arrowdown", false);
     await actor.play(0.25);
+  }
+}
+
+/** Scrolls a page of RECEIPTS until the first of the words is in sight. */
+async function turnPageTo(actor: Actor, text: string): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    const page = pageOf();
+    const seen = page?.window;
+    const at = textsOf(actor.scene).find((each) => hasWords(each.text, text))?.rect;
+    if (!page || !seen || !at) {
+      return;
+    }
+    const whole = at.y + at.height <= seen.y + seen.height;
+    if (whole || at.y <= seen.y + 30) {
+      return;
+    }
+    page.key("ArrowDown");
+    await actor.play(0.1);
   }
 }
 
@@ -555,5 +573,6 @@ export async function act(actor: Actor, asked: Asked): Promise<number | null> {
   if (name !== "loading" && !isUp(actor, asked.text)) {
     await actor.ask(asked.id, asked.text);
   }
+  await turnPageTo(actor, asked.text);
   return stays ?? null;
 }
