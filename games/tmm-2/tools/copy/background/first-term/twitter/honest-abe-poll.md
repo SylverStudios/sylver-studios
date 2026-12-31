@@ -10,9 +10,9 @@ In the summer of 2018 Trump was popular with Republicans. His approval within hi
 
 PolitiFact rated it False. Gallup had him at 87 percent among Republicans on his 500th day, which was higher than any president since the war but one: George W. Bush stood at 96 percent with Republicans after the attacks of September 11. As for Lincoln, PolitiFact wrote, "There were no scientific opinion polls in Lincoln's day." Gallup began polling in 1935.
 
-Trump said it again to the British newspaper _The Sun_: "a poll just came out that I am the most popular person in the history of the Republican Party. Beating Lincoln. I beat our Honest Abe."
+He had said it before. On July 13 he told the British newspaper _The Sun_: "a poll just came out that I am the most popular person in the history of the Republican Party. Beating Lincoln. I beat our Honest Abe."
 
-The absurdity is the opponent. He claims to have beaten in the polls a president who governed before there were any.
+The absurdity is the opponent. He claims to have beaten in the polls a president who governed before there were any scientific ones.
 
 ## In his words
 
@@ -36,7 +36,7 @@ He posted it in October 2020. This is the whole post.
 
 #### I beat our Honest Abe.
 
-- Date: 2018-07
+- Date: 2018-07-13
 - Where: An interview with The Sun
 - Source: https://politifact.com/factchecks/2018/jul/30/donald-trump/has-donald-trump-had-highest-poll-numbers-any-gop/
 
@@ -48,7 +48,7 @@ He was telling the paper about his standing with Republicans.
 
 ## In doubt
 
-- PolitiFact places the interview with The Sun three days after the post. The interview itself was not opened, and its date was not confirmed.
+- PolitiFact dates the interview with The Sun to July 13, 2018, sixteen days before the post. The interview itself was not opened.
 - Which poll he meant was not found.
 
 ## Sources

@@ -12,7 +12,7 @@ Clinton's spokeswoman wrote the next morning that the campaign would not respond
 
 That evening, from 7:47, Trump posted four times about the word. It was "not vulgar," he wrote. It "meant beaten badly." A radio host, he wrote, had once used it about the 1984 election. The line in the game is the third of the four.
 
-The absurdity is the defense. He turned a word for a penis into a verb, used it about a woman, and then blamed the press for giving it a "false meaning."
+The absurdity is the defense. He used a word for a penis as a verb about a woman, and then blamed the press for giving it a "false meaning."
 
 ## In his words
 
@@ -42,7 +42,7 @@ He posted it at 7:47, the first of the four. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_679506175239532545
 
-Why it fits: Absurdity: almost three hours later he was still explaining it, and now the word is "often used" in politics.
+Why it fits: Absurdity: almost three hours later he was still explaining it, and now it is an "Often used word in politics!"
 
 He posted it at 10:37 that night. This is the whole post.
 

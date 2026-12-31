@@ -7,13 +7,13 @@
 
 ## What happened
 
-Michael Wolff's book _Fire and Fury_ came out in the first week of January 2018. It showed a president whose competence was doubted by his own aides.
+Michael Wolff's book _Fire and Fury_ had just come out. It showed a president whose competence was doubted by his own aides.
 
 Trump was at Camp David that weekend for a meeting with Republican leaders and his cabinet. On Saturday morning, January 6, he answered the book in three posts. The first said that his critics were "screaming mental stability and intelligence." The second and third hold the two lines in the game.
 
 A few hours later he took the question from reporters. "I went to the best colleges for college," he said. "I had a situation where I was a very excellent student, came out, made billions and billions of dollars, became one of the top business people, went to television and for 10 years was a tremendous success, as you probably have heard, ran for president one time and won." He called the book "a work of fiction."
 
-The absurdity is the defense. Accused of being unstable, he answered at 7:27 on a Saturday morning with three posts that certified his own genius.
+The absurdity is the defense. Accused of being unstable, he answered from 7:19 on a Saturday morning with three posts that certified his own genius.
 
 ## In his words
 
@@ -56,5 +56,5 @@ A reporter had asked about the doubts that the book raised.
 - [The second post in the game, January 6, 2018](https://trump.fm/post/x_949619270631256000)
 - [His post of January 6, 2018](https://trump.fm/post/x_949616329463615500)
 - [His post of January 7, 2018](https://trump.fm/post/x_950014185299210200)
-- [The Associated Press at PBS NewsHour, January 6, 2018](https://www.pbs.org/newshour/politics/trump-says-hes-like-really-smart-a-very-stable-genius)
+- [PBS NewsHour, January 6, 2018](https://www.pbs.org/newshour/politics/trump-says-hes-like-really-smart-a-very-stable-genius)
 - [NPR, January 6, 2018](https://www.npr.org/sections/thetwo-way/2018/01/06/576204103/a-very-stable-genius-trump-responds-to-renewed-criticism-of-his-mental-state)

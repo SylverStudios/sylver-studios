@@ -10,7 +10,7 @@ At 12:06 in the morning of Wednesday, May 31, 2017, the president posted the lin
 
 Then he posted nothing more. The post stayed up for nearly six hours. ABC News counted more than 105,000 retweets and more than 148,000 likes, and "#covfefe" led Twitter's list of trending topics overnight.
 
-Just after six he posted again: "Who can figure out the true meaning of 'covfefe' ??? Enjoy!" Minutes later the first post was deleted.
+By 5:48, the _Washington Post_ wrote, the post had been deleted. At 6:09 he posted again: "Who can figure out the true meaning of 'covfefe' ??? Enjoy!"
 
 Later that day a reporter asked the press secretary, Sean Spicer, about it. He would not say that it was a typo. "The president and a small group of people know exactly what he meant," Spicer said. The reporters laughed.
 
@@ -32,7 +32,7 @@ He posted it at 12:06 on a Wednesday morning and left it up for nearly six hours
 
 Why it fits: Absurdity: six hours later he turned his own slip into a riddle for the country.
 
-He posted it at 6:09 that morning, minutes before the first post was deleted. This is the whole post.
+He posted it at 6:09 that morning, after the first post had been taken down. This is the whole post.
 
 > Trump: Who can figure out the true meaning of "covfefe" ??? Enjoy!
 
@@ -44,7 +44,7 @@ He posted it at 6:09 that morning, minutes before the first post was deleted. Th
 
 Why it fits: Hypocrisy: he prides himself on his writing in a post that misspells "pore."
 
-He posted it on July 3, 2018, and replaced it two hours later with a copy that had the word right. This is the whole post.
+He posted it on July 3, 2018, and about two hours later posted it again with the word right. This is the whole post.
 
 > Trump: After having written many best selling books, and somewhat priding myself on my ability to write, it should be noted that the Fake News constantly likes to pour over my tweets looking for a mistake. I capitalize certain words only for emphasis, not b/c they should be capitalized!
 
@@ -56,3 +56,4 @@ He posted it on July 3, 2018, and replaced it two hours later with a copy that h
 - [His post of July 3, 2018](https://trump.fm/post/x_1014257237945176071)
 - [Politico, May 31, 2017](https://www.politico.com/story/2017/05/31/trump-covfefe-tweet-238967)
 - [ABC News, May 31, 2017](https://abcnews.com/US/trumps-covfefe-heard-round-world/story?id=47739450)
+- [The Washington Post at the Anchorage Daily News, May 31, 2017, on when the post was deleted](https://www.adn.com/nation-world/2017/05/31/trump-targets-negative-press-covfefe-in-garbled-midnight-tweet/)

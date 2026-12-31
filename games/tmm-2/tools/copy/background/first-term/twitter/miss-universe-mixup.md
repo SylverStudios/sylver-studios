@@ -8,13 +8,13 @@
 
 Trump bought the Miss Universe pageants in 1996 and owned them, with NBC, until 2015. That June NBC broke with him over what he had said about Mexican immigrants. In September he bought NBC's half, and within days he sold the whole organization to the talent agency WME/IMG. The price was not disclosed.
 
-The first Miss Universe under the new owners was on Sunday, December 20, 2015, on Fox. That evening he posted that his friend at IMG had bought the pageants and told his followers to tune in. At the end of the show the host, Steve Harvey, named Miss Colombia the winner. A few minutes after she was crowned he came back to say that the winner was Miss Philippines. An executive of the agency said afterward that Harvey had simply read the card wrong.
+Miss Universe, now under the new owners, was on Sunday, December 20, 2015, on Fox. That evening he posted that his friend at IMG had bought the pageants and told his followers to tune in. At the end of the show the host, Steve Harvey, named Miss Colombia the winner. A few minutes after she was crowned he came back to say that the winner was Miss Philippines. An executive of the agency said afterward that Harvey had simply read the card wrong.
 
-Trump posted the line in the game at 6:41 the next morning. Then he went on NBC's _Today_ and was gentler. The new owners were "tremendous people," he said, and Harvey was a "great guy." It was a "terrible error," but "things happen. It's live television."
+Trump posted the line in the game at 6:41 the next morning. The same morning he went on NBC's _Today_ and was gentler. The new owners were "tremendous people," he said, and Harvey was a "great guy." It was a "terrible error," but "things happen. It's live television."
 
-The post is wrong on the date. He had sold the pageants three months earlier, not six. Nobody outside the deal knows if the price was a record. His campaign filing put the value of his stake at between $5 million and $25 million.
+The post is wrong on the date. He had sold the pageants three months earlier, not six. The price was not disclosed, so the record cannot be checked. His campaign filing put the value of his stake at between $5 million and $25 million.
 
-The absurdity is the claim that a man reading the wrong line off a card "would never have happened" under him, made a few hours before he said on television that things happen.
+The absurdity is the claim that a man reading the wrong line off a card "would never have happened" under him, made the same morning that he said on television that things happen.
 
 ## In his words
 

@@ -28,7 +28,7 @@ He posted it at 10:26 on a Monday night, the day after the interview aired. This
 - Where: Twitter
 - Source: https://trump.fm/post/x_1097889803864064000
 
-Why it fits: Fraud: the campaign money is his proof that McCabe went easy on Clinton, and NBC News reported that by the FBI's account McCabe took over the email investigation only after his wife had lost her race.
+Why it fits: Fraud: the campaign money is his proof that McCabe went easy on Clinton, and the FBI, NBC News wrote, has reportedly said that McCabe took over the email investigation only after his wife had lost her race.
 
 He posted it at 11:05 the next morning, after McCabe's interview on NBC's _Today_ show. This is the whole post.
 

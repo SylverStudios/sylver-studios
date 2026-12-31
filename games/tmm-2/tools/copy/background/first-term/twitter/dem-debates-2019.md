@@ -61,7 +61,7 @@ He posted it at 9:37 on Thursday evening, Washington time, during the second deb
 
 ## In doubt
 
-- Where he was when he posted "BORING!" is told two ways. NBC News puts the post minutes after he met the troops on the stop in Alaska. Vox has him still in the air.
+- Where he was when he posted "BORING!" is told two ways. NBC News puts the post minutes after he met the troops on the stop in Alaska. Vox says only that he was "still en route to Japan."
 
 ## Sources
 

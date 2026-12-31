@@ -40,12 +40,13 @@ He wrote the letter before the sentencing in November 1987. The Smoking Gun quot
 
 ## In doubt
 
-- He wrote that Rubio put the advertisement out. The one found was American Future Fund's. Whether Rubio's campaign ran one of its own on the same subject was not found.
-- "Not my pilot": the sources call Weichselbaum the manager of the helicopter company, which supplied pilots for Trump's helicopter. American Future Fund's notice calls him "a long-time helicopter pilot for Trump." Whether he flew Trump himself was not found.
+- He wrote that Rubio put the advertisement out. The one found was American Future Fund's. Whether Rubio's campaign ran one of its own on the same subject was not found. The evening before, he had posted about "false TV ads by special interest groups who own Rubio & Cruz."
+- "Not my pilot": The Smoking Gun and Slate call Weichselbaum the manager of the helicopter company, which supplied pilots for Trump's helicopter. Politico Magazine calls him "the pilot," and American Future Fund's notice calls him "a long-time helicopter pilot for Trump." Whether he flew Trump himself was not found.
 
 ## Sources
 
 - [The post, March 3, 2016](https://trump.fm/post/x_705565746676551680)
+- [His post of March 2, 2016, 10:18 p.m.](https://trump.fm/post/x_705230846249324544)
 - [The script of the advertisement, at P2016](http://www.p2016.org/ads1/affad030316.html)
 - [American Future Fund's notice, March 3, 2016](https://www.prnewswire.com/news-releases/trump-competence-claims-dispelled-with-exposure-of-shady-connections-300230457.html)
 - [The Smoking Gun, on Weichselbaum and the letter](https://www.thesmokinggun.com/documents/celebrity/the-donald-and-the-dealer-173892)

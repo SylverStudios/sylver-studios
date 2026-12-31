@@ -8,7 +8,7 @@
 
 On Thursday, August 18, 2016, Trump was behind. The polling averages gave Hillary Clinton a lead of six or seven points. He had a new campaign chief, Steve Bannon, whose website, Breitbart, had backed Britain's vote to leave the European Union so warmly that Nigel Farage had thanked him for it.
 
-That morning Trump posted the line in the game. The _Washington Post_ wrote that "nobody really knows why." He seemed to mean that he would win in spite of the polls, as the Leave side had won in June, 52 percent to 48.
+That morning Trump posted the line in the game. The _Washington Post_ wrote that "nobody really knows why." CNN reported that he had first used the name two days before, in an interview with Fox News: "Well, I think I will be called Mr. Brexit." He seemed to mean that he would win in spite of the polls, as the Leave side had won in June, 52 percent to 48.
 
 His own record on the vote was short. The day before it, he told the Fox Business Network: "I don't think anybody should listen to me because I haven't really focused on it very much." The morning after it he arrived in Scotland to open his golf resort at Turnberry. He posted that the place was "going wild over the vote" and that "They took their country back." Scotland had voted to stay, 62 percent to 38.
 
@@ -55,5 +55,6 @@ He posted it on June 26, 2016. This is the whole post.
 - [His post of June 26, 2016](https://trump.fm/post/x_747191624535511040)
 - [The Washington Post, August 18, 2016](https://www.washingtonpost.com/news/worldviews/wp/2016/08/18/donald-trump-just-called-himself-mr-brexit-and-nobody-really-knows-why/)
 - [The Guardian, August 18, 2016](https://www.theguardian.com/us-news/live/2016/aug/18/donald-trump-mr-brexit-tweet)
+- [CNN, August 18, 2016, on the post and the Fox News interview](https://www.cnn.com/2016/08/18/politics/donald-trump-mr-brexit-2016-election)
 - [CBS News, June 24, 2016, at Turnberry](https://www.cbsnews.com/news/donald-trump-brexit-scotland-vote-campaign-election-2016/)
 - [ABC News, June 24, 2016, on Scotland's vote](https://abcnews.com/Politics/donald-trump-calls-uk-vote-leave-eu-purely/story?id=40052314)

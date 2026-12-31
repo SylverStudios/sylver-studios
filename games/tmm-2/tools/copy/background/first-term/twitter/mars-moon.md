@@ -34,6 +34,10 @@ He posted it on Monday, May 13, 2019. This is the whole post.
 
 > Trump: Under my Administration, we are restoring @NASA to greatness and we are going back to the Moon, then Mars. I am updating my budget to include an additional $1.6 billion so that we can return to Space in a BIG WAY!
 
+## In doubt
+
+- The _Guardian_ credits the 2024 deadline to Bridenstine in March. Vox and the _New York Times_ credit it to Vice President Pence, and the _Times_ puts it in February.
+
 ## Sources
 
 - [The post, June 7, 2019](https://trump.fm/post/x_1137051097955102700)

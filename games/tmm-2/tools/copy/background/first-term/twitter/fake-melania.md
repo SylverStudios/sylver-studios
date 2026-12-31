@@ -28,7 +28,7 @@ He posted it at 9:44 on a Wednesday morning, after _Fox & Friends_ had reported 
 - Where: Twitter
 - Source: https://trump.fm/post/x_1004359335399641089
 
-Why it fits: Absurdity: to deny the rumors about his wife he listed every one of them himself.
+Why it fits: Absurdity: to deny the rumors about his wife he listed them himself.
 
 He posted it on Wednesday, June 6, 2018, as the first of two posts, about what had been reported while she recovered from surgery.
 

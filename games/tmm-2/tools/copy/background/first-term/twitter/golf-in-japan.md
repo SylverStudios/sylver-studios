@@ -28,7 +28,7 @@ He posted it at 8:33 on a Saturday evening, Washington time, which was Sunday mo
 - Where: Twitter
 - Source: https://trump.fm/post/x_1132459370816708600
 
-Why it fits: Absurdity: on a visit to an ally threatened by those weapons he said that they did not disturb him and that he had smiled at Kim's insult of a former vice president.
+Why it fits: Absurdity: on a visit to an ally worried by the tests he said that they did not disturb him and that he had smiled at Kim's insult of a former vice president.
 
 He posted it an hour after the golf post. It is the second version; the first, three hours before, had "Bidan."
 

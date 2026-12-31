@@ -8,7 +8,7 @@
 
 The American rapper A$AP Rocky, whose name is Rakim Mayers, was held in Stockholm in July 2019 after a street fight on June 30. On Friday, July 19, after the first lady and several celebrities had asked him to step in, Trump spoke to Kanye West and posted that he would call Sweden's prime minister.
 
-He did. He "offered to personally vouch for his bail," he wrote the next day. The prime minister, Stefan Lofven, said that he would welcome a talk, but, NBC News reported, "it was not his place to sway the prosecutors or courts."
+The prime minister, Stefan Lofven, had said before the call that he would welcome a talk, but, NBC News reported, "it was not his place to sway the prosecutors or courts." They spoke on Saturday, and Trump wrote that he had "offered to personally vouch for his bail."
 
 On July 25 the Swedish prosecutor filed assault charges. Trump posted that he was "Very disappointed in Prime Minister Stefan Löfven for being unable to act," and added: "We do so much for Sweden but it doesn't seem to work the other way around. Sweden should focus on its real crime problem!" A former prime minister, Carl Bildt, answered: "The rule of the law applies to everyone equally and is exercised by an independent judiciary," he wrote. "That's the way it is in the US, and that's certainly the way it is in Sweden. Political interference in the process is distinctly off limits. Clear?"
 
@@ -50,7 +50,7 @@ He posted it on Friday, August 2, 2019. This is the whole post.
 
 ## In doubt
 
-- The sources differ on when he was taken into custody. Vox says that he was detained from July 5. The _Guardian_ says that he had been in custody since July 3.
+- The sources differ on when he was taken into custody. Vox says that he was detained from July 5. The _Guardian_ and NBC News say that he had been in custody since July 3.
 
 ## Sources
 

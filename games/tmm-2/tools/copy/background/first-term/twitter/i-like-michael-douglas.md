@@ -12,9 +12,9 @@ _Megyn Kelly Presents_ ran on the Fox broadcast network on Tuesday, May 17, 2016
 
 Trump watched and posted through the hour. He passed along praise from viewers, one post after another. At 8:53 he posted the line in the game. At 8:57 he posted: "Will go back on for a final question now!" At 9:04 he wrote: "Well done Megyn --- and they all lived happily ever after!"
 
-CNN's reviewer liked Douglas's part less. Kelly's interviews with Douglas and Shapiro, he wrote, "were largely a waste." Of the interview with Trump he wrote that "there wasn't a single policy question."
+CNN's reviewer liked Douglas's part less. Kelly's interviews with Douglas and Shapiro, the review said, "were largely a waste." Of the interview with Trump it said that "there wasn't a single policy question."
 
-The absurdity is the review. A candidate for president spent the hour giving live notices of a taped show in which he was the main guest, down to the other guests, and announced his return to an interview that had ended two weeks before.
+The absurdity is the review. A candidate for president spent the hour giving live notices of a taped show in which he was the main guest, down to the other guests, and announced his return to an interview that had ended more than two weeks before.
 
 ## In his words
 

@@ -34,22 +34,23 @@ He posted it on October 13, 2014. This is the whole post.
 
 > Trump: Can you believe that,with all of the problems and difficulties facing the U.S., President Obama spent the day playing golf.Worse than Carter
 
-#### I'm going to be working for you, I'm not going to have time to go play golf
+#### President Obama played golf yesterday???
 
-- Date: 2016-08
-- Where: A campaign event in Virginia
-- Source: https://www.politico.com/story/2017/02/trump-obama-golf-235217
+- Date: 2013-11-18
+- Where: Twitter
+- Source: https://trump.fm/post/x_402420689560686592
 
-Why it fits: Hypocrisy: Politico counted at least six trips to the golf course in his first month as president.
+Why it fits: Hypocrisy: one day of a president's golf earned three question marks. Politico counted at least six trips to the golf course in his own first month as president.
 
-He was telling the crowd what he would do as president.
+He posted it on November 18, 2013. This is the whole post.
 
-> Trump: I'm going to be working for you, I'm not going to have time to go play golf
+> Trump: President Obama played golf yesterday???
 
 ## Sources
 
 - [The post, November 24, 2017](https://trump.fm/post/x_934031535757582336)
 - [His post of October 13, 2014](https://trump.fm/post/x_521813597799067648)
+- [His post of November 18, 2013](https://trump.fm/post/x_402420689560686592)
 - [Reuters, November 24, 2017](https://www.reuters.com/article/us-usa-trump-golf/in-rare-admission-trump-golfs-with-woods-johnson-idUSKBN1DO1XJ/)
 - [Politico, February 2017](https://www.politico.com/story/2017/02/trump-obama-golf-235217)
 - [PolitiFact, a running count of his golf](https://politifact.com/article/2017/oct/10/who-plays-more-golf-donald-trump-or-barack-obama/)

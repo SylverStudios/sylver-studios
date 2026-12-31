@@ -28,7 +28,7 @@ He posted it at 8:08 on a Saturday morning. It was his first post of the day, an
 - Where: Twitter
 - Source: https://trump.fm/post/x_786285509668696065
 
-Why it fits: Hypocrisy: he ran as the candidate who would be hard on Cuba in the weeks after Newsweek reported that his company had spent money there against the embargo.
+Why it fits: Hypocrisy: he ran as the candidate who would be hard on Cuba in the same fall that Newsweek reported that his company had spent money there against the embargo.
 
 He posted it on October 12, 2016. This is the whole post.
 

@@ -10,11 +10,11 @@ On the evening of Tuesday, January 2, 2018, sixteen minutes after his post about
 
 On the Sunday before it he moved the date to Wednesday, January 17. "The interest in, and importance of, these awards is far greater than anyone could have anticipated!" he wrote.
 
-On the 17th, at 8:00 in the evening, he posted: "And the FAKE NEWS winners are..." The link went to the Republican Party's website, which was down. "The site is temporarily offline," the page said. It came back in less than an hour with a list of eleven items. CNN was on it four times. First place went to a short opinion piece by Paul Krugman of the _New York Times_, written on election night and retracted by him three days later.
+On the 17th, at 8:00 in the evening, he posted: "And the FAKE NEWS winners are..." The link went to the Republican Party's website, which was down. "The site is temporarily offline," the page said. It came back in less than an hour with a list of eleven items. CNN was on it four times. First place went to a short opinion piece by Paul Krugman of the _New York Times_, written on election night; three days later he took back its prediction and said that he had overreacted.
 
 The Times began its report with the man giving the prizes. Trump, it wrote, had "gleefully questioned President Barack Obama's birthplace for years without evidence," and now he "wanted to have a word with the American public about accuracy in reporting."
 
-The hypocrisy is the judge. The awards for dishonesty were handed out by the man who spent years on a false story about his predecessor's birth, and the envelope opened on an error page.
+The hypocrisy is the judge. The awards for dishonesty were handed out by the man who for years questioned his predecessor's birthplace without evidence, and the envelope opened on an error page.
 
 ## In his words
 

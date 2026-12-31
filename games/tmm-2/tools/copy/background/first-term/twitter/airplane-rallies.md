@@ -8,7 +8,7 @@
 
 On Tuesday, September 20, 2016, Trump was on his way to two rallies in North Carolina. At 10:20 in the morning he posted the line in the game. On Monday, Hillary Clinton had taken questions from reporters on the tarmac of the Westchester County Airport in New York.
 
-BuzzFeed News answered that afternoon with thirteen photographs of candidates speaking in front of airplanes. The newest was dated October 25, 2012, and the oldest July 1960. _Fortune_ ran its own check and wrote: "Sometimes photos really do tell the story."
+BuzzFeed News answered that afternoon with thirteen dated photographs, under the headline "13 Times Trump Was Wrong About Being First To Campaign In Front Of A Plane." The newest was dated October 25, 2012, and the oldest July 1960. _Fortune_ ran its own check and wrote: "Sometimes photos really do tell the story."
 
 That evening, at his rally in Kenansville, he found a second copy. Clinton had said that she favored "tough vetting" of immigrants. "I used the term -- I made it up," he said of "extreme vetting." "Now Hillary is copying it!" ABC News noted that she had not used his phrase.
 
@@ -28,7 +28,7 @@ He posted it at 10:20 on a Tuesday morning, two minutes before he posted that he
 - Where: Twitter
 - Source: https://trump.fm/post/x_785295867863568384
 
-Why it fits: Absurdity: three weeks later he was still guarding his second invention, a two-word phrase.
+Why it fits: Absurdity: nearly three weeks later he was still guarding his second invention, a two-word phrase.
 
 He posted it on the night of October 9, 2016, with the tag #Debates2016 and a link. This is the whole post.
 

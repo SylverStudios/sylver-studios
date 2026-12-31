@@ -8,9 +8,9 @@
 
 On Monday evening, January 14, 2019, the Clemson Tigers, college football's national champions, came to the White House, and Trump served them fast food. He said that he had paid for it himself because of the shutdown. Before the players came in he showed reporters the table: "we have 300 hamburgers, many, many french fries — all of our favorite foods." His deputy press secretary, Hogan Gidley, put the number at "more than 300."
 
-The next morning the number had more than tripled and the word had a new spelling. About three hours later the post went up again with "hamburgers" in it. The number stayed at "over 1000." Gidley, the _New York Daily News_ reported, "did not return a request for comment on the inconsistency."
+Minutes later he told the players that he had sent out for about 1,000. The next morning it was "over 1000" and the word had a new spelling. About three hours later the post went up again with "hamburgers" in it. The number stayed at "over 1000." Gidley, the _New York Daily News_ reported, "did not return a request for comment on the inconsistency."
 
-The fraud is the count. By his own word there were 300 burgers on Monday evening and more than 1,000 on Tuesday morning, and when he corrected the post he corrected only the spelling.
+The fraud is the count. By his own word there were 300 burgers before the dinner, about 1,000 a few minutes later and more than 1,000 on Tuesday morning, and when he corrected the post he corrected only the spelling.
 
 ## In his words
 

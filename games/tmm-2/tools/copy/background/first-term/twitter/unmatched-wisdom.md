@@ -11,15 +11,15 @@ On Sunday, October 6, 2019, after a phone call with President Recep Tayyip Erdog
 
 On Monday he answered them with the post that the game uses. NBC noted that he "did not say what actions he would consider to be 'off limits.'"
 
-Turkey attacked within days. By the next Monday, October 14, the assault had left "more than 300 dead on both sides" and sent "160,000 refugees fleeing," the _Times of Israel_ reported. That afternoon Trump posted that anyone was welcome to protect the Kurds, including a French emperor of the 19th century. Forty-five minutes later he announced sanctions on Turkey. His own statement said that "Turkey's action is precipitating a humanitarian crisis and setting conditions for possible war crimes."
+Turkey attacked within days. By the next Monday, October 14, the assault had left "more than 300 dead on both sides" and sent "160,000 refugees fleeing," the _Times of Israel_ reported. That afternoon Trump posted that anyone was welcome to protect the Kurds, including a French emperor of the 19th century. About forty-five minutes later he announced sanctions on Turkey. His own statement said that "Turkey's action is precipitating a humanitarian crisis and setting conditions for possible war crimes."
 
 On October 17 the United States and Turkey agreed to a cease-fire, which the Associated Press described as "requiring the Kurds to vacate the area in an arrangement that largely solidifies Turkey's position." On October 23 he lifted the sanctions. "More than 176,000 people have been displaced by the Turkish offensive," the AP wrote that day.
 
-The absurdity is the wisdom. He promised to obliterate Turkey's economy if it crossed a line that he never named. Turkey invaded, the sanctions lasted nine days, and they ended when Turkey held the ground.
+The absurdity is the wisdom. He promised to obliterate Turkey's economy if it crossed a line that he did not name. Turkey invaded, the sanctions lasted nine days, and they ended when Turkey held the ground.
 
 ## Line by line
 
-- `ticker/q-20191007-if-turkey-does-anything-that`: he never said what would be off limits.
+- `ticker/q-20191007-if-turkey-does-anything-that`: he did not say what would be off limits.
 - `ticker/q-20191014-anyone-who-wants-to-assist-syria`: posted a week later, when the fighting had driven 160,000 people from their homes.
 
 ## In his words
@@ -45,7 +45,7 @@ He posted it on Thursday, October 17, 2019, the day of the cease-fire. This is t
 
 ### `ticker/q-20191014-anyone-who-wants-to-assist-syria`
 
-He posted it at 3:10 on a Monday afternoon, a week after the first, forty-five minutes before he announced sanctions on Turkey. The game uses the second of two posts without its first words.
+He posted it at 3:10 on a Monday afternoon, a week after the first, about forty-five minutes before he announced sanctions on Turkey. The game uses the second of two posts without its first words.
 
 > Trump: After defeating 100% of the ISIS Caliphate, I largely moved our troops out of Syria. Let Syria and Assad protect the Kurds and fight Turkey for their own land. I said to my Generals, why should we be fighting for Syria....
 > Trump: ....and Assad to protect the land of our enemy? Anyone who wants to assist Syria in protecting the Kurds is good with me, whether it is Russia, China, or Napoleon Bonaparte. I hope they all do great, we are 7,000 miles away!
@@ -76,6 +76,7 @@ He posted it at 3:16 that afternoon, as the first of two posts.
 - [His post of October 14, 2019](https://trump.fm/post/x_1183822488192671700)
 - [His post of October 14, 2019](https://trump.fm/post/x_1183823969197146000)
 - [His post of October 14, 2019](https://trump.fm/post/x_1183823970979713000)
+- [His post of October 14, 2019, 3:55 p.m.](https://trump.fm/post/x_1183833640507269000)
 - [NBC News, October 7, 2019](https://www.nbcnews.com/politics/donald-trump/trump-threatens-totally-destroy-obliterate-turkey-s-economy-n1063366)
 - [Time, October 2019](https://time.com/5694735/my-great-and-unmatched-wisdom-trump-ignores-warnings-on-syria-retreat-threatens-to-destroy-turkish-economy/)
 - [The Times of Israel, October 14, 2019](https://www.timesofisrael.com/trump-says-let-napoleon-bonaparte-rescue-kurds/)

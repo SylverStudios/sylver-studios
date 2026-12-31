@@ -8,9 +8,9 @@
 
 Macy's had sold a line of Donald Trump ties and shirts since 2004. In the summer of 2015, early in his campaign, the company dropped the line over what he had said about Mexican immigrants. On July 1 he called for a boycott. The next day he posted that Macy's stock "just dropped." Business Insider wrote that in July he took credit for a fall of 14 cents.
 
-The shares did fall that year. The _Cincinnati Enquirer_, the paper of the company's home town, wrote on November 16 that the stock had "slid by a third" since the middle of July "as the retailer posted disappointing sales results." Trump posted the line in the game that afternoon. In January he was back: the stock had plunged 46 percent in 2015, he wrote. "Another win for Trump!"
+The shares did fall that year. Trump posted the line in the game on the afternoon of November 16. The _Cincinnati Enquirer_, the paper of the company's home town, wrote that day that the stock had "slid by a third" since the middle of July "as the retailer posted disappointing sales results." In January he was back: the stock had plunged 46 percent in 2015, he wrote. "Another win for Trump!"
 
-TheStreet looked at the question a year later and found other causes: one of the warmest winters on record, weak sales of clothing over the holidays, and shoppers moving online. His attack, it wrote, "may have just been a case of coincidence ahead of a series of bad news from the company."
+TheStreet looked at the question a year later and pointed to other bad news: one of the warmest winters on record and weak sales of clothing over the holidays, and then store closings as shoppers moved online. His attack, it wrote, "may have just been a case of coincidence ahead of a series of bad news from the company."
 
 The absurdity is the cause that he offers. A chain of more than 700 department stores had a bad year, and he puts it down to the absence of his neckties.
 

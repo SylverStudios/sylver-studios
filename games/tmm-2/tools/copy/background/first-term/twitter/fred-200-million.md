@@ -10,7 +10,7 @@ At the Republican debate of February 25, 2016, Marco Rubio went after Trump's cl
 
 Rubio's number did not hold up. PolitiFact could find no way to confirm what Trump had inherited. The $200 million was closer to what _Forbes_ thought Trump himself was worth in 1982. FactCheck.org's verdict was that Rubio was exaggerating and that Trump was "underestimating the value of his father's contributions."
 
-"Very little" did not hold up either. Trump's own account, at the next debate, was that he "started off with $1 million." His father also co-guaranteed the construction loan on his first Manhattan project. In December 1990, when a payment on Trump's Castle was due, Fred Trump sent a man to buy $3.3 million in chips at the casino and not cash them in. It was an illegal loan, and the casino was fined $65,000.
+"Very little" did not hold up either. Trump's own account, at the next debate, was that he "started off with $1 million." His father also co-guaranteed the construction loan on his first Manhattan project. In December 1990, when a payment on Trump's Castle was due, Fred Trump sent a bookkeeper to buy $3.35 million in chips at the casino and not cash them in. It was an illegal loan, and the casino was fined $65,000.
 
 In October 2018 the _New York Times_, working from tax returns and financial records, found that Trump had received "at least $413 million" in today's dollars from his father's real estate empire. "By age 3," it wrote, he "was earning $200,000 a year in today's dollars." He was "a millionaire by age 8."
 
@@ -43,7 +43,7 @@ He posted it four minutes after the line in the game. This is the whole post.
 - Where: The Republican debate in Detroit
 - Source: https://politifact.com/article/2016/mar/07/did-donald-trump-inherit-100-million/
 
-Why it fits: Fraud: his own figure had grown from "very little" to $1 million in five days, and it was still short by hundreds of millions.
+Why it fits: Fraud: five days later "very little" had a number, $1 million, and it was still short by hundreds of millions.
 
 Rubio had just said that Trump inherited more than $100 million. Trump cut in with "Wrong. Wrong. Wrong." and then said this.
 

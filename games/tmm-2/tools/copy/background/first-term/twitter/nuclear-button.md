@@ -10,9 +10,9 @@ On Monday, January 1, 2018, Kim Jong Un gave his New Year's address. He said tha
 
 That evening he posted about the button. The game uses the end of the post.
 
-The Associated Press reported the next day that "the president doesn't actually have a physical button." A launch order goes through codes on a card that the president carries and through a briefcase, the "football," that a military officer carries behind him. CNN added that there is a red button on the desk in the Oval Office. It calls a valet, and by the reports of the time it mostly brought Diet Coke.
+The Associated Press reported the next day that "the president doesn't actually have a physical button." A launch order goes through codes on a card that the president carries and through a briefcase, the "football," that a military officer carries behind him. CNN added that there is a red button on the desk in the Oval Office. It calls a valet, and by the reports of the time it brought him lots of Diet Coke.
 
-The absurdity is the measuring. Two men with nuclear weapons compared buttons in public, and the only button on the American's desk orders a soft drink.
+The absurdity is the measuring. Two men with nuclear weapons compared buttons in public, and the button on the American's desk calls a valet with a soft drink.
 
 ## In his words
 
@@ -40,7 +40,7 @@ He posted it that morning. This is the whole post.
 - Where: Twitter
 - Source: https://trump.fm/post/x_1006837823469735936
 
-Why it fits: Fraud: he declared the nuclear threat over the day after one meeting, and three months later the Associated Press reported that the negotiations had stalled.
+Why it fits: Fraud: he declared the nuclear threat over on landing from one meeting, and more than three months later the Associated Press reported that the negotiations had stalled.
 
 He posted it on June 13, 2018, on landing from his meeting with Kim in Singapore. This is the whole post.
 

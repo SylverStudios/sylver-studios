@@ -28,7 +28,7 @@ He posted it at 12:03 on a Thursday afternoon, the day of Pence's speech. This i
 - Where: Twitter
 - Source: https://trump.fm/post/x_1208471806815998000
 
-Why it fits: Absurdity: the service whose gear his campaign promised in August 2018 was created sixteen months later, and he listed it between the new equipment and the money for the border wall.
+Why it fits: Absurdity: the service whose gear his campaign promised in August 2018 was created sixteen months later, and he listed it in one breath with the new equipment and the money for the border wall.
 
 He posted it on Saturday, December 21, 2019, the day after he signed the defense bill. This is the whole post.
 

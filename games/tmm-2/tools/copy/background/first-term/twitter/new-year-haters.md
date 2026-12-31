@@ -8,7 +8,7 @@
 
 Trump ended 2017 at Mar-a-Lago. On Sunday, December 31, he posted a New Year's greeting with a video of his year. Three hours later he posted a second greeting, and the game uses the middle of it.
 
-The New York _Daily News_ noted the pattern: "For the second year in a row, President Trump has closed out the year with a message to his enemies." The year before, as president-elect, he had wished a happy New Year "to my many enemies and those who have fought me and lost so badly they just don't know what to do. Love!" In 2017, the paper wrote, he had also sent greetings to his "enemies" and "haters" on Easter, on Thanksgiving and on September 11.
+The New York _Daily News_ noted the pattern: "For the second year in a row, President Trump has closed out the year with a message to his enemies." The year before, as president-elect, he had wished a happy New Year "to my many enemies and those who have fought me and lost so badly they just don't know what to do. Love!" The paper added that he had also sent greetings to his "enemies" and "haters" on Easter, on Thanksgiving and on September 11.
 
 The habit was older than his presidency. In December 2013 he wished a merry Christmas to "all of my friends--and even my many enemies."
 

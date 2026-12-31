@@ -56,7 +56,7 @@ He posted it the next morning. This is the whole post.
 
 ### `ticker/q-20151013-sorry-there-is-no-star-on`
 
-He posted it at 10:02, about an hour and a quarter into his evening of posts.
+He posted it at 10:02, about an hour and a quarter after the Putin line.
 
 > Trump: Sorry, there is no STAR on the stage tonight!
 
@@ -79,6 +79,7 @@ He posted it on October 18, 2015. This is the whole post.
 - [The third post](https://trump.fm/post/x_654114913888174081)
 - [His post of that morning](https://trump.fm/post/x_653950669708259328)
 - [His post of October 18, 2015](https://trump.fm/post/x_655823759341940736)
+- [His post of October 14, 2015, 10:57 a.m.](https://trump.fm/post/x_654310045304389633)
 - [TheWrap, on the evening's posts](https://www.thewrap.com/donald-trump-live-tweets-first-democratic-debate-there-is-no-star-on-the-stage-tonight/)
 - [ABC News, on the evening's posts](https://abcnews.com/Politics/donald-trump-tweeting-democratic-debate/story?id=34446300)
 - [TheWrap by way of Yahoo, on the ratings](https://www.yahoo.com/entertainment/cnn-democratic-debate-hits-record-ratings-still-short-165130667.html)

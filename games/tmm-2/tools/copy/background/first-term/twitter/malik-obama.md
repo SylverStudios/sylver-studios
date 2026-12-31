@@ -10,7 +10,7 @@ On Sunday, July 24, 2016, the _New York Post_ ran an interview with Malik Obama,
 
 Malik Obama did have complaints about his brother. "He hasn't supported me at all," he said of a charity that he ran, and he was unhappy that the president had done nothing for his run for office in Kenya. He gave other reasons too: the FBI director's recommendation not to prosecute Hillary Clinton over her email server, the killing of Muammar Qaddafi, whom he called one of his best friends, and the Democrats' support of same-sex marriage.
 
-In October, Trump made him a guest at the last debate, in Las Vegas. "He gets it far better than his brother," Trump said.
+In October, Trump invited him as his guest to the last debate, in Las Vegas. "He gets it far better than his brother," Trump said.
 
 The welcome had a history behind it. The Associated Press called Trump "the chief promoter of the false idea that Barack Obama wasn't born in the United States," a role that he had played for five years and gave up only on September 16, 2016. Since December 2015 he had also called for a "total and complete shutdown of Muslims entering the United States." Malik Obama is a Muslim, with Kenyan and American citizenship.
 

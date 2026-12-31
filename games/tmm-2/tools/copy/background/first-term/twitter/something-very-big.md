@@ -8,11 +8,11 @@
 
 On the night of Saturday, October 26, 2019, American special forces raided a house in Idlib province in Syria. The leader of the Islamic State, Abu Bakr al-Baghdadi, died there.
 
-Trump did not say so that night. "After the troops were safely returned from the compound," ABC News reported, he posted the five words that the game uses. The announcement came on Sunday morning, in an address from the White House. He said that he had watched most of the operation from the Situation Room. "He died like a dog. He died like a coward," he said. The _Guardian_ wrote that he described the man's last moments "in vivid, indulgent detail," and noted that he was "facing impeachment proceedings and under bipartisan fire for withdrawing troops from the Syrian border." He thanked Russia, Turkey, Syria and Iraq, and then the Syrian Kurds "for certain support."
+Trump did not say so that night. "After the troops were safely returned from the compound," ABC News reported, he posted the six words that the game uses. The announcement came on Sunday, in an address from the White House. He said that he had watched most of the operation from the Situation Room. "He died like a dog. He died like a coward," he said. The _Guardian_ wrote that he described the man's last moments "in vivid, indulgent detail," and noted that he was "facing impeachment proceedings and under bipartisan fire for withdrawing troops from the Syrian border." He thanked Russia, Turkey, Syria and Iraq, and then the Syrian Kurds "for certain support."
 
-On Monday he posted a photograph of a military dog that had taken part: "We have declassified a picture of the wonderful dog (name not declassified)."
+On Monday he posted a photograph of a military dog that had taken part: "We have declassified a picture of the wonderful dog (name not declassified) that did such a GREAT JOB in capturing and killing the Leader of ISIS, Abu Bakr al-Baghdadi!"
 
-The absurdity is the trailer. A military raid was announced the way a network announces a finale, with a teaser on Saturday night, the show on Sunday morning, and the dog on Monday.
+The absurdity is the trailer. A military raid was announced the way a network announces a finale, with a teaser on Saturday night, the show on Sunday, and the dog on Monday.
 
 ## In his words
 
@@ -40,7 +40,7 @@ He posted it on Monday, October 28, 2019, with the photograph. This is the whole
 - Where: Twitter
 - Source: https://trump.fm/post/x_1188813055108374500
 
-Why it fits: Absurdity: the death of the leader of the Islamic State comes third in the post, after the S&P and the 401-K's.
+Why it fits: Absurdity: the death of the leader of the Islamic State comes fourth in the post, after the S&P, the 401-K's and "Our Country is doing great."
 
 He posted it that Monday morning. This is the whole post.
 

@@ -8,9 +8,9 @@
 
 Apple began to take the home button off new iPhones in 2017. On Friday evening, October 25, 2019, Trump sent the company's chief executive, Tim Cook, his view of the change. "It's not clear why Trump is bringing this up now," Business Insider wrote. HuffPost passed on one guess, that he "had just upgraded to a new, button-less model."
 
-It was not his first trouble with the name. In March, HuffPost recalled, he "accidentally called him 'Tim Apple' in a meeting." He explained in a post that month that he had said "Tim/Apple as an easy way to save time & words."
+In March, HuffPost recalled, he "accidentally called him 'Tim Apple' in a meeting." He explained in a post that month that he had said "Tim/Apple as an easy way to save time & words."
 
-In November he toured a factory in Austin, Texas, with Cook and posted that evening: "Today I opened a major Apple Manufacturing plant in Texas." The Associated Press checked: "He didn't do that. He visited an Austin factory that's been making the Mac Pro for Apple since 2013."
+In November he toured a factory in Austin, Texas, with Cook and posted that evening: "Today I opened a major Apple Manufacturing plant in Texas that will bring high paying jobs back to America." The Associated Press checked: "He didn't do that. He visited an Austin factory that's been making the Mac Pro for Apple since 2013."
 
 The absurdity is the channel. A president with a complaint about his telephone sent it to the company's chief executive in public, two years after the button went.
 

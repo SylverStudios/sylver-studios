@@ -12,7 +12,7 @@ Two years after the hurricane, on Tuesday, August 27, 2019, a storm named Dorian
 
 On Wednesday morning he asked the island to thank the federal emergency agency this time, "Not like last time," and called the mayor of San Juan "incompetent." At 10:45 he posted that "Puerto Rico is one of the most corrupt places on earth," and ended with the line that the game uses.
 
-The storm passed the island by.
+The storm brushed past the island and did limited damage.
 
 The fraud is the boast and the number under it. He called himself the best thing that had ever happened to an island that counted 2,975 dead after the hurricane of his first year, and the record aid that he cited was more than twice what Congress had approved and more than six times what had been paid out.
 

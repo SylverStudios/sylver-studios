@@ -12,7 +12,7 @@ Trump posted the line in the game early the next morning.
 
 PolitiFact called it a "non-sequitur," since Jay-Z had not disputed the unemployment rate. The rate itself was real. Black unemployment was 6.8 percent in December 2017, the lowest since the government began to publish the figure in 1972. The credit was another matter. The rate peaked at 16.6 percent in April 2010 and had fallen to 7.8 percent by the time Trump took office. It fell one more point in his first year, about as much as the year before and less than in each of the three years before that. FactCheck.org wrote that he "went too far" in claiming it for his policies.
 
-The absurdity is the answer. Jay-Z had said that money was not the point, and the president replied with the money. The figure that he claimed had been falling for seven years before he arrived.
+The absurdity is the answer. Jay-Z had said that money was not the point, and the president replied with the money. The figure that he claimed had been falling since 2010, more than six years before he arrived.
 
 ## In his words
 

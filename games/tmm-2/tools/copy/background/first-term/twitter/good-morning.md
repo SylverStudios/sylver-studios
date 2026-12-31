@@ -10,7 +10,7 @@ On Friday, March 22, 2019, the special counsel, Robert Mueller, finished his inv
 
 The Hill counted the gap: "Trump breaks 40-hour silence on Twitter." On Sunday morning came two posts a minute apart, the greeting that the game uses and "MAKE AMERICA GREAT AGAIN!"
 
-Later that day Barr sent Congress his summary. Mueller, the Associated Press reported, "found no evidence President Donald Trump's campaign 'conspired or coordinated' with Russia to influence the 2016 presidential election but reached no conclusion on whether Trump obstructed justice." Barr quoted one sentence of the report: "while this report does not conclude the president committed a crime, it also does not exonerate him."
+Later that day Barr sent Congress his summary. Mueller, the Associated Press reported, "found no evidence President Donald Trump's campaign 'conspired or coordinated' with Russia to influence the 2016 presidential election but reached no conclusion on whether Trump obstructed justice." Barr quoted a sentence of the report: "while this report does not conclude the president committed a crime, it also does not exonerate him."
 
 At 4:42 Trump posted his own summary: "No Collusion, No Obstruction, Complete and Total EXONERATION." The AP wrote: "Despite Trump's claim of total exoneration, Mueller did not draw a conclusion one way or the other."
 
@@ -40,6 +40,7 @@ He posted it at 4:42 that afternoon, the day Barr's letter went to Congress. Thi
 
 - [The post, March 24, 2019](https://trump.fm/post/x_1109787378242240500)
 - [His post of March 24, 2019](https://trump.fm/post/x_1109918388133023700)
+- [His post of March 24, 2019, 8:02 a.m.](https://trump.fm/post/x_1109787694828322800)
 - [The Hill, March 24, 2019](https://thehill.com/homenews/administration/435469-trump-breaks-40-hour-silence-on-twitter/)
 - [ABC News, March 2019](https://abcnews.com/Politics/president-trump-great-mood-washington-waits-attorney-general/story?id=61892356)
 - [The Associated Press, March 2019](https://apnews.com/article/donald-trump-ap-top-news-elections-politics-north-america-ea617240fe264947a967f8d13ed9a9a5)

@@ -12,7 +12,7 @@ Trump answered at 5:11 that afternoon, in two posts. Jindal "did not make the de
 
 The same day Jindal spoke to CBS News about a remark of Trump's in _Rolling Stone_ about Carly Fiorina, another candidate. "Look at that face!" Trump had said. "Would anyone vote for that?" Jindal said that it was "pretty outrageous for him to be attacking anybody's appearance when he looks like he's got a squirrel sitting on his head."
 
-Trump posted the line in the game at 9:12 the next morning. Jindal left the race on a Tuesday in November. That Saturday, Trump posted about him again.
+Trump posted the line in the game at 9:12 the next morning. Jindal left the race on a Tuesday. On Saturday, November 21, Trump posted about him again.
 
 The hypocrisy is the rule that lasted sixteen hours. On Thursday afternoon he answered only people above 1 percent. On Friday morning he answered Jindal. And the joke about his hair was an answer to his own remark about a woman's face.
 
@@ -43,7 +43,7 @@ He posted both at 5:11 on the afternoon of Jindal's speech. The alternate is the
 - Where: Twitter
 - Source: https://trump.fm/post/x_668075223443447808
 
-Why it fits: Absurdity: Jindal had quit the race that week, and he was still answering the man he never answers.
+Why it fits: Absurdity: Jindal had quit the race, and he was still posting about the man he would not respond to.
 
 He posted it on November 21, 2015. This is the whole post.
 

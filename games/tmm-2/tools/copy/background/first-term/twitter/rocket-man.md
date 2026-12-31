@@ -18,7 +18,7 @@ On December 1 he posted that reports that Tillerson was on his way out were "FAK
 
 Then he went to negotiate with Kim himself. They met in Singapore in June 2018. That September he told a rally in West Virginia about Kim's letters. "We fell in love," he said. The Associated Press wrote in its report on the rally that the negotiations over North Korea's nuclear weapons "have stalled."
 
-The hypocrisy is the wasted time. He told his secretary of state that talking to Kim was a waste, fired the secretary, and within nine months of the posts was doing the talking himself and reporting that the two of them had fallen in love.
+The hypocrisy is the wasted time. He told his secretary of state that talking to Kim was a waste, fired the secretary, within nine months of the posts was doing the talking himself, and a year after them was reporting that the two of them had fallen in love.
 
 ## In his words
 
@@ -92,9 +92,9 @@ He posted it in February 2019, before his second meeting with Kim. This is the w
 ## Sources
 
 - [The post, September 17, 2017](https://trump.fm/post/x_909384837018112000)
-- [The first post of October 1, 2017](https://trump.fm/post/x_914497877543735296)
-- [The second post of October 1, 2017](https://trump.fm/post/x_914565910798782465)
-- [His post of October 1, 2017](https://trump.fm/post/x_914497947517227008)
+- [The post of 10:30 a.m., October 1, 2017](https://trump.fm/post/x_914497877543735296)
+- [The post of 3:01 p.m., October 1, 2017](https://trump.fm/post/x_914565910798782465)
+- [Its second half, a minute later](https://trump.fm/post/x_914497947517227008)
 - [His post of December 1, 2017](https://trump.fm/post/x_936688444046266368)
 - [His post of December 7, 2018](https://trump.fm/post/x_1071132880368132096)
 - [His post of September 23, 2017](https://trump.fm/post/x_911789314169823232)
