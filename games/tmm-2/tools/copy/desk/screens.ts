@@ -156,7 +156,7 @@ class Screen {
     });
     this.frame.src = `copy-stage.html?${Date.now()}`;
     await loaded;
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 2400; i++) {
       const { stage } = this.frame.contentWindow ?? {};
       if (stage) {
         return stage;

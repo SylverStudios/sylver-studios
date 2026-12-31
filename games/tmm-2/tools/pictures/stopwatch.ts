@@ -183,30 +183,53 @@ around(URL, "createObjectURL", (was) => (blob) => pictures.get(blob) ?? was.call
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
 /** How often a picture is asked for before the game is told that it cannot be had. The game's own loader asks as often. */
 const TRIES = 6;
+/** How many are on their way at a time. The browser refuses some if a thousand are asked for at once. */
+const AT_ONCE = 16;
 const lost: Array<string> = [];
-/** The browser gives up on a picture the first time that it does not come, and the game with it. */
+const line: Array<() => void> = [];
+let asked = 0;
+function next(): void {
+  while (asked < AT_ONCE && line.length > 0) {
+    asked += 1;
+    line.shift()?.();
+  }
+}
+/** Fetches a picture from its own address, and again if it does not come. The browser would give up the first time, and the game with it. */
 function insist(image: HTMLImageElement, to: string): void {
-  let tries = 1;
-  const again = (event: Event): void => {
+  let tries = 0;
+  const ask = (): void => {
+    tries += 1;
+    src?.set?.call(image, to);
+  };
+  const over = (): void => {
+    image.removeEventListener("error", failed, true);
+    image.removeEventListener("load", over);
+    asked -= 1;
+    next();
+  };
+  const failed = (event: Event): void => {
     if (tries < TRIES) {
       event.stopImmediatePropagation();
-      later(() => src?.set?.call(image, to), 200 * tries);
-      tries += 1;
+      later(ask, 200 * tries);
     } else {
       lost.push(to);
+      over();
     }
   };
-  image.addEventListener("error", again, { capture: true });
-  image.addEventListener("load", () => image.removeEventListener("error", again, true), {
-    once: true,
-  });
+  image.addEventListener("error", failed, { capture: true });
+  image.addEventListener("load", over);
+  line.push(ask);
+  next();
 }
 Object.defineProperty(HTMLImageElement.prototype, "src", {
   ...src,
   set(this: HTMLImageElement, to: string) {
-    insist(this, to);
     arrived(this, "load", "error");
-    src?.set?.call(this, to);
+    if (/^(data|blob):/.test(to)) {
+      src?.set?.call(this, to);
+    } else {
+      insist(this, to);
+    }
   },
 });
 
