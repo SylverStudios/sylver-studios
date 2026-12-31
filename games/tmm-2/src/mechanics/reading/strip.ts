@@ -53,6 +53,8 @@ export interface Now {
   over: ReadonlyArray<Rect>;
   /** A few words about something else are on the map. On a phone they need the room. */
   crowded: boolean;
+  /** A few big words are up. What comes next is printed after them. */
+  words: boolean;
 }
 
 export interface Strip {
@@ -484,7 +486,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
         draw(false);
       }
     },
-    update(ms, { asleep, covered, over, crowded: others }) {
+    update(ms, { asleep, covered, over, crowded: others, words: spoken }) {
       if (!asleep) {
         landedMs = Math.max(0, landedMs - ms);
         fullMs = Math.max(0, fullMs - ms);
@@ -499,7 +501,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
           answer(asked);
         }
         const [next, ...later] = coming;
-        if (next && !away && !moving && restMs === 0 && apartMs === 0) {
+        if (next && !spoken && !away && !moving && restMs === 0 && apartMs === 0) {
           coming = later;
           print(next);
         }

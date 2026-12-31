@@ -163,7 +163,7 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
     "mechanics/reading/book/receipts/page/showPage/cite/art",
     ["Its page", "seek/receipt/decision/taj-mahal/0/0"],
   ],
-  ["mechanics/works/words/offers#1", ["For sale", "shop/trump-the-game"]],
+  ["mechanics/works/words/offers#1", ["For sale", "shop/trading-cards"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
   ["scene/GameScene/makeShop/empty", ["A tab with nothing left", "seek/bought-out"]],
   ["mechanics/works/words/mysteryTip/rest#2", ["What is this?", "seek/undecided"]],
@@ -342,6 +342,14 @@ const isSecret = (which: string | undefined): boolean =>
 
 /** Why nobody ever sees some of it, by the shape of its name. */
 export const UNSEEN: ReadonlyArray<readonly [name: RegExp, why: string]> = [
+  [
+    /^code\/(?:scene\/GameScene\/hire\/back#1|ui\/exits\/Exits\/promote#2)$/,
+    "The card about them comes up in front of it at once, so nobody can read it.",
+  ],
+  [
+    /^code\/mechanics\/works\/view\/view\/conclude$/,
+    "The card is in front of it, and says the same.",
+  ],
   [/^code\/scene\/GameScene\/hint\/upgrade#1$/, "It is a note that the game leaves for itself."],
   [/^code\/content\/tips\/TIPS\/job\/title#5$/, "It is the end of a verb: DO or DOES."],
   [

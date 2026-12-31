@@ -25,15 +25,17 @@ import { upgradeFor } from "../../../src/mechanics/works/upgrades.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hasWords, pageOf, textsOf } from "./look.ts";
+import { aboutIt, hasWords, pageOf, textsOf } from "./look.ts";
 import type { Asked } from "./stage.ts";
 import { openRow } from "./receipts.ts";
 import { STATES } from "./states.ts";
 
 const RICH = { cash: 1e40 };
 const eraFor = (id: string | undefined): EraId => eraNamed(id) ?? "second-term";
-const isUp = ({ scene }: Actor, text: string): boolean =>
-  textsOf(scene).some((each) => hasWords(each.text, text));
+/** What is about the words, and not only the same. */
+const printsOf = ({ scene }: Actor, { text, others }: Asked) =>
+  aboutIt(textsOf(scene), text, others);
+const isUp = (actor: Actor, asked: Asked): boolean => printsOf(actor, asked).length > 0;
 
 /** A card about something of his, as it is dealt. */
 async function ask(actor: Actor, thing: string): Promise<void> {
@@ -77,11 +79,11 @@ async function turnTo(actor: Actor, text: string): Promise<void> {
 }
 
 /** Scrolls a page of RECEIPTS until the first of the words is in sight. */
-async function turnPageTo(actor: Actor, text: string): Promise<void> {
+async function turnPageTo(actor: Actor, asked: Asked): Promise<void> {
   for (let i = 0; i < 200; i++) {
     const page = pageOf();
     const seen = page?.window;
-    const at = textsOf(actor.scene).find((each) => hasWords(each.text, text))?.rect;
+    const at = printsOf(actor, asked)[0]?.rect;
     if (!page || !seen || !at) {
       return;
     }
@@ -349,7 +351,7 @@ const ACTS: Acts = {
       await press(actor, which, asked.id);
       return 2000;
     } else if (part === "said") {
-      for (let hits = 0; hits < CARDS.length && !isUp(actor, asked.text); hits++) {
+      for (let hits = 0; hits < CARDS.length && !isUp(actor, asked); hits++) {
         actor.scene["views"].key("e", false);
         await actor.play(0.1);
       }
@@ -403,7 +405,7 @@ const ACTS: Acts = {
         for (const { label } of rows(tab, actor.state)) {
           await actor.pressWords(label);
           await actor.play(0.05);
-          if (isUp(actor, asked.text)) {
+          if (isUp(actor, asked)) {
             return;
           }
         }
@@ -431,7 +433,7 @@ const ACTS: Acts = {
     await actor.begin(halfway("second-term"), "stays");
     actor.scene["overlays"].show("changelog");
     await actor.play(0.2);
-    for (let i = 0; i < 60 && !isUp(actor, asked.text); i++) {
+    for (let i = 0; i < 60 && !isUp(actor, asked); i++) {
       if (!(await turnPage(actor))) {
         return;
       }
@@ -570,9 +572,9 @@ export async function act(actor: Actor, asked: Asked): Promise<number | null> {
     throw new Error(`There is no way to show ${asked.shot}.`);
   }
   const stays = await found(actor, { which, rest, all: args.join("/") }, asked);
-  if (name !== "loading" && !isUp(actor, asked.text)) {
+  if (name !== "loading" && !isUp(actor, asked)) {
     await actor.ask(asked.id, asked.text);
   }
-  await turnPageTo(actor, asked.text);
+  await turnPageTo(actor, asked);
   return stays ?? null;
 }
