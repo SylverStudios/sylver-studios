@@ -82,7 +82,14 @@ export class MapPlay {
       at.x <= card.x + card.width &&
       at.y >= card.y &&
       at.y <= card.y + card.height;
-    if (this.covered() || behind || this.stage.scene.input.hitTestPointer(pointer).length > 0) {
+    // A press that has just closed a page was for that page, and until the next frame the floor is still closed.
+    const { floor, scene } = this.stage;
+    if (
+      this.covered() ||
+      floor.closed ||
+      behind ||
+      scene.input.hitTestPointer(pointer).length > 0
+    ) {
       return;
     }
     if (this.map.daredAt(at, pointer.wasTouch ? FINGER.state : 1) !== null) {
