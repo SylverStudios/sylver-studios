@@ -169,7 +169,7 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
   ],
   [
     "mechanics/reading/book/receipts/page/showPage#3",
-    ["Its page, on a phone", `seek/receipt/decision/trump-village/0/0${PHONE}`],
+    ["Its page", "seek/receipt/decision/oil-dinner/0/0"],
   ],
   ["mechanics/works/words/offers#1", ["For sale", "shop/trump-the-game"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
