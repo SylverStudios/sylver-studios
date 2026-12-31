@@ -247,16 +247,16 @@ const plural = (n: number, what: string): string => `${n} ${what}${n === 1 ? "" 
 const behind = need("background");
 /** Text with its links and what is in italics. */
 const written = (text: string): ReadonlyArray<Node | string> =>
-  text.split(/(\[[^\]]+\]\([^)]+\)|\*[^*]+\*)/).map((each) => {
+  text.split(/(\[[^\]]+\]\([^)]+\)|\*[^*]+\*|(?<!\w)_[^_]+_(?!\w))/).map((each) => {
     const [, name, url] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(each) ?? [];
     return name !== undefined && url !== undefined
       ? outside(url, name)
-      : /^\*.+\*$/.test(each)
+      : /^([*_]).+\1$/.test(each)
         ? make("em", {}, each.slice(1, -1))
         : each;
   });
 const outside = (url: string, name: string): HTMLElement =>
-  make("a", { href: url, target: "_blank", rel: "noreferrer" }, name);
+  make("a", { href: url, target: "_blank", rel: "noreferrer" }, ...written(name));
 const paragraph = (text: string): HTMLElement => make("p", {}, ...written(text));
 
 const quoteOf = (line: Line): Quoted | undefined =>
@@ -346,7 +346,7 @@ function explain(line: Line, again = false): void {
   };
   name();
   behind.replaceChildren(
-    make("header", {}, make("h2", {}, mine[0]?.title ?? "No background yet"), size),
+    make("header", {}, make("h2", {}, ...written(mine[0]?.title ?? "No background yet")), size),
     ...(quote
       ? [
           ...quote.context.map(paragraph),
@@ -360,7 +360,7 @@ function explain(line: Line, again = false): void {
         ]
       : []),
     ...mine.flatMap(({ title, text, doubts, sources }, i) => [
-      ...(i > 0 ? [make("h3", {}, title)] : []),
+      ...(i > 0 ? [make("h3", {}, ...written(title))] : []),
       ...text.map(paragraph),
       ...doubts.map((each) =>
         make("p", { class: "doubt" }, make("b", {}, "In doubt. "), ...written(each)),
@@ -382,6 +382,12 @@ function choose(line: Line): void {
     .forEach((each) => each.classList.toggle("on", each.id === `line-${line.id}`));
   screens.look(line, textOf(line));
 }
+
+/** Makes a box as tall as the words in it. */
+const grow = (area: HTMLTextAreaElement): void => {
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight + 2}px`;
+};
 
 function lineBox(line: Line): HTMLElement {
   const box = make("article", { class: "line", id: `line-${line.id}` });
@@ -416,10 +422,6 @@ function lineBox(line: Line): HTMLElement {
     );
   const [done, flag] = [toggle("done", "Done", "done"), toggle("flagged", "Flag", "flag")];
 
-  const grow = (): void => {
-    area.style.height = "auto";
-    area.style.height = `${area.scrollHeight + 2}px`;
-  };
   const draw = (): void => {
     const text = textOf(line);
     const now = statusOf(line);
@@ -466,7 +468,7 @@ function lineBox(line: Line): HTMLElement {
     }
     mark(line, { text });
     draw();
-    grow();
+    grow(area);
     screens.type(line, text);
   };
   const undo = (): void => {
@@ -504,7 +506,7 @@ function lineBox(line: Line): HTMLElement {
     make("div", { class: "marks" }, done, flag, note, back),
   );
   draw();
-  requestAnimationFrame(grow);
+  requestAnimationFrame(() => grow(area));
   return box;
 }
 
@@ -665,7 +667,10 @@ search.addEventListener("input", () => {
   }),
 );
 list.addEventListener("scroll", drawRows, { passive: true });
-addEventListener("resize", drawRows);
+addEventListener("resize", () => {
+  drawRows();
+  sheet.querySelectorAll("textarea").forEach(grow);
+});
 
 count();
 filter();

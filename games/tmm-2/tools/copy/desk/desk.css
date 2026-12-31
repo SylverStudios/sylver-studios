@@ -395,7 +395,7 @@ aside {
 }
 #screens {
   display: grid;
-  grid-template-columns: 390fr 320fr;
+  grid-template-columns: minmax(0, 390fr) minmax(0, 320fr);
   gap: 12px;
   align-items: start;
 }
