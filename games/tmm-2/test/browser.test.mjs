@@ -451,14 +451,14 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
   const tall = {
     viewport: { width: 390, height: 760 },
     scale: 1,
-    label: [85, 415],
-    middle: [100, 465],
+    label: [85, 399],
+    middle: [100, 449],
   };
   const short = {
     viewport: { width: 390, height: 664 },
     scale: 3,
-    label: [125, 430],
-    middle: [100, 478],
+    label: [125, 409],
+    middle: [100, 457],
   };
   for (const { viewport, scale, label, middle } of [tall, short]) {
     const { page, errors, context } = await openStill(viewport, save, { hasTouch: true, scale });
@@ -793,7 +793,7 @@ test("a finger moves the list for sale, and buys nothing by it", { timeout: 90_0
     ),
     { hasTouch: true },
   );
-  const [row, step] = [436, 48];
+  const [row, step] = [426, 48];
   await page.touchscreen.tap(195, 380);
   await play(page, 0.5);
   const touch = await context.newCDPSession(page);
@@ -834,7 +834,7 @@ test("whoever never upgrades is brought to where that is", { timeout: 90_000 }, 
   await page.touchscreen.tap(195, 380);
   await play(page, 10);
   // Something new was here until the list moved to the only thing that he can pay for.
-  await page.touchscreen.tap(100, 585);
+  await page.touchscreen.tap(100, 564);
   await play(page, 0.5);
   const { mechanics } = await savedState(page);
   assert.deepEqual([mechanics.works.done.length, boughtMore({ mechanics })], [has.length, 1]);
@@ -1010,7 +1010,7 @@ test("a press that closes a page does nothing under it", { timeout: 90_000 }, as
   const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
   const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
   // The X, with Wilshire Hall right under it.
-  const CROSS = [350, 164];
+  const CROSS = [350, 152];
   await page.keyboard.press("Enter");
   await play(page, 3);
   await page.touchscreen.tap(...(await dock(page, "receipts")).at);
@@ -1363,7 +1363,7 @@ test("he is asleep when a game is opened again, with nobody over his head", asyn
   const { data, width } = PNG.sync.read(await page.screenshot({ scale: "css" }));
   // His forehead and his hair, right under whoever is at the door.
   const dots = Array.from({ length: 60 * 32 }, (_, i) => {
-    const at = ((398 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
+    const at = ((377 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
     return data[at] > 150 && data[at] - data[at + 2] > 60;
   });
   const his = dots.filter(Boolean).length / dots.length;
