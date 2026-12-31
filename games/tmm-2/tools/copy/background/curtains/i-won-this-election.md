@@ -2,7 +2,7 @@
 
 ## Pieces
 
-- code/content/story/TRANSITIONS/exile/post
+- code/content/story/TRANSITIONS/exile/said
 
 ## What happened
 
@@ -16,7 +16,7 @@ What makes it funny is the timing. He announced a win "by a lot" on his way to a
 
 ## In his words
 
-### `code/content/story/TRANSITIONS/exile/post`
+### `code/content/story/TRANSITIONS/exile/said`
 
 He posted it at 10:36 in the morning, Eastern time, on the way to his golf course. CNN called the race for Biden at 11:24, and the others followed within minutes. Twitter put a label on it.
 

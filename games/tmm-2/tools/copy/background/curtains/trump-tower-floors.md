@@ -3,7 +3,7 @@
 ## Pieces
 
 - things/trump-tower
-- code/content/story/TRANSITIONS/casinos
+- code/content/story/TRANSITIONS/casinos/fact
 
 ## What happened
 

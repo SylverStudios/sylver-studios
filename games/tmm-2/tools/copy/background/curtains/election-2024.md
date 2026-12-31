@@ -2,7 +2,7 @@
 
 ## Pieces
 
-- code/content/story/TRANSITIONS/second-term
+- code/content/story/TRANSITIONS/second-term/fact
 
 ## What happened
 

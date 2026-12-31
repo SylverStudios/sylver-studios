@@ -129,7 +129,7 @@ describe("what comes back from the desk", () => {
     const ids = [
       "ticker/q-19801006-to-me-ambition-is-a-bad",
       "cronies/fred-trump/quote/text",
-      "code/content/story/TRANSITIONS/exile/post/quote",
+      "code/content/story/TRANSITIONS/exile/said/quote",
     ];
     const taken = pieces.filter(({ id }) =>
       ids.some((each) => id === each || id === `${each}/text`),

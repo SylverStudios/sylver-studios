@@ -2,7 +2,7 @@
 
 ## Pieces
 
-- code/content/story/TRANSITIONS/apprentice
+- code/content/story/TRANSITIONS/apprentice/fact
 
 ## What happened
 
