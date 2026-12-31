@@ -152,10 +152,20 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
   ["mechanics/visitors/words/KINDS#2", ["While it lasts", "seek/notes/click"]],
   ["mechanics/visitors/words/KINDS#3", ["While it lasts", "seek/notes/property"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
+  ["scene/GameScene/makeShop/empty", ["A tab with nothing left", "seek/bought-out"]],
+  ["mechanics/works/words/mysteryTip/rest#2", ["What is this?", "seek/undecided"]],
   ["scene/VERB#1", ["Before the first click", "seek/first/0"]],
   ["mechanics/visitors/words/byline", ["Its story", "story/clipping/pizza/0"]],
   ["mechanics/works/words/offers#1", ["Just bought", "moment/thing/trump-the-game"]],
   ["playtest/switch-eras/openEras/waiting#2", ["Eras", "seek/eras/here"]],
+  ["mechanics/works/things/GROUPS#1", ["On its tab", "seek/shelf/casinos/PROPERTY"]],
+  ["mechanics/works/things/GROUPS#2", ["On its tab", "seek/shelf/casinos/SHOWBIZ"]],
+  ["mechanics/works/things/GROUPS#3", ["On its tab", "seek/shelf/apprentice/BRAND"]],
+  ["mechanics/works/things/GROUPS#4", ["On its tab", "seek/shelf/first-term/DECREES"]],
+  ["mechanics/works/things/GROUPS#5", ["On its tab", "seek/shelf/first-term/GRIFTS"]],
+  ["mechanics/works/things/GROUPS#6", ["On its tab", "seek/shelf/first-term/STUNTS"]],
+  ["mechanics/works/things/GROUPS#7", ["On its tab", "seek/shelf/exile/MERCH"]],
+  ["mechanics/works/things/GROUPS#8", ["On its tab", "seek/shelf/exile/CAMPAIGN"]],
 ]);
 
 /** Where a piece of the code comes up, if that is clear from its name. */

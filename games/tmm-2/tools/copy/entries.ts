@@ -145,6 +145,8 @@ const kindOfCode = (id: string): string =>
   CODE.find(([begins]) => id.startsWith(`code/${begins}`))?.[1] ??
   (/tip|hint/i.test(id) ? "tips" : "screens");
 
+/** With a period, unless it ends in one already. */
+const ended = (name: string): string => (name.endsWith(".") ? name : `${name}.`);
 const cardAt = (place: ReadonlyArray<Row>, i: number): string => textOf(place[i]?.["name"]);
 
 /** When something in the data comes up. */
@@ -160,22 +162,32 @@ function whenOf(
   const about = textOf(thing?.["name"]);
   switch (kind) {
     case "things": {
-      const mine = things.filter((each) => each["era"] === era);
+      const all = things.filter((each) => each["era"] === era);
+      // They cost more and more in the order of the file, and each tab of the shop has its own.
+      const mine = all.filter((each) => each["group"] === row["group"]);
       const i = mine.indexOf(row);
       const [before, after] = [cardAt(mine, i - 1), cardAt(mine, i + 1)];
-      const how =
-        row["kind"] === "building"
-          ? "under BUILD"
-          : row["kind"] === "finale"
-            ? "last of all, and ends the era"
-            : "under ENTERTAIN";
+      // An era with only one list has no tabs.
+      const where =
+        mine.length < all.length ? `under ${textOf(row["group"]).toUpperCase()}` : "for sale";
       return {
         eras,
-        when: `Number ${i + 1} of the ${mine.length} things for sale in ${eraName(era)}, ${how}.${before && ` Before it: ${before}.`}${after && ` After it: ${after}.`}`,
+        when: [
+          `Number ${i + 1} of the ${mine.length} things ${where} in ${eraName(era)}, from the cheapest.`,
+          before && `Before it: ${ended(before)}`,
+          after && `After it: ${ended(after)}`,
+          row["kind"] === "finale" &&
+            "It is hidden until he has everything else, and ends the era.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       };
     }
     case "upgrades":
-      return { eras, when: `For sale once he has put enough money into ${about}.` };
+      return {
+        eras,
+        when: `Takes over the row of ${about} in the shop once he has put enough money into it.`,
+      };
     case "cards":
       return { eras, when: `Dealt soon after he buys ${about}. ${about} has a story of its own.` };
     case "cases":

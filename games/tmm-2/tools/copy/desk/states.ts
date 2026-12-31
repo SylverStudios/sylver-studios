@@ -677,6 +677,13 @@ export const STATES: States = {
     await actor.press(x + 15, y + height - 14);
     await actor.play(0.1);
   },
+  /** One of the tabs of the shop, by its name. */
+  async shelf(actor, [id = "casinos", name = "SHOWBIZ"]) {
+    await actor.begin(halfway(era(id)));
+    await actor.play(0.4);
+    await actor.pressWords(name);
+    await actor.play(0.3);
+  },
   /** He has lost a case, and has put the card away. */
   async infamous(actor) {
     const answers = [{ thing: "case-mug-shot", answer: 1, outcome: 0 }];
@@ -833,17 +840,26 @@ export const STATES: States = {
     copies = false;
     await window.stopwatch.run(50);
   },
-  /** Nothing is left on the second tab for now. */
-  async "none-for-now"(actor) {
-    const { thingsOf } = await import("../../../src/mechanics/works/things.ts");
-    const done = [
-      ...bought("trust-fund-kid"),
-      ...thingsOf("casinos")
-        .filter(({ kind }) => kind !== "building" && kind !== "finale")
-        .map(({ id }) => id),
-    ];
-    await actor.begin(works("casinos", { done }));
-    actor.scene["shop"]["show"](1);
+  /** He has bought it all, and still has a card to answer before the last thing shows itself. */
+  async undecided(actor) {
+    const last = bought("casinos").at(-1)!;
+    await actor.begin(
+      works("casinos", {
+        done: bought("casinos", 1),
+        waiting: ["taj-mahal"],
+        open: null,
+        quiet: 1e6,
+      }),
+    );
+    await actor.play(4);
+    await actor.bring(last);
+  },
+  /** He has bought everything there is on a tab. */
+  async "bought-out"(actor, [id = "second-term", name = "STUNTS"]) {
+    await actor.begin(works(era(id), { done: bought(era(id), 1) }));
+    // The money that falls at first is in the way.
+    await actor.play(4);
+    await actor.pressWords(name);
     await actor.play(0.3);
   },
   /** He can put more into something, and has thought about it for a while. */
