@@ -1430,7 +1430,7 @@
   {
     "id": "q-19931005-i-say-that-modestly-as-you",
     "type": "quote",
-    "text": "I say that modestly as you would expect",
+    "text": "I am the largest individual casino operator in the world. I say that modestly as you would expect",
     "speaker": "Donald Trump",
     "date": "1993-10-05",
     "source_url": "https://rollcall.com/factbase/trump/transcript/donald-trump-testimony-congress-indian-gaming-october-5-1993/#28",
@@ -1438,9 +1438,12 @@
     "topics": ["ego"],
     "note": "Testimony: Donald Trump Testifies Before Congress About Indian Gaming Act - October 5, 1993",
     "verified_against": "Factbase transcript",
-    "length": 39,
+    "length": 97,
     "long": false,
-    "ticker": true
+    "ticker": true,
+    "platform": "written statement to Congress",
+    "excerpt": true,
+    "cut": "start"
   },
   {
     "id": "q-19931005-you-see-i-have-a-very",
@@ -1911,7 +1914,7 @@
     "verified_against": "Factbase transcript",
     "length": 145,
     "long": true,
-    "ticker": true
+    "ticker": false
   },
   {
     "id": "q-20010724-now-im-a-rich-guy-youre",
