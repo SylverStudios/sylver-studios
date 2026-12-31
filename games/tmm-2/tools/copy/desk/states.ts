@@ -56,6 +56,23 @@ async function turnUp(actor: Actor, who: string): Promise<void> {
   });
 }
 
+/** Sends home for now whoever would be asked before somebody, where there are more of them than chairs. */
+async function makeWay(actor: Actor, who: string): Promise<void> {
+  const { placesIn } = await import("../../../src/economy/cronies.ts");
+  const { candidates } = await import("../../../src/economy/economy.ts");
+  actor.put((state) => {
+    const ids = candidates(state).map(({ id }) => id);
+    const before = ids.slice(0, ids.indexOf(who));
+    const home = { served: 5, earned: 5000, raises: 0, away: 600 };
+    return before.length < placesIn(state.era)
+      ? state
+      : {
+          ...state,
+          cronies: { ...state.cronies, ...Object.fromEntries(before.map((id) => [id, home])) },
+        };
+  });
+}
+
 const LOST_2020 = [
   "Illinois",
   "Minnesota",
@@ -197,6 +214,9 @@ export const STATES: States = {
         : chair(who, when, crony, { cash: RICH });
     await actor.begin(save);
     await turnUp(actor, who);
+    if (how === "new") {
+      await makeWay(actor, who);
+    }
     await actor.play(1.2);
   },
   /** Every chair is taken. */

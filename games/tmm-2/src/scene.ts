@@ -522,6 +522,8 @@ export class GameScene extends Phaser.Scene {
       settings: this.settings.now,
       landed: null,
       arrived: null,
+      paper: null,
+      wordsUntil: 0,
       greeted: this.greeted,
       get state() {
         return session.state;

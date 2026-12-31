@@ -687,7 +687,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
         covered: floor.taken || isCounting(state),
         over: opened(),
         crowded: live.length > 0,
+        words: scene.time.now < stage.wordsUntil,
       });
+      stage.paper = paper.room;
       sayGoodbye();
       for (const one of live) {
         if (one.asked === "open") {
