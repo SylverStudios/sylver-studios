@@ -106,6 +106,20 @@ const Note = <M>(h: Html.H<M>, game: Game) => {
 };
 
 /**
+ * What a game's frame must be allowed beyond what any page of the site already is. Sound, full
+ * screen and gamepads are not on the list, because the games are served from the site's own
+ * address. Chrome no longer lets a page listen for its unloading unless it is told to here and in
+ * public/_headers. A browser that does not know the name warns about it in its console, so one
+ * that can say so is not given it. The built file cannot tell, and always names it.
+ */
+const allowed = ({ unloads }: Game) => {
+  if (!unloads) return undefined;
+  if (typeof document === "undefined") return "unload";
+  const { featurePolicy } = document as { featurePolicy?: { features(): Array<string> } };
+  return featurePolicy?.features().includes("unload") ? "unload" : undefined;
+};
+
+/**
  * A game's page: the site around the game's own build, which runs in a frame at the address
  * _data/games.json gives it.
  */
@@ -178,7 +192,7 @@ export const GamePage = Html.component({
             h.iframe.attrs({
               src: game.address,
               title: game.title,
-              allow: "autoplay; fullscreen; gamepad; unload",
+              allow: allowed(game),
               ...(fit === undefined
                 ? {}
                 : { width: String(fit[0]), height: String(fit[1]), scrolling: "no" }),

@@ -15,6 +15,8 @@ export interface Game {
    * copy at /games/<slug>/share.png, the address the games name in their own pages.
    */
   readonly share?: { readonly src: string; readonly width: number; readonly height: number };
+  /** The game listens for its page unloading, which its frame must then allow. */
+  readonly unloads?: boolean;
   /** How the game's card looks. A game that says nothing still gets a plain card. */
   readonly card: Card;
   /** A game made at one fixed size, in pixels. Its frame is scaled to fit the screen. */
