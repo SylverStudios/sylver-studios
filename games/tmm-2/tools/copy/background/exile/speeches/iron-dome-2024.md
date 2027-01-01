@@ -47,11 +47,11 @@ It is the promise itself.
 
 ## In doubt
 
-- The game's page at Factba.se now shows "No transcript segments available," so the line could not be compared with it. Mediaite, from the video, has four "bing"s and an extra sound where the game has three: "they're from MIT. But they sit down, bing bing bing bing, boom, ph-sheee."
+- Factba.se had three "bing"s. _Mediaite_ has four, from the video, and so do the film's captions. Of two speech programs that were given the recording, one hears four and the other three.
 - That most of the operators are from MIT is his remark. Nobody in these sources checks it.
 
 ## Sources
 
 - [Mediaite, January 6, 2024](https://www.mediaite.com/politics/trump/trump-promises-american-made-giant-dome-over-country-to-protect-us-from-a-hostile-source-at-iowa-rally-greatest-dome-ever/)
 - [The Associated Press on the day in Newton](https://apnews.com/article/trump-iowa-caucuses-young-conservatives-campaign-2ca7441852577795123845811b06bc06)
-- [The game's page at Factba.se, which holds no transcript](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-event-newton-iowa-january-6-2024/)
+- [The speech on film](https://www.youtube.com/watch?v=Vf8L-4sxws8)

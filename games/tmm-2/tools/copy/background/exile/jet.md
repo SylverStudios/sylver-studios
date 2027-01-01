@@ -24,7 +24,7 @@ The fraud is the round trip: a donor's dollar goes to the campaign, and the camp
 ## Line by line
 
 - `things/jet/text`: The $4.2 million is _Forbes_'s figure for payments to Tag Air, as Newser and a column carried by Yahoo News report it.
-- `things/jet/year`: The game says 2023. The $4.2 million is the sum from the start of the campaign, in November 2022, to the filings read in June 2024.
+- `things/jet/year`: The $4.2 million is the sum from the start of the campaign, in November 2022, to the filings read in June 2024.
 - `things/jet/date`: June 12, 2024, the date of the reports.
 - `upgrades/jet/text`: The email is of March 2022, and the repainted plane flew to Florida in October 2022. The email did not ask in so many words for money for the plane. Business Insider corrected its first report to say so.
 

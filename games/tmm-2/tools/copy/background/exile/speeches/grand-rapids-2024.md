@@ -7,7 +7,7 @@
 
 ## What happened
 
-He ended all three of his campaigns in Grand Rapids, Michigan, on the night before the election. In 2024 the last rally was called for Monday, November 4. He took the stage two hours late. He "ended up speaking to the crowd of thousands past 2 a.m. Tuesday," the Michigan Advance wrote, "just five hours before polls all over the battleground state opened."
+He ended all three of his campaigns in Grand Rapids, Michigan, on the night before the election. In 2024 the last rally was called for Monday, November 4. He began at about 12:15 a.m. on November 5, nearly two hours late. He "ended up speaking to the crowd of thousands past 2 a.m. Tuesday," the Michigan Advance wrote, "just five hours before polls all over the battleground state opened."
 
 It was a long, loose speech. The first quote is from his praise of Elon Musk, who, he said, had been in Pennsylvania for two weeks campaigning for him. A man in North Carolina, he said, had asked him to get Musk's Starlink after the hurricane, and Musk had sent it at once. Describing the hurricane, he found a definition for it.
 
@@ -25,7 +25,7 @@ He was telling how Musk came to send Starlink to North Carolina.
 
 #### He's got everything has to do with stars and stuff, very complex stuff.
 
-- Date: 2024-11-04
+- Date: 2024-11-05
 - Where: The last rally of the campaign, Grand Rapids, Michigan
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-grand-rapids-michigan-november-4-2024/#64
 
@@ -37,7 +37,7 @@ He was explaining Starlink.
 
 #### All of a sudden he's escaped the lab.
 
-- Date: 2024-11-04
+- Date: 2024-11-05
 - Where: The last rally of the campaign, Grand Rapids, Michigan
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-grand-rapids-michigan-november-4-2024/#67
 
@@ -57,7 +57,7 @@ He had called Don, Eric, Tiffany, Lara and Michael up on the stage.
 
 #### I put a separate code in. He's operating his computer. He's operating it two minutes later.
 
-- Date: 2024-11-04
+- Date: 2024-11-05
 - Where: The last rally of the campaign, Grand Rapids, Michigan
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-grand-rapids-michigan-november-4-2024/#205
 
@@ -70,7 +70,7 @@ It follows the quote.
 
 #### And we have Ivanka at home, sitting home, watching every second of it.
 
-- Date: 2024-11-04
+- Date: 2024-11-05
 - Where: The last rally of the campaign, Grand Rapids, Michigan
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-grand-rapids-michigan-november-4-2024/#203
 
@@ -82,13 +82,14 @@ He was listing his children.
 
 ## In doubt
 
-- The game dates both lines November 4, 2024, as Factba.se does. The rally was called for that evening, but he spoke past 2 a.m. on Tuesday, November 5. At what hour he said these sentences, we do not know.
+- Factba.se dates the rally November 4, 2024, the evening for which it was called. By the clock every word of it is from November 5.
 - That it was "the biggest we've ever had" is his. The sources here do not rank the hurricane.
 - What the man from North Carolina asked for, and that the terminals "saved a lot of lives," rest on him alone.
 - Barron's age is from the Associated Press's report on Adin Ross, of August 2024.
 
 ## Sources
 
+- [MLive, November 5, 2024, with the times](https://www.mlive.com/politics/2024/11/trump-makes-final-push-for-votes-in-grand-rapids-on-eve-of-election.html)
 - [The rally, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-grand-rapids-michigan-november-4-2024/)
 - [Michigan Advance on the rally](https://michiganadvance.com/2024/11/05/grand-rapids-cheers-on-trump-in-rally-that-lasted-into-the-wee-hours-of-election-day/)
 - [The Associated Press, August 2024, which gives Barron's age](https://apnews.com/article/donald-trump-influencers-adin-ross-dc293b71917193920e751d93030fabae)

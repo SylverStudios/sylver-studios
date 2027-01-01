@@ -88,42 +88,43 @@ It follows the game's quote.
 
 He had been saying that his critics accused him of giving up too much by meeting Kim.
 
-> Trump: When I did it and I was really being tough, and so was he. I would go back and forth and then we fell in love.
-> Trump: OK, no really. He wrote me beautiful letters and had great letters. We fell in love, but you know what now they'll make us sick. "Donald Trump said, they fell in love, how horrible? How horrible is that?" So unpresidential.
+> Trump: When I did it, and I was really being tough, and so was he, and we would go back and forth. And then we fell in love, OK? No, really. He wrote me beautiful letters. And they're great letters. We fell in love. But, you know what? Now, they'll make--they'll say, "Donald Trump said they fell in love. How horrible. How horrible is that? So unpresidential."
 
-#### I would go back and forth and then we fell in love.
+#### And then we fell in love, OK?
 
 - Date: 2018-09-29
 - Where: Rally in Wheeling, West Virginia
-- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-maga-rally-wheeling-wv-september-29-2018/#103
+- Source: https://www.presidency.ucsb.edu/documents/remarks-make-america-great-again-rally-wheeling-west-virginia
 
 Why it fits: Absurdity: the first time he says it, a sentence earlier, before he checks that the crowd heard.
 
 He was describing the tough talk between them.
 
-> Trump: When I did it and I was really being tough, and so was he. I would go back and forth and then we fell in love.
+> Trump: When I did it, and I was really being tough, and so was he, and we would go back and forth. And then we fell in love, OK?
 
-#### "Donald Trump said, they fell in love, how horrible? How horrible is that?" So unpresidential.
+#### "Donald Trump said they fell in love. How horrible. How horrible is that? So unpresidential."
 
 - Date: 2018-09-29
 - Where: Rally in Wheeling, West Virginia
-- Source: https://rollcall.com/factbase/trump/transcript/donald-trump-speech-maga-rally-wheeling-wv-september-29-2018/#104
+- Source: https://www.presidency.ucsb.edu/documents/remarks-make-america-great-again-rally-wheeling-west-virginia
 
 Why it fits: Absurdity: he predicts the headline himself, and the Associated Press led with "and then we fell in love."
 
 It follows the game's quote.
 
-> Trump: OK, no really. He wrote me beautiful letters and had great letters. We fell in love, but you know what now they'll make us sick. "Donald Trump said, they fell in love, how horrible? How horrible is that?" So unpresidential.
+> Trump: No, really. He wrote me beautiful letters. And they're great letters. We fell in love. But, you know what? Now, they'll make--they'll say, "Donald Trump said they fell in love. How horrible. How horrible is that? So unpresidential."
 
 ## In doubt
 
 - Rodman's visit to North Korea in February 2013 is in the note apprentice/twitter/rodman-north-korea. He is in the Apprentice notes as a contestant on the show.
-- The game has "He wrote me beautiful letters and had great letters." The Associated Press heard "and they're great letters."
+- Factba.se has "He wrote me beautiful letters and had great letters." The recording has "and they're great letters," and so do the Associated Press and the American Presidency Project.
 
 ## Sources
 
 - [The questions of June 8, 2018, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-marine-one-departure-june-8-2018/)
 - [The press conference in Singapore, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-singapore-north-korea-june-12-2018/)
 - [ABC News on the video](https://abcnews.com/Politics/trump-told-kim-best-hotels-world-testing-missiles/story?id=55836496)
+- [The Wheeling rally, the American Presidency Project](https://www.presidency.ucsb.edu/documents/remarks-make-america-great-again-rally-wheeling-west-virginia)
+- [The passage on film, Time](https://www.youtube.com/watch?v=F_k0PJgxP_s)
 - [The Wheeling rally, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-maga-rally-wheeling-wv-september-29-2018/)
 - [The Associated Press on the rally](https://apnews.com/article/4d56f6e8f99d4eefb2f22b7a6dd072d0)

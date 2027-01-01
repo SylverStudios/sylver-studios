@@ -19,7 +19,7 @@ There is no fraud here and not much absurdity. This piece is a plain result, and
 ## Line by line
 
 - `things/super-tuesday/text`: Fifteen, 14 and Vermont are all NPR's.
-- `things/super-tuesday/place`: "The West and South" is the game's. The 15 states are not listed in the part of NPR's page that we saved, apart from those named above and California.
+- `things/super-tuesday/place`: They were Alabama, Alaska, Arkansas, California, Colorado, Maine, Massachusetts, Minnesota, North Carolina, Oklahoma, Tennessee, Texas, Utah, Vermont and Virginia, so no one part of the country will do.
 - `things/super-tuesday/date`: March 5, 2024.
 
 ## In doubt
@@ -29,5 +29,6 @@ There is no fraud here and not much absurdity. This piece is a plain result, and
 
 ## Sources
 
+- [CBS News, March 2024, the list of the states](https://www.cbsnews.com/live-updates/super-tuesday-2024-coverage/)
 - [NPR, live report of March 5, 2024](https://www.npr.org/live-updates/super-tuesday-2024-states-results)
 - [Reuters, March 5, 2024, which would not open](https://www.reuters.com/world/us/trump-seeks-knockout-super-tuesday-states-choose-nominees-2024-03-05/)

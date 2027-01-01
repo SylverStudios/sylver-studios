@@ -23,7 +23,7 @@ The fraud is the wall: it was sold to Trump's own supporters, by Trump's own str
 - `cronies/steve-bannon/turned/0`: The author is Michael Wolff, who wrote _Fire and Fury_.
 - `cronies/steve-bannon/fired`: Two things at once. Trump says that Bannon cried, and Bannon is known for wearing three shirts at a time.
 - `cronies/steve-bannon/left/news/1`: _Fire and Fury_ went to number one after Trump's lawyers tried to stop it.
-- `cronies/steve-bannon/ended/text`: "Ignoring Congress" is contempt of Congress: he did not obey an order to testify and hand over papers.
+- `cronies/steve-bannon/ended/text`: "Ignoring Congress" is contempt of Congress: he did not obey an order to testify and hand over papers. The guilty plea was on February 11, 2025, in a state court, which the pardon did not reach.
 
 ## In his words
 
@@ -59,7 +59,7 @@ Reporters asked whether Bannon still had his confidence. It was the press confer
 
 ## In doubt
 
-The game's ending stops in 2024. It leaves out that he pleaded guilty in 2025 to defrauding the donors, and that the contempt conviction may be erased.
+The conviction for contempt may be erased. The game's ending does not say so.
 
 The White House said that he and General Kelly had agreed on his exit. CNN's sources said that he was forced out. Trump himself has said "when he was fired."
 
@@ -67,6 +67,7 @@ Three of the game's sources, from Reuters, _The New York Times_ and Bloomberg, w
 
 ## Sources
 
+- [NPR, February 2025, on the guilty plea](https://www.npr.org/2025/02/12/g-s1-48347/steve-bannon-pleads-guilty-border-fraud)
 - [BBC News, a profile](https://www.bbc.com/news/election-us-2016-37971742)
 - [CNN, August 18, 2017, on his exit](https://www.cnn.com/2017/08/18/politics/steve-bannon-white-house)
 - [The Guardian, January 3, 2018, on the book](https://www.theguardian.com/us-news/2018/jan/03/donald-trump-russia-steve-bannon-michael-wolff)

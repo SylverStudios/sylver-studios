@@ -19,7 +19,7 @@ The hypocrisy needs no help. Of the ten, the one that he picked out to recommend
 ## Line by line
 
 - `things/commandments/text`: The quote is as CBS News and the _New York Post_ print it.
-- `things/commandments/place`: The law is Louisiana's. He was speaking in Washington.
+- `things/commandments/place`: Washington, where he was speaking. The law is Louisiana's, which is why that state turns gold on the map.
 - `things/commandments/date`: June 22, 2024, the day of the speech.
 
 ## In doubt

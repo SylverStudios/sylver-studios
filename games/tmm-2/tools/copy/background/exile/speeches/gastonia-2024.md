@@ -116,12 +116,13 @@ It ends the sentence about the uncle.
 
 ## In doubt
 
-- "I came offstage, and my genius is back" is how Factba.se has it, and the game follows it. What comes next is his advisers speaking to him, so the words may be about them, "my geniuses," and not about himself. We did not hear the recording.
+- "I came offstage, and my genius is back" is how Factba.se has it, and the game follows it. What comes next is his advisers speaking to him, so the words may be about them, "my geniuses," and not about himself. _Mediaite_ heard "my geniuses at the back." C-SPAN's captions have "my genius is back," and so does a speech program that was given the recording. Aloud the two are nearly the same, so the line stays.
 - "41 years at MIT" and "longest-serving professor" are his. _The New York Times_'s obituary gives neither. It has him on the faculty by 1937 and emeritus in 1973.
 - The Daily Express, which reported the passage on Hannibal Lecter, is not a strong source. We use it only as a second witness to the words.
 
 ## Sources
 
+- [Mediaite, November 2, 2024](https://www.mediaite.com/media/tv/trump-doubles-down-on-protecting-women-whether-they-like-it-or-not-comment-at-rally-tell-me-why-its-a-rough-statement/)
 - [The rally, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-gastonia-north-carolina-november-2-2024/)
 - [NBC News, October 30, 2024, on "whether the women like it or not"](https://www.nbcnews.com/politics/2024-election/trump-protect-women-like-it-or-not-rcna178147)
 - [The New York Times, February 26, 1985, on John Trump](https://www.nytimes.com/1985/02/26/us/john-trump-dies-engineer-was-78.html)
