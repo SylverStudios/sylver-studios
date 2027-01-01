@@ -166,15 +166,6 @@ export class Choice {
     return { width, moveTo };
   }
 
-  /** Whether it can be pressed. It cannot while a part of it is out of sight. */
-  set within(reach: boolean) {
-    this.zone.input!.enabled = reach;
-  }
-
-  get foot(): number {
-    return this.root.y + this.size.height / 2;
-  }
-
   update(deltaMs: number): void {
     this.root.setScale(this.hop.update(deltaMs));
   }

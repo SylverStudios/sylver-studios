@@ -280,8 +280,8 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     }
   };
 
-  /** Where a story may go, from the best place down. It is over his hands or beside them. On a phone it may cover the nameplate, that and the money, or that and his cronies, but then all of it. */
-  const rooms = ({ map, cash, era, cronies }: Layout): ReadonlyArray<Room> => {
+  /** Where a story may go, from the best place down. It is over his hands or beside them. On a phone it may cover the nameplate, or that and his cronies, but then all of it, and never the money. */
+  const rooms = ({ map, era, cronies }: Layout): ReadonlyArray<Room> => {
     const { reach } = trump;
     const right = map.x + map.width - 5;
     const foot = map.y + map.height - 3;
@@ -301,7 +301,6 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       { ...from(map.x + 5, map.y + TOP, foot), whole: false },
       ...[
         { y: era.y - 1, to: foot },
-        { y: cash.y, to: foot },
         { y: era.y - 1, to: cronies.y + cronies.height - 1 },
       ].map(({ y, to }) => ({ ...edge, y, height: to - y, whole: true })),
     ];

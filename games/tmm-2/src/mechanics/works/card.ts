@@ -70,8 +70,6 @@ const DEAF_MS = 600;
 /** How far one press of a key moves a card, and how much stays in sight when an arrow or a page key does. */
 const TURN = 28;
 const KEPT = 24;
-/** At least so many lines of what really happened are in sight before he moves the card. */
-const LEAST_LINES = 3;
 /** How large a press on an arrow is. */
 const REACH = 44;
 
@@ -104,12 +102,9 @@ export class Card {
   /** What moves when a card is too tall for its room. The name over it and what there is to press stay. */
   private readonly back: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Container;
-  private readonly answers: Phaser.GameObjects.Container;
   private readonly roll = new Roll();
   /** Where what moves is cut off, from the top. Null when all of it is in sight. */
   private foot: number | null = null;
-  /** Whether what there is to press moves too, and comes up at the end. */
-  private whole = false;
   private readonly arrows: ReadonlyArray<{
     way: -1 | 1;
     art: Phaser.GameObjects.Graphics;
@@ -119,7 +114,6 @@ export class Card {
   /** Where the newspaper is torn off, and where what is printed ends, from the top. */
   private edge = 0;
   private end = 0;
-  private bottom = 0;
   private readonly portrait: Portrait;
   private readonly about: Phaser.GameObjects.BitmapText;
   private readonly heading: Phaser.GameObjects.BitmapText;
@@ -203,18 +197,14 @@ export class Card {
       this.byline,
       this.stamp,
     ]);
-    this.answers = this.cutOff(
-      this.choices.map(({ root }) => root),
-      () => this.whole,
-    );
     this.page = scene.add.container(0, 0, [
       this.paper,
       this.back,
       this.about,
       this.body,
       this.zone,
-      this.answers,
       ...this.arrows.flatMap(({ art, zone }) => [art, zone]),
+      ...this.choices.map(({ root }) => root),
     ]);
     this.listen();
     this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
@@ -375,7 +365,7 @@ export class Card {
       .fillRect(0, 0, width, height)
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
-    if (this.told && this.foot !== null && !this.whole) {
+    if (this.told && this.foot !== null) {
       this.paper.fillRect(0, this.foot, width, 1);
     }
     this.divide(asked.era, width, height);
@@ -392,12 +382,10 @@ export class Card {
   /**
    * Takes at least so much off a card that is too tall, and says how much. What there is to press
    * moves up. The rest is cut off above it, through a line of words if it can be, so that it is plain
-   * that there is more. Where that would leave too little of what really happened, all of it moves, down
-   * to what there is to press.
+   * that there is more.
    */
   private shorten(over: number): number {
     this.foot = null;
-    this.whole = false;
     if (over <= 0) {
       this.roll.fit(0);
       return 0;
@@ -407,16 +395,6 @@ export class Card {
     const most = end - over;
     const lines = (told ? [this.text, this.after, this.byline] : [this.text]).flatMap(linesOf);
     this.foot = lines.findLast((line) => line <= most && line > most - TURN) ?? most;
-    const clear = this.foot - ARROW.height;
-    const story = linesOf(this.after);
-    const half = this.after.height / story.length / 2;
-    const seen = story.filter((line) => line + half <= clear).length;
-    if (told && seen < Math.min(LEAST_LINES, story.length)) {
-      this.whole = true;
-      this.foot = this.bottom - over;
-      this.roll.fit(over);
-      return over;
-    }
     const less = end - this.foot;
     // A little air under the last line.
     this.roll.fit(told ? less + 2 : less);
@@ -432,10 +410,6 @@ export class Card {
     const { roll, foot, told, asked, width } = this;
     this.back.setY(told ? -roll.at : 0);
     this.body.setY(-roll.at);
-    this.answers.setY(this.whole ? -roll.at : 0);
-    this.choices.forEach((choice) => {
-      choice.within = !this.whole || choice.foot - roll.at <= foot!;
-    });
     for (const { way, art, zone } of this.arrows) {
       const more = foot !== null && (way < 0 ? roll.at > 0 : roll.at < roll.last);
       zone.setVisible(more);
@@ -596,8 +570,7 @@ export class Card {
         y += choice.place(offer, PAD, y, width - PAD * 2) + APART;
       }
     });
-    this.bottom = y + 3;
-    return this.bottom;
+    return y + 3;
   }
 
   private layAsked(asked: Asked, tight: boolean): number {
