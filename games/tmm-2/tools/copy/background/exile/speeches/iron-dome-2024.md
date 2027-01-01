@@ -47,7 +47,7 @@ It is the promise itself.
 
 ## In doubt
 
-- Factba.se had three "bing"s. _Mediaite_ has four, from the video, and so do the film's captions and a speech program that was given the recording.
+- Factba.se had three "bing"s. _Mediaite_ has four, from the video, and so do the film's captions. Of two speech programs that were given the recording, one hears four and the other three.
 - That most of the operators are from MIT is his remark. Nobody in these sources checks it.
 
 ## Sources
