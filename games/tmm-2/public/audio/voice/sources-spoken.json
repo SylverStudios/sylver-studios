@@ -94,7 +94,7 @@
     },
     {
       "file": "biggest-stomach.mp3",
-      "transcript": "But he's got the biggest stomach I have ever seen.",
+      "transcript": "And he's got the biggest stomach I have ever seen.",
       "duration": 1.93,
       "background": [],
       "event": "Rally, Bozeman, Montana",
@@ -124,7 +124,7 @@
     },
     {
       "file": "bitcoin-to-the-moon.mp3",
-      "transcript": "If Bitcoin is going to the moon, as we say, it's going to the moon.",
+      "transcript": "Bitcoin is going to the moon, as we say, it's going to the moon.",
       "duration": 3.82,
       "background": ["crowd-or-room-noise"],
       "event": "Bitcoin 2024 conference, Nashville",
@@ -274,7 +274,7 @@
     },
     {
       "file": "cost-me-a-fortune.mp3",
-      "transcript": "It's going to cost me a fortune, this thing, believe me.",
+      "transcript": "This is going to cost me a fortune, this thing, believe me.",
       "duration": 2.23,
       "background": [],
       "event": "Speech on tax reform, St. Charles, Missouri",
@@ -424,7 +424,7 @@
     },
     {
       "file": "friends-in-saudi.mp3",
-      "transcript": "But I've known these people for a long time in Saudi Arabia, and they've been friends of mine for a long time.",
+      "transcript": "I've known these people for a long time in Saudi Arabia, and they've been friends of mine for a long time.",
       "duration": 6.77,
       "background": [],
       "event": "LIV Golf, Bedminster, New Jersey",
@@ -439,7 +439,7 @@
     },
     {
       "file": "g7-in-miami.mp3",
-      "transcript": "It'll probably be in Miami, right next to the international airport. Great location.",
+      "transcript": "They'll probably be in Miami, right next to the international airport. Great location.",
       "duration": 5.09,
       "background": [],
       "event": "G7 meeting with Angela Merkel, Biarritz",
@@ -544,7 +544,7 @@
     },
     {
       "file": "great-crime-fighter.mp3",
-      "transcript": "I mean, Rudy is one of the great crime fighters in the history of our country.",
+      "transcript": "Rudy is one of the great crime fighters in the history of our country.",
       "duration": 3.22,
       "background": ["crowd-or-room-noise"],
       "event": "Remarks to reporters, White House",
@@ -739,7 +739,7 @@
     },
     {
       "file": "in-love-with-the-building.mp3",
-      "transcript": "And we're in love with the building.",
+      "transcript": "We're in love with the building.",
       "duration": 1.37,
       "background": [],
       "event": "Media event, Trump Tower Chicago",
@@ -849,13 +849,14 @@
       "background": [],
       "event": "Roger Ailes interview, America's Talking",
       "recordedDate": "1995-11-04",
-      "dateIsApproximate": false,
+      "dateIsApproximate": true,
       "sourceTitle": "Interview: Roger Ailes Interviews Donald Trump on the America's Talking Network - November 4, 1995",
       "sourceChannel": "Roll Call Factbase Videos",
       "sourceUrl": "https://www.youtube.com/watch?v=w8z451ITToU",
       "sourceStart": 255.39,
       "sourceEnd": 256.78,
-      "publicDomain": false
+      "publicDomain": false,
+      "note": "November 4 to 9, 1995. The day is not established."
     },
     {
       "file": "listen-to-music.mp3",
@@ -1117,7 +1118,7 @@
       "transcript": "It doesn't sound like me on the phone, I will tell you that.",
       "duration": 2.37,
       "background": [],
-      "event": "Interview on ABC, reported on World News Tonight",
+      "event": "Interview on Today, NBC, shown by ABC World News Tonight",
       "recordedDate": "2016-05-13",
       "dateIsApproximate": false,
       "sourceTitle": "Donald Trump Accused of Pretending to Be His Own Spokesman",
@@ -1434,13 +1435,14 @@
       "background": [],
       "event": "Roger Ailes interview, America's Talking",
       "recordedDate": "1995-11-04",
-      "dateIsApproximate": false,
+      "dateIsApproximate": true,
       "sourceTitle": "Interview: Roger Ailes Interviews Donald Trump on the America's Talking Network - November 4, 1995",
       "sourceChannel": "Roll Call Factbase Videos",
       "sourceUrl": "https://www.youtube.com/watch?v=w8z451ITToU",
       "sourceStart": 486.68,
       "sourceEnd": 488.64,
-      "publicDomain": false
+      "publicDomain": false,
+      "note": "November 4 to 9, 1995. The day is not established."
     },
     {
       "file": "settled-with-zero.mp3",
@@ -1823,8 +1825,8 @@
       "duration": 2.13,
       "background": [],
       "event": "Late Night with David Letterman",
-      "recordedDate": "1987-12",
-      "dateIsApproximate": true,
+      "recordedDate": "1987-12-02",
+      "dateIsApproximate": false,
       "sourceTitle": "Donald Trump on Letterman, 1986-87",
       "sourceChannel": "Don Giller",
       "sourceUrl": "https://www.youtube.com/watch?v=wVsAir5fDbs",
@@ -1927,16 +1929,15 @@
       "transcript": "We added a lot of 24-karat gold.",
       "duration": 2.46,
       "background": [],
-      "event": "Oval Office renovation video",
-      "recordedDate": "2025-09",
-      "dateIsApproximate": true,
+      "event": "Oval Office tour for the All-In podcast",
+      "recordedDate": "2025-09-04",
+      "dateIsApproximate": false,
       "sourceTitle": "Trump Flaunts 24K Gold Oval Office Makeover; Internet Calls It ‘Home Depot Bling’",
       "sourceChannel": "midday india",
       "sourceUrl": "https://www.youtube.com/watch?v=pN-5qGx0Txo",
       "sourceStart": 0.06,
       "sourceEnd": 2.52,
-      "publicDomain": false,
-      "note": "Month from the source upload."
+      "publicDomain": false
     },
     {
       "file": "real-gold.mp3",

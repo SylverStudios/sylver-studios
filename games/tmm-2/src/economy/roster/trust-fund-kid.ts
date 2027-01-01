@@ -16,15 +16,23 @@ const SCHEMES: ReadonlyArray<Deed> = [
     note: "The coins from the washing machines in his buildings go to you.",
     source: TIMES,
   },
-  { name: "Xmas", note: "A $10,000 check, from Santa's accountant.", source: TIMES },
+  { name: "Xmas", note: "A check for $10,000, at Christmas.", source: TIMES },
   {
     name: "Units",
     note: "Part of a 52-unit apartment building, by the time you are 17.",
     source: TIMES,
   },
-  { name: "Salary", note: "You work for Dad. Attendance is not taken.", source: TIMES },
-  { name: "Advice", note: "Dad pays you again, for advice about Dad.", source: TIMES },
-  { name: "Car", note: "He pays for it. You pay for nothing.", source: TIMES },
+  {
+    name: "Salary",
+    note: "He makes you vice president of dozens of his companies.",
+    source: TIMES,
+  },
+  {
+    name: "Advice",
+    note: "He pays you again as his consultant. Also as his property manager, his landlord and his banker.",
+    source: TIMES,
+  },
+  { name: "Car", note: "He gives you the money for it.", source: TIMES },
   {
     name: "Office",
     note: "Your first Manhattan office, and then the renovation of it.",
@@ -60,12 +68,12 @@ const SCHEMES: ReadonlyArray<Deed> = [
   },
   {
     name: "Boilers",
-    note: "All County Building Supply bills Dad extra for boilers. The family keeps the extra.",
+    note: "He agrees a price for 60 boilers. Your family's company, All County, bills him 20 percent more and keeps it.",
     source: TIMES,
   },
   {
     name: "GRAT",
-    note: "His empire, passed on at $41.4 million. Banks later said nearly $900 million.",
+    note: "A kind of trust for passing on property. His empire went in at $41.4 million. Banks later said nearly $900 million.",
     source:
       "https://web.archive.org/web/20200711080021/www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html",
   },
@@ -83,7 +91,7 @@ const FAVORS: ReadonlyArray<Deed> = [
   },
   {
     name: "Taxes",
-    note: "Forty years of tax abatement for the Grand Hyatt.",
+    note: "She got you the meeting that led to 40 years without property tax for the Grand Hyatt.",
     source: "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
     second_source:
       "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
@@ -108,8 +116,11 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     job: { kind: "withdraw" },
     shelfLife: 240,
     deeds: SCHEMES,
-    hired: ["DAD'S IN", "HE OPENS THE TRUST FUND SO YOU DON'T HAVE TO."],
-    turned: ["FRED READ THE WILL", "YOU HAD IT REWRITTEN. HE NOTICED. FIRE HIM BEFORE HE GOES!"],
+    hired: ["FATHER'S IN", "HE OPENS THE TRUST FUND SO YOU DON'T HAVE TO."],
+    turned: [
+      "FATHER READ YOUR NEW WILL",
+      "HE SHOWED IT TO YOUR SISTER, THE JUDGE. FIRE HIM BEFORE HE GOES!",
+    ],
     fired: "YOUR OWN FATHER. HE'S ALMOST PROUD.",
     bark: "father",
     farewell: "farewell-dad",
@@ -122,7 +133,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-new-york-city",
     },
     ended: {
-      text: "Fred died on June 25, 1999. For tax, his buildings had been worth $41.4 million. You and your siblings sold them for over 16 times that.",
+      text: "Father died on June 25, 1999. For the tax office, most of his buildings had been worth $41.4 million. In 2004 his children sold them for over 16 times that.",
       date: "1999-06-25",
       sources: [
         "https://www.nytimes.com/1999/06/26/nyregion/fred-c-trump-postwar-master-builder-of-housing-for-middle-class-dies-at-93.html",
@@ -203,7 +214,10 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     job: { kind: "boost", target: "click", times: 1.19, label: "CLICKS" },
     shelfLife: 200,
     hired: ["MEET YOUR SPOKESMAN", "HE SOUNDS JUST LIKE YOU. CLICKS PAY {more} MORE."],
-    turned: ["BARRON GOT A SUBPOENA", "HE HAS TO SWEAR TO WHO HE IS. FIRE HIM BEFORE HE GOES!"],
+    turned: [
+      "BARRON CAME UP IN COURT",
+      "YOU ARE UNDER OATH, AND THEY ASK WHO HE IS. FIRE HIM BEFORE HE GOES!",
+    ],
     fired: "YOU FIRED YOURSELF. YOU TOOK IT WELL.",
     left: {
       era: "casinos",
@@ -227,7 +241,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       second_source: "https://fortune.com/2016/05/18/donald-trump-fake-names/",
     },
     ended: {
-      text: "Barron stopped calling reporters after you admitted under oath, in 1990, that you had used the name. In 2006 you gave it to your youngest son.",
+      text: "You admitted under oath in 1990 that you had used the name, and Barron stopped calling. A John Miller rang People magazine the next year. In 2006 you named your youngest son Barron.",
       date: "1990",
       sources: [
         "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
@@ -321,7 +335,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       "ABE IS LOSING THE ELECTION",
       "A MAYOR WHO LOSES IS JUST A MAN. FIRE HIM BEFORE THEY DO!",
     ],
-    fired: "HE GAVE YOU THE KEY TO THE CITY. YOU KEPT IT.",
+    fired: "WHATEVER YOU WANT IN THIS TOWN, YOU GET. YOU WANTED HIM OUT.",
     left: {
       era: "trust-fund-kid",
       word: "OUSTED",
@@ -499,7 +513,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       "ANDY WANTS TO BE PAID",
       "IT DOES NOT MATCH THE LOBBY. FIRE HIM BEFORE HE SENDS A BILL!",
     ],
-    fired: "YOU WANTED IT IN GOLD.",
+    fired: "YOU SAID YOU WOULD SEND SWATCHES. YOU NEVER DID.",
     left: {
       era: "trust-fund-kid",
       word: "UNPAID",
@@ -515,7 +529,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/warhol-out",
     ended: {
-      text: "Andy made eight paintings of Trump Tower in 1981, and you bought none of them. One of them later went to auction.",
+      text: "Andy made eight paintings of Trump Tower in 1981, and you bought none of them. In 2024 one of them sold at auction for $952,000.",
       date: "1981",
       sources: [
         "https://www.warhol.org/andy-warhol-talks-about-donald-trump-throughout-the-mid-1980s/",
@@ -548,7 +562,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/calamari-out",
     ended: {
-      text: "Matthew never left, as far as anybody has reported. He began as your bodyguard in 1981 and rose to chief operating officer.",
+      text: "Matthew never left, as far as anybody has reported. He began in the early 1980s as a guard on the site of Trump Tower and rose to chief operating officer.",
       date: "2022-04-27",
       sources: [
         "https://www.theguardian.com/us-news/2022/apr/27/donald-trump-matthew-calamari-bodyguard-lawsuit",

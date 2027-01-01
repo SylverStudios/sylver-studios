@@ -22,7 +22,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       word: "FIRED",
       how: "walk",
       news: ["BILLY IS OUT!", "TWO MEN ON THE TAPE. NBC FIRED THE ONE WHO LAUGHED."],
-      text: "NBC fired Billy on October 17, 2016, because he had laughed along on the tape. You were elected 22 days later.",
+      text: "NBC fired Billy on October 17, 2016, for laughing along on a tape from 2005 on which you talked about grabbing women. You were elected president 22 days later.",
       date: "2016-10-17",
       sources: [
         "https://apnews.com/general-news-arts-and-entertainment-television-104f9a448cf74cd19d18783f0569900f",
@@ -32,7 +32,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/bush-out",
     ended: {
-      text: "Billy said that he was embarrassed and ashamed, and he lost his job. You said that it was locker room talk, and you got one.",
+      text: "Billy laughed along on a tape of you talking about grabbing women. He said that he was embarrassed and ashamed, and lost his job. You called it locker room talk, and got one.",
       date: "2016-10-17",
       sources: [
         "https://www.theguardian.com/us-news/2016/oct/17/billy-bush-fired-nbc-donald-trump-tape-groping-women-leaked",
@@ -76,12 +76,13 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/17395",
     },
     ended: {
-      text: "Mike served all four years with you. Then he ran against you, and would not endorse you.",
+      text: "Mike served all four years with you. On January 6, 2021 he refused to send back the votes of the election that you had lost. Then he ran against you, and would not endorse you.",
       date: "2024-03-15",
       sources: [
         "https://trumpwhitehouse.archives.gov/people/mike-pence",
         "https://apnews.com/article/pence-trump-endorsement-c05ffad1e20381fed3cfc87b7071ba4c",
         "https://www.npr.org/2024/03/15/1238909445/mike-pence-endorse-donald-trump-2024-vice-president",
+        "https://www.cnn.com/2022/05/25/politics/donald-trump-january-6-mike-pence-chants",
       ],
     },
     sources: ["https://trumpwhitehouse.archives.gov/people/mike-pence"],
@@ -105,7 +106,10 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "b",
     job: { kind: "boost", target: "click", times: 1.34, label: "CLICKS" },
     shelfLife: 180,
-    hired: ["THE ZONE IS FLOODED", "HE SAID WHAT WITH. CLICKS PAY {more} MORE."],
+    hired: [
+      "THE ZONE IS FLOODED",
+      "HIS PLAN FOR THE MEDIA. HE SAID WHAT WITH. CLICKS PAY {more} MORE.",
+    ],
     turned: ["STEVE TALKED TO AN AUTHOR", "HE CALLED YOUR SON'S MEETING TREASONOUS. FIRE HIM!"],
     fired: "ALL OF HIS SHIRTS ARE CRYING.",
     left: {
@@ -113,7 +117,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       word: "FIRED",
       how: "walk",
       news: ["STEVE IS IN A BOOK!", "IT WENT STRAIGHT TO NUMBER ONE."],
-      text: "Steve was out on August 18, 2017. The White House said he and General Kelly had agreed on it. You say you fired him.",
+      text: "Steve was out on August 18, 2017. The White House said that he and your chief of staff, General Kelly, had agreed on it. You say that you fired him.",
       date: "2017-08-18",
       sources: [
         "https://www.reuters.com/article/us-usa-trump-bannon/trump-fires-adviser-bannon-idUSKCN1AY205/",
@@ -130,7 +134,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/949498795074736129",
     },
     ended: {
-      text: "Steve lasted seven months. You pardoned him in 2021. In 2024 he served four months in prison for ignoring Congress.",
+      text: "Steve lasted seven months as your chief strategist. In 2021 you pardoned him, when he was charged with cheating donors to a private border wall. In 2024 he served four months in prison for ignoring Congress.",
       date: "2024-10-29",
       sources: [
         "https://www.pbs.org/newshour/politics/steve-bannon-released-from-prison-after-serving-4-months-for-contempt-of-congress",
@@ -177,8 +181,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       era: "first-term",
       word: "FIRED",
       how: "walk",
-      news: ["THE MOOCH TOLD ALL!", "HE HAS BEEN ON TELEVISION EVER SINCE."],
-      text: "General Kelly wanted The Mooch gone, and on July 31, 2017 he was. It was the General's first day.",
+      news: ["THE MOOCH IS OUT!", "HE HAS BEEN ON TELEVISION EVER SINCE."],
+      text: "Your new chief of staff, General Kelly, wanted The Mooch gone, and on July 31, 2017 he was. It was the General's first day.",
       date: "2017-07-31",
       sources: [
         "https://www.politico.com/story/2017/07/31/trump-ousts-scaramucci-as-communications-director-241172",
@@ -199,7 +203,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/1160997363177181188",
     },
     ended: {
-      text: "The Mooch was hired on July 21, 2017, and gone on July 31. His official start date was August 15.",
+      text: "You named The Mooch communications director on July 21, 2017. He was gone on July 31. His official start date was August 15.",
       date: "2017-07-31",
       sources: [
         "https://www.vox.com/policy-and-politics/2017/7/31/16071702/anthony-scaramucci-fired-sean-spicer-outlast",
@@ -232,15 +236,18 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "g",
     job: { kind: "boost", target: "click", times: 1.1, label: "CLICKS" },
     shelfLife: 240,
-    hired: ["AMERICA'S MAYOR", "HE IS LIVE FROM FOUR SEASONS TOTAL LANDSCAPING."],
-    turned: ["RUDY SENT A BILL", "$20,000 A DAY, THEY SAY. FIRE HIM AND YOU NEED NOT PAY IT."],
+    hired: ["AMERICA'S MAYOR", "HE IS LIVE FROM FOUR SEASONS. THE LANDSCAPER, NOT THE HOTEL."],
+    turned: [
+      "$20,000 A DAY FOR RUDY?",
+      "$20,000 A DAY, THEY SAY. FIRE HIM AND YOU NEED NOT PAY IT.",
+    ],
     fired: "THE BILL IS $2 MILLION. HE CAN KEEP IT.",
     left: {
       era: "exile",
       word: "BROKE",
       how: "sink",
-      news: ["RUDY COLLAPSED", "DISBARRED, BANKRUPT, AND STILL WAITING FOR HIS CHECK."],
-      text: "You never fired Rudy, and he says you never paid him. New York disbarred him on July 2, 2024, in the middle of his bankruptcy.",
+      news: ["RUDY IS RUINED", "DISBARRED, BANKRUPT, AND STILL WAITING FOR HIS CHECK."],
+      text: "You never fired Rudy, and he says that your campaign never paid him. New York disbarred him on July 2, 2024, in the middle of his bankruptcy.",
       date: "2024-07-02",
       sources: [
         "https://www.nycourts.gov/reporter/3dseries/2024/2024_03561.htm",
@@ -257,7 +264,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/1183037520503885824",
     },
     ended: {
-      text: "Rudy was disbarred, bankrupt and owed about $2 million: “They never paid the legal fees.” In 2026 you gave him a medal instead.",
+      text: "Rudy was disbarred. He told a bankruptcy court that your campaign and your party owed him about $2 million: “They never paid the legal fees.” In 2026 you gave him a medal instead.",
       date: "2026-11-24",
       sources: [
         "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
@@ -287,7 +294,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     leaves: "first-term",
     comes: { "first-term": "inauguration" },
     intro: {
-      text: "Your press secretary. He has to say how big your crowd was.",
+      text: "Your press secretary. He must say how big your inauguration crowd was.",
       date: "2017-01-21",
       sources: [
         "https://trumpwhitehouse.archives.gov/briefings-statements/statement-press-secretary-sean-spicer/",
@@ -303,14 +310,14 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     shelfLife: 200,
     hired: ["THE LARGEST AUDIENCE EVER", "PERIOD. HE COUNTS YOUR CLICKS THE WAY HE COUNTS CROWDS."],
-    turned: ["SEAN HATES THE NEW GUY", "THE NEW GUY IS THE MOOCH. FIRE SEAN BEFORE HE QUITS!"],
+    turned: ["SEAN OBJECTS TO THE NEW GUY", "THE NEW GUY IS THE MOOCH. FIRE SEAN BEFORE HE QUITS!"],
     fired: "THE LARGEST FIRING EVER WITNESSED. PERIOD.",
     left: {
       era: "first-term",
       word: "QUIT",
       how: "walk",
       news: ["SEAN QUIT!", "OVER A MAN WHO LASTED 11 DAYS."],
-      text: "Sean resigned on July 21, 2017, because you had hired Anthony Scaramucci. The Mooch was gone ten days later.",
+      text: "Sean resigned on July 21, 2017, because you had hired Anthony Scaramucci as communications director. The Mooch was gone ten days later.",
       date: "2017-07-21",
       sources: [
         "https://www.cnbc.com/2017/07/21/sean-spicer-resigns-as-white-house-press-secretary-after-objecting-to-scaramucci-hire-nyt.html",
@@ -318,11 +325,12 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     bark: "hire",
     ended: {
-      text: "Sean began with a statement about the size of your crowd. He resigned six months later, on July 21, 2017.",
+      text: 'Sean began as press secretary by calling your inauguration crowd "the largest audience to ever witness an inauguration, period." He resigned six months later, on July 21, 2017.',
       date: "2017-07-21",
       sources: [
         "https://www.cnbc.com/2017/07/21/sean-spicer-resigns-as-white-house-press-secretary-after-objecting-to-scaramucci-hire-nyt.html",
         "https://www.politico.com/story/2017/01/trump-media-sean-spicer-233977",
+        "https://trumpwhitehouse.archives.gov/briefings-statements/statement-press-secretary-sean-spicer/",
       ],
     },
     sources: [
@@ -355,14 +363,20 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     shelfLife: 260,
     hired: ["REX RUNS THE WORLD", "HE RAN AN OIL COMPANY. HOW DIFFERENT CAN IT BE?"],
-    turned: ["REX CALLED YOU A MORON", "REPORTEDLY. GET YOUR PHONE OUT AND FIRE HIM!"],
-    fired: "YOU SENT IT FROM YOUR PHONE. HE READ IT ON HIS.",
+    turned: [
+      "REX IS SAID TO HAVE CALLED YOU A MORON",
+      "REPORTEDLY. GET YOUR PHONE OUT AND FIRE HIM!",
+    ],
+    fired: "YOU FIRED HIM IN A TWEET. HIS DEPARTMENT SAYS THAT IS HOW HE HEARD.",
     left: {
       era: "first-term",
       word: "TWEETED",
       how: "walk",
-      news: ["REX READ THE TWEET", "GENERAL KELLY SAYS HE HAD WARNED HIM. HE WAS ON THE TOILET."],
-      text: "Rex learned that he was fired from your tweet, on March 13, 2018. He had reportedly called you a moron.",
+      news: [
+        "REX READ THE TWEET",
+        "YOUR CHIEF OF STAFF SAYS HE HAD WARNED HIM. REX WAS ON THE TOILET.",
+      ],
+      text: "The State Department said that Rex learned he was fired from your tweet, on March 13, 2018. He had reportedly called you a moron.",
       date: "2018-03-13",
       sources: [
         "https://www.cnbc.com/2018/03/13/tillerson-learned-he-was-fired-from-trumps-tweet.html",
@@ -400,7 +414,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     shelfLife: 140,
     hired: [
       "THE HEALTHIEST EVER ELECTED",
-      "THE LETTER SAYS SO. HE SIGNED IT. HE SAYS YOU WROTE IT.",
+      "YOUR DOCTOR'S LETTER SAYS SO. HE SIGNED IT. HE SAYS YOU DICTATED IT.",
     ],
     turned: ["YOUR DOCTOR TALKED", "ABOUT YOUR HAIR. TO A NEWSPAPER. FIRE HIM!"],
     fired: "TAKE TWO OF THESE AND DON'T CALL ANYBODY.",
@@ -408,8 +422,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       era: "first-term",
       word: "RAIDED",
       how: "walk",
-      news: ["YOUR FILES ARE SAFE", "KEITH SCHILLER WENT TO FETCH THEM. THE HAIR MEDICINE IS OUT."],
-      text: "He told a newspaper about your hair medicine. Two days later, on February 3, 2017, Keith Schiller came to his office and took your files.",
+      news: ["YOUR FILES ARE SAFE", "YOUR BODYGUARD WENT TO FETCH THEM. THE HAIR MEDICINE IS OUT."],
+      text: "Your doctor told The New York Times about your hair medicine. Two days later, on February 3, 2017, he says, your bodyguard Keith Schiller came to his office and took your files.",
       date: "2017-02-03",
       sources: [
         "https://www.nbcnews.com/politics/donald-trump/trump-doc-says-trump-bodyguard-lawyer-raided-his-office-took-n870351",
@@ -418,11 +432,12 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/bornstein-out",
     ended: {
-      text: "He signed the letter that called you the healthiest individual ever elected. In 2018 he said that you had dictated it.",
+      text: 'In 2015 your doctor signed a letter that said you would be "the healthiest individual ever elected to the presidency." In 2018 he said that you had dictated it.',
       date: "2018-05-01",
       sources: [
         "https://www.reuters.com/article/world/doctor-says-trump-dictated-glowing-2015-health-report-cnn-idUSKBN1I304C/",
         "https://www.nbcnews.com/politics/donald-trump/trump-doc-says-trump-bodyguard-lawyer-raided-his-office-took-n870351",
+        "https://www.cnn.com/2018/05/01/politics/harold-bornstein-trump-letter/index.html",
       ],
     },
     sources: [

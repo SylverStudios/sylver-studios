@@ -8,7 +8,7 @@ import { momentOf } from "../../../src/mechanics/reading/moments.ts";
 import { chapterOf } from "../../../src/mechanics/reading/readings.ts";
 import { reading } from "../../../src/mechanics/reading/model.ts";
 import { secondTerm } from "../../../src/mechanics/second-term/slot.ts";
-import { tributeOf } from "../../../src/mechanics/second-term/facts.ts";
+import { FIGHTS, tributeOf } from "../../../src/mechanics/second-term/facts.ts";
 import { STAY_MS } from "../../../src/mechanics/posting/card.ts";
 import { posting } from "../../../src/mechanics/posting/slot.ts";
 import { postCalled } from "../../../src/mechanics/posting/model.ts";
@@ -272,10 +272,21 @@ const ACTS: Acts = {
     await book(actor, ...(all.startsWith("left/") ? [`hired/${which}`] : []), all);
   },
 
+  /** Its whole page in RECEIPTS, which has the rest of the story. */
+  async page(actor, { all }) {
+    await actor.begin(placeFor(all));
+    await book(actor, all);
+    await openRow(actor);
+  },
+
   async shop(actor, { which }) {
-    const { era } = thingOf(which);
+    const { era, kind } = thingOf(which);
     const done = bought(which, 1);
-    await actor.begin(halfway(era, { ...RICH, mechanics: { works: { done } } }));
+    // What ends the last era is hidden until every state is gold.
+    const won = kind === "finale" && { fights: FIGHTS.map(({ state }) => state) };
+    await actor.begin(
+      halfway(era, { ...RICH, mechanics: { works: { done }, ...(won && { "second-term": won }) } }),
+    );
     await actor.play(0.4);
     await actor.bring(which);
   },

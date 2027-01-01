@@ -50,10 +50,17 @@ export interface Fact {
   name: string;
   place: string;
   year: string;
+  /** What it is, in a line, for the shop, where he has not bought it yet. */
+  what?: string | undefined;
+  /** What it is and why it is worth knowing, on its receipt. */
   text: string;
+  /** The rest of the story, a paragraph each, for its page in RECEIPTS. */
+  story?: ReadonlyArray<string> | undefined;
   date: string;
   source: string;
   second_source?: string | undefined;
+  /** Where the rest of the story is from. */
+  sources?: ReadonlyArray<string> | undefined;
   /** Which picture stands for it. */
   art: string;
   /** Where its picture stands, bottom middle, in pixels of the picture of the table. */
@@ -75,10 +82,13 @@ const thing = object({
   name: string(),
   place: string(),
   year: string(),
+  what: optional(string()),
   text: string(),
+  story: optional(array(string())),
   date: string(),
   source: string(),
   second_source: optional(string()),
+  sources: optional(array(string())),
   art: string(),
   at: object({ x: number(), y: number() }),
   lights: array(string()),

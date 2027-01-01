@@ -47,7 +47,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
     voice: "era-casinos",
     fact: {
-      text: "Trump Tower has 58 floors. The top one is numbered 68.",
+      text: "Trump Tower was built with 58 floors. The buttons in its elevators go up to 68.",
       date: "1983",
       source:
         "https://therealdeal.com/new-york/2019/02/19/number-games-how-developers-inflate-the-height-of-their-penthouses/",
@@ -63,7 +63,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
     voice: "era-apprentice",
     fact: {
-      text: "The first season paid $25,000 an episode. For the second you asked for $6 million an episode.",
+      text: "The Apprentice paid you $25,000 an episode in its first season. For the second, by your own account, you asked NBC for $6 million an episode.",
       date: "2004",
       source:
         "https://people.com/donald-trump-wanted-6-million-apprentice-salary-book-excerpt-8659327",
@@ -78,7 +78,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
     voice: "era-first-term",
     fact: {
-      text: "A casting company had offered background actors $50 each to come and cheer.",
+      text: "Four days before you rode down the escalator at Trump Tower to say that you were running for president, a casting company offered background actors $50 each to come and cheer.",
       date: "2015-06-12",
       source:
         "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/",
@@ -93,7 +93,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
     voice: "era-exile",
     fact: {
-      text: "The Washington Post counted 30,573 false or misleading claims over the four years.",
+      text: "In your four years as president, The Washington Post counted 30,573 false or misleading claims by you. That is about 21 a day.",
       date: "2021-01-24",
       source:
         "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/",
@@ -110,7 +110,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     },
     voice: "era-second-term",
     fact: {
-      text: "You won 312 electoral votes to 226, and 49.8% of the popular vote.",
+      text: "You beat Kamala Harris by 312 electoral votes to 226, with 49.8% of the popular vote. That is the most of anybody, and just under half.",
       date: "2024-11-05",
       source: "https://www.archives.gov/electoral-college/2024",
       second_source: "https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf",

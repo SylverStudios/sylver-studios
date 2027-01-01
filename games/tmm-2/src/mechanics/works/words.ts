@@ -434,7 +434,7 @@ const famously = ({ fame }: Thing): string =>
 export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
   picture: upClose(thing.art),
-  body: `${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
+  body: `${thing.what ? `${thing.what}\n` : ""}${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
 
 const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;

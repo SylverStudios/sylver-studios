@@ -2,15 +2,15 @@
   {
     "thing": "shore-haven",
     "name": "Three on Paper",
-    "text": "Federal loans had a limit for each project. On paper, Father made this one into three.",
+    "text": "A federal loan had a ceiling for each project. So on paper this was several: under oath in 1988 you named Shore Haven Apartments No. 1, No. 2, No. 3 and No. 6.",
     "date": "1947-06",
     "source": "https://archive.org/details/trumpgreatestsho0000barr",
-    "second_source": "https://archive.org/details/trumpdealsdownfa00barr"
+    "second_source": "https://rollcall.com/factbase/trump/transcript/donald-trump-testimony-government-integrity-new-york-march-14-1988/"
   },
   {
     "thing": "beach-haven",
     "name": "Pricier Fridges",
-    "text": "Father bought fridges here from your new company in 1993. The price went up 46 percent.",
+    "text": "In 1993 Father began buying this complex's refrigerators and stoves through All County, a company his children owned. The price rose 46 percent. The children kept the difference, untaxed.",
     "date": "1993",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nytimes.com/2018/12/15/us/politics/trump-tenants-taxes.html"
@@ -18,7 +18,7 @@
   {
     "thing": "grymes-hill",
     "name": "You Are the Bank",
-    "text": "Father passed the mortgage on it to you children. After that, he was paying you.",
+    "text": "Father signed the mortgage on this complex over to his children. From then on he made the payments to you, as anyone else would to a bank.",
     "date": "decades up to 2004",
     "source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
     "second_source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
@@ -26,7 +26,7 @@
   {
     "thing": "patio-gardens",
     "name": "Kidney Donation",
-    "text": "A poor earner. In 1992 Father gave it to a kidney charity and told the tax man $34 million.",
+    "text": "A poor earner. In 1992 Father gave it to a kidney charity and told the tax man $34 million. His two best complexes he later valued at $23 million together.",
     "date": "1992",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nytimes.com/1992/12/20/realestate/postings-fred-trump-donates-a-complex-in-flatbush-kidney-fund-a-landlord.html"
@@ -34,21 +34,21 @@
   {
     "thing": "trump-village",
     "name": "Less Than Nothing",
-    "text": "In 1995 your appraiser valued two of the buildings here at minus $5.9 million.",
+    "text": "In 1995, for the gift tax, Father's appraiser valued two of the towers here at minus $5.9 million. The same year the city valued them at $38.1 million.",
     "date": "1995",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
   },
   {
     "thing": "sunnyside-towers",
     "name": "Pledge Your Share",
-    "text": "In 1990 you pledged your share of this, among others, to help you borrow $65 million.",
+    "text": "In 1990 you needed an emergency loan of $65 million. The banks wanted something solid. You pledged your share of the buildings Father had given you.",
     "date": "1990",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
   },
   {
     "thing": "rail-yards",
     "name": "Expense Account",
-    "text": "The railroad was bankrupt. In 1974 you had it agree to put up $750,000 for your expenses.",
+    "text": "The railroad was bankrupt, and it was the seller. In 1974 it still agreed to put up $750,000 toward your costs of planning what to build on its land.",
     "date": "1974-11",
     "source": "https://www.villagevoice.com/donald-trumps-seventies-convention-center-purchase-was-as-suspect-as-any-of-his-deals-today/",
     "second_source": "https://www.villagevoice.com/behind-the-seventies-era-deals-that-made-donald-trump/"
@@ -56,14 +56,14 @@
   {
     "thing": "wilshire-hall",
     "name": "Save the Lobby",
-    "text": "Father told a judge there were 220 families here and six children. More would ruin the lobby.",
+    "text": "In 1975 the government wanted families with children let into bigger apartments. Father told the judge that this building had 220 families and six children. More \"would ruin the lobby.\"",
     "date": "1975",
     "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt"
   },
   {
     "thing": "commodore",
     "name": "Dollar-a-Year Rent",
-    "text": "In 1976 the state agreed to own the land under your hotel and lease it to you for $1 a year.",
+    "text": "In 1976 the state agreed to own the land under the hotel and lease it to you for $1 a year. Public land pays no property tax. Neither did the hotel.",
     "date": "1976",
     "source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
     "second_source": "https://www.motherjones.com/2020-elections/2020/09/trump-files-how-donald-screwed-over-new-york-city-his-tax-bill/"
@@ -71,7 +71,7 @@
   {
     "thing": "kendall-hall",
     "name": "Lobby Bird Cages",
-    "text": "Father dressed up the lobby with bird cages. In 2016 they were still there.",
+    "text": "Father dressed up his plain brick buildings cheaply. Cages of birds in the lobby were his trademark. In 2016 the ones here were still there.",
     "date": "1960 to 2016",
     "source": "https://janeswalk.org/new-york-city/",
     "second_source": "https://www.nytimes.com/2000/01/02/magazine/the-lives-they-lived-fred-c-trump-b-1905-the-fred.html"
@@ -79,7 +79,7 @@
   {
     "thing": "bonwit-teller",
     "name": "Missing Grillwork",
-    "text": "A bronze grille 20 feet by 30 hung over the door. Your company said it did not know where it went.",
+    "text": "The museum wanted the bronze grille over the door too. \"We don't know what happened to it,\" your company said. The artist who designed it said: \"It's not a thing you could slip in your coat and walk away with.\"",
     "date": "1980-06",
     "source": "https://drivingfordeco.com/stewart-and-company/",
     "second_source": "https://news.artnet.com/art-world/donald-trump-bonwit-teller-friezes-met-2132673"
@@ -87,7 +87,7 @@
   {
     "thing": "park-briar",
     "name": "Sell to Tenants",
-    "text": "You sold tenants their own homes, collected on the mortgages and rented out what was left.",
+    "text": "Selling buildings like this to the tenants paid the family three times: for the apartments, on the loans it made the buyers, and in rent on what did not sell.",
     "date": "1981 to 1987",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2022/2022_22348.htm"
@@ -95,7 +95,7 @@
   {
     "thing": "tysens-park-3",
     "name": "Lift the Cap",
-    "text": "By law, your profit here was capped. In 1998 you took it out of the program and raised the rents.",
+    "text": "An affordable housing program capped the profit here by law. In 1998 the family took it out of the program and began raising the rents.",
     "date": "1998",
     "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
     "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html"
@@ -103,14 +103,14 @@
   {
     "thing": "grand-hyatt",
     "name": "Flooded Ledgers",
-    "text": "The city asked for the 1986 books. Seven of 12 ledgers were gone. The hotel said a room had flooded.",
+    "text": "In 1986, its best year, the hotel's rent to the city fell from $3.7 million to $667,155. The city asked for the books. Seven of 12 ledgers were gone. A storeroom had flooded.",
     "date": "1986 to 1989",
     "source": "https://www.cbsnews.com/news/inside-a-donald-trump-audit-missing-books-and-unusual-accounting/"
   },
   {
     "thing": "central-park-south",
     "name": "Tin Windows",
-    "text": "You put tin over empty apartments' windows, for security. Only on the side facing the park.",
+    "text": "The windows of the empty apartments were covered over. For security, your side said. Only the ones facing the park were covered, where it made the building look abandoned.",
     "date": "1984-02-07",
     "source": "https://www.nytimes.com/1984/02/07/opinion/new-york-donald-humbug.html",
     "second_source": "https://www.6sqft.com/in-the-1980s-a-group-of-feisty-tenants-blocked-evictions-by-donald-trump/"
@@ -118,7 +118,7 @@
   {
     "thing": "harrahs-trump-plaza",
     "name": "Busy Bulldozers",
-    "text": "Holiday Inn came to see your progress. You hired bulldozers to push the dirt around.",
+    "text": "In 1982 Holiday Inn came to see how its new partner's casino was getting on. Almost nothing was built. You had bulldozers push dirt around the lot until they left.",
     "date": "1982",
     "source": "https://www.businessinsider.com/art-of-the-deal-trump-presidency-2017-4",
     "second_source": "https://www.straitstimes.com/world/united-states/trumps-former-casino-implodes-literally-marking-the-end-of-an-era-in-atlantic"
@@ -126,7 +126,7 @@
   {
     "thing": "mar-a-lago",
     "name": "Only a Club",
-    "text": "In 2002 you gave up the right to build houses here. The next tax bill was $245,000 lower.",
+    "text": "In 2002 you signed away the right to use it as anything but a club. The next tax bill was $245,000 lower. For the banks, you went on valuing it as a private house.",
     "date": "2003-08-27",
     "source": "https://ag.ny.gov/sites/default/files/2023-11/px-01730-palm-beach-post-mal-will-forever-be-a-club.pdf",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
@@ -134,14 +134,14 @@
   {
     "thing": "trumps-castle",
     "name": "Your Best Client",
-    "text": "The casino paid your company $10.2 million to advertise it. You ran both.",
+    "text": "From 1999 to 2002 this casino, which belonged to your shareholders, paid another company of yours $10.2 million to advertise it. You were chairman of the one and sole owner of the other.",
     "date": "1999 to 2002",
     "source": "https://money.cnn.com/2016/08/15/investing/donald-trump-bankrupt-casino/index.html"
   },
   {
     "thing": "wollman-rink",
     "name": "Paid in Publicity",
-    "text": "You asked the builders to work for no profit and promised publicity. You never mentioned them.",
+    "text": "You took no profit on the rink and asked the builders, HRH Construction, to take none either. The publicity would pay them back, you said. You never mentioned them.",
     "date": "1986",
     "source": "https://www.wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
     "second_source": "https://www.curbed.com/2021/01/nyc-aims-to-end-the-wollman-contract-that-built-trumps-myth.html"
@@ -149,7 +149,7 @@
   {
     "thing": "nj-generals",
     "name": "Ask John Barron",
-    "text": "You signed Doug Flutie. Your spokesman, John Barron, asked the other owners to help pay.",
+    "text": "In 1985 you made Doug Flutie the best-paid player in football. Two months later your spokesman, John Barron, asked the other owners to help pay for him. Barron was you.",
     "date": "1985-04-01",
     "source": "https://www.nytimes.com/1985/04/02/sports/trump-asks-help-in-paying-flutie.html",
     "second_source": "https://www.propublica.org/article/donald-trump-john-barron-spokesperson-ufl-pro-football"
@@ -157,7 +157,7 @@
   {
     "thing": "plaza-hotel",
     "name": "Maids' Penthouses",
-    "text": "The top floors were water tanks and maids' rooms. You planned to make them 14 penthouses.",
+    "text": "The top floors were storerooms where the maids had once lived. Your last idea for saving the hotel was to turn them into penthouses. Years later somebody else did.",
     "date": "1990-06-03",
     "source": "https://www.nytimes.com/1990/06/03/realestate/reaching-for-the-sky-to-add-a-room.html",
     "second_source": "https://delanceyplace.com/view-archives.php?p=3956"
@@ -165,7 +165,7 @@
   {
     "thing": "trump-princess",
     "name": "Rent It Yourself",
-    "text": "Your own casino rented the yacht from you. It paid $400,000 a month.",
+    "text": "Your casino, Trump's Castle, rented the yacht from you for $400,000 a month, to entertain gamblers. It is the casino that later could not pay its bondholders.",
     "date": "1988 to 1990",
     "source": "https://www.deseret.com/1988/9/21/18778789/trump-yacht-slips-away-from-2-million-in-taxes/",
     "second_source": "https://archive.org/stream/DonaldTrumpArchive/Court%20cases%20%20Castle%20bankruptcy_djvu.txt"
@@ -173,7 +173,7 @@
   {
     "thing": "penthouse-site",
     "name": "No Parking",
-    "text": "A rival had a deal for this land. You objected that it had nowhere to park. Then you bought it.",
+    "text": "A rival casino, the Sands, had a deal for this land first. You objected that it had nowhere to park. Then you bought the land yourself.",
     "date": "1988 to 1989-03-19",
     "source": "https://law.justia.com/cases/new-jersey/appellate-division-published/1991/253-n-j-super-515-1.html",
     "second_source": "https://www.upi.com/Archives/1993/03/26/Sands-loses-long-costly-casino-suit-to-Penthouse-and-Donald-Trump/8777733122000/"
@@ -181,7 +181,7 @@
   {
     "thing": "trump-shuttle",
     "name": "Free Casino Chips",
-    "text": "You gave thousands of casino chips to your passengers. Two were cashed in.",
+    "text": "You had casino chips given to the passengers, to bring them to Atlantic City. The head of the airline told you that these were not gamblers. Thousands went out. Two came back.",
     "date": "1989 to 1990",
     "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
     "second_source": "https://www.thedailybeast.com/the-crash-of-trump-air"
@@ -189,7 +189,7 @@
   {
     "thing": "trump-regency",
     "name": "Shareholders Pay",
-    "text": "A bank took it. In 1995 you sold shares in your casinos and used the money to buy it back.",
+    "text": "The bank took this hotel in 1992. In 1995 you sold shares in your casinos to the public, and a week later used $60 million of their money to buy it back.",
     "date": "1995-06-13",
     "source": "https://www.nytimes.com/1995/06/14/business/company-news-trump-re-acquires-atlantic-city-s-regency-hotel.html",
     "second_source": "https://www.upi.com/Archives/1995/06/14/Trump-realizes-NJ-mega-casino-dream/1559803102400/"
@@ -197,7 +197,7 @@
   {
     "thing": "taj-mahal",
     "name": "Late Paperwork",
-    "text": "For 21 months it did not report big cash deals on time. The fine was $477,000.",
+    "text": "A casino must tell the Treasury about cash deals above $10,000, so that nobody launders money there. For its first 21 months this one did not do it on time. The fine was $477,000.",
     "date": "1998-01-28",
     "source": "https://www.fincen.gov/news/news-releases/fincen-announces-penalty-against-trump-taj-mahal-associates",
     "second_source": "https://www.fincen.gov/news/news-releases/fincen-fines-trump-taj-mahal-casino-resort-10-million-significant-and-long"
@@ -205,7 +205,7 @@
   {
     "thing": "empire-state",
     "name": "Rodent-Infested",
-    "text": "You sued to break the lease. Your lawsuit called your own building second-rate and full of rodents.",
+    "text": "To break the lease you sued the tenants for letting the place go. Your lawsuit called your own building a \"second-rate, rodent-infested\" office tower. The judge threw it out.",
     "date": "1995-02-15",
     "source": "https://www.nytimes.com/1995/02/17/business/company-news-trump-sues-empire-state-building-management-company.html",
     "second_source": "https://www.deseret.com/1995/2/17/19159779/trump-suit-targets-building-managers/"
@@ -213,14 +213,14 @@
   {
     "thing": "the-727",
     "name": "Gold Screws",
-    "text": "The sinks were gold. So were the screws. It often flew high rollers to Atlantic City.",
+    "text": "A reporter who flew in it in 1997 listed what was solid gold: the sinks, the seat-belt clasps, the door hinges and the screws.",
     "date": "1997-05-19",
     "source": "https://www.newyorker.com/magazine/1997/05/19/trump-solo"
   },
   {
     "thing": "40-wall-street",
     "name": "Your Own Number",
-    "text": "The bank's appraiser said $220 million. Your own papers that year said $527 million.",
+    "text": "In 2012 an appraiser for the bank valued this building at $220 million. Your own statement of what you were worth, that same year, said $527 million. Courts have called such statements fraud.",
     "date": "2012",
     "source": "https://ag.ny.gov/press-release/2022/attorney-general-james-sues-donald-trump-years-financial-fraud",
     "second_source": "https://www.nycourts.gov/reporter/3dseries/2025/2025_04756.shtml"
@@ -228,7 +228,7 @@
   {
     "thing": "miss-universe",
     "name": "Moscow Pays",
-    "text": "In 2013 a Moscow family paid $6 million to host it and lost money. It was your best year.",
+    "text": "In 2013 a billionaire's family in Moscow paid $6 million to host Miss Universe, and about $6 million more in costs. They got back about $2 million. It was the pageant's best year under you.",
     "date": "2013",
     "source": "https://www.nytimes.com/interactive/2020/09/27/us/donald-trump-taxes.html",
     "second_source": "https://www.forbes.com/sites/danalexander/2020/08/20/trumps-business-partners-allegedly-involved-in-human-trafficking-mafia-matters-probable-money-laundering/"
@@ -236,7 +236,7 @@
   {
     "thing": "gm-building",
     "name": "Five Gold Letters",
-    "text": "Your name went on the front in gold letters four feet high. Then on all the corners too.",
+    "text": "Your name went across the front in gold letters four feet high, and then on the corners too. You told The New Yorker that they were only two feet high.",
     "date": "1999-08-16",
     "source": "https://www.newyorker.com/magazine/1999/08/16/master-builders",
     "second_source": "https://www.bisnow.com/news/new-york/economy/how-big-is-trumps-nyc-empire-63995"
@@ -244,7 +244,7 @@
   {
     "thing": "trump-world-tower",
     "name": "Buy the Air",
-    "text": "You quietly bought the unused air above your neighbors, one a church. Then you built higher.",
+    "text": "A low building in New York can sell the height it has not used. You quietly bought your neighbors', a church's among them, and had your permits before the rest found out.",
     "date": "1998-12-20",
     "source": "https://www.nytimes.com/1998/12/20/nyregion/big-names-line-up-against-trump-tower-near-un.html",
     "second_source": "https://www.nytimes.com/1998/10/16/nyregion/trump-starts-a-new-tower-near-the-un.html"
@@ -252,14 +252,14 @@
   {
     "thing": "maison",
     "name": "Gold Paint",
-    "text": "You said that the bathroom taps were gold. A reporter scratched one. It was gold paint.",
+    "text": "You told a gossip writer that the fixtures in one of this mansion's bathrooms were gold. As you walked away he scratched a faucet with his fingernails. It was paint.",
     "date": "2007",
     "source": "https://www.miamiherald.com/news/business/article135187364.html"
   },
   {
     "thing": "trump-tampa",
     "name": "Secret Contract",
-    "text": "You told reporters that you had a substantial stake. A secret contract said you only lent your name.",
+    "text": "You told reporters that you had a \"substantial\" stake in this tower. A secret contract said that you had only sold your name. Many buyers found out when you attached it to a lawsuit.",
     "date": "2005-02",
     "source": "https://www.propublica.org/article/pump-and-trump-the-tampa-files",
     "second_source": "https://www.tampabay.com/news/business/realestate/buyers-still-feel-burned-by-donald-trump-after-tampa-condo-tower-failure/2239499/"
@@ -267,21 +267,21 @@
   {
     "thing": "bedminster",
     "name": "Graves for Sale",
-    "text": "You planned 284 graves for sale by the golf course. The club would dig them and cut the grass.",
+    "text": "You wanted to be buried at this golf club. Then you planned a cemetery there with 284 graves for sale. The club would dig the graves and cut the grass.",
     "date": "reported 2017-03",
     "source": "https://www.heraldnet.com/2017/03/10/the-mystery-of-donald-trump-and-the-new-jersey-cemetery/"
   },
   {
     "thing": "new-orleans",
     "name": "Masquerade Masks",
-    "text": "The website showed your children in masquerade masks. It ended with a picture of you in one.",
+    "text": "The tower's website opened with Don Jr. and Ivanka in masquerade masks, as the words \"Live Luxury\" and \"Live Opulence\" went by. It ended with you in a mask, and \"Live It Yourself.\"",
     "date": "2007 to 2008",
     "source": "https://www.rollingstone.com/politics/politics-features/trump-vowed-new-orleans-katrina-real-estate-project-1235418837/"
   },
   {
     "thing": "palos-verdes",
     "name": "Keep It Empty",
-    "text": "For tax, most of the driving range was worth $900,000. Not building on it was worth $25 million.",
+    "text": "In 2014 you promised never to build on the driving range, which the town's geologists called unsafe, and deducted $25 million. For property tax, most of it had been worth $900,000.",
     "date": "2013 to 2014",
     "source": "https://www.reuters.com/world/us/special-report-how-trump-scored-big-tax-break-conserving-golf-range-2021-04-30/",
     "second_source": "https://ag.ny.gov/sites/default/files/doc_11_memorandum_of_law.pdf"
@@ -289,42 +289,42 @@
   {
     "thing": "waikiki",
     "name": "My Great Hotel",
-    "text": "The website said that you did not own it. You told Hawaii's voters that it was your great hotel.",
+    "text": "In 2016 you told Hawaii's Republican voters about your great hotel in Waikiki. The hotel's own website said that it \"is not owned, developed or sold by Donald J. Trump.\"",
     "date": "2016-03",
     "source": "https://www.cbsnews.com/news/donald-trump-claims-he-employs-many-people-at-honolulu-hotel/"
   },
   {
     "thing": "baja",
     "name": "The Sales Video",
-    "text": "In the sales video, Ivanka said that she had bought a unit in the first tower herself.",
+    "text": "In the video for buyers Ivanka said: \"I actually chose to buy a unit in the first tower.\" When the deposits were gone, your company said that you had only licensed your name.",
     "date": "2006 to 2008",
     "source": "https://www.staugustine.com/story/news/nation-world/2016/06/28/trumps-failed-baja-resort-fits-business-pattern/16304632007/"
   },
   {
     "thing": "las-vegas",
     "name": "Fees to Yourself",
-    "text": "In 2016 it paid you more than $21 million in one-time fees, and wrote them off as costs.",
+    "text": "In 2016, while you ran for president and were short of cash, this hotel suddenly paid more than $21 million to companies of yours, and wrote it off as a business cost.",
     "date": "2016",
     "source": "https://www.nytimes.com/interactive/2020/10/09/us/donald-trump-taxes-las-vegas.html"
   },
   {
     "thing": "chicago",
     "name": "Call It Worthless",
-    "text": "On your 2008 tax return you called your stake in it worthless. It was still being built.",
+    "text": "On your tax return for 2008, with this tower still going up, you declared your stake in it worthless. That gave you losses of as much as $651 million.",
     "date": "2008",
     "source": "https://www.propublica.org/article/trump-irs-audit-chicago-hotel-taxes"
   },
   {
     "thing": "lowes-island",
     "name": "Zero Owed",
-    "text": "You held members' deposits, to be paid back one day. You valued that debt at zero.",
+    "text": "New members of this golf club paid deposits that it must give back one day. In your statement for the banks you explained that you had \"to value this liability at zero.\"",
     "date": "2014-06-30",
     "source": "https://ag.ny.gov/sites/default/files/2023-10/px-00730-june-30-2014-statement-of-financial-condition.pdf"
   },
   {
     "thing": "trump-soho",
     "name": "Season Finale",
-    "text": "You unveiled it on the last Apprentice of the season. The city had not given you a permit yet.",
+    "text": "You unveiled this tower live on the last Apprentice of the season. Of the permits you said: \"Once we got them, we announced.\" The first came three and a half months later.",
     "date": "2006-06-05",
     "source": "https://nymag.com/news/features/45591/",
     "second_source": "https://www.villagevoice.com/stump-the-trump/"
@@ -332,7 +332,7 @@
   {
     "thing": "westchester",
     "name": "Two Prices",
-    "text": "You told the government that it was worth over $50 million. You told the tax office $1.4 million.",
+    "text": "In 2015 you told the government that this club was worth more than $50 million. The same year your lawyers told the tax office $1.4 million. \"That is crazy low,\" said the town's assessor.",
     "date": "2015",
     "source": "https://www.usatoday.com/story/news/politics/onpolitics/2015/09/04/trump-seeks-to-slash-taxes-on-golf-course-he-valued-at-50-million/81597622/",
     "second_source": "https://www.theguardian.com/us-news/2016/mar/12/donald-trump-briarcliff-manor-golf-course-tax"
@@ -340,7 +340,7 @@
   {
     "thing": "winery",
     "name": "Guest Workers",
-    "text": "You promised jobs for Americans. It asked for six foreign workers, at $10.72 an hour.",
+    "text": "In December 2016, weeks after you had won an election on jobs for Americans, this winery asked the government for six foreign workers, at $10.72 an hour. Your son Eric runs it.",
     "date": "2016-12",
     "source": "https://money.cnn.com/2016/12/22/news/companies/trump-foreign-workers/index.html",
     "second_source": "https://www.buzzfeednews.com/article/jessicagarrison/trump-vineyards-seeks-more-foreign-workers"
@@ -348,7 +348,7 @@
   {
     "thing": "jupiter",
     "name": "Name Premium",
-    "text": "A judge found up to 30 percent added to its value for your name. In writing, you denied it.",
+    "text": "For the banks, you added up to 30 percent to this club's value for your name. The same papers said that your name was not included. A judge called it a \"double dip.\"",
     "date": "2013 to 2020",
     "source": "https://www.courthousenews.com/wp-content/uploads/2023/10/trump-appeal-engoron-summary-judgement.pdf",
     "second_source": "https://ag.ny.gov/sites/default/files/2023-04/tto_complaint.pdf"
@@ -356,14 +356,14 @@
   {
     "thing": "doral",
     "name": "Ask Another Desk",
-    "text": "One part of the bank wanted at least 10 percent. You asked another, and paid 4.1 at most.",
+    "text": "One part of Deutsche Bank wanted at least 10 percent on this resort. Another lent at 4.1 at most, on the strength of your wealth. A court later found the papers on that wealth false.",
     "date": "2011-11 to 2012-06",
     "source": "https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf"
   },
   {
     "thing": "ferry-point",
     "name": "Free Water",
-    "text": "For the first four years you pay no rent. The city pays for the water too.",
+    "text": "For the first four years you paid the city no rent for this golf course. The city also paid for the water and the sewers, about $1 million a year.",
     "date": "2012 to 2019",
     "source": "https://wnyc.org/story/donald-trump-saving-nyc-millions-or-making-millions-taxpayers/",
     "second_source": "https://nypost.com/2012/01/09/citys-gift-of-green-to-trump-in-golf-deal/"
@@ -371,7 +371,7 @@
   {
     "thing": "dc-hotel",
     "name": "T-Mobile Stays",
-    "text": "T-Mobile wanted approval for a merger. In ten months it spent $195,000 at your hotel.",
+    "text": "T-Mobile announced a merger that needed federal approval. In ten months it spent $195,000 at this hotel. Before, it had put up two people here, for two nights.",
     "date": "2018-04 to 2019-02",
     "source": "https://www.theverge.com/2019/3/5/18251722/t-mobile-trump-hotel-washington-sprint-merger-lobbying",
     "second_source": "https://www.reuters.com/article/us-sprint-corp-m-a-trump/t-mobile-spent-195000-at-trump-hotel-in-d-c-since-merger-announcement-idUSKCN1QM1ZY/"
@@ -379,7 +379,7 @@
   {
     "thing": "carrier",
     "name": "New Machines",
-    "text": "The plant was promised $16 million for machines. The boss said that would mean fewer jobs.",
+    "text": "The deal to save this factory's jobs came with $16 million of investment. That was to automate it, said the owner's chief executive: \"there will be fewer jobs.\"",
     "date": "2016-12-05",
     "source": "https://www.businessinsider.com/united-tech-ceo-says-trump-deal-will-lead-to-more-automation-fewer-jobs-2016-12",
     "second_source": "https://www.wfyi.org/public-affairs/2016-12-06/ceo-investment-to-automate-at-carrier-will-mean-fewer-jobs"
@@ -387,7 +387,7 @@
   {
     "thing": "club-fee",
     "name": "Veterans Desk",
-    "text": "Three men at the club steered the veterans' department. None of them had ever served.",
+    "text": "Three members of this club steered policy at the Department of Veterans Affairs. None of them had ever served in the military or in government.",
     "date": "2017 to 2018",
     "source": "https://www.propublica.org/article/ike-perlmutter-bruce-moskowitz-marc-sherman-shadow-rulers-of-the-va",
     "second_source": "https://oversightdemocrats.house.gov/news/press-releases/committee-chairs-release-new-documents-showing-mar-a-lago-trio-violated"
@@ -395,7 +395,7 @@
   {
     "thing": "eight-samples",
     "name": "Guided Tours",
-    "text": "An artist sold $20 tours of them, and asked to have them made a national monument.",
+    "text": "An artist sold $20 tours of these samples and petitioned to have them declared a national monument. \"This is a collective sculpture; people elected this artist,\" he said.",
     "date": "2017-12 to 2018-02",
     "source": "https://www.theartnewspaper.com/2018/02/07/christoph-buchel-relaunches-petition-to-turn-trumps-wall-prototypes-into-a-national-monument",
     "second_source": "https://www.nytimes.com/2018/01/03/arts/design/is-donald-trump-wall-builder-in-chief-a-conceptual-artist.html"
@@ -403,7 +403,7 @@
   {
     "thing": "keystone",
     "name": "Pipe Shares",
-    "text": "In 2015 you promised to approve it at once. You had at least $250,000 in the company.",
+    "text": "In 2015 you wrote that as president you would \"immediately approve\" this pipeline. Your financial disclosure of a month before showed at least $250,000 in the company building it.",
     "date": "2015",
     "source": "https://subscriber.politicopro.com/article/eenews/1060022259",
     "second_source": "https://www.presidency.ucsb.edu/documents/tweets-august-18-2015"
@@ -411,7 +411,7 @@
   {
     "thing": "foxconn",
     "name": "Empty Offices",
-    "text": "Foxconn also bought buildings for \"innovation centers.\" In 2020 they were still empty.",
+    "text": "Foxconn bought buildings for \"innovation centers.\" Reporters found them largely empty. \"I can assure you that they are not empty,\" an executive said. A year later they still were.",
     "date": "2018 to 2020-04",
     "source": "https://www.theverge.com/2020/4/12/21217060/foxconn-wisconsin-innovation-centers-empty-buildings",
     "second_source": "https://www.wpr.org/economy/foxconn-sell-green-bay-eau-claire-properties-development-jobs"
@@ -419,7 +419,7 @@
   {
     "thing": "tax-cut",
     "name": "Late Addition",
-    "text": "A late change lets property owners with few staff leave 20 percent of the profit untaxed.",
+    "text": "A late change to this law, in neither the House's bill nor the Senate's, let firms with few employees and much property, like yours, deduct 20 percent of their income.",
     "date": "2017-12",
     "source": "https://www.ibtimes.com/political-capital/donald-trump-gop-leaders-could-be-enriched-last-minute-tax-break-inserted-final",
     "second_source": "https://www.wealthmanagement.com/high-net-worth/trump-real-estate-investors-get-last-minute-perk-in-tax-bill"
@@ -427,7 +427,7 @@
   {
     "thing": "stopover",
     "name": "The Crew List",
-    "text": "In 2014 you did a deal with the airport. Your resort went on its list of hotels for crews.",
+    "text": "In 2014 you made a partnership with the nearby airport, and worked to get this resort onto its list of hotels for aircrews. In 2019 you posted: \"NOTHING TO DO WITH ME.\"",
     "date": "2014 to 2015",
     "source": "https://www.nytimes.com/2019/09/09/us/politics/trump-hotel-turnberry.html",
     "second_source": "https://thehill.com/homenews/administration/460638-trump-had-deal-with-airport-to-send-aircrews-to-his-scotland-resort/"
@@ -435,7 +435,7 @@
   {
     "thing": "sage-grouse",
     "name": "The Client Card",
-    "text": "The man behind the plan was an oil lobbyist. He carried a card of 22 old clients to avoid.",
+    "text": "The man behind this drilling plan, your acting secretary of the interior, was a former oil and gas lobbyist. He carried a card of 22 former clients to keep away from.",
     "date": "2018-11 to 2019-03",
     "source": "https://www.washingtonpost.com/national/health-science/the-man-behind-the-curtain-interiors-no-2-helps-drive-trumps-agenda/2018/11/18/6403eb4c-e9ff-11e8-b8dc-66cca409c180_story.html",
     "second_source": "https://www.nytimes.com/2019/03/15/climate/trump-sage-grouse.html"
@@ -443,7 +443,7 @@
   {
     "thing": "farm-money",
     "name": "Brazilian Pork",
-    "text": "The plan also bought pork. Nearly $78 million of it came from a company owned in Brazil.",
+    "text": "This aid for American farmers also bought pork. The biggest winner, with nearly $78 million of contracts, was the American arm of a Brazilian company, the world's largest meat producer.",
     "date": "2018 to 2019-05",
     "source": "https://www.investigatemidwest.org/jbs-a-big-winner-in-usda-trade-war-relief-contracts/",
     "second_source": "https://thecounter.org/jbs-usda-trade-war-contracts-pork/"
@@ -451,7 +451,7 @@
   {
     "thing": "yuma-wall",
     "name": "Black Paint",
-    "text": "You wanted all of the new wall painted black. That could add at least $500 million.",
+    "text": "You wanted the new border wall painted black, believing that it would look more forbidding and be too hot to touch. That could add about $500 million.",
     "date": "2020-05-06",
     "source": "https://www.usatoday.com/story/news/politics/2020/05/07/donald-trump-wants-border-wall-painted-black-report/5181469002/",
     "second_source": "https://www.cnn.com/2020/05/28/politics/trump-border-wall-painted-black"
@@ -459,7 +459,7 @@
   {
     "thing": "private-wall",
     "name": "As Seen on TV",
-    "text": "The builder pitched his walls on news shows you watch. He got a $1.3 billion contract.",
+    "text": "This wall's builder spent years pitching his walls on conservative news shows, and you pressed your officials to hire his company. In 2020 it won a federal contract of nearly $1.3 billion.",
     "date": "2020-05-06",
     "source": "https://tucson.com/news/local/1-28-billion-wall-project-on-arizona-border-goes-to-firm-favored-by-trump/article_ad3b3de1-ccbd-5771-951c-49e09c720ec0.html",
     "second_source": "https://www.cbsnews.com/news/border-wall-contract-trump-fisher-sand-gravel-north-dakota-42-miles/"
@@ -467,14 +467,14 @@
   {
     "thing": "fund",
     "name": "The Small Print",
-    "text": "At first it got one cent of each dollar given to your campaign online. You made it ten.",
+    "text": "When your 2024 campaign began, one cent of each dollar given online went to this fund, which paid your lawyers. Early in 2023 it became ten. Only the small print said so.",
     "date": "2022-11 to 2023-03",
     "source": "https://www.nytimes.com/2023/06/25/us/politics/trump-donations-legal-fees.html"
   },
   {
     "thing": "truth-social",
     "name": "Free Code",
-    "text": "It was built on free code from Mastodon, which had to write and ask you to follow the rules.",
+    "text": "This network was built on Mastodon, free software that anybody may use if they publish their own version of the code. Its terms called all the code its own property. Mastodon sent a formal letter.",
     "date": "2021-10-26",
     "source": "https://blog.joinmastodon.org/2021/10/trumps-new-social-media-platform-found-using-mastodon-code/",
     "second_source": "https://techcrunch.com/2021/10/29/mastodon-issues-30-day-ultimatum-to-trumps-social-network-over-misuse-of-its-code/"
@@ -482,14 +482,14 @@
   {
     "thing": "saudi-golf",
     "name": "Tour Week Rates",
-    "text": "When the tour came to Doral, a basic room more than doubled, to nearly $1,000 a night.",
+    "text": "In April 2024 the Saudi tour played at Doral, your resort near Miami. As the tournament approached, the asking price of a basic room there more than doubled, to nearly $1,000 a night.",
     "date": "2024-04",
     "source": "https://www.nytimes.com/2024/04/04/us/politics/trump-golf-saudi-arabia.html"
   },
   {
     "thing": "oman",
     "name": "Other People Pay",
-    "text": "You put in no money. You will be paid to run the hotel and the golf for up to 30 years.",
+    "text": "Your company puts no money into this resort on the Omani government's land. It will be paid to manage the hotel and the golf course for up to 30 years.",
     "date": "2023-06-20",
     "source": "https://www.nytimes.com/2023/06/20/us/politics/trump-real-estate-deal-oman.html",
     "second_source": "https://www.salon.com/2023/06/20/blatant-as-it-comes-ethics-experts-sound-alarm-over-hotel-deal-with-oman_partner/"
@@ -497,7 +497,7 @@
   {
     "thing": "jet",
     "name": "Brand New Jet",
-    "text": "An email to donors promised a brand new jet. What arrived was your old one, repainted.",
+    "text": "In March 2022 an email to your supporters, signed by you, said that \"my team is building a BRAND NEW Trump Force One.\" That October your 31-year-old Boeing 757 reappeared, repainted.",
     "date": "2022-03 to 2022-10",
     "source": "https://www.businessinsider.com/trumps-boeing-757-private-jet-flying-again-new-paint-job-2022-10",
     "second_source": "https://thehill.com/homenews/administration/597673-trump-asking-supporters-to-fund-new-plane-after-emergency-landing/"
@@ -505,7 +505,7 @@
   {
     "thing": "the-party",
     "name": "Five Percent",
-    "text": "Republicans who use your name to raise money are asked to give you at least 5 percent.",
+    "text": "In April 2024 your campaign wrote to Republican fundraisers. Anybody who uses your \"name, image, and likeness\" to raise money is asked to give your committee at least 5 percent. More \"will be seen favorably.\"",
     "date": "2024-04-15",
     "source": "https://www.politico.com/news/2024/04/17/trump-campaign-fundraising-five-percent-00152830",
     "second_source": "https://www.cnn.com/2024/04/17/politics/trump-campaign-republicans-fundraising"
@@ -513,14 +513,14 @@
   {
     "thing": "ticker",
     "name": "Risk Factors",
-    "text": "Your company warned buyers in writing: other companies tied to you have gone bankrupt.",
+    "text": "Among the risks that this company must list for buyers of its shares is you. Its prospectus says: \"A number of companies that were associated with President Donald J. Trump have filed for bankruptcy.\"",
     "date": "2024-06-14",
     "source": "https://www.sec.gov/Archives/edgar/data/1849635/000114036124030114/ny20026576x31_s1a.htm"
   },
   {
     "thing": "jeddah",
     "name": "Eight Companies",
-    "text": "In August 2015, while running for president, you set up eight companies named after Jeddah.",
+    "text": "In August 2015, while running for president, you set up eight companies with Jeddah, a Saudi city, in their names. Four were incorporated on the day of the biggest rally of your campaign so far.",
     "date": "2015-08",
     "source": "https://www.buzzfeednews.com/article/danielwagner/trumps-saudi-business",
     "second_source": "https://thehill.com/blogs/blog-briefing-room/news/306990-trump-appeared-to-register-eight-companies-in-saudi-arabia/"
@@ -528,7 +528,7 @@
   {
     "thing": "front-door",
     "name": "Club Employee",
-    "text": "The town's lawyer says you may live at the club, as an employee. You greet the guests.",
+    "text": "No member of this club may stay more than three weeks a year. In 2021 the town's attorney agreed that you may live here all year, as a \"bona fide employee.\" Your duties include greeting guests.",
     "date": "2021-01 to 2021-05",
     "source": "https://www.palmbeachdailynews.com/story/news/2021/05/07/trump-maralago-florida-employee/4944038001/",
     "second_source": "https://www.iowapublicradio.org/2021-02-03/palm-beach-town-attorney-says-trump-can-live-at-mar-a-lago-full-time"
@@ -536,7 +536,7 @@
   {
     "thing": "penguins",
     "name": "Norfolk Island, 29%",
-    "text": "About 2,200 people live there. They got a higher rate than the penguins.",
+    "text": "Norfolk Island, an Australian territory of about 2,200 people, got 29%, almost three times the penguins' rate. It has \"no known exports\" to the United States, its administrator said.",
     "date": "2025-04-02",
     "source": "https://www.bbc.com/news/articles/cly8xlj0485o",
     "second_source": "https://www.theguardian.com/us-news/2025/apr/03/donald-trump-tariffs-antarctica-uninhabited-heard-mcdonald-islands"
@@ -544,36 +544,37 @@
   {
     "thing": "china",
     "name": "Phones Excused",
-    "text": "Late on a Friday night in April 2025, an order let phones off the new tariffs.",
+    "text": "At 10:36 on a Friday night in April 2025, a customs bulletin excused cell phones and other tech products from that month's tariffs, on China as on everybody else.",
     "date": "2025-04-11",
     "source": "https://content.govdelivery.com/accounts/USDHSCBP/bulletins/3db9e55",
-    "second_source": "https://www.reuters.com/markets/us-excludes-smartphones-computers-reciprocal-tariffs-2025-04-12/"
+    "second_source": "https://dataviz.nbcnews.com/projects/20250314-tariff-timeline/"
   },
   {
     "thing": "canada",
     "name": "The Television Ad",
-    "text": "Ontario ran a television ad against tariffs. You said that you would add 10% because of it.",
+    "text": "In October 2025 the Canadian province of Ontario ran a television ad with Ronald Reagan's words against tariffs. You called it a \"hostile act\" and announced another 10%.",
     "date": "2025-10-25",
     "source": "https://apnews.com/article/trump-canada-tariffs-3cbc1cbf9ed53a10b442fd55dae1e0a3"
   },
   {
     "thing": "gulf",
     "name": "The AP",
-    "text": "The Associated Press kept the old name. So you kept it out of the Oval Office.",
+    "text": "The Associated Press, a news agency with customers all over the world, kept writing \"Gulf of Mexico.\" In February 2025 the White House shut its reporter out of the Oval Office.",
     "date": "2025-02",
-    "source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling"
+    "source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling",
+    "second_source": "https://www.theguardian.com/us-news/2025/feb/11/associated-press-oval-office-gulf-of-america"
   },
   {
     "thing": "lake",
     "name": "Sued by the Lake",
-    "text": "Rochester is the biggest American city on it. It took you to court over the name.",
+    "text": "Rochester, New York, the largest American city on Lake Ontario, sued over the new name. Congress gave the power to name such things to a board in 1947, it said.",
     "date": "2026-09",
     "source": "https://abc7ny.com/story/trump-administration-hit-lawsuit-renaming-lake-ontario-heres-what-know/20184330/"
   },
   {
     "thing": "kennedy-center",
     "name": "Tarpaulin",
-    "text": "The letters came off behind a tarpaulin in June 2026. Then the tarpaulin stayed up.",
+    "text": "A judge ordered your name off the Kennedy Center. In June 2026 tarpaulins went up over the signs. On July 8 the name was gone, and the tarpaulins were not.",
     "date": "2026-06",
     "source": "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center",
     "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html"
@@ -581,65 +582,66 @@
   {
     "thing": "ballroom",
     "name": "The Gift Shop",
-    "text": "You said that there will be a store in the ballroom, right in the middle of everything.",
+    "text": "By December 2026 you had called the ballroom \"a shed\" and a \"drone port.\" Then you added a store, \"right in the middle of everything.\"",
     "date": "2026-12-02",
     "source": "https://nymag.com/intelligencer/article/trump-white-house-ballroom-store.html"
   },
   {
     "thing": "arch",
     "name": "TikTok Pays",
-    "text": "TikTok paid $300 million over children's privacy. You want to spend it on the arch.",
+    "text": "TikTok settled for $300 million over claims of collecting data from children without their parents' consent. The money, the White House confirmed in December 2026, is for the arch.",
     "date": "2026-12-07",
     "source": "https://www.npr.org/2026/12/07/nx-s1-6067974/trump-arch-tiktok-settlement-money"
   },
   {
     "thing": "airport",
     "name": "DJT",
-    "text": "The airport's code is now your initials. They are on every suitcase.",
+    "text": "On August 18, 2026 the airport's code, the three letters on every baggage tag, changed from PBI to DJT. They are your initials.",
     "date": "2026-08-18",
     "source": "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/"
   },
   {
     "thing": "pool",
     "name": "Do It Again",
-    "text": "The new blue lining failed in at least 85 places. So it was all done again.",
+    "text": "The pool's new blue lining failed in 2026, and you blamed vandals. The contractor's own inspection found at least 85 points of failure and no vandalism. It was done again.",
     "date": "2026-11-02",
     "source": "https://www.usatoday.com/story/news/state/washington-dc/2026/11/02/trumps-reflecting-pool-renovation-is-complete-what-happens-now/92560111007/",
-    "second_source": "https://hardhatreport.com/story/reflecting-pool-reopens-liner-failure-16-million/"
+    "second_source": "https://thedailyrecord.com/2026/10/14/reflecting-pool-liner-failed-after-flawed-renovation/"
   },
   {
     "thing": "park-pass",
     "name": "Void",
-    "text": "A pass with a sticker over your face does not count anymore.",
+    "text": "In January 2026 the National Park Service told its staff that passes \"defaced or altered,\" as with a sticker over your face, might no longer be valid.",
     "date": "2026-01-09",
     "source": "https://www.npr.org/2026/01/09/nx-s1-5672341/national-park-updates-guidelines-stop-visitors-defacing-trump-picture-pass"
   },
   {
     "thing": "statue",
     "name": "The G20",
-    "text": "The world's leaders met at its feet in December 2026. Not all of them wanted to sleep there.",
+    "text": "In December 2026 you held the G20, a summit of the largest economies, at your own resort. The leaders of France, Britain and Mexico stayed elsewhere.",
     "date": "2026-12",
     "source": "https://www.politico.com/news/2026/12/12/trump-doral-g20-carney-canada-macron-01208220",
-    "second_source": "https://www.theguardian.com/us-news/2026/dec/15/trump-branded-g20-summit-miami-resorts"
+    "second_source": "https://nationalpost.com/news/canadian-politics/carney-staying-at-trump-owned-hotel-near-miami-for-g20-meeting/"
   },
   {
     "thing": "world-liberty",
     "name": "Down 88%",
-    "text": "Three of your family's coin businesses lost 88% of their paper value in 2026.",
+    "text": "By CNBC's count three of your family's crypto holdings lost 88 percent of their paper value in 2026. You had reported about $1.4 billion of crypto income for 2025.",
     "date": "2026-12-16",
     "source": "https://www.cnbc.com/2026/12/16/trump-crypto-world-liberty-financial-losses.html"
   },
   {
     "thing": "brazil",
     "name": "Excused",
-    "text": "In November 2025 you let certain Brazilian farm goods off as well.",
+    "text": "Your order of July 2025 already let off aircraft, aluminum, tin and wood pulp. In November you let off certain Brazilian farm goods too.",
     "date": "2025-11",
-    "source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/"
+    "source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/",
+    "second_source": "https://apnews.com/article/trump-brazil-tariffs-bolsonaro-lula-trade-imbalance-de4cf0669b00a76149e8f39f200af502"
   },
   {
     "thing": "vanities",
     "name": "Upholstery",
-    "text": "Sofas pay 25% too. You put off making that bigger, also on New Year's Eve.",
+    "text": "Imported sofas got a 25% tariff in 2025. It was to rise to 30% on January 1, 2026. You put that off on New Year's Eve.",
     "date": "2025-12-31",
     "source": "https://apnews.com/article/trump-kitchen-cabinets-furniture-tariffs-a89ea5c044af3c2ac8ffcb481e0150ef"
   }

@@ -2,7 +2,7 @@
   {
     "thing": "trump-village",
     "heading": "The state wants its money back",
-    "text": "Father said the land was worth $1.2 million more than it was. New York State paid for it, and has noticed.",
+    "text": "Trump Village, by Coney Island, is Father's biggest project, built on New York State's money. He priced the land $1.2 million too high, and the state paid. Now it has noticed.",
     "answers": [
       {
         "says": "Give it back",
@@ -48,7 +48,7 @@
     "years": {
       "$1.2 million": "1966"
     },
-    "after": "Father used part of the money to buy the site of a shopping center. Then he had to give the $1.2 million back.",
+    "after": "Father had to give all $1.2 million back. First he used part of it to buy the site for a shopping center nearby. That he kept.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1966",
     "sources": [
       "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
@@ -58,7 +58,7 @@
   {
     "thing": "wilshire-hall",
     "heading": "A nurse applies",
-    "text": "Maxine Brown wants a one-bedroom at Wilshire Hall. She is Black. The rental agent asks what to do with her application.",
+    "text": "It is 1963. Wilshire Hall is Father's new apartment building in Queens. Maxine Brown, a nurse, applies for a one-bedroom. She is Black. The rental agent asks what to do with her application.",
     "answers": [
       {
         "says": "Rent it to her",
@@ -100,7 +100,7 @@
         "really": true
       }
     ],
-    "after": "Father said to put it in a drawer. She went to the commission, moved in, and was still living there in 2016.",
+    "after": "Father said: \"Take the application and put it in a drawer and leave it there.\" She went to the city, moved in in 1964, and was still living there in 2016.",
     "byline": "THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
@@ -110,7 +110,7 @@
   {
     "thing": "park-briar",
     "heading": "What is it worth?",
-    "text": "You swore that Park Briar was worth $17.1 million. Now you are the executor, and there is estate tax to pay on it.",
+    "text": "Eighteen days ago the family swore that Park Briar, 150 apartments in Queens, was worth $17.1 million. Now you are an executor of your brother's estate, with tax to pay on his share.",
     "answers": [
       {
         "says": "$17.1 million, like I said",
@@ -159,10 +159,9 @@
     "years": {
       "$17.1 million": "1981",
       "$2.9 million": "1981",
-      "$3 million": "1981",
-      "$100,000": "1981"
+      "$3 million": "1981"
     },
-    "after": "You put down $2.9 million. The auditor asked for $100,000 more.",
+    "after": "You and Father put down $2.9 million: 83 percent less in 18 days. The auditor asked you to make it $3 million, and let it go.",
     "byline": "THE NEW YORK TIMES, 2018",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
@@ -171,7 +170,7 @@
   {
     "thing": "commodore",
     "heading": "The city wants to see your option",
-    "text": "You told the city you have an option to buy the hotel. That costs $250,000, and you have not paid it.",
+    "text": "You want the Commodore, a shabby old hotel by Grand Central, and a tax break to rebuild it. The city asks to see your option to buy. It costs $250,000. You have not paid.",
     "answers": [
       {
         "says": "Pay the $250,000",
@@ -219,7 +218,7 @@
     "years": {
       "$250,000": "1976"
     },
-    "after": "You sent the city an option signed only by you. It gave you a tax break for 40 years.",
+    "after": "You sent one that only you had signed, and told the story later in The Art of the Deal. Nobody noticed. The city let the hotel off property tax for 40 years.",
     "byline": "LOS ANGELES TIMES, 2011; THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.latimes.com/nation/la-xpm-2011-may-11-la-na-trump-20110511-story.html",
@@ -230,7 +229,7 @@
   {
     "thing": "convention-center",
     "heading": "Name it after Father",
-    "text": "The city is buying your site for its convention center. You say it owes you a $4.4 million fee.",
+    "text": "The city has picked your rail yard at 34th Street for its convention center. Your contract gives you a fee on the sale. You tell the city that it comes to $4.4 million.",
     "answers": [
       {
         "says": "Read the contract first",
@@ -247,13 +246,13 @@
         ]
       },
       {
-        "says": "Keep it. Name it after Father",
+        "says": "Waive it. Name it after Father",
         "outcomes": [
           {
             "odds": 75,
             "stamp": "THEY READ IT",
             "good": false,
-            "result": "Somebody else reads the contract. It says about $500,000.",
+            "result": "The city thinks about it for a month. Then somebody reads the contract. It says about $500,000.",
             "effects": {
               "money": 9
             },
@@ -276,7 +275,7 @@
       "$4.4 million": "1978",
       "$500,000": "1978"
     },
-    "after": "You offered to waive $4.4 million if they named it for Father. Then somebody read the contract. You were due about $500,000.",
+    "after": "You offered to waive the $4.4 million if they named it the Fred C. Trump Convention Center. A month later somebody read the contract: about $500,000. It is the Javits Center.",
     "byline": "NICK DAVIES, 1987; JEZEBEL",
     "sources": [
       "https://www.jezebel.com/clinton-s-election-party-in-the-trump-center-the-donal-1793863567",
@@ -286,7 +285,7 @@
   {
     "thing": "bonwit-teller",
     "heading": "The museum calls",
-    "text": "The Metropolitan Museum wants the two stone reliefs on the front of the store. You said it could have them.",
+    "text": "You bought Bonwit Teller, a department store on Fifth Avenue, to knock it down for Trump Tower. The Metropolitan Museum wants the two sculptures on its front. You said it could have them.",
     "answers": [
       {
         "says": "Hand them over",
@@ -335,7 +334,7 @@
         "really": true
       }
     ],
-    "after": "Your men smashed them with jackhammers. Your company said they had no artistic value.",
+    "after": "Your men smashed them with jackhammers. A spokesman named John Barron told The New York Times that experts had found them \"without artistic merit.\" John Barron was you.",
     "byline": "THE NEW YORK TIMES, 1980",
     "sources": [
       "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
@@ -345,7 +344,7 @@
   {
     "thing": "demolition",
     "heading": "The men have not been paid",
-    "text": "The workers who took down the store are owed wages. They work for your contractor.",
+    "text": "Some 200 undocumented Polish workers tore down Bonwit Teller for your tower. Many have not been paid. They work for your contractor, and now they have a lawyer.",
     "answers": [
       {
         "says": "Pay them",
@@ -362,7 +361,7 @@
         ]
       },
       {
-        "says": "Ask the contractor",
+        "says": "Leave it to the contractor",
         "outcomes": [
           {
             "odds": 75,
@@ -385,17 +384,20 @@
         "really": true
       }
     ],
-    "after": "Their lawyer put a claim on your building, twice. Your company paid what it said they were owed.",
-    "byline": "TRUMP V. DIDUCK, U.S. COURT OF APPEALS, 1989",
+    "after": "Their lawyer put claims on your building, and your company paid. A Mr. Barron from your office then threatened to sue him for $100 million. Barron was you.",
+    "byline": "U.S. COURT OF APPEALS, 1989; TIME, 2016",
     "sources": [
       "https://law.resource.org/pub/us/case/reporter/F2/874/874.F2d.912.88-7882.729.html",
-      "https://www.nytimes.com/2017/11/27/nyregion/trump-tower-illegal-immigrant-workers-union-settlement.html"
-    ]
+      "https://time.com/4465744/donald-trump-undocumented-workers/"
+    ],
+    "years": {
+      "$100 million": "1980"
+    }
   },
   {
     "thing": "grand-hyatt",
     "heading": "The subway needs a way in",
-    "text": "You promised a free way through your hotel to a new subway entrance. The transit authority would like to start.",
+    "text": "Your Grand Hyatt stands on top of the Grand Central subway station. In 1978 you promised the subway a free way through it for a bigger entrance. Now the transit authority is ready to dig.",
     "answers": [
       {
         "says": "Let them dig",
@@ -440,7 +442,7 @@
     "years": {
       "$575,846": "1980s"
     },
-    "after": "They sued. After three years of it, you had been paid $575,846.",
+    "after": "You said there was no agreement, because they had never signed it. The city sued. Three years later it took the space by law, and paid you $575,846 for it.",
     "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1981",
     "sources": [
       "https://www.villagevoice.com/wayne-barrett-how-donald-trump-managed-to-turn-triumph-into-disaster/",
@@ -450,7 +452,7 @@
   {
     "thing": "central-park-south",
     "heading": "The tenants are staying",
-    "text": "You bought it to knock it down. The tenants have rent control and will not leave. Ten apartments are empty.",
+    "text": "You bought 100 Central Park South to knock it down for a luxury tower. The tenants' rents are held low by law, and they will not leave. Some of the apartments are empty.",
     "answers": [
       {
         "says": "Fine. Let them stay",
@@ -465,7 +467,7 @@
         ]
       },
       {
-        "says": "House the homeless in the empty ones",
+        "says": "Offer the empty ones to the homeless",
         "outcomes": [
           {
             "odds": 75,
@@ -481,7 +483,7 @@
             "odds": 25,
             "stamp": "FULL HOUSE",
             "good": true,
-            "result": "The city says yes, and pays you rent for all ten.",
+            "result": "The city says yes, and pays you rent for every one of them.",
             "effects": {
               "pays": 1.6
             }
@@ -490,7 +492,7 @@
         "really": true
       }
     ],
-    "after": "You offered the ten apartments for free. The city said no. After five years you gave up, and the tenants stayed.",
+    "after": "You offered the city the empty apartments for the homeless, free. You wrote later that it did not bother you to imagine your tenants beside them. The city said no. The tenants stayed.",
     "byline": "MOTHER JONES, 2020; THE NEW YORK TIMES, 1986",
     "sources": [
       "https://www.motherjones.com/politics/2020/07/the-donald-trump-files-homeless-100-central-park-south/",
@@ -501,7 +503,7 @@
   {
     "thing": "harrahs-trump-plaza",
     "heading": "The cabinetmaker's bill",
-    "text": "The Edward J. Friel Company built the bases for your slot machines. It is still owed $83,600.",
+    "text": "Your first casino, Trump Plaza, is open. The Edward J. Friel Company, a family firm, built the bases for its slot machines. Its last bill, $83,600, has not been paid.",
     "answers": [
       {
         "says": "Pay the man",
@@ -549,7 +551,7 @@
     "years": {
       "$83,600": "1984"
     },
-    "after": "You told him the work was inferior, and that he could work for you again. He never got the money.",
+    "after": "You told him that the work was inferior, and that he could work for you again. He never got the money. That last bill held all of his profit on the job.",
     "byline": "USA TODAY, 2016; CNN, 2016",
     "sources": [
       "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/",
@@ -559,7 +561,7 @@
   {
     "thing": "trumps-castle",
     "heading": "The interest is due",
-    "text": "The Castle owes its bondholders an $18.5 million payment, and cannot quite make it.",
+    "text": "It is December 1990. Trump's Castle, the weakest of your casinos, owes its bondholders an $18.5 million payment, and cannot quite make it.",
     "answers": [
       {
         "says": "Make up the rest myself",
@@ -636,7 +638,7 @@
       "$3.5 million": "1990",
       "$65,000": "1991"
     },
-    "after": "Father's lawyer bought $3.5 million in chips. The Castle was fined $65,000. In 1992 it went bankrupt anyway.",
+    "after": "Father's lawyer bought $3.5 million in chips and left without placing a bet. The state fined the Castle $65,000 for it. In 1992 it went bankrupt anyway.",
     "byline": "CASINO CONTROL COMMISSION, 1991; UPI, 1992",
     "sources": [
       "https://www.washingtonpost.com/wp-stat/graphics/politics/trump-archive/docs/ccc-order--6-21-1991-fred-trump-fine.pdf",
@@ -647,7 +649,7 @@
   {
     "thing": "penthouse-site",
     "heading": "The house in the middle",
-    "text": "Vera Coking will not sell her house. You would like limousines to park there.",
+    "text": "Vera Coking's house stands in the middle of the land you bought beside Trump Plaza. She has lived there for decades and will not sell. You would like limousines to park there.",
     "answers": [
       {
         "says": "Build around her",
@@ -689,7 +691,7 @@
         "really": true
       }
     ],
-    "after": "A state agency tried to take it for you. In 1998, after four years, a judge let her keep it.",
+    "after": "A state agency told her to sell or be made to, and it would have passed the land to you. She went to court. In 1998, after four years, a judge let her keep her house.",
     "byline": "INSTITUTE FOR JUSTICE; DESERET NEWS, 1998",
     "sources": [
       "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
@@ -699,7 +701,7 @@
   {
     "thing": "taj-mahal",
     "heading": "$94 million a year",
-    "text": "That is the interest on the Taj Mahal's junk bonds. The casino does not make that much.",
+    "text": "That is the interest on the junk bonds that built the Taj Mahal, your largest casino. It has been open for a year, and it does not make that much.",
     "answers": [
       {
         "says": "Pay it myself",
@@ -774,7 +776,7 @@
     "years": {
       "$94 million": "1990"
     },
-    "after": "It filed 15 months after it opened. The bondholders took lower interest and half the casino.",
+    "after": "It filed for bankruptcy 15 months after it opened. The bondholders took lower interest and half the casino. The contractors who had built it got 33 cents on the dollar in cash.",
     "byline": "LOS ANGELES TIMES, 1991; ASSOCIATED PRESS, 2016",
     "sources": [
       "https://www.latimes.com/archives/la-xpm-1991-07-18-fi-3338-story.html",
@@ -785,7 +787,7 @@
   {
     "thing": "plaza-hotel",
     "heading": "The banks want a word",
-    "text": "You owe $300 million on the hotel, and $125 million more that you guaranteed yourself.",
+    "text": "It is 1992, and the Plaza Hotel cannot pay its debts. You owe the banks $300 million on it, and $125 million more that you guaranteed yourself.",
     "answers": [
       {
         "says": "Pay them back",
@@ -859,7 +861,7 @@
       "$300 million": "1992",
       "$125 million": "1992"
     },
-    "after": "They canceled your $125 million and took 49 percent. The hotel went through bankruptcy court in 1992.",
+    "after": "The banks took 49 percent of the hotel and tore up your $125 million guarantee. They stood to lose more by ruining you. The hotel went through bankruptcy court that November.",
     "byline": "THE NEW YORK TIMES, 1992; UPI, 1992",
     "sources": [
       "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
@@ -869,7 +871,7 @@
   {
     "thing": "trump-shuttle",
     "heading": "Do up the planes",
-    "text": "They are worth about $4 million each. Doing them up your way costs about $1 million each.",
+    "text": "You have bought an airline with 21 old planes. They are worth about $4 million each. Doing them up your way costs about $1 million each. The passengers say they want to arrive on time.",
     "answers": [
       {
         "says": "They fly. Leave them alone",
@@ -890,7 +892,7 @@
             "odds": 75,
             "stamp": "GROUNDED",
             "good": false,
-            "result": "You miss the interest. The lenders take the airline, and let you off most of the debt.",
+            "result": "You miss the interest, and the banks take the airline.",
             "effects": {
               "pays": 0,
               "money": 10,
@@ -919,7 +921,7 @@
       "$1 million": "1989",
       "$100 million": "1991"
     },
-    "after": "You did them up. In 1990 you missed the interest. The lenders took the airline and let you off at least $100 million.",
+    "after": "You did them up. In 1990 you missed the interest. The banks took the airline and let you off at least $100 million.",
     "byline": "THE BOSTON GLOBE, 2016; THE NEW YORK TIMES, 1991",
     "sources": [
       "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
@@ -930,7 +932,7 @@
   {
     "thing": "trump-world-tower",
     "heading": "How tall is it?",
-    "text": "It has 72 floors. The top one still needs a number.",
+    "text": "Trump World Tower, your apartment building by the United Nations, has 72 floors. The top one still needs a number.",
     "answers": [
       {
         "says": "72",
@@ -980,7 +982,7 @@
   {
     "thing": "nj-generals",
     "heading": "Take on the N.F.L.",
-    "text": "Your league plays in the spring, when nobody else does. You would rather have the fall.",
+    "text": "Your football team, the New Jersey Generals, is in a new league that plays in the spring, when the N.F.L. does not. You would rather play in the fall, against it.",
     "answers": [
       {
         "says": "Spring is nice",
@@ -1025,7 +1027,7 @@
       "$1.7 billion": "1986",
       "$1": "1986"
     },
-    "after": "The jury found for your league and awarded it $1. The fall season was called off six days later.",
+    "after": "The jury found that the N.F.L. was a monopoly, and awarded your league $1. Six days later the league called off its season, and it never played again.",
     "byline": "THE NEW YORK TIMES, 1986; U.S. COURT OF APPEALS, 1988",
     "sources": [
       "https://www.courtlistener.com/opinion/503755/united-states-football-league-v-national-football-league/",
@@ -1036,7 +1038,7 @@
   {
     "thing": "baja",
     "heading": "A hole in the ground",
-    "text": "The builders cannot raise the money. The buyers have paid $32 million in deposits, and it is gone.",
+    "text": "Trump Ocean Resort Baja was to be apartment towers on the coast of Mexico. The money has run out, and the buyers' deposits, $32 million, are spent. They thought they were buying from you.",
     "answers": [
       {
         "says": "Give the deposits back",
@@ -1084,7 +1086,7 @@
       "$32 million": "2009",
       "$7.25 million": "2012"
     },
-    "after": "You said that you had only lent your name. The builders paid the buyers $7.25 million. In 2013 you settled with them too, and the terms are secret.",
+    "after": "Your company said that you had only licensed your name, though you had written to the buyers as a developer. The builders settled for $7.25 million, and you in 2013, on secret terms.",
     "byline": "LOS ANGELES TIMES, 2009 AND 2013",
     "sources": [
       "https://www.latimes.com/archives/la-xpm-2009-mar-07-fi-trump7-story.html",
@@ -1095,7 +1097,7 @@
   {
     "thing": "trump-soho",
     "heading": "How many are sold?",
-    "text": "Buyers ask how many of the apartments have gone. About 16 in every 100 have.",
+    "text": "Trump SoHo, the Manhattan hotel and apartment tower with your name on it, is slow to sell. Buyers ask how many units have gone. By their later count, about 16 in every 100.",
     "answers": [
       {
         "says": "Tell them 16",
@@ -1141,7 +1143,7 @@
         "really": true
       }
     ],
-    "after": "Buyers said that they had been told 60 percent. In 2011 they got back 90 percent of $3.16 million in deposits. Nobody admitted doing wrong.",
+    "after": "Buyers sued, saying they had been told that as many as 60 percent were gone when 16 percent were. In 2011 they got back 90 percent of their $3.16 million in deposits. Nobody admitted doing wrong.",
     "byline": "THE REAL DEAL, 2011; THE NEW YORK TIMES, 2016",
     "sources": [
       "https://www.therealdeal.com/new-york/2011/11/03/bayrock-group-and-sapir-organization-settle-federal-lawsuit-at-trump-soho-at-246-spring-street-give-buyers-refunds/",
@@ -1151,7 +1153,7 @@
   {
     "thing": "palos-verdes",
     "heading": "54 feet too tall",
-    "text": "The city allows a pole of 16 feet. Yours is 70, and nobody gave you a permit.",
+    "text": "At your golf course on the cliffs near Los Angeles you have put up a flagpole of 70 feet. The town allows 16, and you did not ask. A councilman wants it down.",
     "answers": [
       {
         "says": "Take it down",
@@ -1160,7 +1162,7 @@
             "odds": 100,
             "stamp": "DOWN",
             "good": false,
-            "result": "You can see the ocean again. You cannot see your flag.",
+            "result": "It comes down. You paid to put it up, and you pay to take it down.",
             "effects": {
               "money": -10
             }
@@ -1193,7 +1195,7 @@
         "really": true
       }
     ],
-    "after": "The council let the flagpole stand, by 3 votes to 2. The next year it ordered you to pull out a 10-foot hedge.",
+    "after": "The council let the flagpole stay, by 3 votes to 2. The next year you planted ficus trees to hide houses that you found ugly, and the council voted unanimously to have them out.",
     "byline": "LOS ANGELES TIMES, 2008; ASSOCIATED PRESS, 2007",
     "sources": [
       "https://www.latimes.com/archives/la-xpm-2008-feb-07-me-trump7-story.html",
@@ -1203,7 +1205,7 @@
   {
     "thing": "lowes-island",
     "heading": "The river of blood",
-    "text": "You want a plaque to say that so many soldiers died at this spot that the river ran red. Historians say that nobody did.",
+    "text": "At your golf club on the Potomac River in Virginia, you want a plaque saying that so many soldiers died at this spot that the water turned red. Historians know of no battle here.",
     "answers": [
       {
         "says": "Leave it out",
@@ -1245,7 +1247,7 @@
         "really": true
       }
     ],
-    "after": "The plaque went up with your name on it. Told that historians disagreed, you asked, \"Were they there?\"",
+    "after": "The plaque went up, with your full name underneath. The nearest battle was 11 miles up the river. Told what historians said, you asked: \"How would they know that? Were they there?\"",
     "byline": "THE NEW YORK TIMES AND CBS NEWS, 2015",
     "sources": [
       "https://www.nytimes.com/2015/11/25/us/politics/in-renovation-of-golf-club-donald-trump-also-dressed-up-history.html",
@@ -1255,7 +1257,7 @@
   {
     "thing": "westchester",
     "heading": "A hole in one",
-    "text": "A golfer has won the $1 million. But your club set the tee too close to the hole, and the insurers will not pay.",
+    "text": "A charity tournament at your golf club offered $1 million for a hole in one, and a golfer made one. The tee was too close, so the insurers will not pay. He turns to the club.",
     "answers": [
       {
         "says": "Pay him",
@@ -1305,7 +1307,7 @@
       "$1 million": "2010",
       "$158,000": "2012"
     },
-    "after": "The club agreed to give $158,000 to a charity he chose. The money came out of your own charity, the Trump Foundation.",
+    "after": "He sued. The club agreed to give money to a charity of his choice, and his foundation got $158,000. The check came from your charity, the Trump Foundation, whose money was almost all other people's.",
     "byline": "THE WASHINGTON POST, 2016",
     "sources": [
       "https://www.washingtonpost.com/politics/trump-used-258000-from-his-charity-to-settle-legal-problems/2016/09/20/adc88f9c-7d11-11e6-ac8e-cf8e0dd91dc7_story.html",
@@ -1315,7 +1317,7 @@
   {
     "thing": "jupiter",
     "heading": "65 people want to leave",
-    "text": "They asked to leave before you bought the club, and are waiting for their deposits. That is as much as $210,000 each.",
+    "text": "You have bought a golf club in Florida. Members who had asked to leave are waiting their turn for their deposits, as much as $210,000 each. Under the old rules they may play until then.",
     "answers": [
       {
         "says": "Give them back",
@@ -1362,7 +1364,7 @@
     "years": {
       "$210,000": "2012"
     },
-    "after": "In 2017 a federal judge ordered the club to pay them $5.7 million.",
+    "after": "\"I do not want them to utilize the club nor do I want their dues,\" you wrote. The club charged them dues anyway. In 2017 a federal judge ordered it to pay them $5.7 million.",
     "byline": "ASSOCIATED PRESS AND NBC NEWS, 2017",
     "sources": [
       "https://apnews.com/general-news-34fb3ad01a954c98ad5cc30244ace3d7",
@@ -1372,7 +1374,7 @@
   {
     "thing": "doral",
     "heading": "The paint bill",
-    "text": "A small shop is still owed $32,000 for the paint. It will settle for $26,000.",
+    "text": "You are doing up Doral, your golf resort near Miami. A small shop that sold paint for the work is still owed $32,000. Its owner offers to settle for $26,000.",
     "answers": [
       {
         "says": "Pay for the paint",
@@ -1421,7 +1423,7 @@
       "$26,000": "2014",
       "$300,000": "2017"
     },
-    "after": "An appeals court made your company pay more than $300,000. Nearly all of it was for the shop's lawyer.",
+    "after": "The resort refused, over a mistake in a form that he had copied from your own people's paper. He won, and won on appeal. With his lawyer's fees the bill was more than $300,000.",
     "byline": "NBC NEWS, 2017",
     "sources": [
       "https://www.nbcnews.com/news/us-news/paint-shop-owner-juan-carlos-enriquez-took-trump-won-n747756"
@@ -1430,7 +1432,7 @@
   {
     "thing": "trump-university",
     "heading": "It is not a university",
-    "text": "New York State says that you may not call it one. You charge up to $35,000 for it.",
+    "text": "Trump University sells courses on real estate in hotel meeting rooms, for up to $35,000. New York State writes that it may not be called a university. Rename it, or sell it harder.",
     "answers": [
       {
         "says": "Call it something else",
@@ -1479,7 +1481,7 @@
     "years": {
       "$35,000": "2005–2011"
     },
-    "after": "You had said that you picked the teachers by hand. Under oath, you did not recognize a single name. In 2016 you agreed to pay $25 million.",
+    "after": "The advertisements said that you had \"handpicked\" the teachers. Under oath, you did not recognize one name. Ten days after you were elected president in 2016, you settled for $25 million.",
     "byline": "CNN, 2016",
     "sources": [
       "https://www.cnn.com/2016/05/27/news/trump-university",
@@ -1490,7 +1492,7 @@
   {
     "thing": "chicago",
     "heading": "$40 million, and it is due",
-    "text": "It is 2008. The bank wants its loan back, and the $40 million that you promised yourself.",
+    "text": "It is 2008, in the financial crisis. The loan on your Chicago tower is due, and with it the $40 million that you promised to repay yourself. The contract allows more time after floods or riots.",
     "answers": [
       {
         "says": "Pay what I promised",
@@ -1539,10 +1541,9 @@
     "years": {
       "$40 million": "2008",
       "$3 billion": "2008",
-      "$270 million": "from 2010",
-      "$99 million": "2012"
+      "$270 million": "from 2010"
     },
-    "after": "Your lenders forgave about $270 million. Then Deutsche Bank lent you another $99 million.",
+    "after": "Your lenders let you off about $270 million. Could the buyers of your apartments plead the crash too? No, you said: \"They don't have a force majeure clause.\"",
     "byline": "THE NEW YORK TIMES, 2008 AND 2020",
     "sources": [
       "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
@@ -1552,7 +1553,7 @@
   {
     "thing": "winery",
     "heading": "The house on your lawn",
-    "text": "The bank owns the big house, and wants $16 million for it. You own the lawn.",
+    "text": "Beside your new vineyard in Virginia stands a house of 45 rooms. Bank of America owns it and wants $16 million. You own the 217 acres around it, which is all of the lawn.",
     "answers": [
       {
         "says": "Pay the $16 million",
@@ -1599,7 +1600,7 @@
     "years": {
       "$16 million": "2011"
     },
-    "after": "You let the lawn go to seed, and put up signs that said \"No Trespassing.\" In 2012 the bank sold you the house for $6.7 million.",
+    "after": "You stopped mowing, and put up signs. \"Maybe someone is stupid enough to buy the house,\" you said. \"I wish them luck.\" Nobody was. In 2012 the bank sold it to you for $6.7 million.",
     "byline": "BUSINESS INSIDER, 2011; FORBES, 2015",
     "sources": [
       "https://www.businessinsider.com/donald-trump-kluge-bank-of-america-2011-7",
@@ -1609,7 +1610,7 @@
   {
     "thing": "convention",
     "heading": "It sounds familiar",
-    "text": "People have put Melania's speech next to Michelle Obama's. Whole passages match.",
+    "text": "Your wife Melania gave the main speech at the 2016 Republican convention. Two passages match, almost word for word, one that Michelle Obama gave in 2008. Your campaign must answer.",
     "answers": [
       {
         "says": "Say sorry to Mrs. Obama",
@@ -1655,7 +1656,7 @@
         "really": true
       }
     ],
-    "after": "Your campaign chairman called the idea \"crazy.\" Two days later a writer said that it was her mistake. She offered to resign, and you said no.",
+    "after": "Your campaign chairman called the idea \"crazy.\" The next day a writer at your company took the blame and offered to resign. You refused. The copied lines were about keeping your word.",
     "byline": "NPR AND ROLL CALL, 2016",
     "sources": [
       "https://www.npr.org/2016/07/20/486758596/trump-speechwriter-accepts-responsibility-for-using-michelle-obamas-words",
@@ -1665,7 +1666,7 @@
   {
     "thing": "erie",
     "heading": "The city sends a bill",
-    "text": "Erie wants $35,129 for the police and the other workers who looked after your rally.",
+    "text": "In October 2018 you held a campaign rally in Erie, Pennsylvania. The city wants $35,129 from your campaign, nearly all of it overtime for police and other workers.",
     "answers": [
       {
         "says": "Pay it",
@@ -1674,7 +1675,7 @@
             "odds": 100,
             "stamp": "PAID",
             "good": true,
-            "result": "The mayor sends a very nice letter.",
+            "result": "The city's overtime is covered, and your campaign is out $35,129.",
             "effects": {
               "money": -15
             }
@@ -1701,7 +1702,7 @@
             "odds": 10,
             "stamp": "PAID",
             "good": false,
-            "result": "It is on the news every night until you pay.",
+            "result": "It gets into the news, and in the end your campaign pays the $35,129.",
             "effects": {
               "money": -15,
               "buff": {
@@ -1717,7 +1718,7 @@
     "years": {
       "$35,129": "2018"
     },
-    "after": "Nine other cities were waiting too. In 2023 you came back to Erie, and the city said that you had still not paid.",
+    "after": "The city sent a reminder and heard nothing. At least nine other cities were waiting too. In 2023 you came back to Erie, and the city said that it was still unpaid.",
     "byline": "ERIE TIMES-NEWS, 2019; PENNLIVE, 2023",
     "sources": [
       "https://www.goerie.com/story/news/politics/2019/06/16/erie-not-alone-other-cities/4894944007/",
@@ -1728,7 +1729,7 @@
   {
     "thing": "private-wall",
     "heading": "It is falling into the river",
-    "text": "A news report says that the bank is wearing away under your fans' wall. They built it for you.",
+    "text": "A group funded by your supporters has built three miles of border wall in Texas, 35 feet from the Rio Grande. A news report says that the bank is wearing away under it.",
     "answers": [
       {
         "says": "Send somebody to fix it",
@@ -1759,7 +1760,7 @@
             "odds": 15,
             "stamp": "YOURS",
             "good": false,
-            "result": "They have pictures of you all over it.",
+            "result": "Your former chief strategist is on the group's board.",
             "effects": {
               "money": -31
             }
@@ -1768,7 +1769,7 @@
         "really": true
       }
     ],
-    "after": "You wrote that it was \"only done to make me look bad.\" The next month Steve Bannon was charged with taking its donors' money. You pardoned him.",
+    "after": "You posted that it was \"only done to make me look bad.\" The next month Steve Bannon, your former chief strategist, was charged with defrauding the group's donors. You pardoned him.",
     "byline": "KVIA AND FRONTLINE, 2020; CBS NEWS, 2021",
     "sources": [
       "https://kvia.com/news/border/2020/07/13/trump-rips-border-wall-built-by-his-we-build-the-wall-supporters/",
@@ -1779,7 +1780,7 @@
   {
     "thing": "dc-hotel",
     "heading": "Read the lease",
-    "text": "The lease says that no elected official may have any part of it. You have just been elected.",
+    "text": "You rent your Washington hotel from the federal government. The lease says that no elected official may have any share of it or benefit from it. You have just been elected president.",
     "answers": [
       {
         "says": "Sell the hotel",
@@ -1822,7 +1823,7 @@
         "really": true
       }
     ],
-    "after": "The agency that owns the building said that you kept to the lease. You were by then in charge of the agency.",
+    "after": "The agency that manages the building wrote that you were in \"full compliance.\" It answers to the president. The officer who signed had led the talks on the lease with you.",
     "byline": "JURIST AND REUTERS, 2017",
     "sources": [
       "https://www.jurist.org/news/2017/03/us-agency-trump-hotel-in-old-post-office-does-not-violate-government-lease/",
@@ -1832,7 +1833,7 @@
   {
     "thing": "club-fee",
     "heading": "54 drinks",
-    "text": "Your staff sent the barman away and helped themselves to the good bottles. Somebody owes your club $1,005.60.",
+    "text": "At Mar-a-Lago, your club in Palm Beach, your staff sent the bartender out of the bar and poured their own drinks: 54 of them, from the best bottles. Somebody owes the club $1,005.60.",
     "answers": [
       {
         "says": "They work for me, so it is free",
@@ -1881,7 +1882,7 @@
     "years": {
       "$1,005.60": "2017"
     },
-    "after": "The State Department would not pay it, so the White House did.",
+    "after": "The club billed the State Department, which objected, and then the White House, which paid. The White House would not say whether it asked the drinkers to pay it back.",
     "byline": "PROPUBLICA, 2019",
     "sources": [
       "https://www.propublica.org/article/trump-inc-podcast-taxpayers-covered-liquor-bill-for-trump-staffers-and-more-mar-a-lago"
@@ -1890,7 +1891,7 @@
   {
     "thing": "cottage",
     "heading": "What does your cottage cost?",
-    "text": "The agents who guard you need it. Your son Eric says that the government pays your hotels \"like 50 bucks.\"",
+    "text": "The Secret Service must stay near you, and needs a cottage at your golf club in New Jersey. Your son Eric says that the family charges agents \"like 50 bucks\" for a room.",
     "answers": [
       {
         "says": "Charge them $50",
@@ -1937,7 +1938,7 @@
       "$17,000": "2017",
       "$8,500": "2017"
     },
-    "after": "They paid. No other house for rent in Bedminster cost more than $8,500 a month.",
+    "after": "They paid, though you were there about a third of the time. The Washington Post found 100 listings for homes as large in Bedminster. The highest rent was $8,500 a month.",
     "byline": "THE WASHINGTON POST AND NEW YORK MAGAZINE, 2020",
     "sources": [
       "https://www.seattletimes.com/nation-world/secret-service-has-paid-rates-as-high-as-650-a-night-for-rooms-at-trumps-properties/",
@@ -1947,7 +1948,7 @@
   {
     "thing": "g7",
     "heading": "The best place",
-    "text": "Your chief of staff has announced it. Now even Republicans in Congress do not like it, because the resort is yours.",
+    "text": "Your acting chief of staff has announced that next year's G7, a meeting of seven world leaders, will be at your own golf resort near Miami. Even some Republicans object.",
     "answers": [
       {
         "says": "Hold it somewhere else",
@@ -1956,7 +1957,7 @@
             "odds": 100,
             "stamp": "SOMEWHERE ELSE",
             "good": false,
-            "result": "There is a perfectly good one at Camp David.",
+            "result": "The president already has a retreat in Maryland, Camp David.",
             "effects": {
               "money": -5
             }
@@ -1993,7 +1994,7 @@
         "really": true
       }
     ],
-    "after": "You dropped it two days later, and blamed \"Media & Democrat Crazed and Irrational Hostility.\" Your chief of staff said that you still think you are in the hotel business.",
+    "after": "You dropped it two days later, and blamed \"Media & Democrat Crazed and Irrational Hostility.\" Your acting chief of staff explained that \"he still considers himself to be in the hospitality business.\"",
     "byline": "NPR, 2019",
     "sources": [
       "https://www.npr.org/2019/10/20/771651288/trump-drops-plan-to-host-g-7-summit-at-his-miami-resort",
@@ -2003,7 +2004,7 @@
   {
     "thing": "inauguration",
     "heading": "Renting your own ballroom",
-    "text": "Your committee needs a ballroom for the big day. Your hotel has one. A prayer breakfast is getting it for $5,000.",
+    "text": "Your inaugural committee, a nonprofit, wants the ballroom of your Washington hotel for the day you are sworn in as president. A prayer breakfast has it that morning for $5,000. Name a price.",
     "answers": [
       {
         "says": "Charge the same $5,000",
@@ -2026,7 +2027,7 @@
             "odds": 85,
             "stamp": "PAID",
             "good": true,
-            "result": "The committee does not ask for a better price. It is your committee.",
+            "result": "Its own event planner objects. The committee pays anyway. It is your committee.",
             "effects": {
               "money": 45
             },
@@ -2047,10 +2048,9 @@
     ],
     "years": {
       "$5,000": "2017",
-      "$175,000": "2017",
-      "$1 million": "2017"
+      "$175,000": "2017"
     },
-    "after": "The committee paid your hotel more than $1 million. In 2022 your company and the committee paid $750,000 to end a lawsuit about it.",
+    "after": "The committee paid $175,000 for the room that afternoon, by the account of Washington's attorney general, who sued. In 2022 your company and the committee paid $750,000 to settle. Nobody admitted anything.",
     "byline": "NPR, 2020; D.C. ATTORNEY GENERAL, 2022",
     "sources": [
       "https://www.npr.org/2020/01/22/798500880/district-of-columbia-sues-inaugural-committee-for-grossly-overpaying-at-trump-ho",
@@ -2060,7 +2060,7 @@
   {
     "thing": "keystone",
     "heading": "Whose steel?",
-    "text": "The pipe has been bought already, and it is lying in a field. It did not all come from America.",
+    "text": "You have promised that the Keystone XL oil pipeline will be built of American steel, or not at all. The pipe has been bought already. It did not all come from America.",
     "answers": [
       {
         "says": "Make them buy American pipe",
@@ -2102,7 +2102,7 @@
         "really": true
       }
     ],
-    "after": "The White House said that \"the steel is already literally sitting there.\" The pipeline was never finished.",
+    "after": "The White House said that your rule was for new pipelines, and that \"the steel is already literally sitting there.\" Courts held the pipeline up, and in 2021 the company gave up.",
     "byline": "ABC NEWS, 2017; HARVARD LAW SCHOOL",
     "sources": [
       "https://abcnews.com/Politics/keystone-pipeline-american-steel-trumps-repeated-promises/story?id=45898255",
@@ -2112,7 +2112,7 @@
   {
     "thing": "tax-cut",
     "heading": "Is it good for you?",
-    "text": "The crowd wants to know what the tax cut does for a rich man like you.",
+    "text": "It is November 2017. You are in St. Charles, Missouri, selling the Republican tax cut to a crowd. Nobody has asked what it does for a rich man like you. You bring it up.",
     "answers": [
       {
         "says": "Say that I will do very well",
@@ -2121,7 +2121,7 @@
             "odds": 100,
             "stamp": "HONEST",
             "good": false,
-            "result": "There is a silence. Then somebody claps.",
+            "result": "It is the truth, which is no way to sell a tax cut.",
             "effects": {
               "money": -6
             }
@@ -2158,7 +2158,7 @@
         "really": true
       }
     ],
-    "after": "The New York Times worked out that the law would have cut your taxes for 2005 by about $11 million.",
+    "after": "The night you signed it, friends say, you told them: \"You all just got a lot richer.\" By one estimate it would have cut your taxes for 2005 by about $11 million.",
     "byline": "NBC NEWS AND THE NEW YORK TIMES, 2017",
     "sources": [
       "https://www.nbcnews.com/politics/donald-trump/trump-wrongly-says-he-won-t-benefit-gop-tax-plan-n825066",
@@ -2168,7 +2168,7 @@
   {
     "thing": "sharpie-map",
     "heading": "The map is wrong",
-    "text": "The official map does not have the hurricane going to Alabama. You said that it was.",
+    "text": "In September 2019 you posted that Hurricane Dorian would most likely hit Alabama. It is not in the forecast, and the weather service's office in Alabama has said so.",
     "answers": [
       {
         "says": "Say that I made a mistake",
@@ -2214,7 +2214,7 @@
         "really": true
       }
     ],
-    "after": "Two days later the weather agency did take your side. Your campaign sold the markers.",
+    "after": "You held up a forecast map with a line added in black marker. Two days later the weather agency took your side, in an unsigned statement. Your campaign sold the markers.",
     "byline": "ABC NEWS AND WFAA, 2019",
     "sources": [
       "https://abcnews.com/Politics/noaa-inspector-general-opens-probe-agency-statement-backing/story?id=65509894",
@@ -2224,7 +2224,7 @@
   {
     "thing": "election-2020",
     "heading": "Who won?",
-    "text": "The votes have not all been counted. You have worked out the odds yourself.",
+    "text": "It is the night of the 2020 presidential election, against Joe Biden. You are ahead in several states that have not finished counting. You have worked out the odds yourself.",
     "shows_odds": true,
     "answers": [
       {
@@ -2269,7 +2269,7 @@
         ]
       }
     ],
-    "after": "Before 2:30 that morning you said, \"Frankly, we did win this election.\" Joe Biden won it by 306 to 232. When you had won with 306, you called it a landslide.",
+    "after": "Before 2:30 that morning you said: \"Frankly, we did win this election.\" Joe Biden won, by 306 electoral votes to 232. In 2016 the states gave you 306, and you called it a landslide.",
     "byline": "FACTCHECK.ORG AND THE COUNCIL ON FOREIGN RELATIONS, 2020",
     "sources": [
       "https://www.factcheck.org/2020/11/trumps-falsehood-filled-speech-on-the-election/",
@@ -2279,7 +2279,7 @@
   {
     "thing": "fund",
     "heading": "Who pays the lawyers?",
-    "text": "Your lawyers have sent their bills. Your fund is full of money from people who want you to save America.",
+    "text": "Save America is the fund that you set up after the 2020 election. Your supporters, many of them small donors, gave to it. Now your lawyers have sent their bills.",
     "answers": [
       {
         "says": "I do",
@@ -2325,17 +2325,18 @@
         "really": true
       }
     ],
-    "after": "In 2023 your political funds spent more than $50 million of their donors' money on legal bills.",
+    "after": "In 2023 your political committees spent more than $50 million on lawyers, most of it from Save America. It paid yours, and those of your sons, your aides and your employees.",
     "byline": "ABC NEWS AND THE GUARDIAN, 2024",
     "sources": [
       "https://abcnews.com/US/trump-spent-50m-pac-super-pac-money-legal/story?id=106843612",
-      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees"
+      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees",
+      "https://www.cnn.com/2023/07/31/politics/trump-operation-spending-legal-troubles"
     ]
   },
   {
     "thing": "two-erics",
     "heading": "Which Eric?",
-    "text": "Missouri votes tomorrow. Both Erics want your blessing, and both have telephoned.",
+    "text": "Missouri's Republicans choose a candidate for the Senate tomorrow. Two of the leaders are named Eric. Both want your endorsement, and you have promised to give one today.",
     "answers": [
       {
         "says": "Choose one",
@@ -2368,7 +2369,7 @@
             "odds": 10,
             "stamp": "NEITHER ERIC",
             "good": false,
-            "result": "They both ask you which one you meant.",
+            "result": "Neither Eric can use it, and it costs you.",
             "effects": {
               "money": -15
             }
@@ -2377,17 +2378,18 @@
         "really": true
       }
     ],
-    "after": "Both men thanked you. There was a third Eric on the ballot too, a comedian.",
+    "after": "You endorsed \"ERIC.\" Eric Greitens and Eric Schmitt each claimed it, and each said that you had telephoned him. A third Eric was on the ballot, a comedian.",
     "byline": "THE GUARDIAN AND THE INDEPENDENT, 2022",
     "sources": [
       "https://www.theguardian.com/us-news/2022/aug/02/trump-endorses-eric-greitens-schmitt-missouri-republican-primary",
-      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html"
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html",
+      "https://www.stlpr.org/government-politics-issues/2022-08-01/trump-endorses-eric-in-a-gop-senate-primary-that-has-two-of-them-greitens-and-schmitt"
     ]
   },
   {
     "thing": "club-champion",
     "heading": "You missed a day",
-    "text": "The championship at your own club started yesterday, and you were not there. Everybody else has a score.",
+    "text": "Your golf club in Florida is holding its senior championship, over two days. You missed the first, a Saturday. Everybody else has a score for it.",
     "answers": [
       {
         "says": "Wait for next year",
@@ -2429,17 +2431,19 @@
         "really": true
       }
     ],
-    "after": "You posted that you needed \"strength and stamina to WIN, & I have strength & stamina.\"",
+    "after": "You had a round from Thursday counted, by one report, and won. You posted: \"You need strength and stamina to WIN, & I have strength & stamina - most others don't.\"",
     "byline": "AMATEURGOLF.COM AND USA TODAY, 2023",
     "sources": [
       "https://www.amateurgolf.com/golf-tournament-news/despite-missed-round-donald-trump-declared-winner-of-his-club-championship-29523",
-      "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/"
+      "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/",
+      "https://truthsocial.com/@realDonaldTrump/109735856217526501",
+      "https://www.golfmonthly.com/news/donald-trump-claims-tournament-win-after-missing-opening-round"
     ]
   },
   {
     "thing": "pickens",
     "heading": "They are booing Lindsey",
-    "text": "The crowd has booed your friend off the stage. Now it is your turn to speak.",
+    "text": "Your rally in Pickens, South Carolina, has booed Lindsey Graham, the state's senator and your ally, off the stage in his home county. Now it is your turn to speak.",
     "answers": [
       {
         "says": "Tell them to stop",
@@ -2462,7 +2466,7 @@
             "odds": 90,
             "stamp": "HALF AND HALF",
             "good": true,
-            "result": "They laugh. He laughs too, a little late.",
+            "result": "Later you name him again, and they boo again. \"I'm going to have to work on these people,\" you say.",
             "effects": {
               "pays": 1.3
             },
@@ -2481,16 +2485,18 @@
         "really": true
       }
     ],
-    "after": "\"We're going to love him,\" you said. \"He's half and half. When we need those liberal votes, we need him.\"",
-    "byline": "WASHINGTON EXAMINER, 2023",
+    "after": "You said: \"We're going to love him.\" Then: \"I know, it's half-and-half. But when I need some of those liberal votes, he's always there to help me get 'em, okay?\"",
+    "byline": "FOX NEWS, 2023",
     "sources": [
+      "https://www.foxnews.com/politics/trump-ally-lindsey-graham-booed-off-stage-south-carolina-maga-rally-near-his-hometown",
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-pickens-south-carolina-july-1-2023/",
       "http://www.washingtonexaminer.com/news/1705875/trump-pokes-fun-at-graham-after-boos-when-we-need-those-liberal-votes-we-need-him/"
     ]
   },
   {
     "thing": "ticker",
     "heading": "You may sell next week",
-    "text": "You own more than half of the company. Next week you are allowed to sell. Everybody is watching you.",
+    "text": "You own more than half of Trump Media, the company that owns Truth Social. Next week you may sell your shares for the first time, and the price has fallen for fear that you will.",
     "answers": [
       {
         "says": "Sell them",
@@ -2533,7 +2539,7 @@
         "really": true
       }
     ],
-    "after": "The shares shot up when you said it. In December 2026 they cost $2.42.",
+    "after": "You told reporters \"I'm not selling,\" and the shares ended the day up 11.8 percent. In December 2026, after a merger with another company, they closed at $2.42, the lowest price in the company's history.",
     "byline": "CNBC, 2024; 24/7 WALL ST., 2026",
     "sources": [
       "https://www.cnbc.com/2024/09/13/trump-media-djt-not-selling-stock-pops.html",
@@ -2544,7 +2550,7 @@
   {
     "thing": "oil-dinner",
     "heading": "After the chopped steak",
-    "text": "About 20 oil bosses have eaten your dinner. You could change a lot of rules for them if you win.",
+    "text": "You are running for president in 2024. About 20 heads of oil and gas companies have eaten dinner at Mar-a-Lago, your Florida club. If you win, you could change a lot of rules for them.",
     "answers": [
       {
         "says": "Thank them for coming",
@@ -2577,7 +2583,7 @@
             "odds": 15,
             "stamp": "SILENCE",
             "good": false,
-            "result": "Somebody asks if there is any dessert.",
+            "result": "They give you nothing at all.",
             "effects": {
               "money": -10
             }
@@ -2590,8 +2596,8 @@
       "$1 billion": "2024",
       "$75 million": "2024"
     },
-    "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and the rules that they would not have. The Times counted about $75 million from oil and gas.",
-    "byline": "POLITICO AND THE NEW YORK TIMES, 2024",
+    "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and regulation that they would avoid. By the Brennan Center's count, the industry gave your campaign and its allies at least $75 million.",
+    "byline": "THE WASHINGTON POST, 2024; THE BRENNAN CENTER",
     "sources": [
       "https://thehill.com/policy/energy-environment/4654557-trump-big-oil-1b-campaign-cash-request/",
       "https://www.latimes.com/opinion/story/2024-05-19/big-oil-mar-a-lago-trump-campaing-finance-climate-change",
@@ -2602,7 +2608,7 @@
     "thing": "election-2024",
     "shows_odds": true,
     "heading": "Who will win?",
-    "text": "The last forecast ran the election 1,000 times. You win 49 times in 100. Kamala Harris wins 50.",
+    "text": "It is Election Day, November 5, 2024. You are running for president against Kamala Harris. The forecasters at 538 ran the election 1,000 times: she wins 50 times in 100, you 49.",
     "answers": [
       {
         "says": "Say that they are cheating",
@@ -2646,7 +2652,7 @@
         ]
       }
     ],
-    "after": "That afternoon you posted about \"massive CHEATING in Philadelphia.\" You won Pennsylvania, and the election, by 312 to 226.",
+    "after": "That afternoon you posted: \"A lot of talk about massive CHEATING in Philadelphia. Law Enforcement coming!!!\" The police knew of none. You won Pennsylvania, and the election, by 312 to 226.",
     "byline": "538 AND FACTCHECK.ORG, 2024; NATIONAL ARCHIVES",
     "sources": [
       "https://abcnews.com/538/538s-final-forecasts-2024-election/story?id=115511051",
@@ -2658,7 +2664,7 @@
   {
     "thing": "full-page",
     "heading": "There has been no trial",
-    "text": "Five teenagers have been arrested over an attack in Central Park. There has been no trial.",
+    "text": "It is April 1989. A woman has been raped and beaten almost to death in Central Park, and five teenagers have been arrested. There has been no trial.",
     "answers": [
       {
         "says": "Wait for the trial",
@@ -2694,7 +2700,7 @@
             "odds": 15,
             "stamp": "PAGE 40",
             "good": false,
-            "result": "It is printed beside a mattress sale.",
+            "result": "It runs on an inside page, and fewer people see it.",
             "effects": {
               "money": -12
             }
@@ -2714,7 +2720,7 @@
     "thing": "40-wall-street",
     "year": "2001",
     "heading": "How is your building?",
-    "text": "It is September 11, 2001. A television station rings to ask if your building downtown was damaged.",
+    "text": "It is September 11, 2001. The World Trade Center fell a few hours ago. A television station rings to ask whether 40 Wall Street, your office tower a few streets away, was damaged.",
     "answers": [
       {
         "says": "Ask how I can help",
@@ -2755,14 +2761,14 @@
         "really": true
       }
     ],
-    "after": "You said that 40 Wall Street had been the second tallest building downtown, \"and now it's the tallest.\" It was not. 70 Pine Street, close by, is taller.",
+    "after": "You said that 40 Wall Street had been the second-tallest building downtown: \"And now it's the tallest.\" It was not. 70 Pine Street, close by, is 26 feet taller.",
     "byline": "WWOR, 2001; SNOPES",
     "sources": ["https://www.snopes.com/fact-check/trump-911-tallest-building/"]
   },
   {
     "thing": "the-tape",
     "heading": "The microphone was on",
-    "text": "There is a tape from 2005. You are telling Billy Bush what a star can do to women.",
+    "text": "A month before the 2016 election, a tape from 2005 comes out. On it you tell a television host, Billy Bush, what a star can do to women. What now?",
     "costs_job": "billy-bush",
     "answers": [
       {
@@ -2800,7 +2806,7 @@
             "odds": 20,
             "stamp": "NOT IN OURS",
             "good": false,
-            "result": "People who use locker rooms say that they have never heard it.",
+            "result": "Professional athletes answer that this is not how their locker rooms talk.",
             "effects": {
               "money": -12,
               "buff": {
@@ -2813,7 +2819,7 @@
         "really": true
       }
     ],
-    "after": "You said \"I apologize\", and in the same statement called it \"nothing more than a distraction\". At the debate it was \"locker room talk\". Billy Bush, who had laughed, was fired. You were elected.",
+    "after": "You said \"I apologize,\" and in the same statement called it \"nothing more than a distraction.\" At the debate it was \"locker room talk.\" Billy Bush, who had laughed, was fired. You were elected.",
     "byline": "AP AND THE GUARDIAN, 2016",
     "sources": [
       "https://apnews.com/united-states-presidential-election-events-669a8a151c85411f8516f02f83d4525b",
@@ -2823,7 +2829,7 @@
   {
     "thing": "charlottesville",
     "heading": "Will you go there?",
-    "text": "There has been a Nazi march in Charlottesville, and a woman has been killed. You are asked if you will go.",
+    "text": "In August 2017 a woman is killed opposing a rally of white supremacists and neo-Nazis in Charlottesville, Virginia. Three days later, at your press conference, a reporter calls out: \"Will you go to Charlottesville?\"",
     "answers": [
       {
         "says": "Say who was to blame",
@@ -2832,7 +2838,7 @@
             "odds": 100,
             "stamp": "YOU SAY IT",
             "good": true,
-            "result": "You say it, and everybody knows who you mean.",
+            "result": "You say it: \"I think there's blame on both sides.\"",
             "effects": {}
           }
         ]
@@ -2861,7 +2867,7 @@
             "odds": 10,
             "stamp": "NO QUESTIONS",
             "good": false,
-            "result": "Nobody asks what is at the house.",
+            "result": "The question was whether you would go. You never answer it.",
             "effects": {
               "buff": {
                 "id": "backlash",
@@ -2873,7 +2879,7 @@
         "really": true
       }
     ],
-    "after": "First you said that there were \"very fine people, on both sides\". Then: \"Does anyone know I own a house in Charlottesville?\" It was the winery. You called it one of the largest in the United States. It is not.",
+    "after": "First you said that there were \"very fine people, on both sides.\" Then: \"Does anyone know I own a house in Charlottesville?\" It was the winery. You called it one of the largest in the United States. It is not.",
     "byline": "THE WHITE HOUSE AND TOWN & COUNTRY, 2017",
     "sources": [
       "https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-infrastructure/",
@@ -2884,7 +2890,7 @@
     "thing": "the-jacket",
     "art": "card-signature",
     "heading": "Only Congress can",
-    "text": "Your government is taking children from their parents at the border. You are asked to stop it.",
+    "text": "In June 2018 your government is taking children from their parents at the border. Your wife flies to a shelter for migrant children in a jacket that says \"I really don't care, do u?\" You are asked to stop the separations.",
     "answers": [
       {
         "says": "Stop it",
@@ -2919,7 +2925,7 @@
             "odds": 10,
             "stamp": "CONGRESS SAYS YOU",
             "good": false,
-            "result": "Congress says that you can. It takes one sheet of paper.",
+            "result": "Both parties press you to. It takes one sheet of paper.",
             "effects": {
               "pays": 0,
               "money": -10,
@@ -2933,7 +2939,7 @@
         "really": true
       }
     ],
-    "after": "On Friday you said, \"You can't do it through an executive order.\" On Wednesday you did it through an executive order. Your secretary of homeland security had said, \"We do not have a policy of separating families at the border. Period.\"",
+    "after": "On Friday you said: \"You can't do it through an executive order.\" On Wednesday you did it through an executive order.",
     "byline": "THE WASHINGTON POST AND FACTCHECK.ORG, 2018",
     "sources": [
       "https://www.seattletimes.com/nation-world/fact-checking-claims-about-trumps-plan-to-stop-family-separations/",
@@ -2943,7 +2949,7 @@
   {
     "thing": "the-briefings",
     "heading": "What you told Bob",
-    "text": "You have told Bob Woodward that the virus is \"deadly stuff\". He is recording. What do you tell everybody else?",
+    "text": "In 2020 you hold daily briefings on the coronavirus, on television. You have told the reporter Bob Woodward, on tape, that it is \"deadly stuff.\" What do you tell everybody else?",
     "answers": [
       {
         "says": "The same",
@@ -2991,7 +2997,7 @@
         "really": true
       }
     ],
-    "after": "You told Woodward on March 19, \"I wanted to always play it down.\" On March 29 you posted, \"President Trump is a ratings hit.\" His book came out in September.",
+    "after": "In March 2020 you told Woodward: \"I wanted to always play it down.\" Ten days later you posted a newspaper's line: \"President Trump is a ratings hit.\" The tapes came out that September.",
     "byline": "NPR, 2020",
     "sources": [
       "https://www.npr.org/2020/09/09/911109247/trump-admitted-to-playing-down-the-coronaviruss-severity-per-new-book",
@@ -3001,7 +3007,7 @@
   {
     "thing": "ballroom",
     "heading": "It is in the way",
-    "text": "You promised that the ballroom would not touch the building beside it. The building is in the way.",
+    "text": "You promised that the new White House ballroom would not touch the building already there. The East Wing is in the way. What do you do with the East Wing?",
     "answers": [
       {
         "says": "Knock it down",
@@ -3010,7 +3016,7 @@
             "odds": 80,
             "stamp": "DOWN IT COMES",
             "good": true,
-            "result": "The sound of it is beautiful. Other people are paying.",
+            "result": "Private donations will pay for the ballroom, you say.",
             "effects": {
               "buff": {
                 "id": "pocket",
@@ -3038,7 +3044,7 @@
             "odds": 100,
             "stamp": "IT TAKES LONGER",
             "good": false,
-            "result": "The ballroom is now shaped like a horseshoe.",
+            "result": "The East Wing stays, and the ballroom costs you more.",
             "effects": {
               "money": -20
             }
@@ -3046,13 +3052,13 @@
         ]
       },
       {
-        "says": "Say that it was never there",
+        "says": "Say that there was no East Wing",
         "outcomes": [
           {
             "odds": 100,
             "stamp": "WHAT BUILDING?",
             "good": true,
-            "result": "Half of them go and look.",
+            "result": "It gets you on the news.",
             "effects": {
               "buff": {
                 "id": "news",
@@ -3063,7 +3069,7 @@
         ]
       }
     ],
-    "after": "It came down in October 2025. It had held the First Lady's offices.",
+    "after": "The East Wing, with the First Lady's offices, came down in October 2025. PolitiFact took your promise, \"near it but not touching it,\" and rated it a \"Full Flop.\"",
     "byline": "POLITIFACT, 2025",
     "sources": [
       "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/"

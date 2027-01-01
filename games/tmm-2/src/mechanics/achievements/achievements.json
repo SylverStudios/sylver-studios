@@ -4,7 +4,7 @@
     "era": "trust-fund-kid",
     "name": "Self-Made",
     "hint": "Take money out of the trust fund 295 times.",
-    "fact": "Fred set up 295 income streams for you, and you were a millionaire by age 8.",
+    "fact": "The New York Times counted 295 separate streams of money that Father set up for you over fifty years. You say you made it yourself.",
     "date": "2018-10-02",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
@@ -17,7 +17,7 @@
     "era": "trust-fund-kid",
     "name": "First in Your Class",
     "hint": "Look up how well you are doing.",
-    "fact": "A 1973 profile had you first in your class at Wharton. The 1968 graduation program does not list you with honors of any kind.",
+    "fact": "In 1973, and again in 1976, The New York Times printed that you had been first in your class at Wharton. The 1968 graduation program does not list you with honors of any kind.",
     "date": "1968",
     "sources": [
       "https://www.nytimes.com/2015/09/29/business/dealbook/decades-old-questions-over-trumps-wealth-and-education.html",
@@ -30,11 +30,12 @@
     "era": "trust-fund-kid",
     "name": "Countersue",
     "hint": "Hire Roy Cohn.",
-    "fact": "Roy Cohn countersued the government for $100 million. The countersuit failed.",
+    "fact": "In 1973 the government sued you and Father for turning away Black renters. Roy Cohn sued it back for $100 million. A judge threw that out. In 1975 you settled, and called it a victory.",
     "date": "1973",
     "sources": [
       "https://www.nytimes.com/1973/12/13/archives/realty-company-asks-100million-bias-damages-no-names-or-addresses.html",
-      "https://clearinghouse.net/case/15342/"
+      "https://clearinghouse.net/case/15342/",
+      "https://portside.org/2016-05-30/he-brutalized-you"
     ],
     "art": "person-roy-cohn"
   },
@@ -43,11 +44,12 @@
     "era": "trust-fund-kid",
     "name": "A Small Loan",
     "hint": "Let Father help you for as long as he can.",
-    "fact": "Your father's loans to you came to at least $60.7 million. Much of it was never repaid.",
+    "fact": "You call it \"a small loan of a million dollars.\" Father lent you at least $60.7 million, and much of it was never repaid.",
     "date": "2018-10-02",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
-      "https://www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html"
+      "https://www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html",
+      "https://www.politico.com/story/2015/10/donald-trump-father-loan-1-million-dollars-215154"
     ],
     "art": "achievements/loan"
   },
@@ -56,7 +58,7 @@
     "era": "trust-fund-kid",
     "name": "John Barron, Spokesman",
     "hint": "Leave your spokesman in the job until he talks.",
-    "fact": "Through the 1980s you rang reporters pretending to be your own spokesman, John Barron. You dropped the name after admitting it in court.",
+    "fact": "Through the 1980s reporters who rang your company sometimes got a spokesman named John Barron. He was you. You dropped the name in 1990, after admitting to it under oath.",
     "date": "1990",
     "sources": [
       "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
@@ -69,7 +71,7 @@
     "era": "trust-fund-kid",
     "name": "Guests Were Served Cheese Sandwiches",
     "hint": "Reach the casinos without improving anything.",
-    "fact": "When guests came to see Fred Trump, they were served cheese sandwiches.",
+    "fact": "Father ran his empire of apartments from a plain office near Coney Island. When guests came, The Boston Globe wrote, \"he was known to serve them cheese sandwiches.\"",
     "date": "2016-07-16",
     "sources": [
       "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
@@ -81,7 +83,7 @@
     "era": "trust-fund-kid",
     "name": "Without Artistic Merit",
     "hint": "Put up Trump Tower.",
-    "fact": "You promised a department store's sculptures to the Metropolitan Museum, then had them destroyed. Your spokesman John Baron, who was you, said appraisers found them \"without artistic merit\".",
+    "fact": "You promised the sculptures on the Bonwit Teller store to the Metropolitan Museum, then had them jackhammered. Your spokesman John Barron, who was you, said experts found them \"without artistic merit.\"",
     "date": "1980-06-06",
     "sources": [
       "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
@@ -95,7 +97,7 @@
     "era": "trust-fund-kid",
     "name": "Millionaire at Eight",
     "hint": "Make $1 million in the first fifteen minutes of a run.",
-    "fact": "By the New York Times's count you were a millionaire at eight.",
+    "fact": "By the count of The New York Times, what Father passed to you had made you a millionaire by the age of eight, in 2018 dollars.",
     "date": "1954",
     "sources": [
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
@@ -108,7 +110,7 @@
     "era": "casinos",
     "name": "Thirteen Cents",
     "hint": "Cash a very small check.",
-    "fact": "Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: you and an arms dealer.",
+    "fact": "In 1990 the satirical magazine Spy sent 58 rich people a check for $1.11, to see who would bother to cash it. Those who did got one for 64 cents, then one for 13 cents. Two cashed that: you and an arms dealer.",
     "date": "1990-06-06",
     "sources": [
       "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/",
@@ -121,7 +123,7 @@
     "era": "apprentice",
     "name": "Musty Carpet",
     "hint": "Get your own television show.",
-    "fact": "Producers scouting Trump Tower noticed the stench first: \"a musty carpet odor that followed them like an invisible cloud\".",
+    "fact": "In 2003 the producers of The Apprentice came to look at your offices in Trump Tower. The first thing they noticed was the smell, \"a musty carpet odor that followed them like an invisible cloud.\"",
     "date": "2003",
     "sources": [
       "https://www.nytimes.com/2024/09/14/business/donald-trump-apprentice.html",
@@ -134,7 +136,7 @@
     "era": "apprentice",
     "name": "Not an Orangutan",
     "hint": "Answer a question about your father.",
-    "fact": "A comedian offered $5 million if you could prove your father was not an orangutan. You sent your birth certificate and sued for the money. Eight weeks later you dropped it.",
+    "fact": "You had offered $5 million to charity for President Obama's records. The comedian Bill Maher offered the same if you could prove that your father was not an orangutan. You sent your birth certificate, and sued him.",
     "date": "2013-03-29",
     "sources": [
       "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/",
@@ -148,7 +150,7 @@
     "era": "first-term",
     "name": "With a Squeegee",
     "hint": "Buy the escalator.",
-    "fact": "Before you rode down the escalator to run for president, a man rode it with a squeegee.",
+    "fact": "On the morning in 2015 that you rode down the escalator in Trump Tower to say that you were running for president, a man rode it up and down with a squeegee to clean the glass.",
     "date": "2015-06-16",
     "sources": [
       "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/"
@@ -173,7 +175,7 @@
     "era": "first-term",
     "name": "Learned It from a Tweet",
     "hint": "Fire somebody during a posting frenzy.",
-    "fact": "Your Secretary of State, Rex Tillerson, learned from a tweet that he had been fired.",
+    "fact": "On March 13, 2018 you announced on Twitter that your secretary of state, Rex Tillerson, was being replaced. The State Department said that this was how he found out.",
     "date": "2018-03-13",
     "sources": [
       "https://www.cnbc.com/2018/03/13/tillerson-learned-he-was-fired-from-trumps-tweet.html",
@@ -187,7 +189,7 @@
     "era": "first-term",
     "name": "One Scaramucci",
     "hint": "Lose Anthony Scaramucci.",
-    "fact": "Anthony Scaramucci was dismissed ten days after his appointment. You say eleven.",
+    "fact": "In July 2017 you named Anthony Scaramucci your communications director. He was dismissed ten days later, two weeks before his official start date. You say eleven days.",
     "date": "2017-07-31",
     "sources": [
       "https://twitter.com/realDonaldTrump/status/1160382091592384513",
@@ -200,7 +202,7 @@
     "era": "first-term",
     "name": "Hamberders",
     "hint": "Cater a dinner.",
-    "fact": "In a shutdown you served college football champions fast food on silver platters. You told reporters 300 burgers. Minutes later you told the players 1,000. By morning it was over 1,000.",
+    "fact": "In the 2019 government shutdown you gave the college football champions fast food. You told reporters 300 hamburgers and the players about 1,000. By morning you had posted \"over 1000 hamberders.\"",
     "date": "2019-01-14",
     "sources": [
       "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
@@ -216,7 +218,7 @@
     "era": "first-term",
     "name": "The Fall Guy",
     "hint": "Do not fire your accountant in exile. He will stand by you.",
-    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors pressed him to turn on you. He would not.",
+    "fact": "Allen Weisselberg, your company's finance chief, went to jail twice: for tax fraud in 2023 and for perjury in 2024. He testified against the company. He would not turn on you.",
     "date": "2024-04-10",
     "sources": [
       "https://apnews.com/article/weisselberg-trump-perjury-new-york-b76cde56c6cb983ab8789f95d5a0c6c0",
@@ -230,7 +232,7 @@
     "era": "first-term",
     "name": "The Check Is in the Mail",
     "hint": "Fire Rudy Giuliani. Do not pay him.",
-    "fact": "Rudy Giuliani was disbarred, bankrupt and owed about $2 million: “They never paid the legal fees.” In 2026 you gave him a medal instead.",
+    "fact": "Your lawyer Rudy Giuliani was disbarred. He told a bankruptcy court that your campaign and your party owed him about $2 million: “They never paid the legal fees.” In 2026 you gave him a medal instead.",
     "date": "2026-11-24",
     "sources": [
       "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
@@ -245,7 +247,7 @@
     "era": "exile",
     "name": "Be There, Will Be Landscaped",
     "hint": "Lose an election.",
-    "fact": "Your lawyers held their election press conference at a landscaping firm called Four Seasons, on the same block as a sex shop and across from a crematorium.",
+    "fact": "Four days after the 2020 election you announced a lawyers' press conference \"at Four Seasons, Philadelphia.\" It was at Four Seasons Total Landscaping, next to a sex shop and across from a crematorium.",
     "date": "2020-11-07",
     "sources": [
       "https://www.inquirer.com/news/philadelphia/trump-four-seasons-total-landscaping-what-happened-20201201.html",
@@ -258,7 +260,7 @@
     "era": "exile",
     "name": "Petfinder",
     "hint": "Have your phone taken away.",
-    "fact": "The blog you started after Twitter banned you drew fewer visitors than a pet adoption site, and closed in under a month.",
+    "fact": "Banned from Twitter in 2021, you started a blog. It drew fewer readers than Petfinder, a site for adopting pets, and you closed it after 29 days.",
     "date": "2021-06",
     "sources": [
       "https://www.seattletimes.com/nation-world/trump-ends-blog-after-29-days-infuriated-by-measly-readership/",
@@ -271,7 +273,7 @@
     "era": "exile",
     "name": "Beautiful Blue Eyes",
     "hint": "Leave yourself alone until you fall asleep.",
-    "fact": "You were reported to have dozed off in court on the first day of your criminal trial. You said you were closing your eyes to listen.",
+    "fact": "On the first day of your criminal trial, in April 2024, reporters saw you appear to nod off. You later posted: \"I simply close my beautiful blue eyes, sometimes, listen intensely, and take it ALL in!!!\"",
     "date": "2024-05-02",
     "sources": [
       "https://truthsocial.com/@realDonaldTrump/112372819456433498",
@@ -286,7 +288,7 @@
     "era": "exile",
     "name": "Shark or Battery",
     "hint": "Choose the battery.",
-    "fact": "At rallies you described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
+    "fact": "At rallies in 2023 and 2024 you told of an electric boat that sinks with a shark ten yards away. Stay and be electrocuted, or jump in with the shark? You chose electrocution every time.",
     "date": "2024-06-09",
     "sources": [
       "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/",
@@ -300,11 +302,12 @@
     "era": "exile",
     "name": "One More Than We Have",
     "hint": "Find 11,780 clicks.",
-    "fact": "In an hour-long call on January 2, 2021 you pressed Georgia's secretary of state to find 11,780 votes.",
+    "fact": "You lost Georgia in 2020 by 11,779 votes. On January 2, 2021 you told the official in charge of its elections: \"I just want to find 11,780 votes, which is one more than we have.\"",
     "date": "2021-01-02",
     "sources": [
       "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html",
-      "https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post"
+      "https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post",
+      "https://www.cfr.org/articles/2020-election-numbers"
     ],
     "art": "achievements/jan-6-indictment"
   },
@@ -313,7 +316,7 @@
     "era": "second-term",
     "name": "Half a Scaramucci",
     "hint": "Fire somebody within five seconds of hiring them.",
-    "fact": "Your press secretary was out after five days in October 2026. Newsweek measured it as half a Scaramucci.",
+    "fact": "Katie Zacharia, your press secretary, was out after five days in October 2026. Newsweek called it half a Scaramucci, for Anthony Scaramucci, who lasted 11 days as your communications director in 2017.",
     "date": "2026-10-16",
     "sources": [
       "https://www.foxnews.com/politics/leavitt-opens-helping-trump-find-new-press-secretary-zacharia-debacle-wasnt-her",
@@ -328,7 +331,7 @@
     "era": "second-term",
     "name": "No Such Job",
     "hint": "Let somebody move to a job nobody has heard of.",
-    "fact": "Kristi Noem was the first secretary out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
+    "fact": "In March 2026 you moved Kristi Noem, your secretary of homeland security, to a new job: envoy for the Shield of the Americas. It was a security plan that you had not announced yet.",
     "date": "2026-03-05",
     "sources": [
       "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
@@ -343,7 +346,7 @@
     "era": "second-term",
     "name": "30,573",
     "hint": "Click 30,573 times, in all your runs together.",
-    "fact": "The Post counted 30,573 false or misleading claims over the four years.",
+    "fact": "In your first term as president, The Washington Post counted 30,573 false or misleading claims by you. That is about 21 a day.",
     "date": "2021-01-24",
     "sources": [
       "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/",
@@ -356,7 +359,7 @@
     "era": "second-term",
     "name": "Smallest of Its Kind",
     "hint": "Catch the moth.",
-    "fact": "A moth is named after you for the hair on its head. Its genitals are smaller than those of its nearest relative.",
+    "fact": "In 2017 a moth was named after you, for the pale scales on its head that look like your hair. The same paper notes that the male's genitals are smaller than those of a close relative.",
     "date": "2017-01",
     "sources": [
       "https://www.vice.com/en/article/moth-with-golden-scaled-head-and-small-genitals-named-after-trump/",

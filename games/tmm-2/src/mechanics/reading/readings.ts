@@ -174,8 +174,8 @@ function aboutPerson(
   }
 }
 
-/** Finds what a name stands for. Null for something that is not in the game anymore. */
-export function readingOf({ id, paid }: Item): Reading | null {
+/** Finds what a name stands for. Null for something that is not in the game anymore. `whole` is for its page in RECEIPTS, which has room for the rest of the story. */
+export function readingOf({ id, paid }: Item, whole = false): Reading | null {
   const [kind = "", which = "", ...rest] = id.split("/");
   const [first = 0, second = 0] = rest.map(Number);
   switch (kind) {
@@ -186,18 +186,19 @@ export function readingOf({ id, paid }: Item): Reading | null {
         return null;
       }
       const thing = thingOf(which);
-      const { name, place, year, text, art } = thing;
+      const { name, place, year, text, art, story = [], sources = [] } = thing;
       return {
         kicker: (place === name || place === "" ? year : `${place}, ${year}`).toUpperCase(),
         title: name,
         picture: pictureOf(art),
         parts: [
           { head: REALLY, text },
+          ...(whole ? story.map((each) => ({ text: each })) : []),
           ...(golden
             ? [{ head: `GOLDEN UPGRADE: ${golden.name.toUpperCase()}`, text: golden.text }]
             : []),
         ],
-        sources: [...citedBy(thing), ...(golden ? citedBy(golden) : [])],
+        sources: [...new Set([...citedBy(thing), ...sources, ...(golden ? citedBy(golden) : [])])],
       };
     }
     case "decision": {
@@ -216,7 +217,7 @@ export function readingOf({ id, paid }: Item): Reading | null {
           note: `YOU PAID ${shortMoney(paid).toUpperCase()}, AND WERE IN THE RED`,
         }),
         parts: [
-          { text: isThing(which) ? thingOf(which).text : withYears(card, card.text) },
+          { text: withYears(card, card.text) },
           {
             head: `YOU: ${withYears(card, answer.says).toUpperCase()}`,
             text: withYears(card, outcome.result),

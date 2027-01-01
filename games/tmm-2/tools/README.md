@@ -86,6 +86,8 @@ An example. To make the story of the Commodore land:
 
 `apply` refuses a piece by its name, and says why, if the game says something else now than when it was edited, if it is locked, or if a real quote in it is no longer word for word. It writes the rest.
 
+**What it said before.** Under a piece that the rewrite from the sources changed, the desk prints what it said before that, from `copy/earlier.json`. Nothing else reads that file, and nothing updates it.
+
 **What really happened.** On the right, above the pictures, is the story behind the line: what happened, when, where and to whom, what is in doubt, and the sources. A crony has a short life of theirs there. Under a line is what that one line means, where it needs saying. The filters find what is in doubt and what has no background yet.
 
 **Quotes.** Beside a quote of his are what he was asked, the words around it, and one or two others that could stand there. "Use this one" picks one, Export carries it, and `apply` writes the words, the day, the credit and the source together. A recording cannot be swapped, because another quote needs a recording of its own. Nor can a post, which has likes and reposts of its own.

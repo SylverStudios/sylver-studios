@@ -3,7 +3,7 @@
     "id": "checks",
     "name": "The Five Checks",
     "happened": "2025-09",
-    "line": "Five companies that you had sued paid you to stop. That was $90.5 million in all, from December 2024 to September 2025.",
+    "line": "In 2024 and 2025 five companies that you had sued paid $90.5 million to end it. Most was for your library, whose fund has been dissolved, and your ballroom.",
     "sources": [
       "https://www.pbs.org/newshour/politics/abc-agrees-to-pay-15-million-to-trumps-presidential-library-to-settle-defamation-lawsuit",
       "https://www.warren.senate.gov/wp-content/uploads/media/doc/letter_to_meta_re_trump_library_fund_donation.pdf",
@@ -56,7 +56,7 @@
     "id": "apple",
     "name": "The Glass Apple",
     "happened": "2025-08-06",
-    "line": "The head of Apple put it together on your desk himself. The base was 24-karat gold.",
+    "line": "The head of Apple set up this glass plaque on your desk himself. He said that the base was 24-karat gold.",
     "sources": [
       "https://www.macworld.com/article/2870568/apple-ceo-tim-cook-presents-special-gold-gift-to-donald-trump.html",
       "https://www.usatoday.com/story/news/politics/2025/08/07/tim-cook-trump-gift/85555805007/"
@@ -69,7 +69,7 @@
     "id": "crown",
     "name": "The Gold Crown",
     "happened": "2025-10-29",
-    "line": "South Korea gave you a copy of an ancient king's gold crown, and its highest medal.",
+    "line": "South Korea gave you its highest medal and a gilded copy of an ancient crown. Protesters nearby chanted \"No kings.\"",
     "sources": [
       "https://en.yna.co.kr/view/AEN20251029010000315",
       "https://time.com/7329197/south-korea-trump-gift-crown-no-kings-protests-china-us/"
@@ -84,10 +84,12 @@
     "id": "gold-bar",
     "name": "The Gold Bar and the Rolex",
     "happened": "2025-11-04",
-    "line": "Ten days before the tariff was cut, the Swiss brought a gold bar with your numbers on it, worth $130,000.",
+    "line": "Swiss business leaders brought a Rolex clock and a $130,000 gold bar with your numbers, 45 and 47. Within two weeks your tariff on Swiss goods was cut.",
     "sources": [
       "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
-      "https://www.bbc.com/news/articles/ce8zkrplpdyo"
+      "https://www.bbc.com/news/articles/ce8zkrplpdyo",
+      "https://www.theguardian.com/us-news/2025/nov/21/swiss-gold-and-rolex-gifts-to-trump-raise-questions-over-personalisation-of-us-presidential-power",
+      "https://www.npr.org/2025/11/14/nx-s1-5609341/a-rolex-a-gold-bar-a-trade-deal-and-the-ethics-of-presidential-gifts"
     ],
     "seconds": 14,
     "needs": "switzerland",
@@ -97,7 +99,7 @@
     "id": "fifa",
     "name": "The FIFA Peace Prize",
     "happened": "2025-12-05",
-    "line": "FIFA had never given a peace prize. Then it gave one to you.",
+    "line": "FIFA, which runs world soccer, had never given a peace prize. Then it gave one to you.",
     "sources": [
       "https://www.democrats.senate.gov/newsroom/trump-transcripts/transcript-president-trump-receives-the-newly-established-fifa-peace-prize-12525",
       "https://apnews.com/article/trump-world-cup-fifa-peace-prize-e14f95b8adaa197c869cad407b6ef604"
@@ -109,7 +111,7 @@
     "id": "nobel",
     "name": "Somebody Else's Nobel",
     "happened": "2026-01-15",
-    "line": "She won the Nobel Peace Prize and gave you the medal. The committee said that you still had not won it.",
+    "line": "María Corina Machado of Venezuela won the Nobel Peace Prize and gave you the medal. The committee says that a prize cannot be \"shared, or transferred to others.\"",
     "sources": [
       "https://www.bbc.com/news/articles/cx2w94wp4p1o",
       "https://www.latimes.com/politics/story/2026-01-15/machado-says-she-presented-her-nobel-peace-prize-to-trump"
@@ -125,7 +127,7 @@
     "id": "rug",
     "name": "The Rug",
     "happened": "2026-12-01",
-    "line": "A rug with your face and the flag on it. You asked if people should walk on it. Better to hang it, he said.",
+    "line": "The president of Azerbaijan gave you a rug with your face and the flag on it. You asked if people would walk on it. Better to hang it, he said.",
     "sources": [
       "https://www.cnn.com/2026/12/01/politics/trump-persian-rug-gift",
       "https://nypost.com/2026/12/01/us-news/trump-thrilled-with-masterpiece-rug-featuring-his-face-and-us-flag-gifted-by-azerbaijan-president/"

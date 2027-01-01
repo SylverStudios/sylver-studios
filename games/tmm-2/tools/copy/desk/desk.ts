@@ -466,6 +466,9 @@ function lineBox(line: Line): HTMLElement {
       ...moved,
       ...whyNot(line).map((why) => make("p", { class: "wrong" }, why)),
       ...(isEdited(line) && !hasMoved(line) ? [make("p", { class: "was" }, line.text)] : []),
+      ...(line.earlier === undefined
+        ? []
+        : [make("p", { class: "earlier" }, `Before the rewrite: ${line.earlier}`)]),
     );
   };
   const write = (text: string): void => {

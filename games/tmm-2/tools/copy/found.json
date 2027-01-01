@@ -17,7 +17,7 @@
   "code/content/story/TRANSITIONS/first-term/fact/text": ["curtain/first-term"],
   "code/content/story/TRANSITIONS/exile/fact/text": ["curtain/exile"],
   "code/content/story/TRANSITIONS/second-term/fact/text": ["curtain/second-term"],
-  "code/content/tips/PAYS/click": ["seek/crew/roy-cohn/away"],
+  "code/content/tips/PAYS/click": ["seek/crew/roy-cohn/new"],
   "code/content/tips/PAYS/property": ["seek/at/trust-fund-kid"],
   "code/content/tips/PAYS/all": ["seek/at/trust-fund-kid"],
   "code/content/tips/COSTS/property": ["seek/crew/stanley-friedman/loyal"],
