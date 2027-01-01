@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Downbeat: the music</title>
+    <style>
+      /* STYLE */
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <canvas id="mascot" width="64" height="64" aria-hidden="true"></canvas>
+        <h1 data-pixel="6">Downbeat music</h1>
+        <p class="lede">
+          A small rhythm game needs music that <strong>builds as the player plays in time</strong>.
+          Five minutes: what the player does, what your music does back, what to make first and how
+          to send it.
+        </p>
+        <p class="quiet">
+          Sound only starts when you tap. On an iPhone, turn silent mode off if you hear nothing.
+        </p>
+        <ul class="legend">
+          <li><span class="tag now">In the game now</span> works today</li>
+          <li><span class="tag planned">Planned</span> wanted, not built</li>
+          <li>
+            <span class="tag idea">Our suggestion</span> a guess to start from; change it freely
+          </li>
+        </ul>
+      </header>
+
+      <section id="game">
+        <h2 data-pixel="4">The game in 20 seconds</h2>
+        <span class="tag now">In the game now</span>
+        <div class="screen">
+          <canvas
+            id="demo"
+            aria-label="A fighter hits a straw dummy in time while the room lights up"
+          ></canvas>
+        </div>
+        <p>
+          A fighter, a straw dummy and <strong>two buttons</strong>, pressed in time: F and J on a
+          keyboard, two big pads on a phone. The fighter is a knight with a shield, as here, or an
+          archer.
+        </p>
+        <p>
+          Presses make short patterns called combos. Most are <strong>half a bar</strong> (2 beats),
+          a few a whole bar. Nothing is picked ahead: the player improvises over your loop.
+        </p>
+        <p>Play in time and the music grows. Play badly and it thins out.</p>
+      </section>
+
+      <section id="hear">
+        <h2 data-pixel="4">Hear it respond</h2>
+        <span class="tag now">In the game now</span>
+        <p>
+          This is the real loop, in the game's own sounds. They are placeholders made in code: the
+          style is yours to change.
+        </p>
+        <div class="player">
+          <div class="row">
+            <button id="play" class="big" type="button">▶ Play</button>
+            <div class="seg tempos" role="group" aria-label="Beats per minute"></div>
+          </div>
+          <p class="label">Who decides the layers?</p>
+          <div class="seg" id="who" role="group" aria-label="Who decides the layers">
+            <button type="button" data-who="clean">Player: clean</button>
+            <button type="button" data-who="sloppy">Player: sloppy</button>
+            <button type="button" data-who="rest">Player: resting</button>
+            <button type="button" data-who="you">Me</button>
+          </div>
+          <div class="screen">
+            <canvas id="room" aria-label="The game room, lit by the layers that are on"></canvas>
+          </div>
+          <canvas id="picture" aria-label="Which layers are on, bar by bar"></canvas>
+          <p id="status" role="status"></p>
+          <div class="meter" aria-label="How far the player has built the music">
+            <span class="label">Player's streak</span>
+            <ol id="meter"></ol>
+          </div>
+          <div class="switches" role="group" aria-label="Layers"></div>
+          <label class="check">
+            <input id="hits" type="checkbox" checked />
+            <span>Add the player's own hits, so you hear the room they need</span>
+          </label>
+        </div>
+        <h3>The rules</h3>
+        <ul>
+          <li>Drums never stop. Bass, then chords, then melody come in over them.</li>
+          <li>
+            <strong>Clean bar</strong> (two good presses or a finished combo): one step up, to
+            <span data-fact="full"></span> at most. Bass arrives at step
+            <span data-fact="bass"></span>, chords at <span data-fact="chordsAt"></span>, melody at
+            <span data-fact="melody"></span>.
+          </li>
+          <li>
+            <strong>Sloppy bar</strong> (two or more misses, at least a third of presses): two steps
+            down, which takes exactly one layer.
+          </li>
+          <li>
+            <strong>Resting:</strong> the first quiet bar costs nothing, each one after takes a
+            step.
+          </li>
+          <li>
+            Changes happen <strong>only on a bar line</strong>. The loop runs on underneath, so your
+            layer can walk in at any of its bars, not just the first.
+          </li>
+        </ul>
+        <p class="quiet">
+          Switching layers yourself, and turning the drums off, is only for this page.
+        </p>
+      </section>
+
+      <section id="assemble">
+        <h2 data-pixel="4">Assemble segments</h2>
+        <p>Music gets put together two ways here:</p>
+        <ul>
+          <li>
+            <strong>Stack ↑</strong> layers that play at once. Tap a coloured square to switch it.
+          </li>
+          <li>
+            <strong>Sequence →</strong> sections, one after another. Add them below; tap a name to
+            move or remove it.
+          </li>
+        </ul>
+        <div class="board">
+          <div class="names" aria-hidden="true">
+            <span></span><span>Melody</span><span>Chords</span><span>Bass</span><span>Drums</span>
+          </div>
+          <div id="timeline">
+            <div id="blocks"></div>
+            <i id="head" hidden></i>
+          </div>
+        </div>
+        <div class="row" id="editor">
+          <span id="chosen"></span>
+          <button type="button" data-edit="left">← Earlier</button>
+          <button type="button" data-edit="right">Later →</button>
+          <button type="button" data-edit="copy">Copy</button>
+          <button type="button" data-edit="remove">Remove</button>
+        </div>
+        <div class="row">
+          <button id="run" class="big" type="button">▶ Play in order</button>
+          <button id="reset" type="button">Start over</button>
+        </div>
+        <h3>Add a section</h3>
+        <p class="label"><span class="tag now">In the game now</span></p>
+        <div class="row">
+          <button type="button" data-add="count">+ Count-in</button>
+          <button type="button" data-add="yard">+ Training yard</button>
+          <button type="button" data-add="night">+ Night yard</button>
+        </div>
+        <p class="quiet">
+          The game opens a run with one bar that plays a sample pattern, then this count. The night
+          yard is a second song that already exists but is not in the game's menu yet. It has its
+          own tempos (<span data-fact="nightTempos"></span>); here it plays at your tempo.
+        </p>
+        <p class="label"><span class="tag planned">Planned</span></p>
+        <div class="row">
+          <button type="button" data-add="intro">+ Intro</button>
+          <button type="button" data-add="warning">+ Boss warning</button>
+          <button type="button" data-add="break">+ Break</button>
+          <button type="button" data-add="finale">+ Finale</button>
+        </div>
+        <p class="quiet">
+          Enemy fights will be built on this same layered music, with sections like these. None of
+          them has music or a set length yet, so here they are soft ticks holding a place. (Today's
+          boss fight is a separate thing with its own placeholder backing.) Different places will
+          have their own songs.
+        </p>
+        <p class="label"><span class="tag idea">Our suggestion</span></p>
+        <div class="row">
+          <button type="button" data-add="mine">+ Your files</button>
+        </div>
+      </section>
+
+      <section id="try">
+        <h2 data-pixel="4">Try your own</h2>
+        <span class="tag planned">Planned</span>
+        <p>
+          The game <strong>cannot play audio files yet</strong>: every sound is made in code today.
+          This page stands in, so you can hear your loops where they would sit. Your files stay on
+          your device; the page sends nothing anywhere.
+        </p>
+        <p class="label">Tempo your files were made at</p>
+        <div class="seg tempos" role="group" aria-label="Beats per minute"></div>
+        <div id="files"></div>
+        <label class="check">
+          <span>Volume of your files</span>
+          <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7" />
+        </label>
+        <div class="row">
+          <button id="mine" class="big" type="button">▶ Play with my files</button>
+        </div>
+        <p class="quiet">
+          Layers without a file keep the game's sound. The player's hits keep following the chords
+          <span data-fact="chords"></span>.
+        </p>
+      </section>
+
+      <section id="make">
+        <h2 data-pixel="4">What to make</h2>
+        <span class="tag now">In the game now</span>
+        <dl>
+          <dt>Time</dt>
+          <dd>4/4, straight (no swing)</dd>
+          <dt>Tempos</dt>
+          <dd>
+            <span data-fact="tempos"></span> BPM, picked by the player. The tutorial plays at
+            <span data-fact="slowest"></span>.
+          </dd>
+          <dt>Loop</dt>
+          <dd><span data-fact="bars"></span> bars, one chord a bar</dd>
+          <dt>Chords</dt>
+          <dd><strong data-fact="chords"></strong> <span data-fact="key"></span></dd>
+          <dt>Layers</dt>
+          <dd>
+            Drums, then bass, chords, melody. Each must sound right with
+            <strong>only the ones below it</strong>.
+          </dd>
+          <dt>Today</dt>
+          <dd>
+            Kick, snare and hi-hat; a bowed bass on each chord's root; a soft choir with short
+            stabs; a bell-like tune.
+          </dd>
+          <dt>The room</dt>
+          <dd>
+            Floor glows with the bass, light falls with the chords, sparks rise with the melody.
+          </dd>
+        </dl>
+        <h3>What the player's sounds take up</h3>
+        <p>
+          They come nearly all the time: presses fall on beats and on the "&amp;"s, up to 8 a bar. A
+          press counts within <span data-fact="window"></span> of a beat, so hits are tight but not
+          machine-tight. The tuned ones <strong>take their notes from the bar's chord</strong>.
+        </p>
+        <div id="ranges"></div>
+        <div id="hits-list"></div>
+        <h3>Leave room</h3>
+        <span class="tag idea">Our suggestion</span>
+        <ul>
+          <li>
+            Keep the middle, about <span data-fact="plucks"></span>, open in places. The plucked
+            arrows live there, with small bells and pings above.
+          </li>
+          <li>
+            Avoid constant eighth-note ticks and plucks on top; the player is already playing those.
+          </li>
+          <li>Keep tails short at bar lines, where layers come and go.</li>
+          <li>Let each layer make sense if it joins at bar 2, 3 or 4.</li>
+          <li>Any genre. Today's sound is a placeholder.</li>
+          <li>
+            Want other chords or another key? Say which: the game reads its chord list, and the hits
+            follow it.
+          </li>
+        </ul>
+        <h3>Tempo will change</h3>
+        <span class="tag planned">Planned</span>
+        <p>
+          Later, a party ability speeds up the whole song. Parts should survive that. Our
+          suggestion: no vocals or echoes that only work at one speed, and keep your project so you
+          can export at another tempo.
+        </p>
+      </section>
+
+      <section id="send">
+        <h2 data-pixel="4">How to send it</h2>
+        <span class="tag idea">Our suggestion</span>
+        <ul>
+          <li>
+            <strong>WAV</strong>, 48 kHz, 24-bit, stereo. Not MP3: it adds a gap at the start.
+          </li>
+          <li>
+            <strong>One file per layer</strong>, all starting on bar 1, beat 1, all the same length.
+          </li>
+          <li>
+            Name them like <span class="name">yard_96_1-drums_v1.wav</span>, then
+            <span class="name">2-bass</span>, <span class="name">3-chords</span>,
+            <span class="name">4-melody</span>.
+          </li>
+          <li>
+            <strong>Tails:</strong> play the loop twice and export the second pass, so the end rings
+            into the start.
+          </li>
+          <li>Leave headroom: peaks around −10 dBFS per layer. No limiter.</li>
+          <li>Send the tempo and chords with them, and MIDI if you have it.</li>
+        </ul>
+        <h3>Exact loop length</h3>
+        <span class="tag now">In the game now</span>
+        <table>
+          <thead>
+            <tr>
+              <th>Tempo</th>
+              <th>Seconds</th>
+              <th>Samples at 48 kHz</th>
+            </tr>
+          </thead>
+          <tbody id="lengths"></tbody>
+        </table>
+        <h3>A good first task</h3>
+        <span class="tag idea">Our suggestion</span>
+        <p>
+          <strong>One 4-layer loop at 96 BPM</strong> over <span data-fact="chords"></span>: four
+          WAV files of exactly <span data-fact="first"></span> seconds. Load them under "Try your
+          own" until all four say "Fits", listen with the player's hits on, then send them back to
+          whoever sent you this page.
+        </p>
+      </section>
+    </main>
+    <div id="now" hidden>
+      <span id="where"></span>
+      <button type="button" id="stop">■ Stop</button>
+    </div>
+    <noscript>This page needs JavaScript.</noscript>
+    <script type="module">
+      /* SCRIPT */
+    </script>
+  </body>
+</html>

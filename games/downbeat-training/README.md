@@ -136,6 +136,14 @@ mix (`rewards.ts`) and what a song plays (`band.ts`) are there too, though only 
 pictures and knows nothing about either game's rules. Drawing goes through a small brush, so a canvas
 and Pixi both take it. Downbeat Live also carries this whole room inside its page (`bundle.ts`).
 
+## Music guide
+
+[`music-guide/downbeat-music.html`](music-guide/downbeat-music.html) is a page to send to someone who
+will write music for the Groove. It opens from disk on its own, plays the loop with the game's song,
+rules and sounds, and lets them try their own files against it. `build` writes it from
+[`music-guide/`](music-guide), so it follows the game. What is planned for the music, and what is only
+suggested, is written in [`music-guide/index.html`](music-guide/index.html).
+
 ## Build and test
 
 From the repo root:
