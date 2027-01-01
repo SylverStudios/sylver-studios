@@ -31,6 +31,7 @@ There is fraud in it, of the kind that television allows: the successful boss th
 
 ## Sources
 
+- [_Fortune_, September 2016, on his half of the show](https://fortune.com/2016/09/08/donald-trump-the-apprentice-burnett/)
 - [The New Yorker, January 2019](https://www.newyorker.com/magazine/2019/01/07/how-mark-burnett-resurrected-donald-trump-as-an-icon-of-american-success)
 - [The New York Times, October 2003, on how they met](https://www.nytimes.com/2003/10/19/business/business-survivor-meets-millionaire-and-a-show-is-born.html)
 - [The Hollywood Reporter, 2020, with the sums](https://www.hollywoodreporter.com/news/politics-news/donald-trumps-bad-behavior-at-nbc-2-4076199/)

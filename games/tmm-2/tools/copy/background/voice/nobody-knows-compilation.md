@@ -48,7 +48,7 @@ Todd had asked whether he would raise taxes on the very rich.
 #### Let me explain how the world works, okay?
 
 - Date: 2016-05-08
-- Where: Interview with Chuck Todd, _Meet the Press_, NBC
+- Where: Interview with Chuck Todd, Meet the Press, NBC
 - Source: https://www.nbcnews.com/meet-the-press/meet-press-may-8-2016-n570111
 
 Why it fits: Absurdity: asked a yes or no question about taxes, he offers to explain the world.
@@ -313,7 +313,7 @@ The film puts trade next. We did not find the occasion.
 #### Who knows more about lawsuits than I do? I'm the king.
 
 - Date: 2019-01-09
-- Where: A compilation by _NowThis_; the occasion is not known
+- Where: A compilation by NowThis; the occasion is not known
 - Source: https://www.youtube.com/watch?v=5GqJna9hpTE&t=74s
 
 Why it fits: Absurdity: he wears the number of his lawsuits as a crown.
@@ -368,7 +368,7 @@ He was the presumptive Republican nominee.
 #### I understand it far better than Hillary
 
 - Date: 2016-06-21
-- Where: Interview with Matt Lauer and Savannah Guthrie, _Today_, NBC
+- Where: Interview with Matt Lauer and Savannah Guthrie, Today, NBC
 - Source: https://trumplexicon.com/word/understand%20money%20better
 - Cut: end
 
@@ -387,7 +387,7 @@ The film runs five clips together here. We did not find the occasion of this one
 #### These guys don't know anything.
 
 - Date: 2019-01-09
-- Where: A compilation by _NowThis_; the occasion is not known
+- Where: A compilation by NowThis; the occasion is not known
 - Source: https://www.youtube.com/watch?v=5GqJna9hpTE&t=117s
 
 Why it fits: Absurdity: that is his whole case against the other politicians.
@@ -405,7 +405,7 @@ We did not find the occasion. In June 2016 he called himself the king of debt, a
 #### Nobody even understands it but me. It's called devaluation.
 
 - Date: 2019-01-09
-- Where: A compilation by _NowThis_; the occasion is not known
+- Where: A compilation by NowThis; the occasion is not known
 - Source: https://www.youtube.com/watch?v=5GqJna9hpTE&t=79s
 
 Why it fits: Absurdity: he is the only one who understands it, and he has to tell them its name.
@@ -442,7 +442,7 @@ _The Washington Post_ put it on a list of his boasts in October 2016, dated Nove
 #### I was the fair-haired boy.
 
 - Date: 2019-01-09
-- Where: A compilation by _NowThis_, from an interview with George Stephanopoulos, ABC News, of November 2015
+- Where: A compilation by NowThis, from an interview with George Stephanopoulos, ABC News, of November 2015
 - Source: https://www.youtube.com/watch?v=5GqJna9hpTE&t=113s
 
 Why it fits: Hypocrisy: he boasts of how politicians treated him when he gave them money.

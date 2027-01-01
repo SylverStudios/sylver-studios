@@ -20,7 +20,7 @@ He had been showing busts and portraits.
 #### Now the walls are much more than painted.
 
 - Date: 2025-09-04
-- Where: Tour of the Oval Office, _All-In_ podcast
+- Where: Tour of the Oval Office, All-In podcast
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-oval-office-tour-all-in-podcast-september-4-2025/#23
 
 Why it fits: Absurdity: in the Oval Office, he finds, paint had not been enough.

@@ -20,7 +20,7 @@ He had been speaking of portraits.
 #### Some are really good, and some, you know, aren't good.
 
 - Date: 2024-10-21
-- Where: _Six Feet Under_, podcast
+- Where: Six Feet Under, podcast
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-calaway-lyda-six-feet-under-podcast-october-21-2024/#156
 
 Why it fits: Absurdity: he reviews the paintings of himself that he says arrive every day.

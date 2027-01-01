@@ -28,7 +28,7 @@ He had already said goodbye when the host asked about the music.
 #### I love music. I have an aptitude for music.
 
 - Date: 2022-03-09
-- Where: The _Full Send_ podcast, recorded at Mar-a-Lago
+- Where: The Full Send podcast, recorded at Mar-a-Lago
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-full-send-podcast-march-9-2022/#295
 
 Why it fits: Absurdity: asked whether he plays records at his club, he cites his test results.
@@ -43,7 +43,7 @@ It is his first answer to the question.
 #### No, I don't spin. I pick the ones I like.
 
 - Date: 2022-03-09
-- Where: The _Full Send_ podcast, recorded at Mar-a-Lago
+- Where: The Full Send podcast, recorded at Mar-a-Lago
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-full-send-podcast-march-9-2022/#299
 
 Why it fits: Absurdity: a former president explains his method as the disc jockey of his own club.

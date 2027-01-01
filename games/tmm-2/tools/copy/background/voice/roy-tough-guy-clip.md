@@ -21,7 +21,7 @@ He had just named Sessions as his worst mistake.
 #### I had many, many lawyers.
 
 - Date: 2019-06-23
-- Where: Interview with Chuck Todd, _Meet the Press_, NBC
+- Where: Interview with Chuck Todd, Meet the Press, NBC
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nbc-meet-the-press-june-23-2019/#108
 - Cut: start
 
@@ -34,7 +34,7 @@ It comes just before the clip.
 #### He's brought sanity back.
 
 - Date: 2019-06-23
-- Where: Interview with Chuck Todd, _Meet the Press_, NBC
+- Where: Interview with Chuck Todd, Meet the Press, NBC
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nbc-meet-the-press-june-23-2019/#109
 
 Why it fits: Hypocrisy: his praise for the country's chief law officer is that he is as tough as Roy Cohn, who lost his license to practice law.

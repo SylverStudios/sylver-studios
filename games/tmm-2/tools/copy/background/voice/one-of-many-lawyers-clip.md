@@ -21,7 +21,7 @@ She had asked about his relationship with Cohen.
 #### Didn't do big deals, did small deals.
 
 - Date: 2018-08-23
-- Where: Interview with Ainsley Earhardt, _Fox & Friends_
+- Where: Interview with Ainsley Earhardt, Fox & Friends
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-earhardt-fox-friends-august-23-2018/#9
 
 Why it fits: Hypocrisy: in January 2017 he had called the same man "a very talented lawyer."
@@ -33,7 +33,7 @@ He is still answering.
 #### it turned out he wasn't a very good lawyer, frankly.
 
 - Date: 2018-08-23
-- Where: Interview with Ainsley Earhardt, _Fox & Friends_
+- Where: Interview with Ainsley Earhardt, Fox & Friends
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-interview-earhardt-fox-friends-august-23-2018/#10
 - Cut: start
 
