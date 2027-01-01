@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/windmill
+- code/mechanics/visitors/rules/RULES_BY_ID/windmill
+- code/mechanics/visitors/words/LABELS_BY_ID/windmill
 
 ## What happened
 

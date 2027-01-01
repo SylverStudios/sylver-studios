@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/golf-ball
+- code/mechanics/visitors/words/LABELS_BY_ID/golf-ball
+- code/mechanics/visitors/rules/golf
 
 ## What happened
 

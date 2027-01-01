@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/home-alone
+- code/mechanics/visitors/rules/RULES_BY_ID/home-alone
+- code/mechanics/visitors/words/LABELS_BY_ID/home-alone
 
 ## What happened
 

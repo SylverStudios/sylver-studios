@@ -4,6 +4,8 @@
 
 - ticker/q-20121014-i-have-never-seen-a
 - visitors/diet-coke
+- code/mechanics/visitors/rules/RULES_BY_ID/diet-coke
+- code/mechanics/visitors/words/LABELS_BY_ID/diet-coke
 - ticker/q-20121016-diet-coke-tweet-had-a
 - ticker/q-20121016-the-coca-cola-company-is-not
 

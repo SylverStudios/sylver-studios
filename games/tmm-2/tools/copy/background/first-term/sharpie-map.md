@@ -5,6 +5,8 @@
 - things/sharpie-map
 - cards/sharpie-map
 - visitors/sharpie-map
+- code/mechanics/visitors/rules/RULES_BY_ID/sharpie-map
+- code/mechanics/visitors/words/LABELS_BY_ID/sharpie-map
 
 ## What happened
 

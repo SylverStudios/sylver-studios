@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/sixty-eight
+- code/mechanics/visitors/rules/RULES_BY_ID/sixty-eight
+- code/mechanics/visitors/words/LABELS_BY_ID/sixty-eight
 
 ## What happened
 

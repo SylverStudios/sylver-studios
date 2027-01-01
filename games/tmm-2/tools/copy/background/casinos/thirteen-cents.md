@@ -4,6 +4,9 @@
 
 - achievements/thirteen-cents
 - visitors/thirteen-cents
+- code/mechanics/visitors/rules/RULES_BY_ID/thirteen-cents
+- code/mechanics/visitors/words/LABELS_BY_ID/thirteen-cents
+- code/mechanics/visitors/body/check
 
 ## What happened
 

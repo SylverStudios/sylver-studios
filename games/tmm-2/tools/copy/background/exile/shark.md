@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/shark
+- code/mechanics/visitors/rules/RULES_BY_ID/shark
+- code/mechanics/visitors/words/LABELS_BY_ID/shark
 - achievements/shark-or-battery
 - ticker/q-20240609-do-i-stay-on-top
 - ticker/q-20240609-by-the-way-a-lot-of

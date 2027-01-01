@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/garbage-truck
+- code/mechanics/visitors/rules/RULES_BY_ID/garbage-truck
+- code/mechanics/visitors/words/LABELS_BY_ID/garbage-truck
 - ticker/q-20241030-how-do-you-like-my-garbage
 
 ## What happened

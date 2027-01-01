@@ -4,6 +4,9 @@
 
 - things/burgers
 - visitors/hamberders
+- code/mechanics/visitors/rules/RULES_BY_ID/hamberders
+- code/mechanics/visitors/words/LABELS_BY_ID/hamberders
+- code/mechanics/visitors/rules/BURGERS
 - achievements/hamberders
 
 ## What happened

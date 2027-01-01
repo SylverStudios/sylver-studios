@@ -4,6 +4,8 @@
 
 - things/escalator
 - visitors/escalator
+- code/mechanics/visitors/rules/RULES_BY_ID/escalator
+- code/mechanics/visitors/words/LABELS_BY_ID/escalator
 - achievements/with-a-squeegee
 
 ## What happened

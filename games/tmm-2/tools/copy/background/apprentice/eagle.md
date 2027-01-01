@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/eagle
+- code/mechanics/visitors/rules/RULES_BY_ID/eagle
+- code/mechanics/visitors/words/LABELS_BY_ID/eagle
 
 ## What happened
 

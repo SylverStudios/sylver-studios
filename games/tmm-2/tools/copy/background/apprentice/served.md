@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/served
+- code/mechanics/visitors/rules/RULES_BY_ID/served
+- code/mechanics/visitors/words/LABELS_BY_ID/served
 
 ## What happened
 

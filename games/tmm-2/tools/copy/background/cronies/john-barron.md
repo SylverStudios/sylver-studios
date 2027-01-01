@@ -5,6 +5,8 @@
 - cronies/john-barron
 - achievements/john-barron
 - visitors/john-barron
+- code/mechanics/visitors/rules/RULES_BY_ID/john-barron
+- code/mechanics/visitors/words/LABELS_BY_ID/john-barron
 
 ## What happened
 

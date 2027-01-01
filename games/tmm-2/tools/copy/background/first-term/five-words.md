@@ -3,6 +3,9 @@
 ## Pieces
 
 - visitors/five-words
+- code/mechanics/visitors/rules/RULES_BY_ID/five-words
+- code/mechanics/visitors/words/LABELS_BY_ID/five-words
+- code/mechanics/visitors/rules/CARDS
 
 ## What happened
 
