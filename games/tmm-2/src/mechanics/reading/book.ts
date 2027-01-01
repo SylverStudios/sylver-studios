@@ -8,6 +8,7 @@ import type { Page } from "../../ui/overlays.ts";
 import { BAR, Scroller } from "../../ui/scroller.ts";
 import { markAt } from "../../ui/mark.ts";
 import { pager } from "../../ui/pager.ts";
+import { between } from "../../ui/typography.ts";
 import { dilemmaOf } from "../works/dilemmas.ts";
 import { CHAPTERS, chapterOf, entryOf, readingOf } from "./readings.ts";
 import type { Chapter, Item, Reading } from "./readings.ts";
@@ -93,7 +94,9 @@ function entriesOf(book: ReadonlyArray<Item>, chapter: Chapter): ReadonlyArray<E
 }
 
 /** Where it can be looked up, in one button for each site. */
-const LINK = { row: 19, tall: 18, head: 14 };
+const LINK = { row: 19, tall: 18, head: 11 + between("tied", "label-plain", "body") };
+/** They are a section of their own, under the story. */
+const OVER = between("section", "body", "label-plain");
 const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
 
 export interface Book {
@@ -224,7 +227,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
 
     const showPage = (words: Reading): void => {
       const sites = [...new Map(words.sources.map((url) => [url, siteOf(url)]))];
-      const need = LINK.head + Math.ceil(sites.length / 2) * LINK.row;
+      const need = OVER + LINK.head + Math.ceil(sites.length / 2) * LINK.row;
       const view = {
         x: inner.x,
         y: inner.y + HEAD + STRIP,
@@ -239,7 +242,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
         const most = Math.floor((wide - 20) / LETTER);
         const links = sites.map(([url, site], i) => {
           const x = 8 + (i % 2) * wide;
-          const at = y + LINK.head - 2 + Math.floor(i / 2) * LINK.row;
+          const at = y + LINK.head + Math.floor(i / 2) * LINK.row;
           const name = site.length > most ? `${site.slice(0, most - 2)}..` : site;
           return {
             art: [
@@ -266,15 +269,14 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       };
       const most = view.height + STRIP - need;
       let across = inner.width;
-      let story = print(scene, words, across, most);
-      if (story.height > most) {
-        // It has to be scrolled, so there is no need to crowd it.
+      let story = print(scene, words, across);
+      if (story.end > most) {
         story.root.destroy();
         across -= BAR;
-        story = print(scene, words, across, Infinity);
+        story = print(scene, words, across);
       }
-      const end = story.height - STRIP;
-      const { art, presses } = cite(end + 3, across);
+      const end = story.end - STRIP;
+      const { art, presses } = cite(end + OVER, across);
       const tall = across === inner.width ? view.height : end + need + 5;
       scroller.show(card, on, view, {
         parts: [story.root.setY(-STRIP), ...art],
@@ -357,7 +359,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     });
   };
   overlays.fill("receipts", page, {
-    key: (key) => scroller.key(key),
+    key: (key) => void scroller.key(key),
     unread: () => unreadNow().length,
     // At the list he looked at last, unless only another has something new.
     opens: () => {

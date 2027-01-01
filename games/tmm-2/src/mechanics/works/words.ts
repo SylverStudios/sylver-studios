@@ -24,6 +24,7 @@ import { finaleOf, groupsOf, isThing, THINGS, thingOf, thingsOf } from "./things
 import { multiplier } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
+import { paragraphs } from "../../ui/typography.ts";
 import type { Group, Kind, Thing } from "./things.ts";
 import {
   comeOut,
@@ -72,7 +73,12 @@ export function fameLine(state: GameState): string {
 
 export const fameTip = (state: GameState): Tip => ({
   title: "Fame",
-  body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.${infamyOf(state) > 0 && state.era === RETURN.era ? ` Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.` : ""}`,
+  body: paragraphs(
+    `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.`,
+    infamyOf(state) > 0 &&
+      state.era === RETURN.era &&
+      `Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.`,
+  ),
 });
 
 /** What a gift does for him, besides any money. */
@@ -100,7 +106,7 @@ export function groupTip(era: EraId, group: Group): Tip {
         ? `Each of these happens once. It ${PASSES}`
         : stay === all.length
           ? KEEPS
-          : `${KEEPS} Whatever happens only once ${PASSES}`,
+          : paragraphs(KEEPS, `Whatever happens only once ${PASSES}`),
   };
 }
 
@@ -434,7 +440,10 @@ const famously = ({ fame }: Thing): string =>
 export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
   picture: upClose(thing.art),
-  body: `${thing.what ? `${thing.what}\n` : ""}${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
+  body: paragraphs(
+    thing.what,
+    `${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
+  ),
 });
 
 const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;
@@ -485,14 +494,17 @@ export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Ti
   }
   const has = stakeIn(state, thing);
   const step = thing.steps?.[has];
-  const real = step ? ` Next is ${step}, as it really was.` : "";
+  const real = step ? `Next is ${step}, as it really was.` : "";
   const next =
     has < needs
-      ? ` Put money in ${times(needs - has)}, and a golden upgrade comes up for sale.`
+      ? `Put money in ${times(needs - has)}, and a golden upgrade comes up for sale.`
       : "";
   return {
     title: `More of ${thing.name}`,
-    body: `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}${real}${next}`,
+    body: paragraphs(
+      `You have put money in ${has === 1 ? "once" : `${has} times`}. Each time adds ${perSecond(gain)}, and the next costs more. ${perDollar(back)}`,
+      [real, next].filter(Boolean).join(" "),
+    ),
   };
 }
 
@@ -537,7 +549,16 @@ export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
   return {
     title: PLAYED.find(({ id }) => id === state.era)?.map ?? "",
-    body: `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.${state.era === COUNT.era ? " Gold only sticks to the 30 states that you won." : state.era === RETURN.era ? " Gold only sticks to the 25 states that you kept." : state.era === WON_2024.era ? " Every state that you lost turns gold when you pick a fight with it." : ""}`,
+    body: paragraphs(
+      `You have ${done} of ${of}. When you have the rest, the last one comes up for sale.`,
+      state.era === COUNT.era
+        ? "Gold only sticks to the 30 states that you won."
+        : state.era === RETURN.era
+          ? "Gold only sticks to the 25 states that you kept."
+          : state.era === WON_2024.era
+            ? "Every state that you lost turns gold when you pick a fight with it."
+            : "",
+    ),
   };
 }
 
@@ -557,7 +578,7 @@ export function rateTip(state: GameState): Tip {
     withdrawal !== 0 && `the rest from Father`,
   ].filter((part) => part !== false);
   const click = `Each click on yourself pays ${shortMoney(perClick)}: a cent and ${Math.round(CLICK.share * 100)}% of a second's income.`;
-  return { title, body: `${parts.join(", and ")}. ${click}` };
+  return { title, body: paragraphs(`${parts.join(", and ")}.`, click) };
 }
 
 /** How it all went, for the last page. */
@@ -580,10 +601,10 @@ export function eraTip(state: GameState): Tip {
   const { name, years } = era(state.era);
   const last = finaleOf(state.era);
   const next = last
-    ? `Buy ${last.name} for ${shortMoney(priceOf(state, last))} to move on to the next part of your life. `
+    ? `Buy ${last.name} for ${shortMoney(priceOf(state, last))} to move on to the next part of your life.`
     : "";
   return {
     title: `${name}, ${years}`,
-    body: `${next}You are ${clock(state.seconds)} into the run.`,
+    body: paragraphs(next, `You are ${clock(state.seconds)} into the run.`),
   };
 }

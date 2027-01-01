@@ -1068,6 +1068,51 @@ const PHONE = [
   { scale: 3, hasTouch: true, isMobile: true },
 ];
 
+test(
+  "a story too long for the map moves under a finger and its arrows, and neither shuts it",
+  { timeout: 90_000 },
+  async () => {
+    const save = { version: 1, savedAt: Date.now(), state: SCENES["story-longest"].save };
+    const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
+    const [UP, DOWN, CROSS] = [
+      [379, 88],
+      [379, 323],
+      [376, 68],
+    ];
+    const scrolled = () => page.evaluate(() => Number.parseInt(document.body.dataset.scrolled));
+    const tap = async (at) => {
+      await page.touchscreen.tap(...at);
+      await play(page, 1);
+      return scrolled();
+    };
+    await page.keyboard.press("Enter");
+    await play(page, 2);
+    await tap([267, 180]);
+    const open = "decision/charlottesville/1/1";
+    assert.equal(await story(page), open);
+    const touch = await context.newCDPSession(page);
+    const send = (type, y) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 200, y }] : [] });
+    await send("touchStart", 250);
+    for (let y = 250; y >= 210; y -= 10) {
+      await send("touchMove", y);
+      await play(page, 0.1);
+    }
+    await play(page, 0.2);
+    await send("touchEnd");
+    await play(page, 1);
+    const dragged = await scrolled();
+    assert.ok(dragged > 0, "a finger moves it");
+    assert.ok((await tap(DOWN)) > dragged);
+    assert.equal(await tap(UP), 0);
+    assert.equal(await story(page), open);
+    await tap(CROSS);
+    assert.equal(await story(page), "");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
   const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
   const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);

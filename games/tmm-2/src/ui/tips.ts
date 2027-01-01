@@ -4,6 +4,7 @@ import type { Tip } from "../content/tips.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { between, Paragraphs } from "./typography.ts";
 
 /** A label that explains itself. Null bounds mean it is not on screen. */
 export interface TipSpot {
@@ -90,7 +91,7 @@ export class Tips {
   private readonly plate: Phaser.GameObjects.Rectangle;
   private readonly trim: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
-  private readonly body: Phaser.GameObjects.BitmapText;
+  private readonly body: Paragraphs;
   /** For something that runs out. */
   private readonly face: Phaser.GameObjects.Image;
   private readonly left: Phaser.GameObjects.BitmapText;
@@ -123,7 +124,7 @@ export class Tips {
     this.plate.setStrokeStyle(1, PALETTE.ink);
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
     this.title = scene.add.bitmapText(PAD.x, PAD.y + 1, "label", "").setTint(PALETTE.gold);
-    this.body = scene.add.bitmapText(PAD.x, PAD.y + 14, "body", "").setLineSpacing(1);
+    this.body = new Paragraphs(scene);
     this.face = scene.add.image(PAD.x + 14, PAD.y + 15, "buffs").setVisible(false);
     this.left = scene.add.bitmapText(0, 0, "label", "").setLineSpacing(3);
     this.foot = scene.add.bitmapText(0, 0, "label", "").setTint(PALETTE.dim).setLineSpacing(2);
@@ -136,7 +137,7 @@ export class Tips {
         this.sky,
         this.picture,
         this.title,
-        this.body,
+        this.body.root,
         this.face,
         this.left,
         this.foot,
@@ -435,10 +436,7 @@ export class Tips {
     const across = picture === undefined ? null : (this.shown.across?.() ?? null);
     const column = across === null ? 0 : this.picture.width + 16;
     const most = across === null ? Math.min(WIDEST, width - 30) : across - PAD.x * 2 - column;
-    if (this.body.text !== body || this.body.maxWidth !== most) {
-      this.body.setMaxWidth(most).setText(body);
-    }
-    this.body.setX(PAD.x + column);
+    this.body.write(body, most);
     const beside = running ? 38 : 0;
     this.face.setVisible(running !== undefined).setFrame(running?.icon ?? 0);
     this.title.setX(PAD.x + beside);
@@ -452,11 +450,14 @@ ${running.left}`
       .setTint(running?.good ? PALETTE.green : PALETTE.red)
       .setPosition(PAD.x + beside, PAD.y + 15);
     const framed = picture === undefined || across !== null ? 0 : this.picture.height + 8;
-    this.body.setY(running ? PAD.y + 42 : PAD.y + 14 + framed);
+    const top = this.title.y + Math.ceil(this.title.height) + between("tied", "label", "body");
+    const told = Math.ceil(this.left.y + this.left.height) + between("paragraph", "label", "body");
+    this.body.root.setPosition(PAD.x + column, running ? told : top + framed);
+    const end = this.body.root.y + this.body.height;
     this.foot
       .setMaxWidth(Math.min(WIDEST, width - 30))
       .setText(running?.from ?? "")
-      .setPosition(PAD.x, Math.ceil(this.body.y + this.body.height) + 6);
+      .setPosition(PAD.x, end + between("paragraph", "body", "label"));
     const wide =
       across ??
       Math.ceil(
@@ -468,8 +469,7 @@ ${running.left}`
         ),
       ) +
         PAD.x * 2;
-    const last = running ? this.foot : this.body;
-    const words = Math.ceil(last.y + last.height) + PAD.y;
+    const words = (running ? Math.ceil(this.foot.y + this.foot.height) : end) + PAD.y;
     const tall =
       across === null ? words : Math.max(words, PAD.y * 2 + 13 + this.picture.height + 4);
     this.plate.setSize(wide, tall);

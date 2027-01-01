@@ -5,6 +5,7 @@ import { DEPTH } from "../../juice/juice.ts";
 import { centerOf, dockButton, grown, overlap } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
 import type { Stage } from "../../stage/stage.ts";
+import { between } from "../../ui/typography.ts";
 import { FLIES, send, TAKES } from "./flight.ts";
 import { read } from "./model.ts";
 import { cutPaper, perforate, write } from "./paper.ts";
@@ -15,7 +16,15 @@ import type { Slip } from "./slips.ts";
 /** So many wait behind the one he reads, and the printer has a light for each. */
 const WAITS = 3;
 /** Where the lines of a receipt are, from its top, and how tall its foot is. */
-const FIT = { pad: 8, name: 5, body: 16, line: 12, sum: 11, foot: 14, footAt: 11, rolled: 17 };
+const FIT = {
+  pad: 8,
+  name: 5,
+  body: 16 + between("tied", "label-plain", "body"),
+  line: 12,
+  sum: 11,
+  foot: 11,
+  rolled: 17,
+};
 const WIDE = 164;
 /** How tall the printer is and how far it sticks out on each side of the paper. */
 const PRINTER = { tall: 13, out: 5 };
@@ -40,6 +49,8 @@ const LIGHTS = [
 interface Printed extends Slip {
   item: Item;
   lines: ReadonlyArray<string>;
+  /** Where what came of it is, from its top. */
+  under: number;
   height: number;
 }
 
@@ -147,11 +158,16 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
   const printed = (item: Item, slip: Slip): Printed => {
     const lines = wrap(slip.text, spot().width - FIT.pad * 2);
     const sums = slip.sum === "" ? 0 : slip.sum.split("\n").length;
+    const end = FIT.body + lines.length * FIT.line - 1;
+    const under = end + between("paragraph", "body", "label-plain");
+    const last = sums > 0 ? under + sums * FIT.sum : end;
+    const over = between("paragraph", sums > 0 ? "label-plain" : "body", "label-plain");
     return {
       ...slip,
       item,
       lines,
-      height: FIT.body + 1 + lines.length * FIT.line + sums * FIT.sum + FIT.foot,
+      under,
+      height: last + over + FIT.foot,
     };
   };
 
@@ -183,12 +199,11 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
 
   /** The words of one with its top at y. Whatever would be above `from` is still in the printer. */
   const words = (
-    { name, text, lines, sum, height }: Printed,
+    { name, text, lines, under, sum, height }: Printed,
     { x, y, width }: Pick<Rect, "x" | "y" | "width">,
     from: number,
     foot: boolean,
   ): ReadonlyArray<Phaser.GameObjects.BitmapText> => {
-    const under = FIT.body + lines.length * FIT.line + 2;
     const end = { x: x + width - FIT.pad, end: true };
     const row = (
       at: number,
@@ -208,8 +223,8 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       ...(sum === "" ? [] : sum.split("\n")).flatMap((says, i) =>
         row(under + i * FIT.sum, "label-plain", PALETTE.ink, says),
       ),
-      ...(foot ? row(height - FIT.footAt, "label-plain", GRAY, "TEAR OFF") : []),
-      ...(foot ? row(height - FIT.footAt, "label-plain", PALETTE.crimson, "MORE >", end) : []),
+      ...(foot ? row(height - FIT.foot, "label-plain", GRAY, "TEAR OFF") : []),
+      ...(foot ? row(height - FIT.foot, "label-plain", PALETTE.crimson, "MORE >", end) : []),
     ];
   };
 
@@ -236,7 +251,7 @@ export function strip(stage: Stage, { file, uncrowd }: Ways): Strip {
       perforate(g, { x, y, width }, 0x7a_6e_64);
     }
     if (crowded) {
-      const at = { x: x + FIT.pad, y: bottom - FIT.footAt };
+      const at = { x: x + FIT.pad, y: bottom - FIT.foot };
       art.add(write(scene, at, "label-plain", PALETTE.crimson, first.name.toUpperCase()));
     } else {
       art.add([...words(first, { x, y, width }, slot + 1, true)]);
