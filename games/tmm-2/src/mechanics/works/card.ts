@@ -606,7 +606,7 @@ export class Card {
     this.text
       .setMaxWidth(room)
       .setText(told.result)
-      .setPosition(PAD, under + 2);
+      .setPosition(PAD, under + GAP.tied);
     let y = Math.ceil(this.text.y + this.text.height) + GAP.paragraph;
     y += this.print(told, asked.era, y, room) - APART;
     this.edge = y + GAP.section / 2;

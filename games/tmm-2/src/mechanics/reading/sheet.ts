@@ -129,7 +129,8 @@ function lay(
   }
   const rules: Array<{ x: number; y: number }> = [];
   parts.forEach(({ head, text, by }, i) => {
-    leave(head && i > 0 ? "section" : "paragraph", head ? "label-plain" : font);
+    const first = note ? "paragraph" : "tied";
+    leave(i === 0 ? first : head ? "section" : "paragraph", head ? "label-plain" : font);
     if (head) {
       const x = write("label-plain", PALETTE.crimson, head, 2);
       rules.push({ x, y: y - 13 });
