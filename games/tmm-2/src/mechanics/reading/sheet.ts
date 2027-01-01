@@ -1,7 +1,8 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import type { FontKey } from "../../art/art.ts";
-import { between } from "../../ui/typography.ts";
+import type { Point } from "../../juice/juice.ts";
+import { between, GAP } from "../../ui/typography.ts";
 import type { Gap } from "../../ui/typography.ts";
 import { Portrait } from "./portrait.ts";
 import type { Reading } from "./readings.ts";
@@ -61,7 +62,7 @@ export function print(
     y += between(gap, last, next);
   };
   /** Beside the picture for as long as it lasts, and under it from then on. */
-  const write = (key: FontKey, tint: number, words: string, leading: number): number => {
+  const write = (key: FontKey, tint: number, words: string, leading: number): Point => {
     const beside = frame.width > 0 && y < under - 8;
     const x = beside ? PAD + frame.width + 7 : PAD;
     y = beside ? y : Math.max(y, frame.width > 0 ? under : y);
@@ -88,10 +89,10 @@ export function print(
       y = Math.max(under, y + Math.ceil(text.height));
       write(key, tint, words.slice(end).trimStart(), leading);
       root.list.at(-1)!.setName(GOES_ON);
-      return x;
+      return { x, y: text.y };
     }
     y += Math.ceil(text.height);
-    return x;
+    return { x, y: text.y };
   };
 
   root.add(strip(scene, kicker, width));
@@ -101,13 +102,16 @@ export function print(
     leave("tied", "label-plain");
     write("label-plain", PALETTE.ink, note, 2);
   }
-  const rules: Array<{ x: number; y: number }> = [];
+  const rules: Array<Point> = [];
   parts.forEach(({ head, text, by }, i) => {
     const first = note ? "paragraph" : "tied";
     leave(i === 0 ? first : head ? "section" : "paragraph", head ? "label-plain" : "body");
     if (head) {
-      const x = write("label-plain", PALETTE.crimson, head, 2);
-      rules.push({ x, y: y - 13 });
+      if (frame.width > 0 && y >= under - 8) {
+        y = Math.max(y, top + frame.height + GAP.paragraph);
+      }
+      const at = write("label-plain", PALETTE.crimson, head, 2);
+      rules.push({ x: at.x, y: at.y - 2 });
       leave("tied", "body");
     }
     write("body", PALETTE.ink, text, 1);
