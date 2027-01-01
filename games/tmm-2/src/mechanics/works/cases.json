@@ -630,7 +630,7 @@
           },
           {
             "odds": 20,
-            "stamp": "SOMEBODY BOUGHT FIRST",
+            "stamp": "WHO KNEW FIRST?",
             "good": false,
             "result": "Senators ask who knew beforehand. Your fame does you no good.",
             "effects": {
@@ -762,7 +762,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "NOBODY BELIEVES IT",
+            "stamp": "RETURN TO SENDER",
             "good": false,
             "result": "It goes back, and you gain nothing.",
             "effects": {}
@@ -842,7 +842,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "47 NEW MEMBERS",
+            "stamp": "GOING PUBLIC",
             "good": true,
             "result": "More journalists means more news about you.",
             "effects": {
@@ -1024,6 +1024,7 @@
     "byline": "CNN, 2025, AND THE ASSOCIATED PRESS, 2026",
     "sources": [
       "https://www.cnn.com/2025/10/22/politics/trump-doj-request-230-mil-explained",
+      "https://www.nbcnews.com/politics/donald-trump/trump-money-damages-doj-rcna239020",
       "https://apnews.com/article/trump-irs-justice-department-61adebe5de8982eb214b30889ad4f251"
     ]
   },
@@ -1073,7 +1074,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "40 PAGES",
+            "stamp": "VERY SORRY",
             "good": true,
             "result": "It is long, and it brings in a little money.",
             "effects": {
@@ -1087,7 +1088,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "THEY ASK WHY",
+            "stamp": "NO DEAL",
             "good": true,
             "result": "You ask for nothing, and you get nothing.",
             "effects": {}
@@ -1150,7 +1151,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "THEY HEARD YOU",
+            "stamp": "ABSOLUTELY ASHAMED",
             "good": false,
             "result": "You say so. The money still has to go back.",
             "effects": {
@@ -1196,8 +1197,8 @@
     "year": "2026",
     "art": "card-greenland",
     "when": "fights/8",
-    "heading": "It is not for sale",
-    "text": "It is January 2026. You want Greenland, an Arctic island that belongs to Denmark, an ally. Denmark will not hand it over. What do you do?",
+    "heading": "\"Greenland is not for sale\"",
+    "text": "It is January 2026. You want Greenland, an Arctic island that belongs to Denmark, an ally. Greenland's prime minister says no. What do you do?",
     "answers": [
       {
         "says": "Put a tariff on eight countries",
@@ -1247,7 +1248,7 @@
         "outcomes": [
           {
             "odds": 100,
-            "stamp": "THEY LOOK AT THE MAP",
+            "stamp": "WORTH A TRY",
             "good": true,
             "result": "You do not get Greenland, but it brings in some money.",
             "effects": {
@@ -1258,8 +1259,9 @@
       }
     ],
     "after": "You dropped the tariffs for a \"framework of a future deal.\" In September 2026 you signed, for bases: \"a dream come true.\" It is still Denmark's.",
-    "byline": "NBC NEWS, 2026",
+    "byline": "GREENLAND'S GOVERNMENT AND NBC NEWS, 2026",
     "sources": [
+      "https://naalakkersuisut.gl/Nyheder/2026/01/1301_talepunkter?sc_lang=da",
       "https://www.nbcnews.com/business/economy/trump-pauses-greenland-tariffs-rcna255270",
       "https://www.nbcnews.com/world/greenland/trump-greenland-deal-us-denmark-agreement-arctic-territory-rcna599358"
     ]
@@ -1345,6 +1347,7 @@
     "byline": "ABC NEWS, 2026",
     "sources": [
       "https://abcnews.com/Politics/trump-promised-2000-tariff-dividends-materialized-10-months/story?id=136329468",
+      "https://www.bbc.com/news/articles/c62kzr1jg0jo",
       "https://www.nytimes.com/2025/04/30/us/politics/trump-tariffs-dolls-comment.html",
       "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05"
     ]

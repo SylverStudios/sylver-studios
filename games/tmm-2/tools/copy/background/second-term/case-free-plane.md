@@ -30,7 +30,7 @@ The fraud is the word "free," and the destination. A gift to the United States w
 ## In doubt
 
 - That the plane goes to his library is from NPR's report on the library, in the note on the library. _The Guardian_ thinks it unlikely that he would fly it himself afterward, at $180,000 to $200,000 an hour.
-- The second and third answers are the game's invention.
+- The second and third answers are the game's invention. The stamp "RETURN TO SENDER" is a label of the game's and claims nothing.
 
 ## Sources
 

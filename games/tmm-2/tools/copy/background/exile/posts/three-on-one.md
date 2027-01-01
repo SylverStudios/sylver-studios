@@ -1,4 +1,4 @@
-# "my best Debate, EVER" and "one person of extraordinary genius"
+# "my best Debate, EVER" and "like a delayed reaction"
 
 ## Pieces
 
@@ -17,7 +17,11 @@ The next day he wrote: "Every Poll has us WINNING, in one case, 92-8, so why wou
 
 Two days after the debate an anonymous account on X claimed that ABC had given Harris the questions. PolitiFact found that the paper it produced "was impossible to authenticate and made unsubstantiated claims." ABC said: "No topics or questions will be shared in advance with campaigns or candidates." Trump wrote that day: "hopefully an investigation will be done."
 
-On Saturday, September 14, at 10:51 in the morning, the hope had become a fact. He posted five sentences, and the game has the third. The first is: "ABC FAKE NEWS has been completely discredited, and is now under investigation." The last two: "It wasn't even close, as is now reflected in the polls. I WON THE DEBATE!"
+On Saturday, September 14, at 10:51 in the morning, the hope had become a fact. He posted five sentences. The ticker had the third until January 2027. This is the whole post:
+
+> Trump: ABC FAKE NEWS has been completely discredited, and is now under investigation. Did they give Comrade Kamala the questions? It was 3 on 1, but they were mentally challenged people, against one person of extraordinary genius. It wasn't even close, as is now reflected in the polls. I WON THE DEBATE!
+
+On Tuesday, September 17, at 10:09 at night, a week after the debate, he posted the second line in the game: "Finally everyone is agreeing that I won the Debate with Kamala."
 
 There was no second debate. He said that he would be "less inclined to because we had a great night." In November he won the election.
 
@@ -26,7 +30,7 @@ The hypocrisy is the victory. His "best Debate, EVER" is one that the watchers g
 ## Line by line
 
 - `ticker/q-20240910-i-thought-that-was-my-best`: the whole post, sent at 10:53 at night on September 10.
-- `ticker/q-20240914-it-was-3-on-1-but`: the third sentence of a post of five, sent at 10:51 in the morning of September 14. The game shortens it. The line uses "mentally challenged" as an insult, for the two moderators and Harris. It is in the game's line. We list it and leave it.
+- `ticker/q-20240914-it-was-3-on-1-but`: the whole post, sent at 10:09 at night on September 17. The name of the piece is from the line of September 14 that it replaced, which used "mentally challenged" as an insult, and stays so that edits still find it.
 
 ## In his words
 
@@ -62,9 +66,9 @@ He posted it at 12:01 in the afternoon of September 11, 2024. This is the whole 
 
 ### `ticker/q-20240914-it-was-3-on-1-but`
 
-He posted it at 10:51 in the morning of Saturday, September 14, 2024, four days after the debate. This is the whole post.
+He posted it at 10:09 at night on Tuesday, September 17, 2024, a week after the debate. This is the whole post.
 
-> Trump: ABC FAKE NEWS has been completely discredited, and is now under investigation. Did they give Comrade Kamala the questions? It was 3 on 1, but they were mentally challenged people, against one person of extraordinary genius. It wasn't even close, as is now reflected in the polls. I WON THE DEBATE!
+> Trump: Finally everyone is agreeing that I won the Debate with Kamala. It was like a delayed reaction but, as one Political Pundit said, "Trump is still the G.O.A.T."
 
 #### It is a totally false story that I am going to sue lightweight anchor David Muir of ABC FAKE NEWS, perhaps the worst and most dishonorable network in broadcasting! Despite an unfair and unethical 3 on 1, I easily won the recent Debate. My sole focus is to, MAKE AMERICA GREAT AGAIN!
 
@@ -78,26 +82,15 @@ He posted it at 10:54 in the morning of September 28, 2024. This is the whole po
 
 > Trump: It is a totally false story that I am going to sue lightweight anchor David Muir of ABC FAKE NEWS, perhaps the worst and most dishonorable network in broadcasting! Despite an unfair and unethical 3 on 1, I easily won the recent Debate. My sole focus is to, MAKE AMERICA GREAT AGAIN!
 
-#### Finally everyone is agreeing that I won the Debate with Kamala. It was like a delayed reaction but, as one Political Pundit said, "Trump is still the G.O.A.T."
-
-- Date: 2024-09-17
-- Where: Truth Social
-- Source: https://truthsocial.com/@realDonaldTrump/113156119739142695
-
-Why it fits: Absurdity: a week on, the win is unanimous, "like a delayed reaction." CNN had found that "every major scientific poll about the debate" went to Harris.
-
-He posted it at 10:09 at night on September 17, 2024. This is the whole post.
-
-> Trump: Finally everyone is agreeing that I won the Debate with Kamala. It was like a delayed reaction but, as one Political Pundit said, "Trump is still the G.O.A.T."
-
 ## In doubt
 
 - _The New York Times_ quotes the first post without its opening "I thought." Politico and the archive agree with the game.
 - Politico says that the first post came "Just 40 minutes after Tuesday's debate ended." The _Times_ says "minutes after." The hour when the debate ended is not in our sources.
-- The only report of the second post that we found is on Mediaite.
+- Who the "Political Pundit" is he does not say, and we did not find out.
+- The only report of the post of September 14 that we found is on Mediaite.
 - What he meant by "now under investigation" we do not know. No page that we saved shows an investigation of ABC on that day. After he took office the Federal Communications Commission reopened a complaint against ABC over the debate. When it was filed we did not find.
 - "Five minutes" is our count from the Associated Press's two figures. "Four days" and "a week on" are ours too.
-- The story that the first alternate of the second line denies is not in our sources.
+- The story that the alternate of the second line denies is not in our sources.
 - The debate itself has a note of its own, among the speeches.
 
 ## Sources

@@ -31,7 +31,7 @@ The absurdity is the last step. The man who let a journalist into the war room b
 
 - The Associated Press's page on the appointment would not open. The BBC's report stands in for it.
 - People were killed in the strikes. The joke is the chat and the men in it.
-- The third answer is the game's invention.
+- The third answer is the game's invention. Its stamp, "GOING PUBLIC," is a label of the game's and claims nothing.
 
 ## Sources
 
