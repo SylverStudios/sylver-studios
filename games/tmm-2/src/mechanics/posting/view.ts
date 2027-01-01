@@ -13,6 +13,7 @@ import { Glow } from "./glow.ts";
 import {
   frenzy,
   FULL,
+  goal,
   isBanned,
   isNight,
   isReady,
@@ -151,6 +152,7 @@ const view: MakeView = (stage) => {
       brand: brand(),
       text: nextPost(state, hour()).text,
       progress,
+      count: { typed, goal: goal(state) },
       send: isReady(state) ? marks(state) : null,
       frenzy: frenzy(state) !== null,
       banned: isBanned(state),

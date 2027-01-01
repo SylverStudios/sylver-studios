@@ -1,15 +1,15 @@
 import type { Rect } from "../../layout.ts";
 import type { Trump } from "../../ui/trump.ts";
 
-const MOST = { width: 46, height: 96 };
+const MOST = { width: 46, height: 108 };
 /** How much taller it is than wide. */
 const SHAPE = 2.6;
 /** Over his hair, where a tall screen has room for it. */
-const ABOVE = { width: 54, height: 104, least: 84 };
+const ABOVE = { width: 54, height: 116, least: 84 };
 /** How far its edge goes behind his hair. */
 const TUCK = 6;
 /** Where that leaves less than `under`, it goes in front of his hair instead, this far, which is still clear of his eye. */
-const CLOSE = { under: 40, over: 17, height: 88 };
+const CLOSE = { under: 40, over: 17, height: 100 };
 /** Clear of the counter over it, and of his hands under it. */
 const AIR = { over: 5, under: 8, side: 2 };
 

@@ -7,6 +7,8 @@ import type { Point } from "../../juice/juice.ts";
 import { Spring } from "../../juice/spring.ts";
 import type { Rect } from "../../layout.ts";
 import type { Brand } from "./card.ts";
+import { drawCount, drawMoon, STRIP } from "./count.ts";
+import type { Count } from "./count.ts";
 import { lay, typedSoFar } from "./draft.ts";
 import type { Laid, Print } from "./draft.ts";
 import type { Spot } from "./spot.ts";
@@ -22,8 +24,6 @@ const THIN = 3;
 const MARGIN = 2;
 const BUTTON = 15;
 const SMALL_BUTTON = 13;
-/** A strip over the words for the moon, on the nights when it is out. */
-const STRIP = 8;
 const DARK = 0x14_1a_24;
 const FACES: ReadonlyArray<{ font: FontKey; lead: number }> = [
   { font: "title-plain", lead: 16 },
@@ -45,6 +45,7 @@ export interface Face {
   text: string;
   /** How much of it he has typed, from 0 to 1. */
   progress: number;
+  count: Count;
   /** Null until it can be sent. Then with this many exclamation marks. */
   send: number | null;
   /** Everybody is reading the last one. */
@@ -66,7 +67,6 @@ export class Phone {
   private readonly draft: Phaser.GameObjects.BitmapText;
   private readonly label: Phaser.GameObjects.BitmapText;
   private readonly heart: Phaser.GameObjects.Image;
-  private readonly moon: Phaser.GameObjects.Image;
   private readonly types: ReadonlyArray<Type>;
   private readonly hop = new Spring(1, 420, 13);
   private readonly tilt = new Spring(0, 380, 10);
@@ -98,9 +98,8 @@ export class Phone {
     this.body = scene.add.graphics();
     this.label = scene.add.bitmapText(0, 0, "label", "").setCenterAlign();
     this.heart = scene.add.image(0, 0, icon("heart"));
-    this.moon = scene.add.image(0, 0, icon("moon")).setTint(PALETTE.gold);
     this.root = scene.add
-      .container(0, 0, [this.body, this.draft, this.label, this.heart, this.moon])
+      .container(0, 0, [this.body, this.draft, this.label, this.heart])
       .setDepth(LAYER.wide);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
   }
@@ -136,7 +135,7 @@ export class Phone {
 
   update(deltaMs: number, face: Face): void {
     this.time += deltaMs;
-    const { progress, send, frenzy, banned, waits, night } = face;
+    const { progress, send, frenzy, banned, waits } = face;
     const nervous = frenzy || send !== null ? 1 : Math.max(0, progress - 0.7) / 0.3;
     const still = this.calm() || banned || waits;
     const shiver = still ? 0 : Math.round(Math.sin(this.time * 0.05) * 1.4 * nervous);
@@ -148,11 +147,6 @@ export class Phone {
       .setAlpha(waits ? 0.75 : 1);
     this.drawBody(face);
     this.write(face);
-    const { width, height } = this.area;
-    const inset = this.narrow ? THIN + 5 : EDGE + MARGIN + 3;
-    this.moon
-      .setVisible(night && !frenzy && !banned)
-      .setPosition(Math.round(width / 2) - inset, -Math.round(height / 2) + 10);
   }
 
   private get narrow(): boolean {
@@ -164,7 +158,7 @@ export class Phone {
     return this.narrow ? (send ? SMALL_BUTTON + SMALL_PRINT.lead : SMALL_BUTTON) : BUTTON;
   }
 
-  private drawBody({ brand, send, frenzy, banned, asleep }: Face): void {
+  private drawBody({ brand, send, frenzy, banned, asleep, count, night }: Face): void {
     const { width, height } = this.area;
     const left = -width / 2;
     const top = -height / 2;
@@ -197,6 +191,14 @@ export class Phone {
     if (frenzy) {
       return;
     }
+    // Dark even while the rest of the screen flashes, so that it can be read.
+    box(DARK, side, 6, w, STRIP);
+    const margin = this.narrow ? THIN : EDGE + MARGIN - 1;
+    const at = { x: left + margin, y: top + 8, ready: send !== null && !asleep };
+    drawCount(this.body, count, at);
+    if (night) {
+      drawMoon(this.body, left + width - margin, at.y);
+    }
     const button = this.buttonFor(send);
     const y = height - 5 - button;
     if (send === null || asleep) {
@@ -216,9 +218,8 @@ export class Phone {
       .lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
   }
 
-  private write({ text, progress, send, frenzy, banned, brand, asleep, night }: Face): void {
+  private write({ text, progress, send, frenzy, banned, brand, asleep }: Face): void {
     const { width, height } = this.area;
-    const strip = night ? STRIP : 0;
     const writes = !frenzy && !banned;
     this.draft.setVisible(writes);
     this.label.setVisible(writes);
@@ -236,7 +237,7 @@ export class Phone {
     }
     const inside = {
       width: this.narrow ? width - THIN * 2 + 1 : width - (EDGE + MARGIN) * 2 + 2,
-      height: height - 9 - this.buttonFor(send) - MARGIN - strip,
+      height: height - 9 - this.buttonFor(send) - MARGIN - STRIP,
     };
     const key = `${brand.name} ${inside.height} ${text}`;
     if (this.laid?.key !== key) {
@@ -263,7 +264,7 @@ export class Phone {
     }
     this.draft.setPosition(
       -width / 2 + (this.narrow ? THIN : EDGE + MARGIN - 1),
-      -height / 2 + 7 + strip,
+      -height / 2 + 7 + STRIP,
     );
     const { narrow } = this;
     const marks = "!".repeat(send ?? 0);

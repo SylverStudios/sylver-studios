@@ -60,7 +60,8 @@ While `stage` is "alpha" the settings page also has PLAYTEST: SWITCH ERAS. See "
 
 - **The numbers** are in `model.ts` and `slot.ts`: `FULL` letters make a post, `PER_MARK` more add an exclamation mark, `FRENZY` is what it pays and for how long, and `NIGHT` doubles it.
 - **The frenzy** is in the slot and not in `effects`, because a card holds it up along with the draft. `running` in `buffs.ts` lists it with the others, and `PLACES` has one place more than cards can fill.
-- **The draft is the progress.** `draft.ts` prints the whole post as large as fits, so a full screen can be sent, and there is no bar. A word is broken only if it is wider than the screen.
+- **The count** (`count.ts`) is along the top of the screen: 60/140 until it can be sent, and then, in gold, toward the next exclamation mark, as 163/210. `goal` in `model.ts` says toward what. The moon is beside it at night.
+- **The draft** is under it. `draft.ts` prints the whole post as large as fits, so that a full screen can be sent, and there is no bar. A word is broken only if it is wider than the screen.
 - **Where the phone is** is in `spot.ts`: over his hair, or beside his head and behind him. With hardly any room it stands in front of the edge of his hair, clear of his eye, and uses the letters in `small-print.ts`. Buffs keep clear of it, and money in the air passes on its right (`keepRightOf`).
 - **The post** lands on the map, leaves by itself, and is in RECEIPTS under POSTED as `post/<number>`. It is not one of the moments and has no MORE.
 - **In Exile** Twitter has closed his account. `isBanned` keeps the phone dead until he has Truth Social, which he keeps in the Second term.

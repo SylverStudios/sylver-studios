@@ -61,6 +61,12 @@ export function marks(state: GameState): number {
   return Math.min(MOST_MARKS, Math.max(0, extra));
 }
 
+/** How many letters he is typing toward: a post, and after that its next exclamation mark. */
+export function goal(state: GameState): number {
+  const more = Math.ceil((posting.of(state).typed - FULL) / PER_MARK);
+  return FULL + PER_MARK * Math.min(MOST_MARKS, Math.max(0, more));
+}
+
 /** What the frenzy multiplies everything by if he posts now. */
 export function strength(state: GameState, hour: number): number {
   return (FRENZY.multiplier + MARK_PAYS * marks(state)) * (isNight(hour) ? NIGHT.bonus : 1);

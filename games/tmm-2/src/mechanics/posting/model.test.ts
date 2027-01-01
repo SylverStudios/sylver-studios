@@ -11,6 +11,7 @@ import {
   FRENZY,
   frenzy,
   FULL,
+  goal,
   MARK_PAYS,
   marks,
   MOST_MARKS,
@@ -58,6 +59,13 @@ describe("the meter", () => {
     expect(frenzy(post(shouting, NOON)!)?.multiplier).toBe(
       FRENZY.multiplier + MARK_PAYS * MOST_MARKS,
     );
+  });
+});
+
+describe("the count", () => {
+  it("is toward a post, and then toward the next exclamation mark", () => {
+    const goals = [0, 140, 141, 210, 211, 281, 350].map((typed) => goal(during("exile", typed)));
+    expect(goals).toEqual([140, 140, 210, 210, 280, 350, 350]);
   });
 });
 

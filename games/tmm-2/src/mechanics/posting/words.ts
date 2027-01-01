@@ -5,6 +5,7 @@ import { shortMoney } from "../../economy/format.ts";
 import {
   FRENZY,
   frenzy,
+  FULL,
   isBanned,
   isNight,
   isReady,
@@ -13,7 +14,9 @@ import {
   NIGHT,
   nextPost,
   onTruthSocial,
+  PER_MARK,
   postedAtNight,
+  posting,
   strength,
 } from "./model.ts";
 import type { Post } from "./model.ts";
@@ -77,10 +80,12 @@ export function phoneTip(state: GameState, hour: number): Tip {
   const night = isNight(hour)
     ? ` It is after midnight, so it pays double.${alsoAtNight}`
     : ` Between midnight and ${NIGHT.until} a.m. a post pays double.`;
+  const { typed } = posting.of(state);
   if (isReady(state)) {
+    const next = FULL + PER_MARK * (marks(state) + 1);
     const more =
       marks(state) < MOST_MARKS
-        ? " Keep clicking and it gets an exclamation mark, and pays more."
+        ? ` At ${next} letters it gets an exclamation mark, and pays more: ${next - typed} to go.`
         : " There is no room for another exclamation mark.";
     return {
       title: "Ready to post",
@@ -92,6 +97,6 @@ export function phoneTip(state: GameState, hour: number): Tip {
     : "It types as you click yourself.";
   return {
     title: onTruthSocial(state) ? "Truth Social" : "Your phone",
-    body: `${speed} When the screen is full you can post it, and it brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
+    body: `${speed} At ${FULL} letters you can post it: ${Math.max(0, FULL - typed)} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
   };
 }
