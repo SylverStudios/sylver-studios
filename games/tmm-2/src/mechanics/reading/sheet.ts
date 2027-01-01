@@ -107,7 +107,11 @@ export function print(
     const first = note ? "paragraph" : "tied";
     leave(i === 0 ? first : head ? "section" : "paragraph", head ? "label-plain" : "body");
     if (head) {
-      if (frame.width > 0 && y >= under - 8) {
+      // Nor does it break in two beside the picture, if the whole width can spare it that.
+      const probe = scene.add.bitmapText(0, 0, "label-plain", head, FONT_SIZE["label-plain"]);
+      const breaks = probe.width > width - frame.width - 7 - PAD * 2;
+      probe.destroy();
+      if (frame.width > 0 && (breaks || y >= under - 8)) {
         y = Math.max(y, top + frame.height + GAP.paragraph);
       }
       const at = write("label-plain", PALETTE.crimson, head, 2);

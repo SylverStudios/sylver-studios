@@ -70,6 +70,8 @@ const DEAF_MS = 600;
 /** How far one press of a key moves a card, and how much stays in sight when an arrow or a page key does. */
 const TURN = 28;
 const KEPT = 24;
+/** At least so many lines of what really happened are in sight before he moves the card. */
+const LEAST_LINES = 3;
 /** How large a press on an arrow is. */
 const REACH = 44;
 
@@ -102,9 +104,12 @@ export class Card {
   /** What moves when a card is too tall for its room. The name over it and what there is to press stay. */
   private readonly back: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Container;
+  private readonly answers: Phaser.GameObjects.Container;
   private readonly roll = new Roll();
   /** Where what moves is cut off, from the top. Null when all of it is in sight. */
   private foot: number | null = null;
+  /** Whether what there is to press moves too, and comes up at the end. */
+  private whole = false;
   private readonly arrows: ReadonlyArray<{
     way: -1 | 1;
     art: Phaser.GameObjects.Graphics;
@@ -114,6 +119,7 @@ export class Card {
   /** Where the newspaper is torn off, and where what is printed ends, from the top. */
   private edge = 0;
   private end = 0;
+  private bottom = 0;
   private readonly portrait: Portrait;
   private readonly about: Phaser.GameObjects.BitmapText;
   private readonly heading: Phaser.GameObjects.BitmapText;
@@ -197,6 +203,10 @@ export class Card {
       this.byline,
       this.stamp,
     ]);
+    this.answers = this.cutOff(
+      this.choices.map(({ root }) => root),
+      () => this.whole,
+    );
     this.page = scene.add.container(0, 0, [
       this.paper,
       this.back,
@@ -204,7 +214,7 @@ export class Card {
       this.body,
       this.zone,
       ...this.arrows.flatMap(({ art, zone }) => [art, zone]),
-      ...this.choices.map(({ root }) => root),
+      this.answers,
     ]);
     this.listen();
     this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
@@ -365,7 +375,7 @@ export class Card {
       .fillRect(0, 0, width, height)
       .fillStyle(PALETTE.ink)
       .fillRect(0, 0, width, STRIP);
-    if (this.told && this.foot !== null) {
+    if (this.told && this.foot !== null && !this.whole) {
       this.paper.fillRect(0, this.foot, width, 1);
     }
     this.divide(asked.era, width, height);
@@ -382,10 +392,12 @@ export class Card {
   /**
    * Takes at least so much off a card that is too tall, and says how much. What there is to press
    * moves up. The rest is cut off above it, through a line of words if it can be, so that it is plain
-   * that there is more.
+   * that there is more. Where that would leave too little of what really happened, all of it moves, down
+   * to what there is to press.
    */
   private shorten(over: number): number {
     this.foot = null;
+    this.whole = false;
     if (over <= 0) {
       this.roll.fit(0);
       return 0;
@@ -395,6 +407,15 @@ export class Card {
     const most = end - over;
     const lines = (told ? [this.text, this.after, this.byline] : [this.text]).flatMap(linesOf);
     this.foot = lines.findLast((line) => line <= most && line > most - TURN) ?? most;
+    const clear = this.foot - ARROW.height;
+    const story = linesOf(this.after);
+    const seen = story.filter((line) => line + this.after.fontSize / 2 <= clear).length;
+    if (told && seen < Math.min(LEAST_LINES, story.length)) {
+      this.whole = true;
+      this.foot = this.bottom - over;
+      this.roll.fit(over);
+      return over;
+    }
     const less = end - this.foot;
     // A little air under the last line.
     this.roll.fit(told ? less + 2 : less);
@@ -410,6 +431,10 @@ export class Card {
     const { roll, foot, told, asked, width } = this;
     this.back.setY(told ? -roll.at : 0);
     this.body.setY(-roll.at);
+    this.answers.setY(this.whole ? -roll.at : 0);
+    this.choices.forEach((choice) => {
+      choice.within = !this.whole || choice.foot - roll.at <= foot!;
+    });
     for (const { way, art, zone } of this.arrows) {
       const more = foot !== null && (way < 0 ? roll.at > 0 : roll.at < roll.last);
       zone.setVisible(more);
@@ -495,61 +520,55 @@ export class Card {
     }
   }
 
-  /** What changed for him, one row each, in the lettering of his money. They stand two abreast if there is room for the longest. Says how tall it came out. */
-  private print(
-    told: Told,
-    era: EraId,
-    y: number,
-    room: number,
-    columns = room > WIDEST ? 2 : 1,
-  ): number {
+  /** What changed for him, in the lettering of his money: two abreast where there is room, and whatever is too long for that under them. Says how tall it came out. */
+  private print({ changes }: Told, era: EraId, y: number, room: number): number {
     const { scene, outcome } = this;
-    const { changes } = told;
     outcome.removeAll(true).setPosition(PAD, y);
     const { tall, icon: from } = ROW;
-    let widest = 0;
-    const width = Math.floor((room - APART * (columns - 1)) / columns);
-    changes.forEach((each, i) => {
+    const half = room > WIDEST ? Math.floor((room - APART) / 2) : room;
+    const rows = changes.map((each) => {
       const { good, what, icon, red } = each;
       const { figure, unit } = figureOf(each);
       const ink = good ? PALETTE.forest : PALETTE.crimson;
-      const plate = scene.add
-        .graphics()
-        .fillStyle(PALETTE.ink)
-        .fillRect(0, 0, width, tall)
-        .fillStyle(ink)
-        .fillRect(1, 1, width - 2, tall - 2)
-        .fillStyle(good ? ROW.good : ROW.bad)
-        .fillRect(3, 3, width - 6, tall - 6);
       const picture =
         typeof icon === "number"
           ? medallion(scene, icon, good).root
           : scene.add.image(0, 0, icon).setScale(2);
       picture.setPosition(from / 2, tall / 2);
-      const print = (x: number, y: number, words: string, tint: number) =>
+      const print = (x: number, top: number, words: string, tint: number) =>
         scene.add
-          .bitmapText(x, y, "label-plain", words, FONT_SIZE["label-plain"])
+          .bitmapText(x, top, "label-plain", words, FONT_SIZE["label-plain"])
           .setTint(tint)
           .setLineSpacing(1);
       const says = print(from, 7, what, PALETTE.ink);
-      const sum = scene.add.bitmapText(
-        from - 1,
-        9,
-        red ? RED_CASH : cashKey(era),
-        figure,
-        FONT_SIZE.cash,
-      );
+      const font = red ? RED_CASH : cashKey(era);
+      const sum = scene.add.bitmapText(from - 1, 9, font, figure, FONT_SIZE.cash);
       const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
       of.setY(tall - 8 - Math.ceil(of.height));
-      widest = Math.max(widest, of.x + of.width, says.x + says.width);
-      const [x, y] = [(i % columns) * (width + APART), Math.floor(i / columns) * (tall + APART)];
-      outcome.add(scene.add.container(x, y, [plate, picture, sum, of, says]));
+      const long = Math.max(of.x + of.width, says.x + says.width) > half - 6;
+      return { good, ink, long, parts: [picture, sum, of, says] };
     });
-    if (columns > 1 && widest > width - 6) {
-      return this.print(told, era, y, room, 1);
+    const [short, long] = [rows.filter((row) => !row.long), rows.filter((row) => row.long)];
+    let [x, top] = [0, 0];
+    for (const row of [...short, ...long]) {
+      const alone = row.long || half === room;
+      if (x > 0 && alone) {
+        [x, top] = [0, top + tall + APART];
+      }
+      const width = alone ? room : half;
+      const plate = scene.add
+        .graphics()
+        .fillStyle(PALETTE.ink)
+        .fillRect(0, 0, width, tall)
+        .fillStyle(row.ink)
+        .fillRect(1, 1, width - 2, tall - 2)
+        .fillStyle(row.good ? ROW.good : ROW.bad)
+        .fillRect(3, 3, width - 6, tall - 6);
+      outcome.add(scene.add.container(x, top, [plate, ...row.parts]));
+      [x, top] = alone || x > 0 ? [0, top + tall + APART] : [half + APART, top];
     }
-    if (changes.length > 0) {
-      return Math.ceil(changes.length / columns) * (tall + APART);
+    if (rows.length > 0) {
+      return top + (x > 0 ? tall + APART : 0);
     }
     const same = scene.add
       .bitmapText(Math.round(room / 2), 0, "title-plain", "NOTHING CHANGES", 20)
@@ -576,7 +595,8 @@ export class Card {
         y += choice.place(offer, PAD, y, width - PAD * 2) + APART;
       }
     });
-    return y + 3;
+    this.bottom = y + 3;
+    return this.bottom;
   }
 
   private layAsked(asked: Asked, tight: boolean): number {
