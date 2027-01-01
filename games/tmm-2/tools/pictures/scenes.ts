@@ -1,5 +1,7 @@
 import type { EraId } from "../../src/economy/eras.ts";
 import type { Rect } from "../../src/layout.ts";
+import THINGS from "../../src/mechanics/works/things.json" with { type: "json" };
+import { middleOf, TABLE } from "../../src/ui/tilt.ts";
 import type { Game, Seen } from "./game.ts";
 import { bought, halfway } from "./staging.ts";
 import type { Save } from "./staging.ts";
@@ -374,21 +376,24 @@ export const SCENES = {
   },
 
   "story-longest": {
-    about: "A story that is too long for its place on a small screen, scrolled to its end",
-    save: halfway("second-term", {
-      cronies: { "kristi-noem": { served: 320 } },
-      working: ["kristi-noem"],
-      mechanics: { reading: UNTOLD, works: { quiet: 1e6 } },
+    about: "The longest story on the map, scrolled to its end where it is too long for its place",
+    save: halfway("first-term", {
+      mechanics: {
+        works: { done: bought("charlottesville"), quiet: 1e6 },
+        reading: { ...UNTOLD, book: [{ id: "decision/charlottesville/1/1", paid: 0 }] },
+      },
     }),
     async steps(game) {
       await start(game);
-      await game.until(({ moments }) => moments.includes("left/kristi-noem/second-term"), 90);
-      await game.play(1);
-      await game.more("left/kristi-noem/second-term");
+      const { x, y } = middleOf(game.spots.map);
+      const { width, land } = TABLE;
+      const { at } = THINGS.find(({ id }) => id === "charlottesville")!;
+      await game.tap({ x: x - width / 2 + at.x, y: y - land.top + at.y - 8, width: 0, height: 0 });
+      await game.play(0.5);
       await game.press("End");
       await game.play(1);
     },
-    shows: ({ story }) => story === "left/kristi-noem/second-term",
+    shows: ({ story }) => story === "decision/charlottesville/1/1",
   },
 
   "receipt-none": receipts("The printer with nothing in it", 0, 0),

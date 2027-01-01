@@ -368,8 +368,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .setOrigin(0.5);
     const all = scene.add.zone(0, 0, wide, height).setOrigin(0).setInteractive();
     all.on("pointerdown", take);
+    // Where there is a bar, its arrows are close to the cross and the link, and each has its own place.
     const shut = scene.add
-      .zone(wide - 38, -10, 48, 40)
+      .zone(wide - 38, -10, 48, long ? 10 + STRIP : 40)
       .setOrigin(0)
       .setInteractive({ useHandCursor: true })
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -389,7 +390,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
               "RECEIPTS >",
             ),
             scene.add
-              .zone(wide + 6, height + 8, 92, 34)
+              .zone(wide + 6, height + 8, 92, long ? 8 + foot : 34)
               .setOrigin(1)
               .setInteractive({ useHandCursor: true })
               .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
