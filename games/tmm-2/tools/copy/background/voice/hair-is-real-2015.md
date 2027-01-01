@@ -33,6 +33,7 @@ She had just let go.
 ## In doubt
 
 - The words are from the film's captions, with our punctuation. Politico heard "my style" where the captions have "my smile."
+- The recording in the game plays the sentence before this one, "People don't like my smile." We found that with a speech program, not by ear.
 - The film does not give the day. _People_ says that it was his first stop, on the Wednesday after the announcement, which was June 17.
 
 ## Sources

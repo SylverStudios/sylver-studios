@@ -35,7 +35,7 @@ It comes straight after.
 
 ## In doubt
 
-- The game has "I have the best words." Factba.se and the film's captions both have "I had the best words."
+- The game has "I have the best words." Factba.se and the film's captions both have "I had the best words." A speech program hears "have" in the game's recording, as the game does.
 
 ## Sources
 

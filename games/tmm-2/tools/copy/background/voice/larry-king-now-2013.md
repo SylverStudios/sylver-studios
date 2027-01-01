@@ -33,7 +33,7 @@ King had asked whether he wanted to run.
 
 ## In doubt
 
-- The words are from the film's captions, with our punctuation. The captions have "I've just bought," the game "I just bought."
+- The words are from the film's captions, with our punctuation. The captions have "I've just bought," the game "I just bought." A speech program hears "I just bought" in the game's recording.
 
 ## Sources
 

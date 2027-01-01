@@ -138,7 +138,7 @@ It comes a few sentences before.
 ## In doubt
 
 - The game dates `voice/learned-from-father` "1980s" and cites a film that lays this sound over other pictures. It is the Letterman interview: the words before and after are the same.
-- In `voice/lousy-tipper` the game has "if somebody's good" and Factba.se has "when somebody's good." The captions have both words; he seems to correct himself.
+- In `voice/lousy-tipper` the game has "if somebody's good" and Factba.se has "when somebody's good." The captions have both words; he seems to correct himself. A speech program hears "when" in the game's recording.
 - Factba.se calls the program the _Late Show_. On NBC it was _Late Night_.
 
 ## Sources
