@@ -45,7 +45,6 @@ It is the second prize.
 ## In doubt
 
 - The words are from the captions, with our punctuation.
-- The game starts the clip at 61 seconds of the film. By the captions he says it at 54.
 
 ## Sources
 

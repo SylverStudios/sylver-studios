@@ -29,10 +29,6 @@ It is a moment later.
 
 > Trump: You wouldn't even believe it. So I think it's a great gesture from Qatar. I appreciate it very much. I would never be one to turn down that kind of an offer. I mean, I could be a stupid person say, no, we don't want a free very expensive airplane. But it was -- I thought it was a great gesture. And I think it was a gesture because of the fact that we help -- have helped and continue to. We will -- we will continue to. All of those countries, Saudi Arabia, UAE, Qatar and others, we keep them safe.
 
-## In doubt
-
-- The game starts the clip at 56 seconds of the film. By the captions he says it at 47.
-
 ## Sources
 
 - [The news conference, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-hhs-kennedy-white-house-may-12-2025/)

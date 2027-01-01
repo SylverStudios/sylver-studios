@@ -4,7 +4,7 @@
 
 - voice/all-basically-a-game
 - voice/ambition-bad-word
-- voice/mind-one-percent
+- voice/monumental-deal
 - voice/spectacular-hotel
 - voice/tiffany-corner
 - voice/value-human-life
@@ -56,7 +56,7 @@ It is the end of the same answer.
 
 > Trump: It really sickens me to listen to them talk, and I think it's just something that we were motivated and properly motivated. I think we're motivated for the right things.
 
-### `voice/mind-one-percent`
+### `voice/monumental-deal`
 
 She had asked what made him think of buying the Commodore.
 
@@ -130,10 +130,6 @@ Why it fits: Fraud: in August he had told Tom Brokaw that the same stones were "
 It is the sentence after the one in the game. "There" is the transcript's spelling.
 
 > Trump: they were 15 feet high. There were about a foot thick of solid concrete and stone, and if anybody ever tried to take them down, there was a very substantial chance that they would have slipped on to Fifth Avenue
-
-## In doubt
-
-- `voice/mind-one-percent` has a name that does not fit its words. The name belongs to another remark in the same interview, about using one percent of the mind. The clip is about monumental deals.
 
 ## Sources
 
