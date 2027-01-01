@@ -1,3 +1,6 @@
+import { NOTCH, pixelsOf, STILL } from "./wheel.ts";
+import type { Turn } from "./wheel.ts";
+
 /** A finger that has moved this far on something to press is moving the card, not pressing. Anywhere else it takes less. */
 const SLIP = { press: 10, text: 3 };
 /** How fast it glides to where it is going, and how far a flick carries it, in milliseconds. */
@@ -5,12 +8,6 @@ const GLIDE = 70;
 const FLICK = 160;
 /** A finger that has stood still for so many milliseconds before it lifts is no flick. */
 const FRESH = 80;
-/** A turn that begins with at least this much, in the browser's own pixels, is a notch of a mouse wheel. A trackpad begins with a few. */
-const NOTCH = 40;
-/** The wheel has to be still for so many milliseconds before it is asked again which of the two it is. */
-const STILL = 150;
-/** How many pixels a browser means by a line or a page, if it counts in those. */
-const COUNTED = [1, 20, 400];
 
 /** The finger that has it: what that came down on, where the card would be with it at the top, and how fast it goes. */
 interface Hand {
@@ -67,8 +64,8 @@ export class Roll {
    * many small steps and slows down by itself, so each counts at once, and a glide would only lag behind.
    * `size` is how many pixels of the game one of the browser's is.
    */
-  wheel({ deltaY, deltaMode }: Pick<WheelEvent, "deltaY" | "deltaMode">, size: number, ms: number) {
-    const pixels = deltaY * (COUNTED[deltaMode] ?? 1);
+  wheel(turn: Turn, size: number, ms: number): void {
+    const pixels = pixelsOf(turn);
     if (pixels === 0) {
       return;
     }

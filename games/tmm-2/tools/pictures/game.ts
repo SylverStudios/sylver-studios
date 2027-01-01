@@ -172,8 +172,8 @@ export class Game {
     await this.play(0.6);
   }
 
-  /** Turns the wheel over something, or drags it with a finger, by so many pixels. */
-  async scroll(where: Rect, by: number): Promise<void> {
+  /** Turns the wheel over something, or drags it with a finger, by so many pixels. A trackpad turns it in many small steps. */
+  async scroll(where: Rect, by: number, steps = 1): Promise<void> {
     const [x, y] = this.onPage(where);
     if (this.size.touch) {
       const session = await this.page.context().newCDPSession(this.page);
@@ -189,7 +189,10 @@ export class Game {
       await touch("touchEnd");
     } else {
       await this.page.mouse.move(x, y);
-      await this.page.mouse.wheel(0, by);
+      for (let i = 0; i < steps; i++) {
+        await this.page.mouse.wheel(0, by / steps);
+        await this.play(steps > 1 ? 0.016 : 0);
+      }
       // What is under it would explain itself.
       await this.page.mouse.move(0, 0);
     }

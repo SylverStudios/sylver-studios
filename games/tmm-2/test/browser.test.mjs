@@ -1022,6 +1022,37 @@ test(
 );
 
 test(
+  "a trackpad moves the shop's list as far as it says, and a notch of a mouse wheel one row",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { version: 1, savedAt: Date.now(), state: SCENES["shop-scrolled"].save },
+    );
+    const first = () => page.evaluate(() => Number(document.body.dataset.sells));
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.mouse.move(1110, 300);
+    const turn = async (steps, apart) => {
+      for (const by of steps) {
+        await page.mouse.wheel(0, by);
+        await play(page, apart);
+      }
+      await play(page, 1);
+      return first();
+    };
+    const push = Array.from({ length: 30 }, (_, i) => 1 + (i % 4));
+    const momentum = Array.from({ length: 30 }, (_, i) => 4 * 0.9 ** i);
+    // That is 110 pixels of the page, and a row takes about 80.
+    assert.equal(await turn([...push, ...momentum], 0.016), 1);
+    assert.equal(await turn([100, 100], 0.3), 3);
+    assert.equal(await turn([-100], 0.3), 2);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
   "after a click in the shop, whatever else comes under the mouse is explained",
   { timeout: 90_000 },
   async () => {
