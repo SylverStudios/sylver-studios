@@ -213,8 +213,8 @@ export class Card {
       this.about,
       this.body,
       this.zone,
-      ...this.arrows.flatMap(({ art, zone }) => [art, zone]),
       this.answers,
+      ...this.arrows.flatMap(({ art, zone }) => [art, zone]),
     ]);
     this.listen();
     this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
@@ -409,7 +409,8 @@ export class Card {
     this.foot = lines.findLast((line) => line <= most && line > most - TURN) ?? most;
     const clear = this.foot - ARROW.height;
     const story = linesOf(this.after);
-    const seen = story.filter((line) => line + this.after.fontSize / 2 <= clear).length;
+    const half = this.after.height / story.length / 2;
+    const seen = story.filter((line) => line + half <= clear).length;
     if (told && seen < Math.min(LEAST_LINES, story.length)) {
       this.whole = true;
       this.foot = this.bottom - over;

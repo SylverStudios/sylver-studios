@@ -1113,6 +1113,37 @@ test(
   },
 );
 
+test(
+  "what came of a decision moves as one where there is little room, and ends with the way on",
+  { timeout: 90_000 },
+  async () => {
+    const save = { version: 1, savedAt: Date.now(), state: SCENES["outcome-tallest"].save };
+    const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
+    const ON = [195, 515];
+    await page.keyboard.press("Enter");
+    await play(page, 2);
+    await page.touchscreen.tap(...ON);
+    await play(page, 0.5);
+    assert.notEqual(await cardUp(page), "", "the way on is further down");
+    const touch = await context.newCDPSession(page);
+    const send = (type, y) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 150, y }] : [] });
+    await send("touchStart", 480);
+    for (let y = 480; y >= 200; y -= 40) {
+      await send("touchMove", y);
+      await play(page, 0.05);
+    }
+    await send("touchEnd");
+    await play(page, 1);
+    assert.notEqual(await cardUp(page), "", "a finger that moves the card presses nothing");
+    await page.touchscreen.tap(...ON);
+    await play(page, 1);
+    assert.equal(await cardUp(page), "");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
   const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
   const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
