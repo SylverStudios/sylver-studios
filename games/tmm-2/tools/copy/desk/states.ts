@@ -366,7 +366,8 @@ export const STATES: States = {
         halfway("exile", { mechanics: { posting: { typed: 0 }, works: { done: [] } } }),
       );
     }
-    await actor.play(0.4);
+    // By then no bill is in front of it.
+    await actor.play(1.5);
   },
   /** A decision, asked or answered, whatever it is about. */
   async card(
