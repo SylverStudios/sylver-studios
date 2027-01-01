@@ -360,12 +360,15 @@ export const SCENES = {
     },
   },
   "phone-tip-ready": {
-    ...drafting("What his phone says once the post can be sent", 140),
+    ...drafting("What his phone says, when the last letter is typed while somebody asks", 139),
     async steps(game) {
       await start(game);
       const { x, y } = game.spots.trump;
       await game.ask({ x: x + 16, y: y + 50, width: 0, height: 0 });
+      await game.press("Space");
+      await game.play(1);
     },
+    shows: ({ state }) => state.mechanics["posting"]?.["typed"] === 140,
   },
   "phone-night": {
     ...drafting("A half-typed post after midnight, with the moon out", 60),
