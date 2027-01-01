@@ -1,6 +1,8 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import type { FontKey } from "../../art/art.ts";
+import { between } from "../../ui/typography.ts";
+import type { Gap } from "../../ui/typography.ts";
 import { Portrait } from "./portrait.ts";
 import type { Reading } from "./readings.ts";
 
@@ -22,10 +24,9 @@ const STEPS: ReadonlyArray<{ font: FontKey; small: boolean; bare?: boolean }> = 
 export interface Sheet {
   root: Phaser.GameObjects.Container;
   height: number;
+  /** Where the last of its words end, or the picture beside them. */
+  end: number;
 }
-
-/** Under a text, over a heading, and over a paragraph that goes on with the one before it. */
-const GAP = { text: 3, head: 6, paragraph: 5 };
 
 /** How the desk that edits the words knows that a text goes on with the one before it. */
 export const GOES_ON = "goes-on";
@@ -81,6 +82,10 @@ function lay(
   }
   const under = top + frame.height + 4;
   let y = top;
+  let last: FontKey = "title-plain";
+  const leave = (gap: Gap, next: FontKey): void => {
+    y += between(gap, last, next);
+  };
   /** Beside the picture for as long as it lasts, and under it from then on. */
   const write = (key: FontKey, tint: number, words: string, leading: number): number => {
     const beside = frame.width > 0 && y < under - 8;
@@ -93,6 +98,7 @@ function lay(
       .setMaxWidth(width - x - PAD)
       .setText(words);
     root.add(text);
+    last = key;
     const { wrappedText } = text.getTextBounds(true);
     const lines = (wrappedText || words).split("\n");
     const fit = Math.max(1, Math.ceil(((under - y) * lines.length) / text.height));
@@ -117,30 +123,27 @@ function lay(
   root.add(strip(scene, kicker, width));
   y -= 4;
   write("title-plain", PALETTE.crimson, title, -7);
-  y -= 1;
   if (note) {
+    leave("tied", "label-plain");
     write("label-plain", PALETTE.ink, note, 2);
-    y += 4;
   }
   const rules: Array<{ x: number; y: number }> = [];
   parts.forEach(({ head, text, by }, i) => {
+    leave(head && i > 0 ? "section" : "paragraph", head ? "label-plain" : font);
     if (head) {
-      y += GAP.head;
       const x = write("label-plain", PALETTE.crimson, head, 2);
       rules.push({ x, y: y - 13 });
-      y += GAP.text;
-    } else if (i > 0) {
-      y += GAP.paragraph;
+      leave("tied", font);
     }
     write(font, PALETTE.ink, text, 1);
-    y += GAP.text;
     if (by) {
+      leave("tied", "label-plain");
       write("label-plain", GRAY, by, 2);
-      y += GAP.text;
     }
   });
-  const height = Math.max(y + 2, frame.width > 0 ? under + 2 : 0);
+  const end = Math.max(y, frame.width > 0 ? under - 4 : 0);
+  const height = end + 5;
   paper.fillStyle(PAPER).fillRect(0, 0, width, height).fillStyle(PALETTE.crimson);
   rules.forEach(({ x, y: at }) => paper.fillRect(x, at, width - x - PAD, 1));
-  return { root, height };
+  return { root, height, end };
 }
