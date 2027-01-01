@@ -321,7 +321,15 @@ const ACTS: Acts = {
     const at = map.boundsOf(which);
     const spot = tips["spots"].find(({ find }) => find !== undefined);
     if (at && spot) {
-      map.find({ x: at.x + at.width / 2, y: at.y + at.height / 2 });
+      // Something else may stand in front of the middle of it.
+      const parts = [0.5, 0.3, 0.7, 0.1, 0.9];
+      const points = parts.flatMap((down) =>
+        parts.map((across) => ({ x: at.x + at.width * across, y: at.y + at.height * down })),
+      );
+      points.find((point) => {
+        map.find(point);
+        return map.pointed?.thing.id === which;
+      });
       tips.tell(spot);
       await actor.play(0.3);
     }
