@@ -607,12 +607,13 @@
     "id": "autopen",
     "name": "The Autopen",
     "eras": ["second-term"],
-    "fact": "You hung a portrait of every president at the White House. Joe Biden's is a photograph of a signing machine.",
+    "fact": "In 2025 you hung portraits of the presidents at the White House. Joe Biden's frame has a photograph of an autopen, a machine that writes a signature. You had been asked that March whether you use one too: \"Yes. Only for very unimportant papers.\"",
     "happened": "2025-09-24",
     "sources": [
       "https://www.pbs.org/newshour/politics/fact-checking-trumps-plaques-for-past-presidents-at-the-white-house-walk-of-fame",
       "https://abcnews.com/Politics/trump-subs-photo-biden-autopen-new-white-house/story?id=125902014",
-      "https://thehill.com/homenews/administration/5519938-presidential-walk-of-fame/"
+      "https://thehill.com/homenews/administration/5519938-presidential-walk-of-fame/",
+      "https://www.govinfo.gov/content/pkg/DCPD-202500369/html/DCPD-202500369.htm"
     ],
     "quotes": [
       {
@@ -626,7 +627,7 @@
     "id": "jesus",
     "name": "The Doctor",
     "eras": ["second-term"],
-    "fact": "You posted an image of yourself as Jesus on April 12, 2026, and took it down the next day. You said you had thought it was a doctor.",
+    "fact": "On April 12, 2026 you posted a picture, made by a computer, of yourself as Jesus, in a white robe, healing a sick man. Your own supporters complained, and by morning it was gone. You said you had thought that it showed you as a doctor.",
     "happened": "2026-04-13",
     "sources": [
       "https://www.cbsnews.com/news/trump-posts-ai-image-jesus-christ/",
@@ -651,12 +652,14 @@
     "id": "shoes",
     "name": "The Shoes",
     "eras": ["second-term"],
-    "fact": "You guess visitors' shoe sizes and have $145 dress shoes sent to them. Marco Rubio was photographed in shoes that looked too big.",
+    "fact": "You like to guess the shoe sizes of the men around you, and have dress shoes sent to them, many of them about $145 a pair. In March 2026 your secretary of state, Marco Rubio, was photographed in shoes that an expert called \"clearly too big.\" Nobody could tell whether they came from you.",
     "happened": "2026-03-10",
     "sources": [
       "https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes",
       "https://people.com/donald-trump-matching-shoes-closest-advisers-11924020",
-      "https://www.wsj.com/style/fashion/trump-florsheim-shoes-tucker-carlson-jd-vance-bessent-448567ab"
+      "https://www.wsj.com/style/fashion/trump-florsheim-shoes-tucker-carlson-jd-vance-bessent-448567ab",
+      "https://edition.cnn.com/2026/03/13/style/rubio-vance-big-shoes-florsheim-cec",
+      "https://www.snopes.com/news/2026/03/16/trump-buying-shoes-cabinet/"
     ],
     "quotes": [
       {

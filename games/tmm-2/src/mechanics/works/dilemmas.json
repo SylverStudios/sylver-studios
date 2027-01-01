@@ -3007,7 +3007,7 @@
   {
     "thing": "ballroom",
     "heading": "It is in the way",
-    "text": "You promised that the ballroom would not touch the building beside it. The building is in the way.",
+    "text": "You promised that the new White House ballroom would not touch the building already there. The East Wing is in the way. What do you do with the East Wing?",
     "answers": [
       {
         "says": "Knock it down",
@@ -3016,7 +3016,7 @@
             "odds": 80,
             "stamp": "DOWN IT COMES",
             "good": true,
-            "result": "The sound of it is beautiful. Other people are paying.",
+            "result": "Private donations will pay for the ballroom, you say.",
             "effects": {
               "buff": {
                 "id": "pocket",
@@ -3044,7 +3044,7 @@
             "odds": 100,
             "stamp": "IT TAKES LONGER",
             "good": false,
-            "result": "The ballroom is now shaped like a horseshoe.",
+            "result": "The East Wing stays, and the ballroom costs you more.",
             "effects": {
               "money": -20
             }
@@ -3052,13 +3052,13 @@
         ]
       },
       {
-        "says": "Say that it was never there",
+        "says": "Say that there was no East Wing",
         "outcomes": [
           {
             "odds": 100,
             "stamp": "WHAT BUILDING?",
             "good": true,
-            "result": "Half of them go and look.",
+            "result": "It gets you on the news.",
             "effects": {
               "buff": {
                 "id": "news",
@@ -3069,7 +3069,7 @@
         ]
       }
     ],
-    "after": "It came down in October 2025. It had held the First Lady's offices.",
+    "after": "The East Wing, with the First Lady's offices, came down in October 2025. PolitiFact took your promise, \"near it but not touching it,\" and rated it a \"Full Flop.\"",
     "byline": "POLITIFACT, 2025",
     "sources": [
       "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/"

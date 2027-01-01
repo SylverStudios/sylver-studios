@@ -536,7 +536,7 @@
   {
     "thing": "penguins",
     "name": "Norfolk Island, 29%",
-    "text": "About 2,200 people live there. They got a higher rate than the penguins.",
+    "text": "Norfolk Island, an Australian territory of about 2,200 people, got 29%, almost three times the penguins' rate. It has \"no known exports\" to the United States, its administrator said.",
     "date": "2025-04-02",
     "source": "https://www.bbc.com/news/articles/cly8xlj0485o",
     "second_source": "https://www.theguardian.com/us-news/2025/apr/03/donald-trump-tariffs-antarctica-uninhabited-heard-mcdonald-islands"
@@ -544,36 +544,37 @@
   {
     "thing": "china",
     "name": "Phones Excused",
-    "text": "Late on a Friday night in April 2025, an order let phones off the new tariffs.",
+    "text": "At 10:36 on a Friday night in April 2025, a customs bulletin excused cell phones and other tech products from that month's tariffs, on China as on everybody else.",
     "date": "2025-04-11",
     "source": "https://content.govdelivery.com/accounts/USDHSCBP/bulletins/3db9e55",
-    "second_source": "https://www.reuters.com/markets/us-excludes-smartphones-computers-reciprocal-tariffs-2025-04-12/"
+    "second_source": "https://dataviz.nbcnews.com/projects/20250314-tariff-timeline/"
   },
   {
     "thing": "canada",
     "name": "The Television Ad",
-    "text": "Ontario ran a television ad against tariffs. You said that you would add 10% because of it.",
+    "text": "In October 2025 the Canadian province of Ontario ran a television ad with Ronald Reagan's words against tariffs. You called it a \"hostile act\" and announced another 10%.",
     "date": "2025-10-25",
     "source": "https://apnews.com/article/trump-canada-tariffs-3cbc1cbf9ed53a10b442fd55dae1e0a3"
   },
   {
     "thing": "gulf",
     "name": "The AP",
-    "text": "The Associated Press kept the old name. So you kept it out of the Oval Office.",
+    "text": "The Associated Press, a news agency with customers all over the world, kept writing \"Gulf of Mexico.\" In February 2025 the White House shut its reporter out of the Oval Office.",
     "date": "2025-02",
-    "source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling"
+    "source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling",
+    "second_source": "https://www.theguardian.com/us-news/2025/feb/11/associated-press-oval-office-gulf-of-america"
   },
   {
     "thing": "lake",
     "name": "Sued by the Lake",
-    "text": "Rochester is the biggest American city on it. It took you to court over the name.",
+    "text": "Rochester, New York, the largest American city on Lake Ontario, sued over the new name. Congress gave the power to name such things to a board in 1947, it said.",
     "date": "2026-09",
     "source": "https://abc7ny.com/story/trump-administration-hit-lawsuit-renaming-lake-ontario-heres-what-know/20184330/"
   },
   {
     "thing": "kennedy-center",
     "name": "Tarpaulin",
-    "text": "The letters came off behind a tarpaulin in June 2026. Then the tarpaulin stayed up.",
+    "text": "A judge ordered your name off the Kennedy Center. In June 2026 tarpaulins went up over the signs. On July 8 the name was gone, and the tarpaulins were not.",
     "date": "2026-06",
     "source": "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center",
     "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html"
@@ -581,65 +582,66 @@
   {
     "thing": "ballroom",
     "name": "The Gift Shop",
-    "text": "You said that there will be a store in the ballroom, right in the middle of everything.",
+    "text": "By December 2026 you had called the ballroom \"a shed\" and a \"drone port.\" Then you added a store, \"right in the middle of everything.\"",
     "date": "2026-12-02",
     "source": "https://nymag.com/intelligencer/article/trump-white-house-ballroom-store.html"
   },
   {
     "thing": "arch",
     "name": "TikTok Pays",
-    "text": "TikTok paid $300 million over children's privacy. You want to spend it on the arch.",
+    "text": "TikTok settled for $300 million over claims of collecting data from children without their parents' consent. The money, the White House confirmed in December 2026, is for the arch.",
     "date": "2026-12-07",
     "source": "https://www.npr.org/2026/12/07/nx-s1-6067974/trump-arch-tiktok-settlement-money"
   },
   {
     "thing": "airport",
     "name": "DJT",
-    "text": "The airport's code is now your initials. They are on every suitcase.",
+    "text": "On August 18, 2026 the airport's code, the three letters on every baggage tag, changed from PBI to DJT. They are your initials.",
     "date": "2026-08-18",
     "source": "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/"
   },
   {
     "thing": "pool",
     "name": "Do It Again",
-    "text": "The new blue lining failed in at least 85 places. So it was all done again.",
+    "text": "The pool's new blue lining failed in 2026, and you blamed vandals. The contractor's own inspection found at least 85 points of failure and no vandalism. It was done again.",
     "date": "2026-11-02",
     "source": "https://www.usatoday.com/story/news/state/washington-dc/2026/11/02/trumps-reflecting-pool-renovation-is-complete-what-happens-now/92560111007/",
-    "second_source": "https://hardhatreport.com/story/reflecting-pool-reopens-liner-failure-16-million/"
+    "second_source": "https://thedailyrecord.com/2026/10/14/reflecting-pool-liner-failed-after-flawed-renovation/"
   },
   {
     "thing": "park-pass",
     "name": "Void",
-    "text": "A pass with a sticker over your face does not count anymore.",
+    "text": "In January 2026 the National Park Service told its staff that passes \"defaced or altered,\" as with a sticker over your face, might no longer be valid.",
     "date": "2026-01-09",
     "source": "https://www.npr.org/2026/01/09/nx-s1-5672341/national-park-updates-guidelines-stop-visitors-defacing-trump-picture-pass"
   },
   {
     "thing": "statue",
     "name": "The G20",
-    "text": "The world's leaders met at its feet in December 2026. Not all of them wanted to sleep there.",
+    "text": "In December 2026 you held the G20, a summit of the largest economies, at your own resort. The leaders of France, Britain and Mexico stayed elsewhere.",
     "date": "2026-12",
     "source": "https://www.politico.com/news/2026/12/12/trump-doral-g20-carney-canada-macron-01208220",
-    "second_source": "https://www.theguardian.com/us-news/2026/dec/15/trump-branded-g20-summit-miami-resorts"
+    "second_source": "https://nationalpost.com/news/canadian-politics/carney-staying-at-trump-owned-hotel-near-miami-for-g20-meeting/"
   },
   {
     "thing": "world-liberty",
     "name": "Down 88%",
-    "text": "Three of your family's coin businesses lost 88% of their paper value in 2026.",
+    "text": "By CNBC's count three of your family's crypto holdings lost 88 percent of their paper value in 2026. You had reported about $1.4 billion of crypto income for 2025.",
     "date": "2026-12-16",
     "source": "https://www.cnbc.com/2026/12/16/trump-crypto-world-liberty-financial-losses.html"
   },
   {
     "thing": "brazil",
     "name": "Excused",
-    "text": "In November 2025 you let certain Brazilian farm goods off as well.",
+    "text": "Your order of July 2025 already let off aircraft, aluminum, tin and wood pulp. In November you let off certain Brazilian farm goods too.",
     "date": "2025-11",
-    "source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/"
+    "source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/",
+    "second_source": "https://apnews.com/article/trump-brazil-tariffs-bolsonaro-lula-trade-imbalance-de4cf0669b00a76149e8f39f200af502"
   },
   {
     "thing": "vanities",
     "name": "Upholstery",
-    "text": "Sofas pay 25% too. You put off making that bigger, also on New Year's Eve.",
+    "text": "Imported sofas got a 25% tariff in 2025. It was to rise to 30% on January 1, 2026. You put that off on New Year's Eve.",
     "date": "2025-12-31",
     "source": "https://apnews.com/article/trump-kitchen-cabinets-furniture-tariffs-a89ea5c044af3c2ac8ffcb481e0150ef"
   }

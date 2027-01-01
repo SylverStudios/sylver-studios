@@ -4177,10 +4177,17 @@
     "name": "Penguin Tariff",
     "place": "Antarctica",
     "year": "2025",
-    "text": "You put a 10% tariff on the Heard and McDonald Islands. Nobody lives there except the penguins.",
+    "what": "A tariff on islands near Antarctica where nobody lives.",
+    "text": "Your tariffs of April 2025 covered almost every country, and the Heard and McDonald Islands, near Antarctica, at 10%. Nobody lives there except penguins and seals.",
+    "story": [
+      "A tariff is a tax on imported goods. On Wednesday, April 2, 2025 you announced one for almost every country, and the White House published a list of \"countries\" with the rate for each. The Heard and McDonald Islands had a line of their own. They are a territory of Australia, barren, volcanic and mostly covered by glaciers. People were believed to have last been there nearly ten years before. A scientist who had sailed past told the BBC that what he took for a beach \"turned out to be probably a few 100,000 penguins.\"",
+      "Australia's trade minister, Don Farrell, called it \"clearly a mistake.\" \"Poor old penguins, I don't know what they did to Trump,\" he said, \"but, look, I think it's an indication, to be honest with you, that this was a rushed process.\" The prime minister, Anthony Albanese, said: \"Nowhere on Earth is safe.\"",
+      "The World Bank's figures show $1.4 million of American imports from the islands in 2022, mostly \"machinery and electrical.\" Nobody could say what they were. The Guardian later looked into the figures, and the rates seemed to rest on wrong data: shipments had been labeled as coming from the islands when they had not."
+    ],
     "date": "2025-04-02",
     "source": "https://www.bbc.com/news/articles/cly8xlj0485o",
     "second_source": "https://www.theguardian.com/us-news/2025/apr/03/donald-trump-tariffs-antarctica-uninhabited-heard-mcdonald-islands",
+    "sources": [],
     "art": "penguins",
     "at": {
       "x": 75,
@@ -4197,10 +4204,17 @@
     "name": "Sworn In Indoors",
     "place": "Washington",
     "year": "2025",
-    "text": "You were sworn in indoors, with four of the richest men in technology behind you.",
+    "what": "Your second inauguration, moved indoors by bad weather.",
+    "text": "You were sworn in again in January 2025, indoors because of bad weather. Seats usually kept for family and past presidents went to the heads of Meta, Amazon, Google and Tesla.",
+    "story": [
+      "The ceremony is usually held outdoors. On Monday, January 20, 2025 it was moved into the Rotunda of the Capitol.",
+      "The four were Mark Zuckerberg of Meta, Jeff Bezos of Amazon, Sundar Pichai of Google and Elon Musk, whom The Associated Press called \"the world's wealthiest person.\" Tim Cook of Apple and the head of TikTok were at the Capitol too. \"Seats so close to the president are usually reserved for the president's family, past presidents and other honored guests,\" the AP wrote. In one of its photographs your incoming secretary of state looks on from behind them. Its headline called you \"a populist president.\"",
+      "Your inaugural committee raised $239 million. The record had been the $109 million of your first inauguration, in 2017. Amazon and Meta gave $1 million each, and so did Cook. There is no limit on what a person or a company may give to such a committee."
+    ],
     "date": "2025-01-20",
     "source": "https://www.nbcnews.com/politics/trump-administration/major-corporate-interests-megadonors-gave-239-million-fund-trumps-inau-rcna202074",
     "second_source": "https://apnews.com/article/trump-inauguration-tech-billionaires-zuckerberg-musk-wealth-0896bfc3f50d941d62cebc3074267ecd",
+    "sources": [],
     "art": "inauguration-2025",
     "at": {
       "x": 255,
@@ -4216,10 +4230,22 @@
     "name": "Gulf of America",
     "place": "Louisiana",
     "year": "2025",
-    "text": "You renamed the Gulf of Mexico. Louisiana changed what it teaches in school.",
+    "what": "The Gulf of Mexico, renamed by your order.",
+    "text": "In January 2025 you renamed the Gulf of Mexico. Louisiana changed its school standards to match, which \"ensures alignment with the leadership of President Trump and Governor Landry,\" its superintendent said.",
+    "story": [
+      "You signed the order shortly after your inauguration in January 2025. The same order turned Denali, the highest mountain in North America, back into Mount McKinley.",
+      "Louisiana's board of education voted on March 12, 2025. The state's standards for social studies name the Gulf in two places, in fourth grade and in fifth. The department's announcement listed who had changed the name already: \"Chevron, Murphy Oil, Shell, Google, Apple, and Microsoft,\" and the National Weather Service.",
+      "The Associated Press said no. It is a news agency with customers all over the world, and it would go on writing \"Gulf of Mexico\" and mention your order. It did change Denali to Mount McKinley. On February 11, 2025 the White House told it to change its style or be barred from an event in the Oval Office, and that afternoon its reporter was blocked. That Friday its reporter and photographer were kept off Air Force One. Others on the plane sent them pictures of the cards on their empty seats, which said \"welcome aboard.\"",
+      "The agency sued. In April a federal judge, Trevor McFadden, ruled that the government may not punish a news organization for its choice of words. On the day when his order was to take effect, the agency was kept out of the Oval Office again. Your government appealed, and by a headline in Politico the matter was still in court in November 2026."
+    ],
     "date": "2025-01-20",
     "source": "https://doe.louisiana.gov/about/news-releases/release/2025/03/12/louisiana-adds-gulf-of-america-to-k-12-social-studies-standards",
     "second_source": "https://www.politico.com/news/2026/11/25/associated-press-white-house-access-appeals-court-ruling",
+    "sources": [
+      "https://www.theguardian.com/us-news/2025/feb/11/associated-press-oval-office-gulf-of-america",
+      "https://www.pbs.org/newshour/politics/ap-journalists-barred-from-air-force-one-over-gulf-of-mexico-naming-dispute",
+      "https://apnews.com/article/trump-ap-press-freedom-court-gulf-caffd32aa8ec6b04a50b8c5277d7c9cb"
+    ],
     "art": "gulf",
     "at": {
       "x": 187,
@@ -4235,10 +4261,17 @@
     "name": "Canada",
     "place": "Michigan",
     "year": "2025",
-    "text": "Your tariff on Canada was 25%. You made it 35%, and later 50% on a long list of goods.",
+    "what": "A tariff on goods from Canada, which kept going up.",
+    "text": "Your tariff on Canada began at 25% in 2025, over drugs. By August 2026 a long list of goods paid 50%, over alcohol, cars and dairy products.",
+    "story": [
+      "In February 2025 you declared an emergency over drugs crossing the northern border and ordered the 25%. Goods covered by the trade agreement between the United States, Mexico and Canada were exempt. From August 1 it was 35%. The White House said that Canada \"has failed to cooperate in curbing the ongoing flood of fentanyl,\" and that it had \"retaliated.\"",
+      "In October the reason was a television ad. The province of Ontario had run one that used the words of Ronald Reagan against tariffs. You said that you would end trade talks. The ad ran on Friday night, during the first game of the World Series, and on Saturday you posted: \"Because of their serious misrepresentation of the facts, and hostile act, I am increasing the Tariff on Canada by 10% over and above what they are paying now.\"",
+      "In July 2026 came the 50%, under a law of 1930. This time, by the account of the law firm Dorsey & Whitney, it was over how American alcohol, cars and dairy products were treated in Canada. Talks put it off for three days and then broke down. The tariffs began on Saturday, August 22, 2026. Canada answered with 15% to 50% on about $20 billion of American goods."
+    ],
     "date": "2025-02-01",
     "source": "https://www.whitehouse.gov/fact-sheets/2025/07/fact-sheet-president-donald-j-trump-amends-duties-to-address-the-flow-of-illicit-drugs-across-our-northern-border/",
     "second_source": "https://www.dorsey.com/insights/united-states-and-canada-reciprocal-tariff-actions",
+    "sources": ["https://apnews.com/article/trump-canada-tariffs-3cbc1cbf9ed53a10b442fd55dae1e0a3"],
     "art": "canada",
     "at": {
       "x": 201,
@@ -4255,10 +4288,20 @@
     "name": "The T1 Phone",
     "place": "America",
     "year": "2025",
-    "text": "A gold phone, $499. People paid $100 first, and then the small print said there might never be a phone.",
+    "what": "A gold smartphone from your family's company, $499.",
+    "text": "A gold phone for $499, with $100 in advance, \"proudly designed and built in the United States.\" In 2026 the small print said that there might never be a phone.",
+    "story": [
+      "The Trump Organization, which your sons run, announced it on June 16, 2025, with a telephone service called Trump Mobile. The service cost $47.45 a month, for the 45th and 47th president. The phone, the T1, was \"a sleek, gold smartphone engineered for performance,\" to be delivered in August or September. The Verge read the page that day. The picture seemed to be a drawing, and the page boasted of a \"5000mAh long life camera.\"",
+      "The date slipped to November, then to December, then to January. The words \"made in America\" came off the website. The phone would be \"designed with American values in mind.\"",
+      "In April 2026 the terms changed. The company \"does not guarantee that a Device will be produced or made available for purchase,\" they said. A deposit \"provides only a conditional opportunity if Trump Mobile later elects, in its sole discretion, to offer the Device for sale.\" On May 11 Fortune reported that not one phone had been shipped.",
+      "One did reach the repair firm iFixit, which took it apart. It was the HTC U24 Pro, a phone of 2024, with a different back cover and battery. iFixit called it \"the same phone.\""
+    ],
     "date": "2025-06-16",
     "source": "https://fortune.com/2026/05/11/trump-mobile-gold-trump-phone-deposits-t1-device-fcc/",
     "second_source": "https://www.ifixit.com/News/117789/teardown-confirms-the-trump-phone-is-a-gold-painted-htc-u24-pro",
+    "sources": [
+      "https://www.theverge.com/news/687418/trump-mobile-network-t1-trademark-application"
+    ],
     "art": "phone",
     "at": {
       "x": 268,
@@ -4274,10 +4317,19 @@
     "name": "Lesotho",
     "place": "Lesotho",
     "year": "2025",
-    "text": "You told Congress that nobody had ever heard of Lesotho. A month later you threatened it with 50%.",
+    "what": "A tariff on a small kingdom surrounded by South Africa.",
+    "text": "In March 2025 you told Congress of an African nation, Lesotho, \"which nobody has ever heard of.\" In April you announced a 50% tariff on it, the highest for any single country.",
+    "story": [
+      "Lesotho is a kingdom of about 2.3 million people in the mountains. It came up on March 4, 2025, when you defended your cuts to foreign aid with a list of what the money had been spent on: \"$8 million to promote LGBTQI+ in the African nation of Lesotho, which nobody has ever heard of.\" NPR reported that much of the American aid there went to preventing HIV. Almost a quarter of the people live with the virus.",
+      "Lesotho's foreign minister said that it was \"quite shocking for the head of state to make such a remark.\" The United States, he pointed out, has an embassy in the capital.",
+      "The 50% came on April 2, out of a formula. Lesotho sells the United States far more than it buys, about $235 million more, largely because an American law lets its goods in free of duty. What it sells is clothing, including jeans for Levi's and Wrangler. The trade is the country's largest industry and employs around 30,000 people, most of them women. \"The new tariffs are really going to kill textile and apparel sector here,\" an analyst there told NPR."
+    ],
     "date": "2025-04-02",
     "source": "https://www.npr.org/2025/03/05/nx-s1-5318757/lesotho-africa-trump",
     "second_source": "https://www.reuters.com/world/africa/despite-tariff-reprieve-lesotho-says-it-is-already-hurting-2025-08-04/",
+    "sources": [
+      "https://www.npr.org/2025/04/04/nx-s1-5351026/trumps-tariffs-to-hit-tiny-african-country-of-lesotho-especially-hard"
+    ],
     "art": "lesotho",
     "at": {
       "x": 130,
@@ -4293,9 +4345,17 @@
     "name": "The Car Lot",
     "place": "Washington",
     "year": "2025",
-    "text": "You turned the White House driveway into a Tesla showroom, and picked a red one.",
+    "what": "A car-shopping trip on the White House driveway.",
+    "text": "In March 2025, before the cameras, you shopped for a red Tesla on the White House driveway. Elon Musk, who runs Tesla, had spent heavily on your campaign.",
+    "story": [
+      "Musk was your adviser, in charge of cutting the federal government, and was still running Tesla. People who were angry at the cuts had turned on the company. Its sales were sagging, and its stock had dropped almost 48 percent since your inauguration.",
+      "Overnight on March 10 you announced on social media that you would buy a new Tesla as \"a show of confidence and support for Elon Musk, a truly great American.\" You wrote that \"Radical Left Lunatics\" were trying \"to illegally and collusively boycott Tesla.\"",
+      "On Tuesday, March 11 the cars were on the driveway, and Musk was with you. You got into the driver's seat of a red Model S. \"Wow,\" you said. \"That's beautiful.\" You told reporters that you would write a check for it, roughly $80,000, and leave it at the White House for your staff to drive. Presidents almost never drive. \"It's a great product,\" you said, and of Musk: \"we have to celebrate him.\"",
+      "Tesla's stock rose nearly 4 percent that day."
+    ],
     "date": "2025-03-11",
     "source": "https://www.pbs.org/newshour/politics/watch-trump-talks-tesla-shopping-with-musk",
+    "sources": [],
     "art": "tesla",
     "at": {
       "x": 283,
@@ -4311,10 +4371,23 @@
     "name": "The Gold Card",
     "place": "Washington",
     "year": "2025",
-    "text": "For $1 million, a rich person can have a gold card with your face on it, and America with it.",
+    "what": "A residence permit that rich foreigners can buy.",
+    "text": "A permit to live in America, for $1 million to the government. Your commerce secretary said that $1.3 billion of them sold in days. By August 2026 three had final approval.",
+    "story": [
+      "You announced it in the Oval Office on February 25, 2025, at \"about $5 million.\" It would be, you said, \"a route to citizenship.\" A reporter asked whether Russian oligarchs could buy one. \"Yeah, possibly,\" you said. \"Hey, I know some Russian oligarchs that are very nice people.\"",
+      "In April, on Air Force One, you held up a gold card with your face printed on it, and said: \"for 5 million dollars, this could be yours.\" Who was the first buyer? \"Me. I'm the first.\"",
+      "Your order of September 2025 set a lower price: $1 million from a person, or $2 million from a company for an employee, and a fee of $15,000 that is not returned.",
+      "Applications opened that December, and your commerce secretary, Howard Lutnick, gave the figure of $1.3 billion. In a lawsuit the government had to give its numbers under oath. By August 20, 2026 it had received 88 petitions and given final approval to three. One official expected about four a year."
+    ],
     "date": "2025-02-25",
     "source": "https://www.imidaily.com/intelligence/trump-gold-card-approvals-court-filing/",
     "second_source": "https://www.nbcnews.com/politics/immigration/ambitions-high-trump-gold-card-visas-approved-rcna613971",
+    "sources": [
+      "https://www.cnn.com/2025/02/25/politics/us-gold-card-foreigners-trump",
+      "https://www.npr.org/2025/02/25/nx-s1-5308649/trump-green-card-gold-card-immigration",
+      "https://www.govinfo.gov/content/pkg/DCPD-202500427/html/DCPD-202500427.htm",
+      "https://www.whitehouse.gov/fact-sheets/2025/09/fact-sheet-president-donald-j-trump-launches-the-gold-card-program/"
+    ],
     "art": "gold-card",
     "at": {
       "x": 296,
@@ -4330,10 +4403,23 @@
     "name": "China",
     "place": "Los Angeles",
     "year": "2025",
-    "text": "You had promised a tariff of 60% on China. In ten weeks you were at 145%.",
+    "what": "A tariff on goods from China, in five steps.",
+    "text": "In 2024 you promised a 60% tariff on China. In ten weeks of 2025 you went from 10% to 145%. In May you cut it to 30%, half the promise.",
+    "story": [
+      "You began with 10%, less than two weeks into your second term. On March 3, 2025 you doubled it to 20%. In April it went to 54%, then to 104%, and by April 10 it was 145%. China answered each time, and by April 11 its own tariff on American goods was 125%. PolitiFact had been keeping track of your promise. \"Trump blows past 60% tariff promise on China, setting 145% rate,\" it wrote.",
+      "At 10:36 at night on Friday, April 11 the customs agency sent out a bulletin with a list of goods that were excluded from the new tariffs. NBC News called it \"a late-night order exempting cell phones and other tech products.\"",
+      "In May the two countries agreed to lower their tariffs for 90 days. Yours went from 145% to 30%.",
+      "Then there was the question of whether you could do any of it. You had used a law for emergencies. On May 28, 2025 three judges of the Court of International Trade ruled that it gave you no such power. The next day an appeals court let the tariffs stay while it heard the case. On February 20, 2026 the Supreme Court held that the law \"does not authorize the President to impose tariffs.\" Tariffs under other laws were not touched."
+    ],
     "date": "2025-02-01",
     "source": "https://dataviz.nbcnews.com/projects/20250314-tariff-timeline/",
     "second_source": "https://politifact.com/truth-o-meter/promises/maga-meter-tracking-donald-trumps-2024-promises/promise/387416/add-a-60-tariff-on-goods-from-china/article/387420/",
+    "sources": [
+      "https://www.wiley.law/alert-CIT-Strikes-Down-Trumps-IEEPA-Tariffs-Federal-Circuit-Grants-Temporary-Stay",
+      "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf",
+      "https://content.govdelivery.com/accounts/USDHSCBP/bulletins/3db9e55",
+      "https://www.reuters.com/markets/us-excludes-smartphones-computers-reciprocal-tariffs-2025-04-12/"
+    ],
     "art": "china",
     "at": {
       "x": 79,
@@ -4350,10 +4436,18 @@
     "name": "The $TRUMP Coin",
     "place": "The Internet",
     "year": "2025",
-    "text": "You sold your own coin three days before you became president. It has fallen from about $75 to about a dollar.",
+    "what": "A cryptocurrency with your name on it, called $TRUMP.",
+    "text": "A cryptocurrency that you launched three days before you became president in 2025. It fell from about $74 to about a dollar. A fee was taken on every trade.",
+    "story": [
+      "You posted it at nine in the evening on Friday, January 17, 2025: \"My NEW Official Trump Meme is HERE! It's time to celebrate everything we stand for: WINNING! Join my very special Trump Community. GET YOUR $TRUMP NOW.\" It reached about $74 within hours. A month later it was at roughly $17. Two companies tied to you held 80 percent of the coins.",
+      "In 2025 there was a contest. The 220 largest holders of the coin would have dinner with you, that May, at your golf club outside Washington. By one firm's analysis the winners had spent $394 million between them, or $1,788,994.42 each on average. The contest's website said that you were \"appearing at the dinner as a guest and not soliciting any funds for it.\"",
+      "Asked the same month whether you were making money from cryptocurrency, you said: \"I haven't even looked.\" The Independent wrote that the coin had reportedly brought you $635 million in royalties in 2025, \"even as most buyers lost money.\"",
+      "By the time of a second dinner the coin was worth about 97 cents, and $518 of it was enough for a seat."
+    ],
     "date": "2025-01-17",
     "source": "https://www.nbcnews.com/tech/crypto/trumps-crypto-dinner-cost-1-million-seat-average-rcna207802",
     "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/trump-dinner-meme-coins-cost-b3087228.html",
+    "sources": ["https://truthsocial.com/@realDonaldTrump/113846888132979151"],
     "art": "meme-coin",
     "at": {
       "x": 166,
@@ -4369,9 +4463,16 @@
     "name": "The Pope",
     "place": "Washington",
     "year": "2025",
-    "text": "The Pope had died. You said that you would like the job, and posted a picture of yourself in it.",
+    "what": "A picture of yourself as pope, posted in May 2025.",
+    "text": "Pope Francis died in April 2025. You joked to reporters: \"I'd like to be Pope.\" Days before the cardinals met to choose one, you posted a picture of yourself as pope.",
+    "story": [
+      "Francis died on April 21, 2025, and you flew to Italy for the funeral. You posted the picture on the night of Friday, May 2. It was made by a computer: a white cassock, a pointed miter, a large cross around your neck, one finger raised, a solemn face. The White House's official accounts shared it.",
+      "The bishops of New York State answered: \"There is nothing clever or funny about this image, Mr President. We just buried our beloved Pope Francis and the cardinals are about to enter a solemn conclave to elect a new successor of St Peter. Do not mock us.\"",
+      "Cardinal Timothy Dolan of New York had been friendly with you for years. \"It wasn't good,\" he said. \"I hope he didn't have anything to do with that.\" In Italian he called it a \"brutta figura.\" Your press secretary said that you had \"been a staunch champion for Catholics and religious liberty.\""
+    ],
     "date": "2025-05-02",
     "source": "https://www.bbc.com/news/articles/cdrg8zkz8d0o",
+    "sources": [],
     "art": "pope",
     "at": {
       "x": 231,
@@ -4388,10 +4489,17 @@
     "name": "Trump Airport",
     "place": "Florida",
     "year": "2026",
-    "text": "Palm Beach put your name on its airport. Your own company had already filed for the trademark.",
+    "what": "The airport near Mar-a-Lago, renamed for you by law.",
+    "text": "Palm Beach's airport, near your club Mar-a-Lago. Florida named it for you by law in 2026. Your company had applied for the trademark before the law was signed.",
+    "story": [
+      "It had been Palm Beach International Airport for more than half a century. The law that made it President Donald J. Trump International Airport was signed on March 30, 2026 and took effect on July 9. Your son Eric wrote that your plane was the first to land there, at 5:01 that morning. \"I will forever be proud to see the initials 'DJT' on my boarding pass.\"",
+      "The name was the state's doing. The county owns and runs the airport, and a Democratic member of Congress from the area called the change \"imposed from above.\" NPR counted two local lawsuits against it. The airport wrote to its passengers: \"we recognize that the required name change may be received in different ways.\"",
+      "A dozen other American airports are named for presidents. You are the first to get one while in office. A trademark lawyer told NPR that none of the others has a trademark on its airport's name. Your company said that filing was its \"normal practice,\" and that you and your family \"will not receive any royalty, licensing fee, or financial consideration whatsoever from the airport renaming.\""
+    ],
     "date": "2026-07-09",
     "source": "https://www.npr.org/2026/07/09/nx-s1-5825868/trump-airport-florida-pbi-trademark",
     "second_source": "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/",
+    "sources": [],
     "art": "airport",
     "at": {
       "x": 247,
@@ -4408,10 +4516,21 @@
     "name": "Switzerland",
     "place": "Switzerland",
     "year": "2025",
-    "text": "You charged Switzerland 39%. Its businessmen brought you a gold bar and a Rolex. Ten days later it was 15%.",
+    "what": "A tariff on goods from Switzerland, and how it came down.",
+    "text": "Your tariff on Switzerland was 39%. Its president could not talk you down. In November 2025 its businessmen brought a gold bar and a Rolex. The following week you agreed to 15%.",
+    "story": [
+      "The 39% took effect in August 2025. The European Union, all around Switzerland, had negotiated 15%. The Swiss president, Karin Keller-Sutter, tried to change your mind. You said that she \"was a nice woman, but she did not want to listen.\"",
+      "On November 4 a group of business leaders came to the Oval Office instead. Among them were the chief executive of Rolex, Johann Rupert of the luxury group Richemont, and Marwan Shakarchi of MKS, a Swiss gold refiner. The gold bar was engraved with 45 and 47, the numbers of your two presidencies, and was worth $130,000. The Rolex was a desk clock, by two of the three reports, and you were soon photographed in the Oval Office with one that looked like it.",
+      "The deal was 15%, and a Swiss promise to invest $200 billion in the United States by 2028. The Swiss economics minister said that the businessmen's visit had been \"decisive.\" The BBC called it a \"golden charm offensive.\"",
+      "Gifts to a president belong to the United States, the BBC noted, and go to the National Archives. A person close to the delegation told The Guardian that the clock and the bar \"were presented to the presidential library.\""
+    ],
     "date": "2025-08",
     "source": "https://www.bbc.com/news/articles/ce8zkrplpdyo",
     "second_source": "https://www.axios.com/2025/11/14/trump-swiss-gifts-gold-rolex",
+    "sources": [
+      "https://www.theguardian.com/us-news/2025/nov/21/swiss-gold-and-rolex-gifts-to-trump-raise-questions-over-personalisation-of-us-presidential-power",
+      "https://www.npr.org/2025/11/14/nx-s1-5609341/a-rolex-a-gold-bar-a-trade-deal-and-the-ethics-of-presidential-gifts"
+    ],
     "art": "switzerland",
     "at": {
       "x": 172,
@@ -4427,10 +4546,18 @@
     "name": "Birthday Parade",
     "place": "Washington",
     "year": "2025",
-    "text": "The Army turned 250 on the day that you turned 79. It gave you a parade with tanks, and it drizzled.",
+    "what": "A military parade with tanks through Washington.",
+    "text": "A parade with tanks in Washington in June 2025, for the Army's 250th anniversary. It was also your 79th birthday. The White House denied that this was the reason.",
+    "story": [
+      "You had long wanted a military parade in Washington. The Army, like the White House, denied that this one was for your birthday. About 7,000 soldiers came, some in the uniforms of earlier wars. Dozens of tanks and armored vehicles were hauled by train and truck from bases in Texas. You watched from a reviewing stand south of the White House.",
+      "\"The weather didn't fully cooperate,\" NBC News wrote. The start was moved up half an hour. The tanks, \"their treads squeaking against the pavement, trundled along Constitution Avenue under an intermittent drizzle.\" After your remarks the crowd sang \"Happy Birthday.\"",
+      "Across the country that day tens of thousands of people marched in protest under the words \"No kings.\"",
+      "The Army said afterward that it had spent $30 million, not counting security. The damage to the streets was \"minimal\": one crushed curb."
+    ],
     "date": "2025-06-14",
     "source": "https://www.usatoday.com/story/news/nation/2025/07/22/how-much-army-spent-june-parade-trump/85324989007/",
     "second_source": "https://www.nbcnews.com/politics/donald-trump/trump-presides-military-parade-turmoil-home-abroad-rcna212834",
+    "sources": [],
     "art": "parade",
     "at": {
       "x": 234,
@@ -4446,10 +4573,21 @@
     "name": "Brazil",
     "place": "Brazil",
     "year": "2025",
-    "text": "You put 50% on Brazil because it was trying its former president. Orange juice was excused.",
+    "what": "A tariff on Brazil, over the trial of its former president.",
+    "text": "In 2025 you put 50% on Brazil for trying its former president, accused of plotting to stay in power after losing an election. You had been indicted over one yourself.",
+    "story": [
+      "The former president was Jair Bolsonaro, who lost the election of 2022. On July 9, 2025 you threatened Brazil with the 50% in a letter to its president, Luiz Inacio Lula da Silva. On July 30 you signed the order: 40% on top of the 10% that Brazil already paid. The White House gave the reason. Brazil's \"politically motivated persecution, intimidation, harassment, censorship, and prosecution of former Brazilian President Jair Bolsonaro and thousands of his supporters are serious human rights abuses.\" The same day the Treasury put sanctions on the judge in the case.",
+      "The Associated Press wrote that you appear \"to identify with Bolsonaro.\" You were indicted in 2023 over the election of 2020.",
+      "Elsewhere your reason for tariffs was that America bought more than it sold. With Brazil it was the other way around: the United States had sold $6.8 billion more than it bought the year before.",
+      "The order came with a list of things that the 40% did not touch, among them civil aircraft, aluminum, tin, wood pulp, energy products and fertilizers. On November 20, 2025 you took \"certain agricultural products\" off as well, because of \"initial progress in negotiations.\""
+    ],
     "date": "2025-07-30",
     "source": "https://www.reuters.com/world/americas/trump-hits-brazil-with-tariffs-sanctions-key-sectors-excluded-2025-07-30/",
     "second_source": "https://www.whitehouse.gov/presidential-actions/2025/11/modifying-the-scope-of-tariffs-on-the-government-of-brazil/",
+    "sources": [
+      "https://apnews.com/article/trump-brazil-tariffs-bolsonaro-lula-trade-imbalance-de4cf0669b00a76149e8f39f200af502",
+      "https://www.whitehouse.gov/fact-sheets/2025/07/fact-sheet-president-donald-j-trump-addresses-threats-to-the-united-states-from-the-government-of-brazil/"
+    ],
     "art": "brazil",
     "at": {
       "x": 219,
@@ -4465,10 +4603,17 @@
     "name": "The Trump Dollar",
     "place": "Philadelphia",
     "year": "2026",
-    "text": "A dollar with your face on it. A roll of 25 costs $61.",
+    "what": "A one-dollar coin with your face on the front.",
+    "text": "A United States dollar coin with your face, from 2026. The law for it forbids a living person on the back. You are on the front. A roll of 25 cost $61.",
+    "story": [
+      "American law forbids the image of a living president on the currency. For the country's 250th anniversary Congress allowed special dollar coins, and wrote that no portrait of a living person may appear on their reverse. The reverse has the presidential seal. The coin looks gold, and is made of copper, zinc, manganese and nickel.",
+      "It went on sale at noon on Wednesday, September 2, 2026. People were held for an hour in a waiting room on the Mint's website, and by a little after three the rolls were out of stock. \"These coins are also in circulation,\" the Mint wrote, \"so check your pocket change.\" By December, a trade paper reported, the Mint had sold 16,025,750 Trump dollars.",
+      "By the Mint's account only one living president had been on a coin before: Calvin Coolidge, in 1926."
+    ],
     "date": "2026-09-02",
     "source": "https://www.cnn.com/2026/09/02/politics/trump-coins-out-of-stock",
     "second_source": "https://www.coinnews.net/2026/12/18/2026-trump-1-coin-error-two-designs/",
+    "sources": [],
     "art": "coin",
     "at": {
       "x": 221,
@@ -4485,10 +4630,21 @@
     "name": "Trump Kennedy Ctr.",
     "place": "Washington",
     "year": "2025",
-    "text": "Your name went up on the Kennedy Center, above his.",
+    "what": "Washington's arts center and memorial to President Kennedy, renamed.",
+    "text": "An arts center in Washington, and a memorial to President Kennedy. In December 2025 its board, which you had remade and now chaired, put your name in front of his.",
+    "story": [
+      "Congress made the center a memorial in 1964, the year after Kennedy was killed. When you returned to office you dismissed much of its board and its chairman, appointed new members, and were elected chairman yourself. On December 18, 2025 that board voted for a new name: \"the Donald J. Trump and The John F. Kennedy Memorial Center for the Performing Arts.\" The signs went up the next day. Maria Shriver, Kennedy's niece, called it \"beyond comprehension.\"",
+      "Joyce Beatty, a member of Congress from Ohio, sued. On May 29, 2026 Judge Christopher Cooper ruled for her. \"Congress gave the Kennedy Center its name, and only Congress can change it,\" he wrote. Every sign and web page with the new name had to go within 14 days. He also stopped, for the time being, a plan to close the center for two years of rebuilding, which he called \"murky.\"",
+      "On June 13 tarpaulins and scaffolding went up over the signs. You asked an appeals court to stop the removal. On July 8 three judges refused, since the name was already gone. You had said that the center would lose donations without it. You had \"failed to support this assertion with any specific facts or evidence,\" they wrote. Beatty asked your government to \"take the tarps down.\"",
+      "On December 4, 2026 Judge Cooper allowed the center to close for renovations, and still barred it from adding your name. By The Independent's account you were still fighting for that in court."
+    ],
     "date": "2025-12-19",
     "source": "https://www.cnn.com/2025/12/19/politics/kennedy-center-trump-sign",
     "second_source": "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center",
+    "sources": [
+      "https://www.npr.org/2026/05/29/nx-s1-5839349/president-trump-kennedy-center-name-judge-order",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html"
+    ],
     "art": "kennedy-center",
     "at": {
       "x": 294,
@@ -4505,9 +4661,16 @@
     "name": "Foreign Movies",
     "place": "Hollywood",
     "year": "2025",
-    "text": "You promised a 100% tariff on every movie made outside America. You did not say how it would work.",
+    "what": "A tariff on movies made outside the United States.",
+    "text": "In 2025 you announced a 100% tariff on all foreign movies. You did not say how it would work. America already had a trade surplus in \"every major market in the world.\"",
+    "story": [
+      "You had first made the threat in May. At 8:56 in the morning of September 29, 2025 you posted that America's movie business had been stolen by other countries, \"just like stealing 'candy from a baby,'\" and went on: \"I will be imposing a 100% Tariff on any and all movies that are made outside of the United States.\"",
+      "A tariff is collected on goods when they enter the country. A movie arrives as a file. The Associated Press asked what it would mean for American movies shot abroad, \"think James Bond and Jason Bourne,\" and on what law it would rest. You did not say when it would begin.",
+      "By the industry's figures, American movies earned $22.6 billion abroad in 2023, with a surplus in every major market. \"What this policy does is actually cook the golden goose that's laying the golden eggs,\" a trade lawyer said."
+    ],
     "date": "2025-09-29",
     "source": "https://www.pbs.org/newshour/nation/trump-takes-tariff-war-to-the-movies-by-announcing-100-tax-on-foreign-made-films",
+    "sources": ["https://truthsocial.com/@realDonaldTrump/115287691323395767"],
     "art": "movies",
     "at": {
       "x": 79,
@@ -4523,10 +4686,18 @@
     "name": "The Escalator",
     "place": "New York",
     "year": "2025",
-    "text": "The escalator at the United Nations stopped with you on it. The UN thinks that your own cameraman did it.",
+    "what": "An escalator at the United Nations that stopped under you.",
+    "text": "An escalator at the United Nations stopped with you on it in 2025. You wanted arrests for sabotage. The UN said that your own delegation's cameraman had most likely stopped it.",
+    "story": [
+      "You had come to New York on Tuesday, September 23, 2025 to address the General Assembly. You stepped onto the escalator behind your wife, Melania. Seconds later it stopped, and the two of you walked up.",
+      "At the podium your teleprompter was not working. \"I can only say that whoever's operating this teleprompter is in big trouble,\" you said, and the hall laughed. Later in the speech: \"All I got from the United Nations was an escalator that on the way up stopped right in the middle.\"",
+      "That day you wrote that the two failures \"probably made the speech more interesting than it would have been otherwise.\" By Wednesday it was \"triple sabotage,\" counting the sound system. You demanded an investigation, and the arrest of those responsible. \"It's amazing that Melania and I didn't fall forward onto the sharp edges of these steel steps, face first.\"",
+      "The United Nations had already looked. A videographer from the American delegation had ridden up ahead of you, standing backward to film the two of you. At the top, its spokesman said, he had \"inadvertently triggered a safety feature.\" The machine's own record showed the same. The teleprompter, the United Nations added, was operated by the American delegation. The White House said that its staff had been \"prevented by UN staff\" from setting it up."
+    ],
     "date": "2025-09-23",
     "source": "https://www.npr.org/2025/09/25/nx-s1-5553272/trump-escalator-united-nations-investigation",
     "second_source": "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+    "sources": [],
     "art": "un-escalator",
     "at": {
       "x": 254,
@@ -4542,10 +4713,17 @@
     "name": "Trump Battleship",
     "place": "Maine",
     "year": "2025",
-    "text": "You ordered a new kind of battleship, and named the whole class after yourself.",
+    "what": "A new class of battleship for the Navy.",
+    "text": "A new battleship for the Navy, announced in December 2025. The first ship is to be the Defiant. The class that it belongs to is the Trump class.",
+    "story": [
+      "\"They'll be the fastest, the biggest, and by far 100 times more powerful than any battleship ever built,\" you said at Mar-a-Lago on December 22, 2025. They were to carry hypersonic missiles, nuclear cruise missiles, rail guns and lasers. The Portland Press Herald, in Maine, noted that these are all \"technologies that are in various stages of development.\" A month before, the Navy had given up on a new small warship because of delays and rising costs.",
+      "In May 2026 the Navy's plan was for 15 of the battleships by 2056. They would run on nuclear power, which senior officers had said earlier that year \"would take too long and be too costly.\"",
+      "The Navy put the first ship at $15.1 billion. The Congressional Budget Office put it at about $23 billion, and the whole program at about $275 billion."
+    ],
     "date": "2025-12-22",
     "source": "https://www.cbo.gov/publication/62644",
     "second_source": "https://www.pressherald.com/2025/12/22/bath-iron-works-eager-to-build-trumps-battleship/",
+    "sources": [],
     "art": "battleship",
     "at": {
       "x": 276,
@@ -4561,9 +4739,16 @@
     "name": "Solar Panels",
     "place": "Cambodia",
     "year": "2025",
-    "text": "Some solar panels from Cambodia got a tariff of 3,521%.",
+    "what": "Duties on solar panels from four countries in Southeast Asia.",
+    "text": "In 2025 your Commerce Department set duties on some solar panels from Cambodia at 3,521%, or 35 times the price. The exporters were seen as not cooperating.",
+    "story": [
+      "The countries were Cambodia, Thailand, Malaysia and Vietnam. Chinese makers had moved their factories there to get around earlier tariffs. These duties were not among the tariffs that you had announced that month. They were of an older kind, set company by company, after an investigation into dumping and into subsidies from China.",
+      "That investigation had begun a year earlier, under President Biden, at the request of American manufacturers. The rates varied widely. One Chinese firm's panels from Malaysia got just over 41%, and another's from Thailand got 375%. The 3,521% was for procedure: \"what was seen as a lack of cooperation with the Commerce Department investigation.\"",
+      "A separate agency was to make the final decision that June."
+    ],
     "date": "2025-04-21",
     "source": "https://www.bbc.com/news/articles/c5ygdv47vlzo",
+    "sources": [],
     "art": "solar",
     "at": {
       "x": 82,
@@ -4580,9 +4765,16 @@
     "name": "TrumpRx",
     "place": "Washington",
     "year": "2026",
-    "text": "More people liked the government's new medicine website before they were told its name.",
+    "what": "A government website with discounts on some prescription drugs.",
+    "text": "A government website with discounts on some prescription drugs. Described in a poll without its name, it got 57% approval. Described to others with the name, it got 41%.",
+    "story": [
+      "The discounts are for people who pay without insurance. YouGov asked half of its people about \"a new website called TrumpRx.gov that offers discounts on some prescription drugs for people who pay without using insurance.\" The other half got the same sentence without the words \"called TrumpRx.gov.\"",
+      "Without the name, 19% disapproved. With it, 31% did. YouGov called it \"a 28-point difference in net approval.\" Among Democrats approval fell from 45% to 13%, and among independents from 49% to 31%. Republicans did not care either way: 78% and 81%.",
+      "People also said that they were less likely to use the website once they knew what it was called."
+    ],
     "date": "2026-02-05",
     "source": "https://yougov.com/en-us/articles/54126-many-americans-like-the-concept-of-trumprx-but-the-name-turns-off-some-of-them",
+    "sources": [],
     "art": "trumprx",
     "at": {
       "x": 271,
@@ -4598,10 +4790,17 @@
     "name": "Walk of Fame",
     "place": "Washington",
     "year": "2025",
-    "text": "You hung up pictures of the presidents. For Biden you hung a picture of a machine that signs things.",
+    "what": "A row of presidents' portraits outside the Oval Office.",
+    "text": "Portraits of the presidents, hung outside the Oval Office in 2025. Joe Biden's frame holds a picture of a signing machine, and his plaque calls him the \"worst President in American history.\"",
+    "story": [
+      "You called the row the Presidential Walk of Fame. The machine is an autopen, and in the picture it is writing Biden's signature. On the White House's website, where the row is shown, his name does not appear either. He is listed as \"Autopen.\"",
+      "In December 2025 plaques with gold lettering were added under each frame, written by your administration. Biden's calls him \"Sleepy Joe Biden.\" Barack Obama's calls him \"one of the most divisive political figures in American history.\"",
+      "In December 2026, after your party's losses in the midterm elections, one more frame appeared at the end of the row. It is empty, and says: \"Who will be next?\""
+    ],
     "date": "2025-09",
     "source": "https://www.washingtonexaminer.com/news/white-house/4828003/who-will-be-next-trump-question-presidential-walk-of-fame/",
     "second_source": "https://www.usatoday.com/story/news/politics/2026/12/08/white-house-empty-frame-trump-walk-of-fame/93146160007/",
+    "sources": [],
     "art": "presidential-walk",
     "at": {
       "x": 221,
@@ -4618,9 +4817,15 @@
     "name": "Bathroom Vanities",
     "place": "North Carolina",
     "year": "2025",
-    "text": "You put a tariff on bathroom vanities. On New Year's Eve you put off making it bigger.",
+    "what": "A tariff on imported bathroom vanities.",
+    "text": "You put a 25% tariff on bathroom vanities in 2025, to \"protect national security.\" On New Year's Eve, a day before it was to double, you put that off.",
+    "story": [
+      "The tariff was on three kinds of goods: upholstered furniture, kitchen cabinets and bathroom vanities. It was needed, you said, to \"bolster American industry and protect national security.\" On January 1, 2026 the rate was to rise to 30% on the furniture, and to 50% on the cabinets and vanities.",
+      "On December 31, 2025 you signed a proclamation that put the increases off, \"citing ongoing trade talks,\" as The Associated Press wrote. The 25% stayed. The agency called it \"the latest in the roller coaster\" of your tariffs, which were announced \"at times without warning\" and then delayed or withdrawn \"just as abruptly.\""
+    ],
     "date": "2025-09",
     "source": "https://apnews.com/article/trump-kitchen-cabinets-furniture-tariffs-a89ea5c044af3c2ac8ffcb481e0150ef",
+    "sources": [],
     "art": "vanities",
     "at": {
       "x": 254,
@@ -4637,10 +4842,23 @@
     "name": "The Arch",
     "place": "Washington",
     "year": "2025",
-    "text": "A reporter asked who the arch was for. You said, \"Me.\"",
+    "what": "A triumphal arch, to stand across from the Lincoln Memorial.",
+    "text": "A triumphal arch planned for Washington, to mark the country's 250th anniversary. In October 2025 a reporter asked you: \"Who is it for?\" \"Me,\" you said.",
+    "story": [
+      "It was October 15, 2025, and a model of the arch sat on your desk in the Oval Office. \"It's going to be beautiful,\" you told the reporter, Ed O'Keefe of CBS. He suggested a name: \"The Arc de Trump?\" That evening, at a dinner for donors, you held up models in three sizes. \"This would be small, medium, and large,\" you said. \"I happen to think the large by far looks the best.\"",
+      "The arch would be 250 feet high, in the middle of a traffic circle. Your government did not ask Congress for the money.",
+      "On December 7, 2026 the White House confirmed where $300 million of it was to come from. In August TikTok had settled with the government over claims that it had collected data from children without their parents' consent. \"The use of these funds was thoroughly vetted and found to be legal by the Department of Justice,\" the White House said. A lawyer for a watchdog group said that \"children's privacy\" has \"absolutely nothing to do with the National Park System.\"",
+      "On November 20, 2026 Judge Leonie Brinkema, in Virginia, said that she would block the building. The government's study of its effects, among them the effect on an airport 3,000 feet away, was full of defects. \"That just hasn't been done in the case because it's been such a rushed job,\" she said. The government argued that a law of 1925 had authorized the arch. \"It hurts your credibility with the court by focusing on that,\" she told its lawyers. In December Judge Tanya Chutkan, in Washington, blocked it as well.",
+      "On December 14 your Justice Department asked an appeals court to let the building begin. \"This is a Military and National Security Emergency,\" it wrote. \"Given modern weaponry, the Arch is desperately needed to protect our Capital.\" The Associated Press wrote that the filing \"read like one of the president's Truth Social posts.\""
+    ],
     "date": "2025-10-15",
     "source": "https://time.com/7326081/trump-president-arch-washington-project-construction/",
     "second_source": "https://www.npr.org/2026/12/07/nx-s1-6067974/trump-arch-tiktok-settlement-money",
+    "sources": [
+      "https://www.huffpost.com/entry/trump-arch-construction-blocked_n_6b0077b9e4b0213d862693cd",
+      "https://www.theguardian.com/us-news/2026/dec/04/second-federal-judge-blocks-trumps-proposed-arch",
+      "https://www.pbs.org/newshour/politics/trump-administration-cites-national-security-in-asking-an-appeals-court-to-allow-arch-construction-to-begin"
+    ],
     "art": "arch",
     "at": {
       "x": 300,
@@ -4656,9 +4874,16 @@
     "name": "The Host",
     "place": "Washington",
     "year": "2025",
-    "text": "You hosted the Kennedy Center Honors yourself. Fewer people watched than ever before.",
+    "what": "The Kennedy Center Honors on television, with you as host.",
+    "text": "In 2025 you hosted the Kennedy Center Honors, a yearly television show, yourself. You predicted its highest ratings ever. It drew 3.01 million viewers, the fewest ever.",
+    "story": [
+      "You had made yourself chairman of the Kennedy Center, in Washington. No president had hosted the show before. You posted that you had been named host \"at the request of the Board, and just about everybody else in America,\" and asked: \"If really good, would you like me to leave the Presidency in order to make 'hosting' a full time job?\"",
+      "The honors went to Sylvester Stallone, Kiss, Gloria Gaynor, Michael Crawford and George Strait. The day before the taping you said: \"this will be the highest-rated show that they've ever done.\" Of an earlier host you said: \"if I can't beat out Jimmy Kimmel in terms of talent, then I don't think I should be president.\"",
+      "CBS broadcast it on December 23. The Hollywood Reporter called the audience \"a new all-time low.\" The year before it had been 4.1 million. The ratings company, Nielsen, had changed its way of counting in between, so the two figures are not measured alike."
+    ],
     "date": "2025-12",
     "source": "https://www.hollywoodreporter.com/tv/tv-news/kennedy-center-honors-ratings-drop-trump-1236461533/",
+    "sources": [],
     "art": "honors",
     "at": {
       "x": 261,
@@ -4675,10 +4900,17 @@
     "name": "World Liberty",
     "place": "Abu Dhabi",
     "year": "2025",
-    "text": "Four days before you took office, a sheikh's men paid $500 million for nearly half of your family's coin company.",
+    "what": "A cryptocurrency company that you and your sons helped launch.",
+    "text": "A cryptocurrency company that you and your sons helped to launch. Four days before you took office in 2025, an Abu Dhabi sheikh's men signed to buy 49 percent for $500 million.",
+    "story": [
+      "Two men signed the contract on January 16, 2025. They were lieutenants of Sheikh Tahnoon bin Zayed Al Nahyan, a brother of the president of the United Arab Emirates and its national security adviser. He is sometimes called the \"spy sheikh.\"",
+      "The public did not know whose money it was. Your son Eric, a cofounder, was asked that May who the investors were. \"I'm not going to get to who the investors are, but we've got some pretty meaningful investors,\" he said. The Wall Street Journal reported the deal a year after it was signed, and the company confirmed it to Fortune.",
+      "The two who signed also hold top posts at G42, a technology firm backed by Abu Dhabi's ruling family. The United States later agreed to give G42 access to advanced chips for artificial intelligence. World Liberty's spokesman said: \"Any claim that this deal had anything to do with the administration's actions on chips is 100% false.\" The White House said: \"President Trump's assets are in a trust managed by his children. There are no conflicts of interest.\""
+    ],
     "date": "2025-01-16",
     "source": "https://fortune.com/2026/02/02/world-liberty-financial-spy-sheikh-500-million-trump-family-conflicts-of-interest/",
     "second_source": "https://www.cnbc.com/2026/12/16/trump-crypto-world-liberty-financial-losses.html",
+    "sources": [],
     "art": "world-liberty",
     "at": {
       "x": 103,
@@ -4695,10 +4927,18 @@
     "name": "The Park Pass",
     "place": "Montana",
     "year": "2026",
-    "text": "You put your face on the pass for the national parks. People covered it with stickers.",
+    "what": "The yearly pass to the national parks, with your portrait.",
+    "text": "The national parks pass had shown a landscape or an animal since 2004. For 2026 it showed you, beside George Washington. People put stickers over your face.",
+    "story": [
+      "The pass costs $80 a year and admits its holder to more than 2,000 federal parks and sites. Its picture is chosen in a public photo contest. The winner for 2026 was a photograph of Glacier National Park in Montana. It was not used.",
+      "Photographs online showed what people put over you instead: animals, landscapes, yellow smiley faces. Jenny McCarty, a park volunteer and graphic designer, sold stickers cut to fit over your face and gave the proceeds to conservation groups. \"We made our first donation of $16,000 in December,\" she said.",
+      "In the first week of January 2026 the National Park Service told its staff in an email that passes \"defaced or altered\" might no longer be valid. The news site SFGATE got hold of it. The Interior Department said that this was no new policy, and that the rule had always been printed on the card.",
+      "A conservation group, the Center for Biological Diversity, had sued in December 2025. The law, it said, requires the winner of the contest on the pass. A year later the group announced that the pass for 2027 would show a national forest in Wyoming."
+    ],
     "date": "2026-01",
     "source": "https://www.npr.org/2026/01/09/nx-s1-5672341/national-park-updates-guidelines-stop-visitors-defacing-trump-picture-pass",
     "second_source": "https://biologicaldiversity.org/w/news/press-releases/trumps-face-booted-from-2027-national-parks-pass-2026-12-17/",
+    "sources": [],
     "art": "park-pass",
     "at": {
       "x": 128,
@@ -4714,9 +4954,20 @@
     "name": "The Banner",
     "place": "Washington",
     "year": "2026",
-    "text": "You hung your face on the Justice Department, many floors high.",
+    "what": "A large banner of your face on the Justice Department.",
+    "text": "A large banner of your face, hung in 2026 on the Justice Department, which is supposed to decide whom to charge without regard to the president. It once charged you.",
+    "story": [
+      "Workers hung it on the front of the headquarters on Thursday, February 19, 2026. It had your photograph and the words \"Make America Safe Again.\" Banners of your face already hung on the Department of Labor, with \"American workers first,\" and on the Department of Agriculture, with \"growing America.\"",
+      "Since your return the department had pursued cases against people whom you counted as enemies. Among them were a former director of the FBI and the attorney general of New York. You had publicly urged your attorney general to charge them.",
+      "A spokesperson said that the department was proud \"to celebrate 250 years of our great country and our historic work to make America safe again at President Trump's direction.\" NBC News noted that the banner did not mention the 250th anniversary.",
+      "A lawyer who had served there under presidents of both parties called it \"shameful\": \"Hanging that banner should put to rest any doubt that Donald Trump has hijacked the independence of the Justice Department.\""
+    ],
     "date": "2026-02",
     "source": "https://www.politico.com/news/2026/07/24/trump-banners-doj-cost-01009924",
+    "sources": [
+      "https://www.nbcnews.com/politics/justice-department/banner-president-donald-trump-displayed-doj-headquarters-washington-rcna259795",
+      "https://www.cnn.com/2026/02/19/politics/trump-banner-justice-department-building"
+    ],
     "art": "doj-banner",
     "at": {
       "x": 173,
@@ -4732,10 +4983,20 @@
     "name": "The Library",
     "place": "Miami",
     "year": "2026",
-    "text": "Your library will be a tower with 47 floors, a ballroom and a gold statue of you.",
+    "what": "The plan for your presidential library, a tower in Miami.",
+    "text": "The plan for your library in Miami: 47 floors, a ballroom and a gold statue of you, on land from the state. It is \"most likely going to be a hotel,\" you said.",
+    "story": [
+      "In 2025 the governor of Florida, Ron DeSantis, began the transfer of 2.63 acres in downtown Miami from Miami Dade College to your library's foundation. The lot is on Biscayne Boulevard, beside the historic Freedom Tower.",
+      "On March 30, 2026 you posted a two-minute video of what would stand there. The skyscraper has your name on it, a red, white and blue spire, and 47 floors, for the 47th president. Inside there is a golden escalator like the one that you rode down in 2015, a copy of the Oval Office and an airplane that looks like Air Force One. In an auditorium stands \"a gold statue of Trump raising his fist in the air.\"",
+      "The next day you told reporters: \"I don't believe in building libraries or museums.\" It is, you said, \"most likely going to be a hotel with a beautiful building underneath and a 747 Air Force One in the lobby.\"",
+      "A student, a farming nonprofit and two neighbors sued. They said that the Constitution does not let a state give land to a sitting president. A federal judge whom you had appointed dismissed the case as premature, because the plans were \"very much in flux.\" \"In plain English,\" the judge wrote, \"just because you dislike something doesn't mean you can sue to stop it from happening.\""
+    ],
     "date": "2026-03-30",
     "source": "https://thehill.com/homenews/administration/5808314-trump-presidential-library-miami-first-look/",
     "second_source": "https://www.cbsnews.com/miami/news/trump-miami-presidential-library-lawsuit-dismissed-federal-judge/",
+    "sources": [
+      "https://www.npr.org/2026/03/31/nx-s1-5768094/trump-presidential-library-renderings-miami"
+    ],
     "art": "library",
     "at": {
       "x": 268,
@@ -4751,10 +5012,17 @@
     "name": "Trump Accounts",
     "place": "America",
     "year": "2026",
-    "text": "Every new baby gets $1,000 from the government, in an account with your name on it.",
+    "what": "An investment account that the government opens for a child.",
+    "text": "Investment accounts that the government opens for children. Each citizen born from 2025 through 2028 gets $1,000 of the government's money, under your name.",
+    "story": [
+      "The White House says that the accounts were \"created through President Trump's Working Families Tax Cuts Act.\" The deposits began on July 4, 2026.",
+      "In December 2025 you stood with Michael and Susan Dell, who promised $6.25 billion. It was an extra $250 for each of the first 25 million children aged ten and under in places with a median income below $150,000.",
+      "A year later the White House announced that more than $13 billion had been deposited, and that Elon Musk and SpaceX had put shares of SpaceX into more than 9 million accounts. \"Today, more than 70 million children already have a Trump Account in their name,\" it said. The announcement ended: \"Don't leave money on the table this Christmas, claim your child's Trump Account TODAY!\""
+    ],
     "date": "2026-07-04",
     "source": "https://www.whitehouse.gov/releases/2026/12/trump-accounts-top-13-billion-as-president-trump-urges-parents-to-claim-their-childrens-accounts-today/",
     "second_source": "https://www.whitehouse.gov/releases/2025/12/landmark-dell-gift-supercharges-trump-accounts-for-americas-kids/",
+    "sources": [],
     "art": "accounts",
     "at": {
       "x": 155,
@@ -4770,9 +5038,15 @@
     "name": "Fifty-Five Posts",
     "place": "Washington",
     "year": "2026",
-    "text": "You posted 55 times in three hours, starting after ten at night.",
+    "what": "One night of posting on Truth Social, in May 2026.",
+    "text": "One night in May 2026 you posted 55 times on Truth Social, your own social network. You began at 10:14 and stopped at 1:12: a post about every three minutes.",
+    "story": [
+      "It was Monday, May 11, 2026. Robert Reich, who was secretary of labor under President Clinton, counted the posts and published the list. Snopes, which checks such claims, compared it with your account and rated it true.",
+      "You began with a video from The Associated Press. The next four posts came within a minute or so. They repeated a claim that President Obama had worked with the CIA in 2016 to overthrow you. Each was a repost of the one before, with another screenshot added. One of the screenshots called for the arrest of \"Obama the traitor.\""
+    ],
     "date": "2026-05-11",
     "source": "https://www.snopes.com/fact-check/trump-55-posts-3-hours/",
+    "sources": [],
     "art": "fifty-five",
     "at": {
       "x": 211,
@@ -4789,10 +5063,21 @@
     "name": "Reflecting Pool",
     "place": "Washington",
     "year": "2026",
-    "text": "You painted the Reflecting Pool blue. Then it turned green.",
+    "what": "The pool in front of the Lincoln Memorial, coated blue.",
+    "text": "In 2026 you had the pool in front of the Lincoln Memorial coated in \"American Flag Blue.\" The water went back in June, and within days algae turned it green.",
+    "story": [
+      "In April 2026 you announced that you would clean the pool's \"filthy\" water by coating the floor, more than 300,000 square feet of it. It would take one to two weeks, you said, cost about $1.5 million, and be done before July 4. A company from Virginia, Atlantic Industrial Coatings, got the job without bidding, in a contract of $14.7 million.",
+      "Pieces of the new blue liner soon lifted off the floor. You blamed vandals. Prosecutors charged a man with damaging the pool, and then dropped the case. The contractor's own inspection, which The Washington Post obtained, found at least 85 points of failure, \"blisters, peeling and cracking,\" and no vandalism. It blamed the wrong materials and a rush to finish. The pool had been refilled before the liner was dry.",
+      "The pool was drained again in July, and the company did the work over under its warranty. You reopened it on November 2, 2026, and said again that vandals had done it. The police did record one cut in the liner, in June. The inspection did not give that as the cause.",
+      "The contracts by then came to about $16.4 million, some eleven times your first figure. The Interior Department says that this also paid for valves, pipes and a water treatment system. By the Post's report the pool has had algae almost since it was finished, in the early 1920s."
+    ],
     "date": "2026-04",
     "source": "https://www.usatoday.com/story/news/state/washington-dc/2026/11/02/trumps-reflecting-pool-renovation-is-complete-what-happens-now/92560111007/",
     "second_source": "https://hardhatreport.com/story/reflecting-pool-reopens-liner-failure-16-million/",
+    "sources": [
+      "https://thedailyrecord.com/2026/10/14/reflecting-pool-liner-failed-after-flawed-renovation/",
+      "https://www.theguardian.com/us-news/2026/jul/10/washington-reflecting-pool-trump"
+    ],
     "art": "pool",
     "at": {
       "x": 302,
@@ -4809,10 +5094,18 @@
     "name": "Fight on the Lawn",
     "place": "Washington",
     "year": "2026",
-    "text": "You turned 80, so there was a cage fight on the White House lawn.",
+    "what": "A night of cage fights on the White House lawn.",
+    "text": "Seven cage fights on the White House lawn in June 2026, officially for the country's 250th anniversary. Fighters came out of the Oval Office. It was also your 80th birthday.",
+    "story": [
+      "The Ultimate Fighting Championship, or UFC, called the event UFC Freedom 250. ESPN described \"a makeshift stadium with flashing lights, Octagon girls in stars-and-striped dresses and the 160-piece Marine Band playing the walkout music for fighters arriving from all parts of the White House, even the Oval Office.\" A structure 92 feet tall stood over the lawn, and under it a \"blood-splattered mat inside an eight-sided cage.\"",
+      "About 1,000 members of the military watched, in a crowd that was \"otherwise mostly elites and billionaires.\" An estimated 80,000 people watched on screens across the street. You listened to the anthem from a balcony, walked out with Dana White, who runs the UFC, and sat beside the cage while fighters saluted you.",
+      "The day, ESPN noted, had been spent trying to negotiate the end of a war.",
+      "The UFC estimated afterward that 34 million people around the world had watched."
+    ],
     "date": "2026-06-14",
     "source": "https://www.ufc.com/news/ufc-freedom-250-delivers-34-million-total-global-viewers",
     "second_source": "https://www.espn.com/mma/story/_/id/49070789/ufc-white-house-america-250-years-old",
+    "sources": [],
     "art": "ufc",
     "at": {
       "x": 195,
@@ -4829,9 +5122,16 @@
     "name": "Board of Peace",
     "place": "Davos",
     "year": "2026",
-    "text": "A country can sit on your Board of Peace for good, for $1 billion. The chairman is you, by name.",
+    "what": "An international peace body with you as its chairman.",
+    "text": "An international body, announced to oversee the rebuilding of Gaza, which its charter never mentions. A permanent seat costs a country at least $1 billion. The chairman is you, by name.",
+    "story": [
+      "In January 2026 NPR obtained the charter. Its reporter found that \"the word Gaza is not mentioned once.\" The charter speaks of the need for \"a more effective international peace-building body,\" one that could take up conflicts anywhere. That reads as a rival to the Security Council of the United Nations.",
+      "The charter \"does not say the president of the United States is the chairman,\" NPR's host said. \"It says Donald J. Trump.\" You hold the chair \"in a permanent capacity, so potentially for life,\" and you alone choose who comes after you.",
+      "Analysts told NPR that you were trying \"to undermine the U.N.\" and to \"make world diplomacy transactional.\""
+    ],
     "date": "2026-01-19",
     "source": "https://www.npr.org/2026/01/19/nx-s1-5681395/trumps-board-of-peace-requires-nations-pay-1-billion-for-permanent-membership",
+    "sources": [],
     "art": "board-of-peace",
     "at": {
       "x": 199,
@@ -4848,10 +5148,20 @@
     "name": "Don Colossus",
     "place": "Doral",
     "year": "2026",
-    "text": "A gold statue of you, 15 feet high, at your own golf course. Some people selling a coin paid for it.",
-    "date": "2026-05",
+    "what": "A 15-foot golden statue of you at your golf resort.",
+    "text": "A golden statue of you, 15 feet tall, at your golf resort near Miami. A group selling cryptocurrency ordered it, and the sculptor hid it until they settled a dispute.",
+    "story": [
+      "The group is called $PATRIOT and the sculptor is Alan Cottrill, of Ohio. He was paid $300,000 for the bronze and $60,000 for the gold leaf. Then, he told The Columbus Dispatch, the group used the statue's likeness to sell its tokens. So he kept the statue in Ohio until that was settled.",
+      "It went up at Trump National Doral in the last week of April 2026, about a week before a PGA Tour tournament there. With its pedestal it is 22 feet tall, and it weighs 3.1 tons. Your right fist is raised, as it was after the shooting at your rally in Pennsylvania in 2024.",
+      "\"It's big and gold,\" said the golfer Rickie Fowler. Tommy Fleetwood, an English golfer, laughed: \"If I have my own resort one day, maybe I'll put a big gold statue of me on it.\""
+    ],
+    "date": "2026-04",
     "source": "https://www.usatoday.com/story/sports/golf/2026/05/01/trump-national-doral-miami-golden-trump-statue/89887376007/",
     "second_source": "https://www.theguardian.com/us-news/2026/dec/15/trump-branded-g20-summit-miami-resorts",
+    "sources": [
+      "https://nationalpost.com/news/canadian-politics/carney-staying-at-trump-owned-hotel-near-miami-for-g20-meeting/",
+      "https://www.politico.com/news/2026/12/12/trump-doral-g20-carney-canada-macron-01208220"
+    ],
     "art": "statue",
     "at": {
       "x": 247,
@@ -4867,10 +5177,17 @@
     "name": "World Cup Final",
     "place": "New Jersey",
     "year": "2026",
-    "text": "You walked out to hand over the World Cup, and the crowd booed.",
+    "what": "The final of soccer's World Cup, in New Jersey, 2026.",
+    "text": "The final of soccer's World Cup in July 2026. You walked onto the field to boos, helped to hand over the trophy, and stayed in the picture while Spain's captain lifted it.",
+    "story": [
+      "Spain beat Argentina 1-0 on Sunday, July 19, 2026. You had watched from a suite beside Gianni Infantino, the president of FIFA, which runs the World Cup. After the match you walked out for the ceremony and waved. \"As cameras cut to him,\" The Athletic reported, \"boos and whistles began to drown out the music filling the stadium.\"",
+      "You helped to hand out the medals, with the president of Mexico and the prime minister of Canada, whose countries were hosts too. You and Infantino carried the trophy to Spain's captain, Rodri. Then Infantino \"tried to usher Trump out of the picture.\" You stayed where you were. You had done the same at the final of the Club World Cup the summer before.",
+      "Earlier in the tournament an American striker had been banned for one game. You telephoned Infantino, and FIFA suspended the ban. \"Thank you to Fifa for doing what was right, and reversing a great injustice!\" you posted."
+    ],
     "date": "2026-07-19",
     "source": "https://www.nytimes.com/athletic/7455328/2026/07/19/trump-booed-world-cup-final/",
     "second_source": "https://www.bbc.com/sport/football/articles/cewqq5q8v41o",
+    "sources": [],
     "art": "world-cup",
     "at": {
       "x": 243,
@@ -4887,9 +5204,20 @@
     "name": "People's Golf Course",
     "place": "Washington",
     "year": "2026",
-    "text": "You wanted a public golf course in Washington knocked down for a better one. A storm wrecked it, and you called that an act of God.",
+    "what": "Public golf in a Washington park, which you want to replace.",
+    "text": "You wanted one golf course in place of three public ones in Washington. A judge blocked it. Then a storm flooded the park, and you posted that \"this was an Act of God!\"",
+    "story": [
+      "East Potomac Park is public land on the river in Washington. You wanted one \"championship course\" there. Your government gave the state of the park's seawall as a reason to rebuild. Opponents went to court, and a federal judge, Ana Reyes, blocked the Park Service from closing the park.",
+      "The storm struck at Thanksgiving. At 9:23 on Saturday morning, November 28, 2026 you posted photographs of standing water. The park, which you called \"Trash Island,\" had been \"completely destroyed by the Storm.\" You explained why: \"God must have been watching the problems we've been having with a judge who did everything politically possible to stop a Great Golf Course from being built. Therefore, this was an Act of God!\" The course was \"now dangerous and uninhabitable,\" you wrote, and the Interior Department had closed it. How bad the damage was is your own account. The Park Service had recorded flooding there at high tide before the storm.",
+      "Two weeks later, late on Saturday, December 12, Judge Reyes ordered the government to keep the course \"open and accessible to the public, except for routine, temporary closures consistent with the Course's historic seasonal operating practices.\""
+    ],
     "date": "2026",
     "source": "https://www.politico.com/news/2026/12/13/east-potomac-golf-course-ruling",
+    "sources": [
+      "https://news3lv.com/news/nation-world/act-of-god-trump-calls-east-potomac-park-storm-damage-divine-intervention-amid-dispute-thanksgiving-noreaster-golf-course-seawalls-flooding-floods-trash-island-the-national-weather-desk-national-park-service",
+      "https://truthsocial.com/@realDonaldTrump/117694516326406752",
+      "https://www.courthousenews.com/judge-blocks-trumps-dc-golf-course-redo-in-latest-setback-for-the-presidents-washington-revamp"
+    ],
     "art": "golf",
     "at": {
       "x": 133,
@@ -4906,9 +5234,16 @@
     "name": "Truth, Early",
     "place": "New York",
     "year": "2026",
-    "text": "Traders pay up to $100,000 a month to see your posts a moment before everybody else.",
+    "what": "Faster access to posts on Truth Social, for Wall Street.",
+    "text": "Faster access to posts on Truth Social, sold to traders since August 2026 for up to $100,000 a month. Your posts can move the market. Your family is the company's majority shareholder.",
+    "story": [
+      "You often make announcements on Truth Social, and the BBC calls your posts \"market-moving.\" The product is a feed of posts from the site's \"most influential accounts.\" It is called Truth API.",
+      "On a call with investors that August the interim chief executive, Kevin McGurn, said that more than ten customers had signed up. Most were high-frequency trading firms, which make their money by being first. The company expected the product to be a \"meaningful\" and \"durable\" source of revenue. The same call reported a loss of $238 million for the quarter, on revenue of $1.7 million.",
+      "The BBC wrote that it raised the question of \"whether it is right that a company - of which the president's family remains the majority shareholder - stands to potentially profit from his own public statements.\""
+    ],
     "date": "2026-08",
     "source": "https://www.bbc.com/news/articles/ce3q5nxpgk1o",
+    "sources": [],
     "art": "truth-api",
     "at": {
       "x": 278,
@@ -4925,9 +5260,16 @@
     "name": "Lake America",
     "place": "New York",
     "year": "2026",
-    "text": "You stopped getting on with Ontario, so you renamed Lake Ontario.",
+    "what": "Lake Ontario, one of the Great Lakes, renamed by your order.",
+    "text": "In 2026, in a trade fight with Canada, you gave Lake Ontario a new name, because \"we don't expect to be doing much business with Ontario any longer.\"",
+    "story": [
+      "The lake is part of the border between the two countries, and a Canadian province has the same name. The name is from an Indigenous language and is older than both of them. In August 2026 your 50% tariffs on a long list of Canadian goods took effect, and Canada answered with its own. On August 25 you posted that the United States was \"giving serious consideration to changing the name of Lake Ontario to Lake America in that we don't expect to be doing much business with Ontario any longer.\" With it came a map with the old name crossed out.",
+      "Two days later you signed the order, and the interior secretary had the lake renamed in the government's records at once. By early September the maps of Apple and Google said \"Lake America\" to people in the United States.",
+      "Canada and the state of New York rejected the name. Rochester, New York, and its county sued. They said that in 1947 Congress gave the power to name such things to a board, with rules for features on the borders, and that your order skipped all of it. \"Canada still refers to it as Lake Ontario, we frankly still refer to it as Lake Ontario, because that's what it should be,\" the county's executive said."
+    ],
     "date": "2026-08-27",
     "source": "https://abc7ny.com/story/trump-administration-hit-lawsuit-renaming-lake-ontario-heres-what-know/20184330/",
+    "sources": [],
     "art": "lake",
     "at": {
       "x": 229,
@@ -4943,10 +5285,18 @@
     "name": "Love Me",
     "place": "Washington",
     "year": "2026",
-    "text": "Your government ran television ads about how good you are. The song was called \"Love Me.\"",
+    "what": "Television ads about you, paid for with public money.",
+    "text": "Television ads in praise of you before the 2026 elections, \"Paid for by the US Government.\" The White House called them public service announcements. The song was \"Love Me.\"",
+    "story": [
+      "They began in September 2026, two months before the midterm elections, on Fox News and other channels. One was a reel of pictures of you, with your line that \"America will never be a communist country.\" The singer JMSN sang: \"love me, love me, love me.\" At the end came the voice of Dana White, who runs the UFC: \"He is the toughest, most resilient person that I've ever met.\"",
+      "The White House said that it reminded Americans \"to love their country.\" Mother Jones answered that a public service announcement usually announces something. There were four ads in all. By the count of a firm that tracks advertising, they cost more than $12 million of public money. JMSN condemned the use of his song, and members of both parties wrote letters of objection.",
+      "You gave way in a post. \"The Radical Left is upset with the fact that I am taking Ads, which I consider to be a positive promotion for our Great U.S.A., and paying for them with U.S.A. money,\" you wrote. From now on you would \"pay for them myself, and with money I raised for MAGA, Inc.\" You did not say whether the public would be paid back.",
+      "Two days later the Democratic National Committee sued. It said that the ads broke the law against propaganda paid for by the government."
+    ],
     "date": "2026-09",
     "source": "https://www.motherjones.com/politics/2026/09/trump-ad-white-house-psa-midterm-republican-love-me-public-funds/",
     "second_source": "https://www.yahoo.com/news/politics/articles/trump-hit-lawsuit-using-taxpayer-204131881.html",
+    "sources": [],
     "art": "love-me",
     "at": {
       "x": 307,
@@ -4963,17 +5313,29 @@
     "name": "The Ballroom",
     "place": "Washington",
     "year": "2025",
-    "text": "You said it would not touch the building that was there. Then you knocked down the East Wing.",
+    "what": "A ballroom for the White House, where the East Wing stood.",
+    "text": "A ballroom for the White House. In July 2025 you said of the building already there: \"It will be near it but not touching it.\" In October you knocked down the East Wing.",
+    "story": [
+      "You announced it on July 31, 2025. It \"won't interfere with the current building,\" you said. \"It pays total respect to the existing building, which I'm the biggest fan of. It's my favorite place. I love it.\" Your press secretary said that day that it would stand \"where the small, heavily changed and reconstructed East Wing currently sits.\"",
+      "On October 20, during a government shutdown, crews began to tear the East Wing down. It had held the offices of the First Lady and her staff. Two days later it was reported that all of it would go. An official said that this was cheaper and structurally sounder. The White House told PolitiFact that \"the scope and size of the project has always been subject to vary as the process developed.\" PolitiFact rated your promise a \"Full Flop.\"",
+      "The price was $200 million in July 2025, $250 million in September, and $400 million by The Guardian's account in July 2026. Private donations would pay for it, you said, your own among them. What it is for has grown as well. By December 2026 you had described it as a place for inaugurations, as \"a shed\" over a military complex with bomb shelters and a hospital, and as a \"drone port.\" Then you added: \"They'll be soon opening up the store in the ballroom. And we have a beautiful section right in the middle of everything where they'll have a store.\"",
+      "The National Trust for Historic Preservation sued. On March 31, 2026 Judge Richard Leon ruled that nothing could be built above the ground until Congress authorized it. In August an appeals court agreed, by 2 to 1. By SCOTUSblog's account the order \"had never actually gone into effect,\" because each higher court put it on hold in turn. On August 31 the Supreme Court did the same, by 5 to 4. It was not deciding whether the ballroom was legal, the majority said, only that the Trust probably had no right to sue. Three of the four who dissented wrote that the building \"is likely unlawful.\" By August 13 the government had called it \"65% complete.\""
+    ],
     "date": "2025-07-31",
     "source": "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/",
     "second_source": "https://www.npr.org/2025/08/23/nx-s1-5509554/rose-garden-paved",
+    "sources": [
+      "https://www.scotusblog.com/2026/08/supreme-court-allows-construction-on-white-house-ballroom-to-continue/",
+      "https://www.theguardian.com/us-news/2026/jul/10/washington-reflecting-pool-trump",
+      "https://nymag.com/intelligencer/article/trump-white-house-ballroom-store.html"
+    ],
     "art": "ballroom",
     "at": {
       "x": 207,
       "y": 113
     },
     "lights": ["ballroom"],
-    "steps": ["$200 million", "$300 million", "$400 million"]
+    "steps": ["$200 million", "$250 million", "$400 million"]
   },
   {
     "id": "hat-2028",
@@ -4983,10 +5345,20 @@
     "name": "TRUMP 2028 Hat",
     "place": "America",
     "year": "2025",
-    "text": "\"I'm not joking,\" you said in 2025, about a third term. The Constitution says no. In July 2026 you put this hat on at a dinner and said that you would run for a fourth. That was a joke.",
+    "what": "A red hat for a third term, from your company's store.",
+    "text": "Your company sells this hat for a third term, which the Constitution forbids. In 2025 you said: \"I'm not joking.\" In 2026 you put it on at a dinner and joked about a fourth.",
+    "story": [
+      "The 22nd Amendment to the Constitution forbids a third term as president.",
+      "On March 30, 2025, in a telephone call with NBC News, you would not rule one out. \"A lot of people want me to do it,\" you said. Had anybody shown you a plan? \"There are methods which you could do it.\" Republicans had treated such remarks before, NBC wrote, as jokes.",
+      "The hat is red, and says \"TRUMP 2028.\" The page in your company's store reads: \"The future looks bright! Rewrite the rules with the Trump 2028 high crown hat.\"",
+      "The dinner was the White House correspondents' dinner, on July 24, 2026. You called your announcement \"somewhat of a scoop.\""
+    ],
     "date": "2025-04",
     "source": "https://www.trumpstore.com/trump-2028-hat",
     "second_source": "https://www.theguardian.com/us-news/video/2026/jul/25/donald-trump-dons-trump-2028-hat-and-jokes-about-fourth-term-video",
+    "sources": [
+      "https://www.nbcnews.com/politics/donald-trump/trump-third-term-white-house-methods-rcna198752"
+    ],
     "art": "hat-2028",
     "at": {
       "x": 166,
