@@ -74,7 +74,6 @@ It comes a moment before the hands.
 
 ## In doubt
 
-- `voice/dont-settle`: the link in the game is to a later film about the Trump University case, which opens with this moment. It is not a film of the debate.
 - `voice/no-problem-guarantee`: the film is a television report about the quarrel, with the debate shown inside it.
 
 ## Sources
@@ -82,4 +81,4 @@ It comes a moment before the hands.
 - [The debate, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-eleventh-gop-debate-march-3-2016/)
 - [The film of "Look at those hands"](https://www.youtube.com/watch?v=N9QYZ6qha1s)
 - [The report with "I guarantee"](https://www.youtube.com/watch?v=Ve6I92hEozo)
-- [The film with "I don't settle"](https://www.youtube.com/watch?v=iji5PV9vG04)
+- [The recording of the debate, with "I don't settle"](https://www.youtube.com/watch?v=EfZ1GWehTNA)

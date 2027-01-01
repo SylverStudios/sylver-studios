@@ -30,10 +30,6 @@ The noise, he says, usually makes him think of money.
 
 > Trump: I love that sound. Other people don't like it. I love it, Josh. I think when I hear that sound, it reminds me of money. In this case, it reminds me of lack of money because I'm paying for it, so it's the opposite. But it's going to be one of the most beautiful ballrooms anywhere in the world and it's going to be able to take care of tremendous things -- when you have, as an example, I'm going to see President Xi in two weeks.
 
-## In doubt
-
-- The game starts the clip at 56 seconds of the film. By the captions he says it at 47.
-
 ## Sources
 
 - [The lunch, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-lunch-republican-senators-rose-garden-october-21-2025/)

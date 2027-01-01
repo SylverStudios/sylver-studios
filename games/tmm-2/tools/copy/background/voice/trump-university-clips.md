@@ -58,6 +58,6 @@ It is the sentence around the one in the game.
 ## Sources
 
 - [The video](https://www.youtube.com/watch?v=BvaaeHP9xtQ)
-- [The documentary that the game links to](https://www.youtube.com/watch?v=fumBqzNthkU)
+- [A later documentary with the same words](https://www.youtube.com/watch?v=fumBqzNthkU)
 - [CNN, May 27, 2016, on what he said under oath](https://www.cnn.com/2016/05/27/news/trump-university)
 - [CNN, November 18, 2016, on the settlement](https://www.cnn.com/2016/11/18/news/trump-university-settlement)
