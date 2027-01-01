@@ -5,11 +5,11 @@ export type Doze = (typeof DOZE_FRAMES)[number];
 
 /** How he nods off: what he looks like with so many seconds left before he is asleep. */
 const NODS: ReadonlyArray<readonly [seconds: number, frame: Doze]> = [
-  [1.9, "dip"],
-  [4.2, "nod"],
-  [6.2, "yawn"],
-  [8.2, "low"],
-  [10, "droop"],
+  [3.8, "dip"],
+  [8.4, "nod"],
+  [12.4, "yawn"],
+  [16.4, "low"],
+  [20, "droop"],
 ];
 
 /** Null while he is wide awake. */

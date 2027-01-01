@@ -4,6 +4,8 @@ import type { GameState } from "../../../src/economy/economy.ts";
 import { deserialize } from "../../../src/economy/save.ts";
 import type { Rect } from "../../../src/layout.ts";
 import { reading } from "../../../src/mechanics/reading/model.ts";
+import { rowsOf } from "../../../src/mechanics/works/offers.ts";
+import { groupsOf, thingOf } from "../../../src/mechanics/works/things.ts";
 import type { GameScene } from "../../../src/scene.ts";
 import type { TipSpot } from "../../../src/ui/tips.ts";
 import { NOW } from "../../pictures/now.ts";
@@ -69,6 +71,19 @@ export class Actor {
       return reading.put(state, { news: [{ id, paid, n }], told: n });
     });
     await this.play(0.4);
+  }
+
+  /** Brings the row of a thing into sight, on whichever tab of the shop it is. */
+  async bring(which: string): Promise<void> {
+    const { group } = thingOf(which);
+    const tab = groupsOf(this.state.era).indexOf(group);
+    const row = rowsOf(this.state, group).findIndex(({ thing }) => thing.id === which);
+    const shop = this.scene["shop"];
+    if (shop.tab !== tab) {
+      shop["show"](tab);
+    }
+    shop.bring(tab, row);
+    await this.play(0.6);
   }
 
   /** Presses a point of the game with the mouse. */

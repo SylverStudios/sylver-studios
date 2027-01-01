@@ -5,7 +5,7 @@ import type { PlayerId } from "../../tools/simulate/roster.ts";
 import { PLAYED } from "../mechanics/works/balance.ts";
 
 const SEEDS = [1, 2, 3, 4];
-const PLAYERS = ["good", "as-he-did", "hopeless", "in-order", "only-new"] as const;
+const PLAYERS = ["good", "as-he-did", "hopeless", "in-order", "only-new", "ignores"] as const;
 
 const mean = (all: ReadonlyArray<number>): number =>
   all.reduce((sum, each) => sum + each, 0) / all.length;
@@ -27,18 +27,25 @@ test(
       // In the red there is nothing he can buy.
       expect(each.dull).toBeLessThan(150);
       each.eras.forEach((one) => {
-        expect(one.minutes).toBeGreaterThan(2.5);
-        expect(one.minutes).toBeLessThan(hopeless.includes(each) ? 22 : 15);
+        expect(one.minutes).toBeGreaterThan(5);
+        expect(one.minutes).toBeLessThan(hopeless.includes(each) ? 45 : 27);
       });
     }
+    // An hour and three quarters, or thereabouts.
+    expect(minutes(shrewd)).toBeGreaterThan(90);
+    expect(minutes(shrewd)).toBeLessThan(120);
     expect(minutes(shrewd)).toBeLessThan(minutes(hopeless));
     expect(minutes(shrewd)).toBeLessThan(minutes(asHeDid));
     const careless = minutes(by("in-order"));
-    // It is about 17% over ten games.
-    expect(careless / minutes(shrewd)).toBeGreaterThan(1.08);
+    // It is about 25% over ten games.
+    expect(careless / minutes(shrewd)).toBeGreaterThan(1.12);
+    // Cronies are worth having, and whoever never hires one is not left behind.
+    const alone = minutes(by("ignores")) / minutes(shrewd);
+    expect(alone).toBeGreaterThan(1.1);
+    expect(alone).toBeLessThan(1.5);
     const never = by("only-new");
     PLAYED.forEach(({ id }, i) => {
-      expect(era(never, i) / era(shrewd, i), id).toBeLessThan(2.1);
+      expect(era(never, i) / era(shrewd, i), id).toBeLessThan(1.7);
     });
   },
 );

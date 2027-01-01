@@ -2,10 +2,24 @@ import { literal, object, optional, picklist, record, string } from "valibot";
 import type { InferOutput } from "valibot";
 import type { Piece } from "./reader.ts";
 
+/** A real quote to stand where another one does, with all that the game keeps about it. */
+const SWAP = object({
+  text: string(),
+  date: string(),
+  source: string(),
+  second_source: optional(string()),
+  platform: optional(string()),
+  /** Which end of it was cut off, for the ticker. */
+  cut: optional(string()),
+});
+export type Swap = InferOutput<typeof SWAP>;
+
 const MARK = object({
   /** What it said when he wrote this. */
   was: string(),
   text: optional(string()),
+  /** The other quote that he picked. */
+  pick: optional(SWAP),
   status: optional(picklist(["flagged", "done"])),
   note: optional(string()),
 });
@@ -50,3 +64,7 @@ export function wrongWith(
     ...strange.map((hole) => `The game has nothing to put in place of ${hole}.`),
   ].filter((each) => typeof each === "string");
 }
+
+/** Whether a piece is the words of the quote that a note names, and not their day or who said them. */
+export const isQuoteOf = (name: string, piece: string): boolean =>
+  [name, `${name}/text`, `${name}/quote`].includes(piece);

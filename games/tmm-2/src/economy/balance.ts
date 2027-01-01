@@ -1,26 +1,25 @@
-export interface Denomination {
-  id: string;
-  name: string;
-  value: number;
-  price: number;
-  kind: "coin" | "bill";
-}
-
-export const DENOMINATIONS: ReadonlyArray<Denomination> = [
-  { id: "penny", name: "Penny", value: 0.01, price: 0, kind: "coin" },
-  { id: "nickel", name: "Nickel", value: 0.05, price: 1.5, kind: "coin" },
-  { id: "dime", name: "Dime", value: 0.1, price: 6.99, kind: "coin" },
-  { id: "quarter", name: "Quarter", value: 0.25, price: 18.99, kind: "coin" },
-  { id: "dollar", name: "$1 bill", value: 1, price: 58, kind: "bill" },
-  { id: "five", name: "$5 bill", value: 5, price: 350, kind: "bill" },
-  { id: "ten", name: "$10 bill", value: 10, price: 1000, kind: "bill" },
-  { id: "twenty", name: "$20 bill", value: 20, price: 2899.99, kind: "bill" },
-  { id: "fifty", name: "$50 bill", value: 50, price: 21_000, kind: "bill" },
-  { id: "hundred", name: "$100 bill", value: 100, price: 54_000, kind: "bill" },
+/**
+ * What the money that flies about looks like, in the order of the frames of `money.png`. It changes silently
+ * once he has made this much in all, so that every one of them has its turn in an ordinary game. The coin and
+ * the bill with him on them are for the Second Term.
+ */
+export const MONEY: ReadonlyArray<{ name: string; from: number; isCoin?: true }> = [
+  { name: "penny", from: 0, isCoin: true },
+  { name: "nickel", from: 20, isCoin: true },
+  { name: "dime", from: 2000, isCoin: true },
+  { name: "quarter", from: 50_000, isCoin: true },
+  { name: "$1 bill", from: 2e6 },
+  { name: "$5 bill", from: 2e8 },
+  { name: "$10 bill", from: 5e9 },
+  { name: "$20 bill", from: 1e11 },
+  { name: "$50 bill", from: 2e12 },
+  { name: "$100 bill", from: 5e16 },
+  { name: "Trump coin", from: 1e20, isCoin: true },
+  { name: "$250 bill", from: 1e23 },
 ];
 
-/** With each new era a click also pays this much more of a second's income. */
-export const CLICK_SHARE = 0.02;
+/** A click pays a cent and this share of what he makes in a second, in every era. */
+export const CLICK = { cent: 0.01, share: 0.03 };
 
 /** There is no more money than this. It is where the names for it end, in `format.ts`. */
 export const ALL_THE_MONEY = 9.99e65;

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { after, afterEach, before, test as declare } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
-import { MOMENT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
+import { MOMENT_KINDS, RECEIPT_KINDS } from "../src/mechanics/reading/moment-kinds.ts";
 import { launch, serve } from "../tools/pictures/browser.ts";
 import { SCENES } from "../tools/pictures/scenes.ts";
 import { shoot } from "../tools/pictures/shoot.ts";
@@ -224,7 +224,7 @@ const dock = (page, id) =>
 /** A game that has drawn its luck. */
 const begun = { works: { seed: 7 } };
 
-/** Father has done this many of the 120 seconds before he turns. */
+/** Father has done this many of the 240 seconds before he turns. */
 const fredAt = (served, more = {}) => ({
   version: 1,
   savedAt: Date.now(),
@@ -276,7 +276,7 @@ const flying = (page) =>
   });
 
 const firesFred = async (reducedMotion) => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(121), {
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(241), {
     reducedMotion,
   });
   await page.keyboard.press("Enter");
@@ -332,9 +332,8 @@ for (const [how, viewport, options] of [
       const { price, perk } = (await room(page))[second];
       assert.match(perk, /[+-]\d+%$/, "what hiring them gives is on the silhouette");
       await press(price);
-      const { working, cash } = await savedState(page);
+      const { working } = await savedState(page);
       assert.deepEqual(working, ["fred-trump", second]);
-      assert.ok(cash < 500);
       const at = (await room(page))[second];
       assert.equal(at.perk, perk, "and that is what they do");
       await press(at.price);
@@ -358,7 +357,7 @@ for (const [how, viewport, options] of [
 }
 
 test("somebody left too long flips, and takes it all back", { timeout: 90_000 }, async () => {
-  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(147));
+  const { page, errors, context } = await openStill({ width: 1280, height: 720 }, fredAt(282));
   await page.keyboard.press("Enter");
   const { cash, gone } = await until(page, (state) => state.working.length === 0);
   assert.deepEqual(gone, [{ id: "fred-trump", how: "left" }]);
@@ -384,7 +383,7 @@ test("a card says who turns up with something he buys, and goes by itself", asyn
   await play(page, 1);
   assert.equal(await arrived(), "", "nobody is new in a save that has just been read");
   assert.equal((await savedState(page)).working.length, 1);
-  await page.keyboard.press("1");
+  await page.keyboard.press("3");
   const seen = [];
   for (let i = 0; i < 80; i++) {
     await play(page, 0.5);
@@ -417,10 +416,10 @@ test("that card waits for him when he falls asleep", { timeout: 90_000 }, async 
   const onIt = [820, 400];
   await page.keyboard.press("Enter");
   await play(page, 1);
-  await page.keyboard.press("1");
+  await page.keyboard.press("3");
   await page.mouse.move(...onIt);
-  await play(page, 40);
-  assert.ok((await savedState(page)).idle > 29.9, "a mouse that lies on it keeps nobody awake");
+  await play(page, 125);
+  assert.ok((await savedState(page)).idle > 119.9, "a mouse that lies on it keeps nobody awake");
   assert.equal(await arrived(), "abe-beame");
   await page.mouse.click(...onIt);
   await play(page, 15);
@@ -452,18 +451,16 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
   const tall = {
     viewport: { width: 390, height: 760 },
     scale: 1,
-    label: [85, 440],
-    middle: [100, 494],
-    entertain: [142, 387],
+    label: [85, 399],
+    middle: [100, 449],
   };
   const short = {
     viewport: { width: 390, height: 664 },
     scale: 3,
-    label: [125, 453],
-    middle: [100, 502],
-    entertain: [140, 397],
+    label: [125, 409],
+    middle: [100, 457],
   };
-  for (const { viewport, scale, label, middle, entertain } of [tall, short]) {
+  for (const { viewport, scale, label, middle } of [tall, short]) {
     const { page, errors, context } = await openStill(viewport, save, { hasTouch: true, scale });
     await page.touchscreen.tap(195, 380);
     await play(page, 0.5);
@@ -471,27 +468,22 @@ test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_
       await hold(page, ...spot);
       await play(page, 0.3);
     }
-    const { mintTier, mechanics } = await savedState(page);
-    assert.deepEqual([mintTier, mechanics.works.done ?? []], [0, []], "a hold only asks");
+    const { mechanics } = await savedState(page);
+    assert.deepEqual(mechanics.works.done ?? [], [], "a hold only asks");
     assert.equal(mechanics.reading.held, true, "and need not be taught again");
     await page.touchscreen.tap(...label);
     await play(page, 0.5);
-    assert.equal((await savedState(page)).mintTier, 1, "a tap buys, label or not");
+    assert.deepEqual(
+      (await savedState(page)).mechanics.works.done,
+      ["grymes-hill"],
+      "a tap buys, label or not",
+    );
     await page.touchscreen.tap(...middle);
     await play(page, 0.5);
     assert.deepEqual(
       (await savedState(page)).mechanics.works.done,
-      ["shore-haven"],
+      ["grymes-hill", "beach-haven"],
       "and so does its middle",
-    );
-    await page.touchscreen.tap(...entertain);
-    await play(page, 0.5);
-    await page.touchscreen.tap(...label);
-    await play(page, 0.5);
-    assert.deepEqual(
-      (await savedState(page)).mechanics.works.done,
-      ["shore-haven", "convention-center"],
-      "the other tab sells what happens once",
     );
     assert.deepEqual(errors, []);
     await context.close();
@@ -736,7 +728,7 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await play(page, 0.1);
   const father = await says();
   assert.ok(father, "and it is printed");
-  await page.keyboard.press("m");
+  await page.keyboard.press("r");
   const said = await lines(2);
   for (let i = 1; i < said.length; i++) {
     const { to } = said[i - 1];
@@ -764,8 +756,6 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await context.close();
 });
 
-/** Where it stands on the map at 1280 by 720. */
-const MAR_A_LAGO = [950, 422];
 const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
 const story = (page) => page.evaluate(() => document.body.dataset.open);
 /** Everything is for sale, and he can pay for all of it. */
@@ -801,7 +791,7 @@ test("a finger moves the list for sale, and buys nothing by it", { timeout: 90_0
     ),
     { hasTouch: true },
   );
-  const [row, step] = [448, 43];
+  const [row, step] = [426, 48];
   await page.touchscreen.tap(195, 380);
   await play(page, 0.5);
   const touch = await context.newCDPSession(page);
@@ -818,24 +808,34 @@ test("a finger moves the list for sale, and buys nothing by it", { timeout: 90_0
   assert.deepEqual([moved.mechanics.works.done.length, boughtMore(moved)], [has.length, 0]);
   await page.touchscreen.tap(100, row);
   await play(page, 0.5);
-  assert.equal(boughtMore(await savedState(page)), 1, "UPGRADE is at the top now");
+  assert.equal(boughtMore(await savedState(page)), 1, "what he has is at the top now");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
 test("whoever never upgrades is brought to where that is", { timeout: 90_000 }, async () => {
+  const things = JSON.parse(
+    await readFile(new URL("../src/mechanics/works/things.json", import.meta.url)),
+  );
+  const has = things
+    .filter(({ era, kind }) => era === "casinos" && kind === "building")
+    .slice(0, 6)
+    .map(({ id }) => id);
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },
-    spree("casinos", ["harrahs-trump-plaza"]),
+    spree("casinos", has, {
+      cash: 2.2e6,
+      effects: [{ id: "x", target: "all", multiplier: 0.001, secondsLeft: 600 }],
+    }),
     { hasTouch: true, scale: 3 },
   );
   await page.touchscreen.tap(195, 380);
   await play(page, 10);
-  // Something new was here until the list moved up by a row.
-  await page.touchscreen.tap(100, 585);
+  // Something new was here until the list moved to the only thing that he can pay for.
+  await page.touchscreen.tap(100, 564);
   await play(page, 0.5);
   const { mechanics } = await savedState(page);
-  assert.deepEqual([mechanics.works.done.length, boughtMore({ mechanics })], [1, 1]);
+  assert.deepEqual([mechanics.works.done.length, boughtMore({ mechanics })], [has.length, 1]);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -846,64 +846,199 @@ test(
   async () => {
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      {
-        version: 1,
-        savedAt: Date.now(),
-        state: {
-          era: "casinos",
-          cash: 2e7,
-          lifetimeEarned: 5000,
-          clicks: 9,
-          mechanics: { visitors: { seed: 7, wait: 900 }, works: { seed: 7, quiet: 900 } },
-        },
-      },
+      { version: 1, savedAt: Date.now(), state: SCENES.moment.save },
     );
-    const ID = "thing/mar-a-lago";
+    const ID = "hired/fred-trump";
     await page.keyboard.press("Enter");
     await play(page, 1);
-    await page.keyboard.press("2");
+    await page.keyboard.press("f");
     await play(page, 1);
-    const at = await momentAt(page, ID);
-    await page.mouse.move(...at);
+    await page.mouse.move(...(await momentAt(page, ID)));
     await play(page, 20);
     assert.ok(await momentAt(page, ID), "it stays while it is pointed at");
-    await page.mouse.move(150, 420);
-    await play(page, 4.5);
-    assert.equal(await momentAt(page, ID), null, "and has no more time than it had left");
-    await page.keyboard.press("3");
-    assert.equal((await savedState(page)).mechanics.works.done.length, 2, "the shop is open");
-    await page.keyboard.press("4");
-    const { more } = (await savedState(page)).mechanics.works;
-    assert.equal(Object.values(more).length, 1, "and sells more of what he has");
-    await play(page, 1);
-    const [{ id }] = await momentsUp(page);
-    await page.mouse.click(...(await momentAt(page, id)));
+    await page.mouse.click(...(await momentAt(page, ID)));
     await play(page, 0.3);
-    assert.deepEqual([await momentAt(page, id), await story(page)], [null, ""], "a click ends it");
-    await page.keyboard.press("7");
-    await page.keyboard.press("7");
+    assert.deepEqual([await momentAt(page, ID), await story(page)], [null, ""], "a click ends it");
+    await page.keyboard.press("r");
     await play(page, 1);
-    const [, last] = await momentsUp(page);
-    await page.mouse.click(...last.more);
+    const [{ id, more }] = await momentsUp(page);
+    await page.mouse.click(...more);
     await play(page, 20);
-    assert.equal(await story(page), last.id, "MORE opens it, and it stays while it is open");
-    const inSight = () => page.evaluate(() => document.body.dataset.moments);
-    assert.equal(await inSight(), "", "and nothing is half behind it");
+    assert.equal(await story(page), id, "MORE opens it, and it stays while it is open");
     const { clicks } = await savedState(page);
     await page.mouse.click(150, 420);
     await play(page, 0.1);
     assert.equal(await story(page), "");
     assert.equal((await savedState(page)).clicks, clicks + 1, "the press that shut it counts");
-    assert.notEqual(await inSight(), "", "what was behind it had waited");
-    await play(page, 9);
-    assert.equal(await inSight(), "", "and goes by itself");
-    await page.mouse.click(...MAR_A_LAGO);
-    await play(page, 0.1);
-    assert.equal(await story(page), ID, "the map tells it again");
     assert.deepEqual(errors, []);
     await context.close();
   },
 );
+
+/** What is on the strip of receipts, the one he reads first, and where the ends of its foot are on the page once it hangs still. */
+const stripOf = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const zoom = canvas.getBoundingClientRect().width / canvas.width;
+    return (document.body.dataset.strip || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((each) => {
+        const [id, ...ends] = each.split("@");
+        const [tear, more] = ends.map((end) => end.split(",").map((at) => at * zoom));
+        return { id, kind: id.split("/")[0], tear, more };
+      });
+  });
+
+test(
+  "a receipt waits to be read, goes to RECEIPTS, and makes way for the next",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { version: 1, savedAt: Date.now(), state: SCENES["receipt-full"].save },
+    );
+    const up = async () => (await stripOf(page)).map(({ id }) => id);
+    const unread = async () => (await savedState(page)).mechanics.reading.unread;
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.keyboard.press("1");
+    await play(page, 2);
+    await page.keyboard.press("0");
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("1");
+      await play(page, 1);
+    }
+    const all = await up();
+    assert.equal(all.length, 4, "three wait behind it, and no more");
+    const [, , , , last] = await unread();
+    assert.ok(!all.includes(last), "the next goes straight to RECEIPTS");
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("Space");
+      await play(page, 40);
+    }
+    assert.deepEqual(await up(), all, "none leaves by itself");
+    await page.keyboard.press("Enter");
+    await play(page, 2);
+    assert.deepEqual(await up(), all.slice(1), "ENTER tears it off");
+    assert.ok(!(await unread()).includes(all[0]), "which counts as read");
+    const { clicks } = await savedState(page);
+    await page.mouse.click(...(await stripOf(page))[0].more);
+    await play(page, 1);
+    await page.keyboard.press("Space");
+    assert.equal((await savedState(page)).clicks, clicks, "MORE opens a page over the game");
+    await page.keyboard.press("Escape");
+    await play(page, 2);
+    assert.deepEqual(await up(), all.slice(2));
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
+  "a page of RECEIPTS that is too long scrolls to its sources",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 390, height: 664 },
+      { version: 1, savedAt: Date.now(), state: SCENES["page-longest"].save },
+      { scale: 3, hasTouch: true, isMobile: true },
+    );
+    const SOURCE = [240, 495];
+    await page.evaluate(() => {
+      window.opened = [];
+      window.open = (link) => window.opened.push(link);
+    });
+    const links = () => page.evaluate(() => window.opened.length);
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+    await play(page, 0.5);
+    await page.touchscreen.tap(110, 246);
+    await play(page, 0.5);
+    await page.touchscreen.tap(...SOURCE);
+    await play(page, 0.2);
+    assert.equal(await links(), 0, "they are further down");
+    const touch = await context.newCDPSession(page);
+    const send = (type, y) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 240, y }] : [] });
+    for (let i = 0; i < 3; i++) {
+      await send("touchStart", 495);
+      for (let y = 495; y >= 295; y -= 40) {
+        await send("touchMove", y);
+        await play(page, 0.05);
+      }
+      await send("touchEnd");
+      await play(page, 1);
+    }
+    assert.equal(await links(), 0, "a finger that moves the page presses nothing on it");
+    await page.touchscreen.tap(...SOURCE);
+    await play(page, 0.2);
+    assert.equal(await links(), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+const PHONE = [
+  { width: 390, height: 664 },
+  { scale: 3, hasTouch: true, isMobile: true },
+];
+
+test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
+  const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
+  const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
+  // The X, with Wilshire Hall right under it.
+  const CROSS = [350, 152];
+  await page.keyboard.press("Enter");
+  await play(page, 3);
+  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+  await play(page, 0.5);
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.equal(await story(page), "");
+  await page.touchscreen.tap(...CROSS);
+  await play(page, 0.5);
+  assert.match(await story(page), /wilshire-hall/, "the next press is for the map");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a swipe turns to the next page, and only sideways", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await openStill(PHONE[0], unopened(), PHONE[1]);
+  const unread = async () => (await savedState(page)).mechanics.reading.unread;
+  const touch = await context.newCDPSession(page);
+  const send = (type, ...at) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at.length > 0 ? [{ x: at[0], y: at[1] }] : [],
+    });
+  const swipe = async (across, along) => {
+    await send("touchStart", 195, 380);
+    for (let i = 1; i <= 5; i++) {
+      await send("touchMove", 195 + (across * i) / 5, 380 + (along * i) / 5);
+      await play(page, 0.03);
+    }
+    await send("touchEnd");
+    await play(page, 0.8);
+  };
+  await page.keyboard.press("Enter");
+  await play(page, 1);
+  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
+  await play(page, 0.5);
+  await page.touchscreen.tap(65, 190);
+  await play(page, 0.3);
+  await page.touchscreen.tap(110, 246);
+  await play(page, 0.5);
+  assert.equal((await unread()).length, 2, "one is open");
+  await swipe(120, 0);
+  await swipe(-60, 110);
+  assert.equal((await unread()).length, 2, "none comes before it, and up or down turns nothing");
+  await swipe(-120, 20);
+  assert.deepEqual(await unread(), ["hired/fred-trump"], "the next one is open");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 /** Everything that is up: what it is, and where its MORE is on the page if it has one. */
 const momentsUp = (page) =>
@@ -925,7 +1060,7 @@ const atWork = (id, served) => ({ cronies: { [id]: { served } }, working: [id] }
 /** Where the next state to pick a fight with stands on the map at 1280 by 720. */
 const CALIFORNIA = [452, 340];
 
-/** Where each kind of moment comes from. Between them they bring up every one there is. */
+/** Where each kind of moment and receipt comes from. Between them they bring up every one there is. */
 const momentMakers = (things) => {
   const calm = { visitors: { seed: 7, wait: 900 } };
   const rich = { cash: 1e6, lifetimeEarned: 1e6, clicks: 50 };
@@ -944,8 +1079,8 @@ const momentMakers = (things) => {
   });
   return [
     {
-      state: { ...atWork("fred-trump", 130), cash: 1e6, mechanics: { ...begun, ...calm } },
-      kinds: ["honors", "first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
+      state: { ...atWork("fred-trump", 245), cash: 1e6, mechanics: { ...begun, ...calm } },
+      kinds: ["first-cent", "thing", "fired", "hired", "achievement", "unsaved"],
       steps: ["Space", "1", "f", "r", "full"],
     },
     {
@@ -968,7 +1103,7 @@ const momentMakers = (things) => {
       steps: ["1", ...Array(8).fill(""), ...Array(6).fill("Space")],
     },
     {
-      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 64, arch: 6 } }),
+      state: lastEra({ wait: 1, judges: { "kennedy-center": 999, china: 74, arch: 6 } }),
       kinds: ["tribute", "blocked", "ruled"],
       steps: ["", ...Array(9).fill("e")],
     },
@@ -977,8 +1112,9 @@ const momentMakers = (things) => {
       kinds: ["fight"],
       steps: [...Array(4).fill(""), CALIFORNIA],
     },
+    { state: SCENES["receipt-golden"].save, kinds: ["golden"], steps: ["3", ""] },
     {
-      state: { ...rich, idle: 29, mechanics: { ...begun, ...calm } },
+      state: { ...rich, idle: 119, mechanics: { ...begun, ...calm } },
       kinds: ["woken"],
       steps: ["", "Space"],
     },
@@ -998,31 +1134,7 @@ const steady = () => ({
   },
 });
 
-const PHONE = [
-  { width: 390, height: 664 },
-  { scale: 3, hasTouch: true, isMobile: true },
-];
-
-test("a press that closes a page does nothing under it", { timeout: 90_000 }, async () => {
-  const save = { version: 1, savedAt: Date.now(), state: SCENES["era-kid"].save };
-  const { page, errors, context } = await openStill(PHONE[0], save, PHONE[1]);
-  // The X, with Wilshire Hall right under it.
-  const CROSS = [350, 164];
-  await page.keyboard.press("Enter");
-  await play(page, 3);
-  await page.touchscreen.tap(...(await dock(page, "receipts")).at);
-  await play(page, 0.5);
-  await page.touchscreen.tap(...CROSS);
-  await play(page, 0.5);
-  assert.equal(await story(page), "");
-  await page.touchscreen.tap(...CROSS);
-  await play(page, 0.5);
-  assert.match(await story(page), /wilshire-hall/, "the next press is for the map");
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async () => {
+test("MORE on every kind of moment or receipt opens its story", { timeout: 300_000 }, async () => {
   const things = JSON.parse(
     await readFile(new URL("../src/mechanics/works/things.json", import.meta.url), "utf8"),
   );
@@ -1051,13 +1163,16 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
       }
       for (let i = 0; i < 4; i++) {
         await play(page, 0.6);
-        for (const { id, kind } of await momentsUp(page)) {
+        const receipts = (await stripOf(page)).filter(({ more }) => more);
+        for (const { id, kind } of [...(await momentsUp(page)), ...receipts]) {
           if (seen.has(kind)) {
             continue;
           }
           // It flies in from its thing, and is printed again with what he says. Then MORE stands still.
           await play(page, 0.3);
-          const now = (await momentsUp(page)).find((each) => each.id === id);
+          const now = [...(await momentsUp(page)), ...(await stripOf(page))].find(
+            (each) => each.id === id,
+          );
           if (!now) {
             continue;
           }
@@ -1068,11 +1183,10 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
           await page.mouse.click(...now.more);
           await play(page, 0.3);
           const opened = await page.evaluate(() => document.body.dataset.open);
-          if (kind === "honors") {
-            assert.equal(await cardUp(page), "", "nothing else came up");
+          if (RECEIPT_KINDS.includes(kind)) {
             const { clicks } = await savedState(page);
             await page.keyboard.press("Space");
-            assert.equal((await savedState(page)).clicks, clicks, "all of them are on a page");
+            assert.equal((await savedState(page)).clicks, clicks, `MORE on ${id} opens its page`);
           } else {
             assert.equal(opened, id, `MORE on ${id}`);
           }
@@ -1085,7 +1199,11 @@ test("MORE on every kind of moment opens its story", { timeout: 300_000 }, async
     await context.close();
   }
   const bare = MOMENT_KINDS.filter((kind) => seen.get(kind) === false);
-  assert.deepEqual(new Set(seen.keys()), new Set(MOMENT_KINDS), "every kind came up");
+  assert.deepEqual(
+    new Set(seen.keys()),
+    new Set([...MOMENT_KINDS, ...RECEIPT_KINDS]),
+    "every kind came up",
+  );
   assert.deepEqual(bare, ["first-cent", "woken", "unsaved"], "these have nothing more to say");
 });
 
@@ -1125,7 +1243,6 @@ test("pointing at things leaves the names on the map alone", { timeout: 90_000 }
     receipts: (await dock(page, "receipts")).at,
     "the dock": [214, 650],
     "a row of the shop": [1110, 180],
-    "a tab": [1200, 26],
     "a crony": [520, 580],
     "a chair": [712, 600],
     "a thing on the map": [635, 440],
@@ -1197,7 +1314,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await open(
       { width: 390, height: 664 },
-      { ...save, state: { ...save.state, idle: 28 } },
+      { ...save, state: { ...save.state, idle: 118 } },
       { hasTouch: true, isMobile: true },
     );
     await page.keyboard.press("Enter");
@@ -1207,10 +1324,11 @@ test(
     await page.touchscreen.tap(...at);
     await play(page, 30);
     await page.keyboard.press("Escape");
-    await page.keyboard.press("m");
+    await page.keyboard.press("1");
     await play(page, 6);
     const later = await savedState(page);
-    assert.deepEqual([later.cash, later.mintTier], [asleep.cash, asleep.mintTier], "nothing moves");
+    const [now, then] = [later, asleep].map(({ cash, mechanics }) => [cash, mechanics.works.done]);
+    assert.deepEqual(now, then, "nothing moves");
     assert.equal(await momentAt(page, "woken"), null);
     await page.touchscreen.tap(285, 480);
     await play(page, 1);
@@ -1229,7 +1347,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      { ...save, state: { ...save.state, idle: 25 } },
+      { ...save, state: { ...save.state, idle: 115 } },
     );
     const row = [1100, 130];
     const cursor = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
@@ -1274,8 +1392,8 @@ test(
       "the bar works",
     );
     const { idle, clicks } = await savedState(page);
-    // Waking would start it from zero. Asleep, rounding may leave it a hair under 30.
-    assert.ok(idle > 29.99, `and wakes nobody: ${idle}`);
+    // Waking would start it from zero. Asleep, rounding may leave it a hair under 120.
+    assert.ok(idle > 119.99, `and wakes nobody: ${idle}`);
     assert.equal(clicks, save.state.clicks);
     await page.mouse.move(...row);
     await page.keyboard.press("Space");
@@ -1293,7 +1411,7 @@ test(
     const save = unopened();
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      { ...save, state: { ...save.state, idle: 25 } },
+      { ...save, state: { ...save.state, idle: 115 } },
     );
     const shown = () =>
       page.evaluate(() => ({
@@ -1313,7 +1431,7 @@ test(
     await play(page, 1);
     const [, x, y] = (await shown()).moments.match(eyes).map(Number);
     await page.mouse.move(x * 2 + 40, y * 2 + 20);
-    await play(page, 60);
+    await play(page, 125);
     assert.match((await shown()).moments, eyes, "a moment waits");
     assert.equal(await isLit(x * 2 + 6, y * 2 + 6), false, "in the dark");
     await page.keyboard.press("Space");
@@ -1326,7 +1444,7 @@ test(
     await page.mouse.click(620, 408);
     await play(page, 1);
     assert.equal(await isLit(...STORY), true);
-    await play(page, 40);
+    await play(page, 125);
     assert.equal(await isLit(...STORY), false, "a story is as dark as the rest");
     await page.mouse.click(1100, 650);
     await play(page, 0.1);
@@ -1360,7 +1478,7 @@ test("he is asleep when a game is opened again, with nobody over his head", asyn
   const { data, width } = PNG.sync.read(await page.screenshot({ scale: "css" }));
   // His forehead and his hair, right under whoever is at the door.
   const dots = Array.from({ length: 60 * 32 }, (_, i) => {
-    const at = ((398 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
+    const at = ((377 + Math.floor(i / 60)) * width + 250 + (i % 60)) * 4;
     return data[at] > 150 && data[at] - data[at + 2] > 60;
   });
   const his = dots.filter(Boolean).length / dots.length;
@@ -1564,16 +1682,16 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   await reopened(page);
   await page.keyboard.press("Enter");
   await play(page, 1);
-  await page.keyboard.press("1");
+  await page.keyboard.press("3");
   assert.deepEqual((await savedState(page)).mechanics.works.done, [], "nothing without the money");
   for (let i = 0; i < 5; i++) {
     await page.mouse.click(150, 420);
   }
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 105; i++) {
     await page.keyboard.press("Space");
   }
-  assert.equal((await savedState(page)).clicks, 60);
-  await page.keyboard.press("1");
+  assert.equal((await savedState(page)).clicks, 110);
+  await page.keyboard.press("3");
   const paid = await savedState(page);
   assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);
   assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
@@ -1683,17 +1801,24 @@ test(
     timeout: 90_000,
   },
   async () => {
+    const { state } = deciding;
+    const { works } = state.mechanics;
+    const cheaper = ["grymes-hill", "trump-village", "sunnyside-towers", "wilshire-hall"];
+    const mechanics = {
+      ...state.mechanics,
+      works: { ...works, done: [...works.done, ...cheaper] },
+    };
     const { page, errors, context } = await openStill(
       { width: 1280, height: 720 },
-      { ...deciding, savedAt: Date.now() },
+      { version: 1, savedAt: Date.now(), state: { ...state, mechanics } },
     );
     await page.keyboard.press("Enter");
     await play(page, 0.3);
-    await page.keyboard.press("7");
+    await page.keyboard.press("3");
     const announced = [];
     for (let i = 0; i < 70 && (await cardUp(page)) !== "dilemma"; i++) {
       await play(page, 0.1);
-      announced.push(...(await momentsUp(page)).map(({ id }) => id));
+      announced.push(...(await stripOf(page)).map(({ id }) => id));
     }
     assert.equal(await cardUp(page), "dilemma");
     assert.ok(!announced.includes("thing/convention-center"), "nothing announces the card");
@@ -1702,11 +1827,9 @@ test(
     await play(page, 1);
     const asked = await savedState(page);
     assert.equal(asked.mechanics.works.open.thing, "convention-center");
-    await page.keyboard.press("m");
     await page.keyboard.press("3");
     await page.keyboard.press("f");
     const held = await savedState(page);
-    assert.equal(held.mintTier, asked.mintTier);
     assert.deepEqual(held.cronies, asked.cronies);
     assert.deepEqual(held.mechanics.works.done, asked.mechanics.works.done);
     await play(page, 20);
@@ -1730,8 +1853,9 @@ test(
     await play(page, 1);
     assert.equal((await savedState(page)).mechanics.works.open, null);
     assert.notEqual(await cardUp(page), "dilemma");
-    await page.keyboard.press("m");
-    assert.equal((await savedState(page)).mintTier, asked.mintTier + 1, "the shop is open again");
+    await page.keyboard.press("1");
+    const { done } = (await savedState(page)).mechanics.works;
+    assert.ok(done.length > asked.mechanics.works.done.length, "the shop is open again");
     assert.deepEqual(errors, []);
     await context.close();
   },

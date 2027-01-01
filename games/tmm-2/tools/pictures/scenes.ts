@@ -1,4 +1,5 @@
 import type { EraId } from "../../src/economy/eras.ts";
+import type { Rect } from "../../src/layout.ts";
 import type { Game, Seen } from "./game.ts";
 import { bought, halfway } from "./staging.ts";
 import type { Save } from "./staging.ts";
@@ -8,6 +9,8 @@ export interface Scene {
   about: string;
   /** What he starts from. Null is somebody who has never played. */
   save: Save | null;
+  /** Words of the game, and what it says in place of them, for what nobody has written yet. */
+  says?: readonly [was: string, now: string];
   /** From the opening card to the moment itself. Unless given, he presses it away and looks around for a second. */
   steps?: (game: Game) => Promise<void>;
   /** Whether that is really what came up. The era is looked at anyway. */
@@ -60,6 +63,67 @@ const served = (era: EraId, thing: string, about: string): Scene => ({
   shows: (seen) => seen.card,
 });
 
+/** The curtain that falls on one era and opens the next, with all of its words on it. */
+const curtain = (last: EraId, next: EraId): Scene => ({
+  about: `The curtain between ${last} and ${next}`,
+  save: halfway(last, { mechanics: { works: { done: bought(last), ending: 0.5 } } }),
+  async steps(game) {
+    await game.press("Enter");
+    await game.until(({ state }) => state.era === next);
+    await game.play(1.6);
+  },
+  shows: ({ state }) => state.era === next,
+});
+
+/** Everything of an era but its last thing is his. The first of these has had its golden upgrade, the next two have theirs on offer, and the last needs one more. He can pay for the third. What he has lost would only be in between. */
+const golden = (
+  era: EraId,
+  [had, dear, fair, next]: readonly [string, string, string, string],
+  cash: number,
+  more: Save = {},
+  lost = "",
+): Scene => ({
+  about: `Golden upgrades, before, on offer and after, in ${era}`,
+  save: halfway(era, {
+    cash,
+    ...more,
+    mechanics: {
+      works: {
+        done: bought(era, 1),
+        more: { [dear]: 2, [fair]: 2, [had]: 2, [next]: 1 },
+        upgraded: [had],
+        shares: lost ? { [lost]: 0 } : {},
+      },
+    },
+  }),
+  shows: nothingUp,
+});
+
+/** Every case that can make him infamous, and he has lost them all. */
+const LOST = [
+  "georgia",
+  "187",
+  "boxes",
+  "company",
+  "tuesday",
+  "bathroom",
+  "mug-shot",
+  "apartment",
+  "34-counts",
+].map((id) => ({ thing: `case-${id}`, answer: 1, outcome: 0 }));
+
+/** Halfway through an era, with another tab of the shop open. */
+const tab = (era: EraId, name: string, turns: number): Scene => ({
+  about: `The tab ${name} halfway through ${era}`,
+  save: halfway(era),
+  async steps(game) {
+    await start(game);
+    await game.press("0", turns);
+    await game.play(1);
+  },
+  shows: nothingUp,
+});
+
 const barPage = (id: Parameters<Game["open"]>[0], about: string): Scene => ({
   about,
   save: halfway("second-term"),
@@ -70,6 +134,92 @@ const barPage = (id: Parameters<Game["open"]>[0], about: string): Scene => ({
   shows: nothingUp,
 });
 
+/** Nothing has happened to him yet that he would be told about. */
+const UNTOLD = { seen: [], book: [], unread: [] };
+const NOBODY = halfway("trust-fund-kid", {
+  cash: 1e6,
+  working: [],
+  cronies: {},
+  mechanics: { reading: UNTOLD, works: { quiet: 1e6 } },
+});
+
+/** What he has yet to buy for the receipts. The jet is on the first tab, and the rest come one after another at the top of the second. */
+const PICKED = new Set([
+  "jet",
+  "photo-book",
+  "trading-cards",
+  "the-suit",
+  "sneakers",
+  "fight-shoes",
+  "watch",
+  "bible",
+]);
+const buysNext = (more: { quiet: number; waiting?: ReadonlyArray<string> }): Save =>
+  halfway("exile", {
+    cash: 1e23,
+    mechanics: {
+      reading: UNTOLD,
+      works: { done: bought("election-2024", 1).filter((id) => !PICKED.has(id)), ...more },
+    },
+  });
+/** So many things bought, and so many of them on the strip when the picture is taken. */
+const receipts = (
+  about: string,
+  buys: number,
+  left: number,
+  then: (game: Game) => Promise<void> = async () => {},
+): Scene => ({
+  about,
+  save: buysNext({ quiet: 1e6 }),
+  async steps(game) {
+    await start(game);
+    for (let i = 0; i < buys; i++) {
+      if (i === 1) {
+        await game.press("0");
+      }
+      await game.press("1");
+      await game.play(i === 0 ? 1.6 : 0.5);
+    }
+    await game.play(1);
+    await then(game);
+  },
+  shows: ({ strip }) => strip.length === left,
+});
+
+/** The end of what the longest page in RECEIPTS says first. */
+const LAST = "Then you explained the message.";
+/** That page, with its first text told so many times over. */
+const page = (about: string, times: number, then: (game: Game) => Promise<void>): Scene => {
+  const id = "decision/the-jacket/1/1";
+  return {
+    about,
+    save: halfway("second-term", {
+      mechanics: { reading: { ...UNTOLD, book: [{ id, paid: 0 }], unread: [id] } },
+    }),
+    ...(times > 1 && {
+      says: [LAST, Array.from({ length: times }, () => `${LAST} ${TOLD}`).join(" ")] as const,
+    }),
+    async steps(game) {
+      await start(game);
+      await game.open("receipts");
+      const { x, y } = cardIn(game);
+      await game.tap({ x: x + 60, y: y + 86, width: 0, height: 0 });
+      await game.play(0.5);
+      await then(game);
+    },
+    // Nothing is new once the page has been open.
+    shows: ({ state }) => JSON.stringify(state.mechanics["reading"]).includes('"unread":[]'),
+  };
+};
+const TOLD =
+  "On Friday you said that you could not do it through an executive order. On Wednesday you did it through an executive order.";
+/** The card that a page of the bar is on. */
+const cardIn = ({ size: { width, height, ratio, scale } }: Game): Rect => {
+  const [across, tall] = [(width * ratio) / scale, (height * ratio) / scale];
+  const card = { width: Math.min(420, across - 12), height: Math.min(300, tall - 12) };
+  return { ...card, x: (across - card.width) / 2, y: (tall - card.height) / 2 };
+};
+
 /** Every scene there is, by its name. `--list` prints them, and the README says how to add one. */
 export const SCENES = {
   "era-kid": rests("trust-fund-kid", "Trust-Fund Kid"),
@@ -78,6 +228,15 @@ export const SCENES = {
   "era-first-term": rests("first-term", "First Term"),
   "era-exile": rests("exile", "Exile"),
   "era-second-term": rests("second-term", "Second Term"),
+
+  "tab-casinos-showbiz": tab("casinos", "SHOWBIZ", 1),
+  "tab-apprentice-brand": tab("apprentice", "BRAND", 1),
+  "tab-first-term-grifts": tab("first-term", "GRIFTS", 1),
+  "tab-first-term-stunts": tab("first-term", "STUNTS", 2),
+  "tab-exile-merch": tab("exile", "MERCH", 1),
+  "tab-exile-campaign": tab("exile", "CAMPAIGN", 2),
+  "tab-second-term-grifts": tab("second-term", "GRIFTS", 1),
+  "tab-second-term-stunts": tab("second-term", "STUNTS", 2),
 
   welcome: {
     about: "The opening card of a new game, before the curtain",
@@ -101,31 +260,50 @@ export const SCENES = {
     },
     shows: ({ state }) => state.clicks === 5,
   },
-  curtain: {
-    about: "The curtain between two eras",
-    save: halfway("casinos", { mechanics: { works: { done: bought("casinos"), ending: 0.5 } } }),
-    async steps(game) {
-      await game.press("Enter");
-      await game.until(({ state }) => state.era === "apprentice");
-      await game.play(1.6);
-    },
-    shows: ({ state }) => state.era === "apprentice",
-  },
+  "curtain-casinos": curtain("trust-fund-kid", "casinos"),
+  "curtain-apprentice": curtain("casinos", "apprentice"),
+  "curtain-first-term": curtain("apprentice", "first-term"),
+  "curtain-exile": curtain("first-term", "exile"),
+  "curtain-second-term": curtain("exile", "second-term"),
   "last-page": {
     about: "The page at the end of the game",
     save: halfway("second-term", {
-      mechanics: { works: { done: bought("second-term"), won: 3000, best: 2900 } },
+      mechanics: { works: { done: bought("second-term"), won: 6300, best: 6200 } },
     }),
     steps: (game) => start(game, 6),
-    shows: ({ state }) => state.mechanics["works"]?.["won"] === 3000,
+    shows: ({ state }) => state.mechanics["works"]?.["won"] === 6300,
   },
 
+  nodding: {
+    about: "He is about to nod off",
+    save: halfway("casinos", { idle: 109 }),
+    steps: (game) => start(game, 5),
+    shows: ({ state }) => state.idle >= 108 && state.idle < 120,
+  },
+  "nodding-aloud": {
+    about: "He said something just before he began to nod off",
+    save: halfway("casinos", { idle: 21 }),
+    async steps(game) {
+      await start(game, 60);
+      await game.until(({ says }) => says !== "", 40);
+      await game.until(({ state }) => state.idle > 101);
+    },
+    shows: ({ state, says }) => says !== "" && state.idle > 100,
+  },
   asleep: {
     about: "He has fallen asleep",
-    save: halfway("second-term", { idle: 25 }),
+    save: halfway("second-term", { idle: 115 }),
     steps: (game) => start(game, 12),
     // Awake he would have counted on.
-    shows: ({ state }) => state.idle < 35,
+    shows: ({ state }) => state.idle < 125,
+  },
+  "money-longest": {
+    about: "The longest that everything about his money gets, fame and infamy with it",
+    save: halfway("exile", {
+      cash: 8.8888e17,
+      mechanics: { works: { done: bought("exile", 1), answers: LOST } },
+    }),
+    shows: ({ state }) => state.cash > 1e17,
   },
   "in-the-red": {
     about: "He owes money",
@@ -182,41 +360,117 @@ export const SCENES = {
   case: served("exile", "case-boxes", "A card with a case that is served on him"),
 
   moment: {
-    about: "He has just bought something, and the map says so",
-    save: halfway("casinos", { cash: 1e12 }),
+    about: "He has just hired somebody, and the row says so",
+    save: NOBODY,
     async steps(game) {
       await start(game);
-      await game.press("2");
+      await game.press("f");
       await game.until(({ moments }) => moments.length > 0);
       await game.play(1);
     },
-    shows: ({ moments }) => moments.some((id) => id.startsWith("thing/")),
-  },
-  moments: {
-    about: "Several things have happened at once",
-    save: halfway("second-term", { cash: 1e30 }),
-    async steps(game) {
-      await start(game);
-      for (const key of ["1", "2", "3"]) {
-        await game.press(key);
-        await game.play(0.7);
-      }
-      await game.play(1);
-    },
-    shows: ({ moments }) => moments.length >= 2,
+    shows: ({ moments }) => moments.includes("hired/fred-trump"),
   },
   story: {
     about: "MORE on a moment has opened its story",
-    save: halfway("casinos", { cash: 1e12 }),
+    save: NOBODY,
     async steps(game) {
       await start(game);
-      await game.press("2");
+      await game.press("f");
       await game.until(({ moments }) => moments.length > 0);
       await game.play(1);
-      const [moment = ""] = (await game.seen()).moments;
-      await game.more(moment);
+      await game.more("hired/fred-trump");
     },
-    shows: ({ story }) => story.startsWith("thing/"),
+    shows: ({ story }) => story === "hired/fred-trump",
+  },
+
+  "receipt-none": receipts("The printer with nothing in it", 0, 0),
+  "receipt-one": receipts("A receipt, and nothing behind it", 1, 1),
+  "receipt-three": receipts("Two more wait behind it", 3, 3),
+  "receipt-full": receipts("Three more wait behind it, so the printer is full", 4, 4),
+  "receipt-away": receipts(
+    "One that found it full is on its way to RECEIPTS",
+    4,
+    4,
+    async (game) => {
+      await game.press("1");
+      await game.play(0.45);
+    },
+  ),
+  "receipt-torn": receipts("He has torn one off, and it is on its way", 3, 2, async (game) => {
+    await game.press("Enter");
+    await game.play(0.7);
+  }),
+  "receipt-longest": receipts("The longest one, with three behind it", 4, 4, async (game) => {
+    while ((await game.seen()).strip[0] !== "thing/fight-shoes") {
+      await game.press("Enter");
+      await game.play(2);
+      await game.press("1");
+      await game.play(1);
+    }
+    await game.play(1);
+  }),
+  "receipt-rests": receipts("Four of them, a minute later", 4, 4, async (game) => {
+    // One press keeps him awake.
+    await game.play(30);
+    await game.press("Space");
+    await game.play(30);
+  }),
+  "receipt-asleep": receipts("He is asleep, and it waits in the dark", 1, 1, (game) =>
+    game.play(124),
+  ),
+  "receipt-golden": {
+    ...golden(
+      "casinos",
+      ["trump-world-tower", "gm-building", "40-wall-street", "the-727"],
+      1e12,
+      {},
+      "worlds-fair",
+    ),
+    about: "What a golden upgrade was",
+    async steps(game) {
+      await start(game);
+      for (const key of "1234567") {
+        if ((await game.seen()).strip.length === 0) {
+          await game.press(key);
+          await game.play(0.3);
+        }
+      }
+      await game.play(2);
+    },
+    shows: ({ strip }) => strip[0]?.startsWith("golden/") ?? false,
+  },
+  "receipt-card": {
+    ...receipts("A decision has sent the paper up into the printer", 1, 1, async (game) => {
+      await game.until(({ card: up }) => up);
+      await game.play(1);
+    }),
+    save: buysNext({ waiting: ["ticker"], quiet: 6 }),
+  },
+  "receipt-more": receipts("MORE on a receipt has opened its page in RECEIPTS", 1, 0, (game) =>
+    game.file(),
+  ),
+  "page-longest": page("The longest page there is in RECEIPTS", 1, async () => {}),
+  "page-long": page("A page in RECEIPTS that is several times as long", 9, async () => {}),
+  "page-long-middle": page("The same page, halfway down", 9, async (game) => {
+    const { x, y, width, height } = cardIn(game);
+    await game.tap({ x: x + width - 39, y: y + height / 2 + 30, width: 0, height: 0 });
+    await game.play(1);
+  }),
+  "page-long-end": page("The same page, at its end", 9, async (game) => {
+    await game.press("End");
+    await game.play(1);
+  }),
+  "receipt-crony": {
+    about: "A receipt and a few words about somebody at once",
+    save: { ...NOBODY, cash: 1e6 },
+    async steps(game) {
+      await start(game);
+      await game.press("1");
+      await game.play(2);
+      await game.press("f");
+      await game.play(1.5);
+    },
+    shows: ({ moments, strip }) => moments.length > 0 && strip.length > 0,
   },
 
   "cronies-none": {
@@ -228,17 +482,18 @@ export const SCENES = {
     about: "Every chair is taken, by somebody about to turn, somebody halfway and somebody new",
     save: halfway("casinos", {
       cronies: {
-        "ivana-trump": { served: 118 },
-        "allen-weisselberg": { served: 70 },
+        "ivana-trump": { served: 248 },
+        "allen-weisselberg": { served: 170 },
         "barbara-res": { served: 5 },
       },
+      working: ["ivana-trump", "allen-weisselberg", "barbara-res"],
     }),
     shows: ({ room }) => room.length === 3 && room.every((each) => each.endsWith("/loyal")),
   },
   "crony-turned": {
     about: "Somebody has turned, and will talk",
     save: halfway("casinos", {
-      cronies: { "roy-cohn": { served: 152 } },
+      cronies: { "roy-cohn": { served: 302 } },
       working: ["roy-cohn"],
     }),
     shows: ({ room }) => room.includes("roy-cohn/turned"),
@@ -246,7 +501,7 @@ export const SCENES = {
   "crony-tip": {
     about: "What there is to know about somebody who works for him, under the mouse or a finger",
     save: halfway("casinos", {
-      cronies: { "ivana-trump": { served: 70 } },
+      cronies: { "ivana-trump": { served: 130 } },
       working: ["ivana-trump"],
     }),
     async steps(game) {
@@ -266,7 +521,7 @@ export const SCENES = {
     }),
     async steps(game) {
       await start(game);
-      await game.press("1");
+      await game.press("3");
       for (let i = 0; i < 120 && !(await game.seen()).arrived; i++) {
         await game.play(0.5);
         if ((await game.seen()).card) {
@@ -319,6 +574,44 @@ export const SCENES = {
       await game.scroll({ x, y: y + height * 0.6, width, height: height * 0.3 }, 120);
     },
     shows: nothingUp,
+  },
+  "golden-kid": golden(
+    "trust-fund-kid",
+    ["central-park-south", "grand-hyatt", "tysens-park-3", "park-briar"],
+    1.45e6,
+  ),
+  "golden-casinos": golden(
+    "casinos",
+    ["trump-world-tower", "gm-building", "40-wall-street", "the-727"],
+    2.5e9,
+    {},
+    "worlds-fair",
+  ),
+  "golden-apprentice": golden("apprentice", ["ferry-point", "doral", "jupiter", "winery"], 1.25e12),
+  "golden-first-term": golden(
+    "first-term",
+    ["yuma-wall", "farm-money", "sage-grouse", "tax-cut"],
+    8e14,
+  ),
+  "golden-exile": golden("exile", ["front-door", "jeddah", "ticker", "the-party"], 9e18),
+  "golden-second-term": golden(
+    "second-term",
+    ["ballroom", "lake", "pool", "park-pass"],
+    1e25,
+    {},
+    "truth-api",
+  ),
+  "golden-asleep": {
+    ...golden(
+      "second-term",
+      ["ballroom", "lake", "pool", "park-pass"],
+      1e25,
+      { idle: 115 },
+      "truth-api",
+    ),
+    about: "Golden upgrades while he is asleep",
+    steps: (game) => start(game, 12),
+    shows: ({ state }) => state.idle < 125,
   },
   "shop-tip": {
     about: "What a row of the shop has to say, under the mouse or a finger",

@@ -3,14 +3,17 @@ import { lingerOf } from "../../../src/audio/linger.ts";
 import { layout } from "../../../src/layout.ts";
 import type { Rect } from "../../../src/layout.ts";
 import type { GameScene } from "../../../src/scene.ts";
-import { Roll } from "../../../src/mechanics/works/roll.ts";
+import { Roll } from "../../../src/ui/roll.ts";
+import { GOES_ON } from "../../../src/mechanics/reading/sheet.ts";
+import { Scroller } from "../../../src/ui/scroller.ts";
+import { ENOUGH, sightOf } from "./cover.ts";
 import { PIECES } from "./given-pieces.ts";
 import { before, hook } from "./hook.ts";
 import type { Asked } from "./stage.ts";
 
 type Things = Pick<
   typeof Phaser.GameObjects,
-  "BitmapText" | "Container" | "Image" | "Rectangle" | "Sprite" | "Text"
+  "BitmapText" | "Container" | "Graphics" | "Image" | "Rectangle" | "Sprite" | "Text" | "Zone"
 >;
 /** Whether something on the screen is of one of these kinds. */
 export const isA = <K extends keyof Things>(
@@ -24,10 +27,21 @@ before(Roll.prototype, "fit", (_, last: number) => {
   rolls = last;
 });
 
+/** The page of RECEIPTS that is up, if it is one of those that scroll. */
+let pages: Scroller | null = null;
+before(Scroller.prototype, "show", (self, ..._: Parameters<Scroller["show"]>) => {
+  pages = self;
+});
+export const pageOf = (): Scroller | null => (pages?.window ? pages : null);
+
 /** What became of the words on the screen. Every place is in the game's own pixels. */
 export interface Seen {
-  /** Where they are. None if they did not come up. */
+  /** Where they are in full view. None if they did not come up, or are behind something. */
   places: ReadonlyArray<Rect>;
+  /** What is in front of them, wherever they are. Empty if they can be read somewhere. */
+  under: ReadonlyArray<string>;
+  /** How many other places have the same words in something that is not about them. They are not marked. */
+  strays: number;
   /** The game's own pixels, across and down. */
   width: number;
   height: number;
@@ -36,6 +50,8 @@ export interface Seen {
   cut: boolean;
   /** Its card is as tall as it may be, and the rest is reached by scrolling. */
   scrolls: boolean;
+  /** It is on a page that is meant to scroll. */
+  onPage: boolean;
   /** Of the height that a card may have here, how much it takes, from 0 to 1. Null where it is on no card. */
   fills: number | null;
   /** How long the game leaves it up, in milliseconds, and how long it gives anybody to read as much once. Null where it stays. */
@@ -44,9 +60,9 @@ export interface Seen {
 }
 
 /** Without what the game does to words as it prints them: capitals, quotation marks, breaks and the years of sums. */
-const plainly = (text: string): string =>
+const plainly = (text: string, years = false): string =>
   text
-    .replaceAll(/ \((?:c\. |from )?\d{4}s?(?:[–-]\d{4})?\)/g, "")
+    .replaceAll(/ \((?:c\. |from )?\d{4}s?(?:[–-]\d{4})?\)/g, years ? "$&" : "")
     .replaceAll(/[“”"]/g, "")
     .replaceAll(/\s+/g, " ")
     .trim()
@@ -66,10 +82,14 @@ export function hasWords(printed: string, piece: string): boolean {
     /^\w/.test(first) ? String.raw`\b` : "",
     /\w$/.test(last) ? String.raw`\b` : "",
   ];
-  return new RegExp(before + words + after).test(plainly(printed));
+  // A year may be that of a sum.
+  const found = new RegExp(before + words + after);
+  return found.test(plainly(printed)) || found.test(plainly(printed, true));
 }
 
-interface Printed {
+export interface Printed {
+  /** What prints it. Null for a box made of HTML, which is over all of the game. */
+  thing: Phaser.GameObjects.BitmapText | Phaser.GameObjects.Text | null;
   text: string;
   rect: Rect;
   lines: number;
@@ -102,7 +122,22 @@ export function textsOf(scene: GameScene): ReadonlyArray<Printed> {
           width: wide,
           height: tall,
         };
-        all.push({ text: each.text, rect, lines });
+        const first = each.name === GOES_ON ? all.pop() : undefined;
+        all.push(
+          first
+            ? {
+                thing: first.thing,
+                text: `${first.text} ${each.text}`,
+                rect: {
+                  x: Math.min(first.rect.x, rect.x),
+                  y: first.rect.y,
+                  width: Math.max(first.rect.width, rect.width),
+                  height: rect.y + rect.height - first.rect.y,
+                },
+                lines: first.lines + lines,
+              }
+            : { thing: each, text: each.text, rect, lines },
+        );
       }
     }
   };
@@ -118,29 +153,73 @@ const past = ({ x, y, width: wide, height: tall }: Rect, box: Rect): boolean =>
   x + wide > box.x + box.width + 1 ||
   y + tall > box.y + box.height + 1;
 
-/** What cuts off words that stand here: the shop's list, or else the screen. */
-function frameOf({ x, y }: Rect, { scale: { width, height } }: GameScene): Rect {
+const isIn = (x: number, y: number, box: Rect): boolean =>
+  x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
+
+/** What cuts off words that stand here: the shop's list, unless they are on something over it, or else the screen. */
+function frameOf({ x, y }: Rect, scene: GameScene): Rect {
+  const { width, height } = scene.scale;
   const { shop } = layout(width, height);
-  const inShop = x >= shop.x && x < shop.x + shop.width && y >= shop.y && y < shop.y + shop.height;
+  const { root, plate } = { root: scene["guide"]["root"], plate: scene["guide"]["plate"] };
+  const over = [scene["tips"].card(), root.visible ? plate.getBounds() : null];
+  const inShop =
+    isIn(x, y, shop) && !scene["covered"] && !over.some((each) => each && isIn(x, y, each));
   return inShop ? { ...shop, y: 0, height } : { x: 0, y: 0, width, height };
 }
 
-export function look(scene: GameScene, { text }: Asked, staysMs: number | null): Seen {
-  const { width, height } = scene.scale;
-  const { canvas } = scene.game;
-  const zoom = canvas.getBoundingClientRect().width / width;
-  const boxes = boxesOf().map((each) => {
-    const { x, y, width: wide, height: tall } = each.getBoundingClientRect();
-    const rect = { x: x / zoom, y: y / zoom, width: wide / zoom, height: tall / zoom };
-    const high = Number.parseFloat(getComputedStyle(each).lineHeight) || tall;
-    return { text: each.textContent ?? "", rect, lines: Math.max(1, Math.round(tall / high)) };
+/** What boxes made of HTML say over the game, in the game's own pixels. */
+function boxed({ scale, game }: GameScene): ReadonlyArray<Printed> {
+  const zoom = game.canvas.getBoundingClientRect().width / scale.width;
+  return boxesOf().map((each) => {
+    const { x, y, width, height } = each.getBoundingClientRect();
+    const high = Number.parseFloat(getComputedStyle(each).lineHeight) || height;
+    return {
+      thing: null,
+      text: each.textContent ?? "",
+      rect: { x: x / zoom, y: y / zoom, width: width / zoom, height: height / zoom },
+      lines: Math.max(1, Math.round(height / high)),
+    };
   });
+}
+
+/** Everything that is printed, on the screen of the game or over it. */
+export const printedOn = (scene: GameScene): ReadonlyArray<Printed> => [
+  ...textsOf(scene),
+  ...boxed(scene),
+];
+
+/** Those that have some words because they are about them. For each of the others that says the same, the one nearest to it is not. */
+export function aboutIt(
+  all: ReadonlyArray<Printed>,
+  text: string,
+  others: ReadonlyArray<Printed> = [],
+): ReadonlyArray<Printed> {
+  const left = all.filter((each) => hasWords(each.text, text));
+  for (const other of others) {
+    const far = ({ rect }: Printed): number =>
+      Math.hypot(rect.x - other.rect.x, rect.y - other.rect.y);
+    const [nearest] = left
+      .filter((each) => each.text === other.text)
+      .toSorted((a, b) => far(a) - far(b));
+    if (nearest) {
+      left.splice(left.indexOf(nearest), 1);
+    }
+  }
+  return left;
+}
+
+/** Says what became of some words. */
+export function look(scene: GameScene, { text, others }: Asked, staysMs: number | null): Seen {
+  const { width, height } = scene.scale;
   const printed = textsOf(scene);
-  const found = [...printed, ...boxes].filter((each) => hasWords(each.text, text));
+  const everything = [...printed, ...boxed(scene)];
+  const found = aboutIt(everything, text, others);
+  const all = everything.filter((each) => hasWords(each.text, text));
   const { floor, bubble } = { floor: scene["floor"].bounds, bubble: scene["bubble"] };
   const card = floor ?? scene["tips"].card();
   const most = floor ? bubble.clear.height : height;
   const screen = { x: 0, y: 0, width, height };
+  const page = pageOf()?.window ?? null;
   // Where the rest of it is behind something else on the same card, that is as far as it is seen.
   const seen = found.map((one) => {
     const { rect } = one;
@@ -155,15 +234,39 @@ export function look(scene: GameScene, { text }: Asked, staysMs: number | null):
           each.x + each.width > rect.x &&
           !past(each, floor ?? screen),
       );
-    return { ...rect, height: Math.min(rect.height, ...under.map(({ y }) => y - rect.y - 4)) };
+    const top = Math.max(rect.y, page?.y ?? rect.y);
+    const ends = [
+      rect.y + rect.height,
+      ...(page ? [page.y + page.height] : []),
+      ...under.map(({ y }) => y - 4),
+    ];
+    return { ...rect, y: top, height: Math.max(0, Math.min(...ends) - top) };
   });
+  const sights = found.map(({ thing, rect }, i) =>
+    seen[i]!.height < 4
+      ? { share: 0, under: ["the edge of its own page"] }
+      : thing
+        ? sightOf(scene, thing, rect)
+        : { share: 1, under: [] },
+  );
+  const places = seen.filter((_, i) => sights[i]!.share >= ENOUGH);
   return {
-    places: seen,
+    places,
+    under: places.length > 0 ? [] : [...new Set(sights.flatMap(({ under }) => under))],
+    strays: all.length - found.length,
     width,
     height,
     lines: Math.max(0, ...found.map(({ lines }) => lines)),
-    cut: found.length > 0 && !floor && found.every(({ rect }) => past(rect, frameOf(rect, scene))),
+    cut:
+      found.length > 0 &&
+      !floor &&
+      !page &&
+      // A box made of HTML is over all of the game.
+      found.every((one) =>
+        past(one.rect, printed.includes(one) ? frameOf(one.rect, scene) : screen),
+      ),
     scrolls: floor !== null && rolls > 0,
+    onPage: page !== null,
     fills: card ? Math.min(1, card.height / most) : null,
     staysMs,
     readMs: lingerOf(text) / 2,

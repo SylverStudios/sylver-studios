@@ -156,7 +156,7 @@ class Screen {
     });
     this.frame.src = `copy-stage.html?${Date.now()}`;
     await loaded;
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 2400; i++) {
       const { stage } = this.frame.contentWindow ?? {};
       if (stage) {
         return stage;
@@ -196,9 +196,29 @@ class Screen {
   }
 
   private report(seen: Seen, before: Seen | undefined): void {
-    const { places, lines, cut, scrolls, fills, staysMs, readMs } = seen;
+    const { places, under, lines, cut, scrolls, onPage, fills, staysMs, readMs } = seen;
+    const { length: lost } = this.frame.contentWindow?.stopwatch.lost ?? [];
+    const gaps =
+      lost > 0
+        ? [
+            {
+              text: `${lost === 1 ? "A picture" : `${lost} pictures`} of the game did not load, so this may look wrong. Load the page again. Your work is kept.`,
+              wrong: true,
+            },
+          ]
+        : [];
+    if (under.length > 0) {
+      this.say(
+        {
+          text: `These words cannot be read at this size, so nothing is marked. In front of them is ${under.join(" and ")}.`,
+          wrong: true,
+        },
+        ...gaps,
+      );
+      return;
+    }
     if (places.length === 0) {
-      this.say({ text: "These words are not on the screen at this size." });
+      this.say({ text: "These words are not on the screen at this size." }, ...gaps);
       return;
     }
     const was =
@@ -208,8 +228,10 @@ class Screen {
     const full = fills === null ? null : Math.round(fills * 100);
     const wasFull = before?.fills ? Math.round(before.fills * 100) : full;
     this.say(
+      ...gaps,
       { text: `${lines} ${lines === 1 ? "line" : "lines"}.${was}` },
       ...(cut ? [{ text: "Some of it is cut off.", wrong: true }] : []),
+      ...(onPage ? [{ text: "Its page scrolls, and is turned to these words." }] : []),
       ...(scrolls
         ? [{ text: "The card is full, so he has to scroll for the rest.", wrong: true }]
         : full !== null

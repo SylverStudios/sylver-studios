@@ -18,11 +18,14 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       ],
     },
     hotkey: "i",
-    job: { kind: "boost", target: "property", times: 1.4, label: "INCOME" },
-    shelfLife: 130,
+    job: { kind: "boost", target: "property", times: 1.15, label: "INCOME" },
+    shelfLife: 260,
     hired: ["PRESIDENT OF THE PLAZA", "SALARY: $1 A YEAR AND ALL THE DRESSES SHE CAN BUY."],
-    turned: ["IVANA MET MARLA", "ON THE SAME SKI SLOPE. FIRE HER BEFORE SHE LAWYERS UP!"],
-    fired: "THE LOCKS AT THE PLAZA HAVE BEEN CHANGED.",
+    turned: [
+      "IVANA FOUND OUT ABOUT MARLA",
+      "ON THE SAME SKI SLOPE. FIRE HER BEFORE SHE LAWYERS UP!",
+    ],
+    fired: "SHE IS REPORTED LOCKED OUT OF HER OFFICE AT THE PLAZA.",
     left: {
       era: "casinos",
       word: "SPLIT",
@@ -46,7 +49,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.cnn.com/2016/06/02/politics/trump-wife-comments-abc-interview",
     },
     ended: {
-      text: "There were four prenups. She got $14 million, 45 rooms in Connecticut, an apartment, and Mar-a-Lago one month a year.",
+      text: "You had her sign four marriage contracts, the first written by Roy Cohn. In the end she got $14 million, a 45-room house in Connecticut, an apartment, and Mar-a-Lago for a month a year.",
       date: "1991-03-21",
       sources: [
         "https://www.nytimes.com/1991/03/21/nyregion/trumps-settle-she-gets-14-million-plus.html",
@@ -78,17 +81,20 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     leaves: "exile",
     exit: "fall",
     hotkey: "a",
-    job: { kind: "cuts", target: "property", times: 1.1, label: "PROPERTY" },
-    shelfLife: 170,
-    hired: ["HE KEEPS THE BOOKS", "YOUR HOME IS 10,996 SQUARE FEET. IT WENT DOWN AS 30,000."],
+    job: { kind: "cuts", target: "property", times: 1.04, label: "PROPERTY" },
+    shelfLife: 340,
+    hired: ["HE KEEPS THE BOOKS", "YOUR APARTMENT IS 10,996 SQUARE FEET. IT GOES DOWN AS 30,000."],
     turned: ["ALLEN IS INDICTED", "HE WON'T BLAME YOU. FIRE HIM BEFORE HE GOES TO JAIL FOR YOU!"],
     fired: "HE KEPT YOUR SECRETS. YOU KEPT HIS PARKING SPACE.",
     left: {
       era: "exile",
       word: "JAILED",
       how: "jail",
-      news: ["ALLEN TOOK THE FALL", "SENTENCED TO FIVE MONTHS AT RIKERS. HE NEVER FLIPPED."],
-      text: "Allen went to jail on January 10, 2023 for tax fraud, and again in 2024 for perjury. He never turned on you.",
+      news: [
+        "ALLEN TOOK THE FALL",
+        "FIVE MONTHS AT RIKERS. HE TESTIFIED AGAINST YOUR COMPANY, BUT NOT AGAINST YOU.",
+      ],
+      text: "Allen went to jail on January 10, 2023 for tax fraud, and again in 2024 for perjury. He testified against your company, and never against you.",
       date: "2023-01-10",
       sources: [
         "https://www.nytimes.com/2023/01/10/nyregion/trump-finance-chief-allen-weisselberg-sentenced.html",
@@ -141,10 +147,10 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     job: {
       kind: "boost",
       target: "click",
-      times: 1.2,
+      times: 1.08,
       label: "CLICKS",
     },
-    shelfLife: 105,
+    shelfLife: 210,
     hired: ["YOU BOUGHT A QUARTERBACK", "THEN YOU ASKED THE OTHER OWNERS TO PAY FOR PART OF HIM."],
     turned: [
       "DOUG'S LEAGUE IS IN COURT",
@@ -195,10 +201,10 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     job: {
       kind: "boost",
       target: "click",
-      times: 1.25,
+      times: 1.1,
       label: "CLICKS",
     },
-    shelfLife: 120,
+    shelfLife: 240,
     hired: ["YOU ARE AN AUTHOR", "HE WRITES THE ART OF THE DEAL. HE GETS HALF."],
     turned: [
       "TONY REGRETS THE BOOK",
@@ -209,8 +215,8 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
       era: "casinos",
       word: "SORRY",
       how: "walk",
-      news: ["TONY IS SORRY", "IT IS THE GREATEST REGRET OF HIS LIFE. IT SOLD VERY WELL."],
-      text: "The book came out in 1987 and Tony's job was done. In 2016 he called it the greatest regret of his life, and your lawyers asked for his royalties.",
+      news: ["TONY IS SORRY", "HE SAYS HE PUT LIPSTICK ON A PIG. IT SOLD VERY WELL."],
+      text: 'The book came out in 1987 and Tony\'s job was done. In 2016 he spoke of "a deep sense of remorse," and your lawyers asked for his royalties back.',
       date: "1987",
       sources: [
         "https://www.newyorker.com/magazine/2016/07/25/donald-trumps-ghostwriter-tells-all",
@@ -221,7 +227,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/tony-out",
     ended: {
-      text: "Tony got half of the advance and half of the royalties for The Art of the Deal. In 2016 he said that he had put lipstick on a pig.",
+      text: "Tony got half of the advance and half of the royalties for The Art of the Deal. In 2016 he said that he had put lipstick on a pig. In 2019 he called the book the greatest regret of his life.",
       date: "2016-07-25",
       sources: [
         "https://www.newyorker.com/magazine/2016/07/25/donald-trumps-ghostwriter-tells-all",
@@ -255,10 +261,10 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     job: {
       kind: "boost",
       target: "property",
-      times: 1.15,
+      times: 1.06,
       label: "INCOME",
     },
-    shelfLife: 115,
+    shelfLife: 230,
     hired: [
       "YOUR LITTLE BROTHER",
       "HE OPENS THE TAJ MAHAL FOR YOU. STAFF CALL HIM THE NICE TRUMP.",

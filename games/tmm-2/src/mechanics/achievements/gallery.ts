@@ -106,7 +106,7 @@ export function gallery(stage: Stage): void {
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", () => {
             chosen = i;
-            stage.note((state) => read(state, it.id));
+            stage.reads((state) => read(state, it.id));
             marks.get(it.id)?.setVisible(false);
             stage.audio.play("ui-press", 0.35, earned ? 1.1 : 0.9);
             tell();

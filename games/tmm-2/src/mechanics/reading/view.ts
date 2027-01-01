@@ -15,8 +15,11 @@ import type { Item, Reading } from "./readings.ts";
 import { read, reading } from "./model.ts";
 import { PAPER, print } from "./sheet.ts";
 import type { Sheet } from "./sheet.ts";
+import { write } from "./paper.ts";
 import { spotFor } from "./spot.ts";
 import type { Shy } from "./spot.ts";
+import { strip } from "./strip.ts";
+import type { Book } from "./book.ts";
 
 /** This many at once. When another comes, whichever has the least time left makes way. It is in the book. */
 const MOST = { wide: 5, tall: 3 };
@@ -33,6 +36,8 @@ const REST_MS = 380;
 /** The least a finger can press, in pixels of the real screen. */
 const THUMB = 44;
 const CROSS = 15;
+/** The way to its page in RECEIPTS, at the foot of a story. */
+const FOOT = 17;
 /** The frame round a moment, a story, and any other card. */
 const RIM = { mine: 2, card: 3 };
 /** Behind the shouts and any card. An open one is in front of the shouts, because he is reading. */
@@ -89,6 +94,8 @@ export interface Moments {
   view: MechanicView;
   /** Opens the story of a thing on the map, where it stands. False if there is none. */
   open: (thing: string, pointer: Phaser.Input.Pointer) => boolean;
+  /** Whether something is on the strip of receipts, and has not reached RECEIPTS. */
+  holds: (id: string) => boolean;
 }
 
 const opens = ({ id }: Item): boolean => readingOf({ id, paid: 0 }) !== null;
@@ -117,10 +124,11 @@ const isUnder = ({ x, y, width, height }: Rect, front: ReadonlyArray<Rect>): boo
   );
 
 /**
- * What happens is on the screen for a moment, where it happens, several at once. Each goes by itself,
- * unless it is pointed at. A press on one puts it away, and MORE opens its story. Nobody ever has to press one.
+ * What he buys and what the news brings is printed on the strip of receipts. Anything else that happens is
+ * on the screen for a moment, where it happens, several at once. Each goes by itself, unless it is pointed
+ * at. A press on one puts it away, and MORE opens its story. Nobody ever has to press one.
  */
-export function moments(stage: Stage, find: Find): Moments {
+export function moments(stage: Stage, book: Book, find: Find): Moments {
   const { scene, audio, tips, settings, trump, floor } = stage;
   let layout: Layout | null = null;
   let live: ReadonlyArray<Live> = [];
@@ -129,10 +137,16 @@ export function moments(stage: Stage, find: Find): Moments {
   let closed = { id: "", at: 0 };
   let shown = reading.of(stage.state).told;
   let parting: VoiceMoment | undefined;
+  /** What he wants to see in RECEIPTS. It opens with the next frame, so that the press goes no further than this. */
+  let filing: Item | null = null;
+  const paper = strip(stage, {
+    file: (item) => file(item),
+    uncrowd: () => live.forEach((each) => leave(each)),
+  });
 
   /** Whatever is over the map is in front of it, so nothing under that explains itself. */
   const card = tips.card;
-  tips.card = () => card() ?? stage.landed ?? stage.arrived ?? open?.bounds ?? null;
+  tips.card = () => card() ?? stage.landed ?? stage.arrived ?? open?.bounds ?? paper.bounds;
 
   const targetOf = ({ at, which }: Moment): Rect => {
     const { map, dock } = layout!;
@@ -165,7 +179,10 @@ export function moments(stage: Stage, find: Find): Moments {
   const shyOf = (one?: Live): ReadonlyArray<Shy> => [
     { rect: trump.reach, matters: MATTERS.never },
     ...(stage.map.titleBounds ? [{ rect: stage.map.titleBounds, matters: MATTERS.little }] : []),
-    ...inFront().map((rect) => ({ rect, matters: MATTERS.never })),
+    ...[...inFront(), ...(paper.room ? [framed(paper.room)] : [])].map((rect) => ({
+      rect,
+      matters: MATTERS.never,
+    })),
     ...live
       .filter((each) => each !== one)
       .map(({ bounds }) => ({ rect: framed(bounds), matters: MATTERS.never })),
@@ -252,8 +269,8 @@ export function moments(stage: Stage, find: Find): Moments {
     }
   };
 
-  /** Where a story may go, from the best place down. It is over his hands or beside them. On a phone it may cover the nameplate, or that and the money, but then all of it. */
-  const rooms = ({ map, cash, era }: Layout): ReadonlyArray<Room> => {
+  /** Where a story may go, from the best place down. It is over his hands or beside them. On a phone it may cover the nameplate, that and the money, or that and his cronies, but then all of it. */
+  const rooms = ({ map, cash, era, cronies }: Layout): ReadonlyArray<Room> => {
     const { reach } = trump;
     const right = map.x + map.width - 5;
     const foot = map.y + map.height - 3;
@@ -271,14 +288,26 @@ export function moments(stage: Stage, find: Find): Moments {
     const edge = { x: 2, width: scene.scale.width - 4 };
     return [
       { ...from(map.x + 5, map.y + TOP, foot), whole: false },
-      ...[era.y - 1, cash.y].map((y) => ({ ...edge, y, height: foot - y, whole: true })),
+      ...[
+        { y: era.y - 1, to: foot },
+        { y: cash.y, to: foot },
+        { y: era.y - 1, to: cronies.y + cronies.height - 1 },
+      ].map(({ y, to }) => ({ ...edge, y, height: to - y, whole: true })),
     ];
   };
 
-  const fitted = (words: Reading): Fitted => {
+  /** A page of RECEIPTS, and the way to it at the foot of its story. */
+  const file = (item: Item): void => {
+    close();
+    book.show(item.id);
+  };
+
+  const fitted = (words: Reading, foot: number): Fitted => {
     const all = rooms(layout!);
     for (const [i, area] of all.entries()) {
-      const { root, height } = print(scene, words, area.width, area.height);
+      const sheet = print(scene, words, area.width, area.height - foot);
+      const { root } = sheet;
+      const height = sheet.height + foot;
       if (height <= area.height || i === all.length - 1) {
         return { area, page: root, height: area.whole ? area.height : height };
       }
@@ -294,7 +323,8 @@ export function moments(stage: Stage, find: Find): Moments {
       return false;
     }
     close();
-    const { area, page, height } = fitted(words);
+    const foot = chapterOf(item.id) ? FOOT : 0;
+    const { area, page, height } = fitted(words, foot);
     const wide = area.width;
     const shy = { ...layout.cash, height: layout.map.y - layout.cash.y };
     const bounds = spotFor(area, { width: wide, height }, target, [
@@ -328,11 +358,31 @@ export function moments(stage: Stage, find: Find): Moments {
         audio.play("ui-press", 0.4, 0.85);
         close();
       });
+    const link =
+      foot === 0
+        ? []
+        : [
+            write(
+              scene,
+              { x: wide - 8, y: height - 12, end: true },
+              "label-plain",
+              PALETTE.crimson,
+              "RECEIPTS >",
+            ),
+            scene.add
+              .zone(wide + 6, height + 8, 92, 34)
+              .setOrigin(1)
+              .setInteractive({ useHandCursor: true })
+              .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+                tips.take(pointer);
+                filing = item;
+              }),
+          ];
     const root = scene.add
-      .container(bounds.x, bounds.y, [back, page, cross, x, all, shut])
+      .container(bounds.x, bounds.y, [back, page, cross, x, all, shut, ...link])
       .setDepth(LAYER.sheet);
     open = { item, at: scene.time.now, root, bounds };
-    stage.note((state) => read(state, item.id));
+    stage.reads((state) => read(state, item.id));
     return true;
   };
 
@@ -478,6 +528,7 @@ export function moments(stage: Stage, find: Find): Moments {
       }
       leave(next);
     }
+    paper.crowd(true);
     const totalMs = moment.seconds * 1000;
     const fresh = {
       item,
@@ -506,7 +557,7 @@ export function moments(stage: Stage, find: Find): Moments {
     for (const item of fresh) {
       if (item === gone[0]) {
         pop(item, gone.length > 1 ? `AND ${gone.length - 1} MORE` : undefined);
-      } else if (!gone.includes(item)) {
+      } else if (!gone.includes(item) && !paper.take(item)) {
         pop(item);
       }
     }
@@ -532,6 +583,7 @@ export function moments(stage: Stage, find: Find): Moments {
       !stage.hush.asleep &&
       open.at !== scene.time.now &&
       !floor.taken &&
+      !floor.closed &&
       !inside(open.bounds, pointer)
     ) {
       close();
@@ -542,6 +594,7 @@ export function moments(stage: Stage, find: Find): Moments {
     const { book: all } = reading.of(stage.state);
     const item =
       all.findLast((each) => each.id.startsWith(`decision/${id}/`)) ??
+      all.find((each) => each.id === `golden/${id}`) ??
       all.find((each) => each.id === `thing/${id}`);
     const target = find("thing", id);
     // A card stops everything until it is answered, stories too.
@@ -551,7 +604,6 @@ export function moments(stage: Stage, find: Find): Moments {
     if (closed.id === item.id && closed.at === scene.time.now) {
       return true;
     }
-    live.filter((each) => each.item.id === `thing/${id}`).forEach((each) => leave(each, true));
     tips.take(pointer);
     tips.hush();
     audio.play("ui-press", 0.4);
@@ -561,11 +613,13 @@ export function moments(stage: Stage, find: Find): Moments {
   const view: MechanicView = {
     dress() {
       live.forEach((each) => leave(each, true));
+      paper.empty();
       close();
     },
 
     place(spots) {
       layout = spots;
+      paper.place(spots);
       live.forEach(renew);
       if (open) {
         const { item } = open;
@@ -578,7 +632,8 @@ export function moments(stage: Stage, find: Find): Moments {
     update(_, __, realMs) {
       const { state } = stage;
       const { asleep, mouse } = stage.hush;
-      const here = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
+      const up = live.filter(({ root }) => root.visible).map(({ bounds }) => bounds);
+      const here = [...up, ...(paper.bounds ? [paper.bounds] : [])];
       const over = [tips.bounds, floor.bounds, stage.landed, stage.arrived].filter(
         (each) => each !== null,
       );
@@ -603,7 +658,10 @@ export function moments(stage: Stage, find: Find): Moments {
       const { titleBounds } = stage.map;
       stage.map.hideNames(
         titleBounds !== null && isUnder(titleBounds, [...reads, ...here]),
-        (place) => reads.some((each) => overlap(framed(each), place)),
+        (place) =>
+          [...reads, ...(paper.bounds ? [paper.bounds] : [])].some((each) =>
+            overlap(framed(each), place),
+          ),
       );
       // Behind a curtain or a page nothing runs out, and what happened there comes up afterward.
       if (floor.closed || stage.look !== state.era) {
@@ -614,7 +672,25 @@ export function moments(stage: Stage, find: Find): Moments {
         live.forEach((each) => leave(each));
         shown = reading.of(state).told;
       }
+      if (filing) {
+        file(filing);
+        filing = null;
+        return;
+      }
       popAll();
+      const { room } = paper;
+      if (room && !asleep) {
+        live.filter(({ bounds }) => overlap(bounds, room)).forEach(renew);
+      }
+      paper.update(realMs, {
+        asleep,
+        covered: floor.taken || isCounting(state),
+        over: opened(),
+        crowded: live.length > 0,
+        words: scene.time.now < stage.wordsUntil,
+      });
+      stage.printer = paper.printer;
+      stage.paper = paper.room;
       sayGoodbye();
       for (const one of live) {
         if (one.asked === "open") {
@@ -659,6 +735,9 @@ export function moments(stage: Stage, find: Find): Moments {
     },
 
     firstKey(key, repeat) {
+      if (key === "enter" && !open && !floor.closed && !repeat && paper.tear()) {
+        return true;
+      }
       if (!open || floor.taken || (key !== "enter" && key !== "escape")) {
         return false;
       }
@@ -668,5 +747,5 @@ export function moments(stage: Stage, find: Find): Moments {
       return true;
     },
   };
-  return { view, open: openThing };
+  return { view, open: openThing, holds: (id) => paper.holds(id) };
 }

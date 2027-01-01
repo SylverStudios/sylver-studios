@@ -160,9 +160,11 @@ export const placesIn = (era: EraId): number => PLACES[era];
 
 /** The withdraw job takes one click's worth this often. */
 export const SECONDS_PER_WITHDRAWAL = 4;
+/** And how many of his own clicks one of them is worth. */
+export const CLICKS_PER_WITHDRAWAL = 4;
 
 /** Someone who has turned sweats this long before they flip. */
-export const SWEAT_SECONDS = 30;
+export const SWEAT_SECONDS = 45;
 
 /** Firing pays this share of what someone made you since they were hired. */
 export const SEVERANCE = { loyal: 0.25, turned: 1 };
@@ -171,34 +173,22 @@ export const SEVERANCE = { loyal: 0.25, turned: 1 };
 export const FLIP_LIMIT = 0.5;
 
 /** How long someone stops taking your calls after they leave, and after they flipped on you. */
-export const AWAY_SECONDS = { left: 45, flipped: 90 };
+export const AWAY_SECONDS = { left: 90, flipped: 180 };
 
 /** A promotion pays this much more than a firing, but over this many seconds. */
 export const TRANSITION = { seconds: 10, bonus: 1.2 };
 
 /** How long someone works on once you have stopped paying them, and how well. */
-export const UNPAID = { seconds: 45, strength: 0.5 };
-
-/**
- * What hiring somebody costs: this share of what they will add while they stay, in seconds of all that you
- * make, and never more than `most` of those. Those who never go are priced as if they stayed `forever`.
- */
-export const ASKS = { share: 0.2, most: 60, forever: 200 };
-
-/**
- * What cheaper things and better firings are worth, as a share of all that you make. Neither shows in the
- * income. Money that is saved is spent on something that pays, so it counts for more than itself.
- */
-export const UNSEEN = { cuts: 1.5, bursts: 0.15 };
+export const UNPAID = { seconds: 90, strength: 0.5 };
 
 /** How much of the full bonus, which is `times` in their job, somebody brings on the first day. A burst brings all of it. */
 export const START = { share: 0.5 };
 
 /**
- * A raise costs this share of what hiring them would. The first adds this share of the bonus they were
- * hired for, every other one adds so much of what the one before it did, and there are only so many.
+ * The first raise adds this share of the bonus they were hired for, every other one adds so much of what
+ * the one before it did, and there are only so many. What they cost is in `asks.ts`.
  */
-export const RAISE = { price: 0.5, adds: 0.5, then: 0.5, most: 5 };
+export const RAISE = { adds: 0.35, then: 0.6, most: 5 };
 
 const BY_ID = new Map(PEOPLE.map((def) => [def.id, def]));
 

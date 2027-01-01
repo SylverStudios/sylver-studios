@@ -1,3 +1,4 @@
+import { DOZE } from "../../../src/economy/economy.ts";
 import type { Crony } from "../../../src/economy/economy.ts";
 import type { EraId } from "../../../src/economy/eras.ts";
 import { ERAS } from "../../../src/economy/eras.ts";
@@ -53,6 +54,23 @@ async function turnUp(actor: Actor, who: string): Promise<void> {
       ? state
       : slot.put(state, { done: [...done, thing] });
   });
+}
+
+/** Begins again with everybody at home for now who would be asked before somebody, so that the first chair is theirs. A chair keeps whoever it has had from the start. */
+async function makeWay(actor: Actor, who: string): Promise<void> {
+  const { candidates } = await import("../../../src/economy/economy.ts");
+  const { state } = actor;
+  const ids = candidates(state).map(({ id }) => id);
+  const home = { served: 5, earned: 5000, raises: 0, away: 600 };
+  const before = ids.slice(0, ids.indexOf(who)).map((id) => [id, home] as const);
+  await actor.begin({
+    ...state,
+    cronies: { ...state.cronies, ...Object.fromEntries(before) },
+  });
+  const [first] = actor.scene["lineup"]["seats"];
+  if (first?.id !== who) {
+    throw new Error(`The first chair is for ${first?.id ?? "nobody"}, not ${who}.`);
+  }
 }
 
 const LOST_2020 = [
@@ -130,7 +148,6 @@ export const STATES: States = {
       cronies: {},
       working: [],
       gone: [],
-      mintTier: 0,
     };
     const done = (ids: ReadonlyArray<string>, more: Readonly<Record<string, number>> = {}) => ({
       ...bare.mechanics,
@@ -147,17 +164,9 @@ export const STATES: States = {
         working: ["fred-trump"],
         cronies: { "fred-trump": { served: 5 } },
       },
-      mint: {
-        ...bare,
-        cash: 60,
-        mechanics: done([lot], { [lot]: 1 }),
-        gone: [{ id: "fred-trump", how: "fired" }],
-        cronies: { "fred-trump": { served: 1 } },
-      },
       up: {
         ...bare,
         cash: RICH,
-        mintTier: 3,
         mechanics: {
           ...bare.mechanics,
           works: { done: bought("trust-fund-kid", 1), more: { [lot]: 1 }, quiet: 1e6 },
@@ -168,18 +177,14 @@ export const STATES: States = {
       post: halfway("apprentice", { mechanics: { posting: { typed: 140, posts: 0 } } }),
     };
     await actor.begin(saves[step ?? "build"] ?? bare);
-    await actor.play(step === "up" || step === "mint" ? 6 : 4);
+    await actor.play(step === "up" ? 6 : 4);
   },
   dither: from(halfway("casinos", { cash: RICH }), 11),
   async asleep(actor) {
-    await actor.begin(halfway("second-term", { idle: 25 }));
+    await actor.begin(halfway("second-term", { idle: DOZE.after - 5 }));
     await actor.play(12);
   },
   red: from(halfway("casinos", { cash: -4e8 })),
-  async minting(actor) {
-    await actor.begin(halfway("trust-fund-kid", { cash: 1e6, mintTier: 0 }));
-    await actor.play(0.5);
-  },
   /** Somebody at work, or the empty place that they might take. */
   async crew(actor, [who = "roy-cohn", how = "loyal", id]) {
     const { person } = await import("../../../src/economy/cronies.ts");
@@ -209,6 +214,9 @@ export const STATES: States = {
         : chair(who, when, crony, { cash: RICH });
     await actor.begin(save);
     await turnUp(actor, who);
+    if (how === "new") {
+      await makeWay(actor, who);
+    }
     await actor.play(1.2);
   },
   /** Every chair is taken. */
@@ -227,7 +235,7 @@ export const STATES: States = {
   },
   /** Something somebody in the row does, or that is done to them. */
   async does(actor, [what = "hire", who = "roy-cohn"]) {
-    const { person } = await import("../../../src/economy/cronies.ts");
+    const { person, sweatFor } = await import("../../../src/economy/cronies.ts");
     const def = person(who);
     const { shelfLife } = def;
     const out = {
@@ -235,7 +243,7 @@ export const STATES: States = {
       cronies: what === "rehire" ? { [who]: { served: 9 } } : {},
       cash: RICH,
     };
-    const served = what === "goes" ? shelfLife + (def.sweats ?? 30) - 0.1 : 5;
+    const served = what === "goes" ? shelfLife + sweatFor(def) - 0.1 : 5;
     await actor.begin(
       chair(who, def.opens, { served }, what.includes("hire") ? out : { cash: RICH }),
     );
@@ -295,9 +303,8 @@ export const STATES: States = {
     const next = things[i];
     await actor.begin(works(at, { done: next ? bought(next.id, 1) : [] }, { cash: RICH }));
     await actor.play(0.5);
-    if (kind !== "building" && kind !== "finale") {
-      actor.scene["shop"]["show"]("once");
-      await actor.play(0.3);
+    if (next) {
+      await actor.bring(next.id);
     }
   },
   /** What he has, with so much more put into it. */
@@ -330,6 +337,7 @@ export const STATES: States = {
   mystery: async (actor, [id = "casinos", less = "2"]) => {
     await actor.begin(works(era(id), { done: bought(era(id), Number(less)) }, { cash: RICH }));
     await actor.play(0.5);
+    await actor.bring(bought(era(id)).at(-1)!);
   },
   empty: from(works("casinos", { done: bought("casinos") }, { cash: RICH }), 0.5),
   buffs: from(
@@ -358,7 +366,8 @@ export const STATES: States = {
         halfway("exile", { mechanics: { posting: { typed: 0 }, works: { done: [] } } }),
       );
     }
-    await actor.play(0.4);
+    // By then no bill is in front of it.
+    await actor.play(1.5);
   },
   /** A decision, asked or answered, whatever it is about. */
   async card(
@@ -408,7 +417,11 @@ export const STATES: States = {
     await actor.play(0.5);
   },
   async end(actor, [how]) {
-    const best = how === "best" ? { won: 3000, best: 3000 } : { won: 3000, best: 2900 };
+    const best = {
+      won: 3000,
+      best: how === "best" ? 3000 : 2900,
+      ...(how === "older" && { pace: 0 }),
+    };
     await actor.begin(works("second-term", { done: bought("second-term"), ...best }));
     if (how === "playtest") {
       actor.put(asPlaytest);
@@ -417,7 +430,12 @@ export const STATES: States = {
   },
   async map(actor, [what]) {
     if (what === "fight") {
-      await actor.begin(halfway("second-term", { cash: RICH }));
+      await actor.begin(
+        halfway("second-term", {
+          cash: RICH,
+          mechanics: { "second-term": { fights: [] }, reading: { seen: [] } },
+        }),
+      );
       actor.scene["mapPlay"]["pickFight"]();
     } else {
       await actor.begin(
@@ -509,6 +527,12 @@ export const STATES: States = {
     await actor.begin(halfway("second-term", { gone: [] }));
     await actor.tell(ids.join("/"), ids[0] === "blocked" ? 5e5 : 0);
   },
+  /** On the strip of receipts. */
+  async strip(actor, ids) {
+    await actor.begin(halfway("second-term"));
+    await actor.tell(ids.join("/"));
+    await actor.play(2);
+  },
   async goodbyes(actor) {
     await actor.begin(halfway("second-term"));
     actor.put((state) =>
@@ -533,6 +557,7 @@ export const STATES: States = {
             now: which,
             left: tributeOf(which).seconds * 0.5,
           },
+          reading: { seen: [] },
         },
       }),
     );
@@ -679,10 +704,12 @@ export const STATES: States = {
     await actor.press(x + 15, y + height - 14);
     await actor.play(0.1);
   },
-  /** With the bill before this one, so that this one is for sale. */
-  async mint(actor, [tier = "1", id = "trust-fund-kid"]) {
-    await actor.begin(halfway(era(id), { cash: RICH, mintTier: Number(tier) - 1 }));
-    await actor.play(0.5);
+  /** One of the tabs of the shop, by its name. */
+  async shelf(actor, [id = "casinos", name = "SHOWBIZ"]) {
+    await actor.begin(halfway(era(id)));
+    await actor.play(0.4);
+    await actor.pressWords(name);
+    await actor.play(0.3);
   },
   /** He has lost a case, and has put the card away. */
   async infamous(actor) {
@@ -711,6 +738,7 @@ export const STATES: States = {
       }),
     );
     await actor.play(0.5);
+    await actor.bring(bought(at).at(-1)!);
   },
   /** A judge has stopped something of his. */
   async judged(actor) {
@@ -839,27 +867,36 @@ export const STATES: States = {
     copies = false;
     await window.stopwatch.run(50);
   },
-  /** Nothing is left on the second tab for now. */
-  async "none-for-now"(actor) {
-    const { thingsOf } = await import("../../../src/mechanics/works/things.ts");
-    const done = [
-      ...bought("trust-fund-kid"),
-      ...thingsOf("casinos")
-        .filter(({ kind }) => kind !== "building" && kind !== "finale")
-        .map(({ id }) => id),
-    ];
-    await actor.begin(works("casinos", { done }));
-    actor.scene["shop"]["show"]("once");
+  /** He has bought it all, and still has a card to answer before the last thing shows itself. */
+  async undecided(actor) {
+    const last = bought("casinos").at(-1)!;
+    await actor.begin(
+      works("casinos", {
+        done: bought("casinos", 1),
+        waiting: ["taj-mahal"],
+        open: null,
+        quiet: 1e6,
+      }),
+    );
+    await actor.play(4);
+    await actor.bring(last);
+  },
+  /** He has bought everything there is on a tab. */
+  async "bought-out"(actor, [id = "second-term", name = "STUNTS"]) {
+    await actor.begin(works(era(id), { done: bought(era(id), 1) }));
+    // The money that falls at first is in the way.
+    await actor.play(4);
+    await actor.pressWords(name);
     await actor.play(0.3);
   },
   /** He can put more into something, and has thought about it for a while. */
-  async "or-more"(actor) {
+  async "or-more"(actor, [id = "trust-fund-kid", less = "2"]) {
     await actor.begin(
       works(
-        "trust-fund-kid",
-        { done: bought("wilshire-hall"), more: {}, best: null, quiet: 1e6 },
+        era(id),
+        { done: bought(era(id), Number(less)), more: {}, best: null, quiet: 1e6 },
         {
-          cash: 1e6,
+          cash: RICH,
           clicks: 50,
           working: ["fred-trump"],
           cronies: { "fred-trump": { served: 5, raises: 1 } },

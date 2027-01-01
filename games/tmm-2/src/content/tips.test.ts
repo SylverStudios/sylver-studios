@@ -9,7 +9,6 @@ import { pitch, TIPS } from "./tips.ts";
 const base: GameState = {
   ...works.put(createGame(), { done: ["shore-haven"] }),
   era: "casinos",
-  mintTier: 4,
 };
 const office = (id: string, served = 0, from = base): GameState => ({
   ...from,
@@ -19,9 +18,9 @@ const office = (id: string, served = 0, from = base): GameState => ({
 
 test("the row says what somebody brings, what firing them pays and what comes of waiting", () => {
   const stay = person("roy-cohn").shelfLife;
-  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +50%: $0.027 a second");
+  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +17%: $0.014 a second");
   expect(TIPS.loyalty(office("roy-cohn", stay + 10), "roy-cohn").body).toContain(
-    "In 0:20 he flips",
+    "In 0:35 he flips",
   );
   expect(TIPS.fire(office("roy-cohn"), "roy-cohn").body).toContain("4 times as much");
   const away = { ...office("roy-cohn"), working: [] };
@@ -49,11 +48,11 @@ test("the printed percent is exactly what somebody does, and every raise moves i
   const mooch = person("anthony-scaramucci");
   expect([0, 1, 2, 3, 4, 5].map((raises) => pitch(mooch, strengthOf(mooch, raises)))).toEqual([
     "Clicks pay X11",
-    "Clicks pay X16",
+    "Clicks pay X15",
+    "Clicks pay X17",
+    "Clicks pay X18",
     "Clicks pay X19",
     "Clicks pay X20",
-    "Clicks pay X21",
-    "Clicks pay X22",
   ]);
 });
 

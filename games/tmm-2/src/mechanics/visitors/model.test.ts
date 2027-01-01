@@ -17,7 +17,6 @@ const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   ...createGame(),
   era,
   cash: 1_000_000,
-  mintTier: 6,
   cronies: { "fred-trump": { served: 40, earned: 0, raises: 0, away: 0 } },
   working: ["fred-trump"],
   ...patch,
@@ -149,7 +148,8 @@ describe("each one does something else", () => {
   });
 
   it("wants the five million back, but only what is left of it", () => {
-    const state = during("apprentice", { cash: 10, working: [] });
+    const pays = { id: "pays", target: "click", multiplier: 2000, secondsLeft: null } as const;
+    const state = during("apprentice", { cash: 10, working: [], effects: [pays] });
     const lent = pressed(meet("orangutan", state), 1);
     expect(lent.cash).toBeGreaterThan(1000);
     expect(gone(lent).cash).toBeCloseTo(10);

@@ -8,6 +8,7 @@ import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
 import type { Bubble } from "../ui/bubble.ts";
+import type { Dock } from "../ui/dock.ts";
 import type { Dusk } from "../ui/dusk.ts";
 import type { Floor } from "../ui/floor.ts";
 import type { Hush } from "../ui/hush.ts";
@@ -43,6 +44,8 @@ export interface Stage {
   dusk: Pick<Dusk, "covers">;
   shop: Shop;
   overlays: Overlays;
+  /** For whatever flies into one of the small buttons. */
+  dock: Pick<Dock, "brace" | "receive">;
   map: EraMap;
   trump: Trump;
   /** Where a card may go without covering what he says. */
@@ -53,19 +56,25 @@ export interface Stage {
   readonly look: EraId;
   /** Whether the letter that opens the game has been put away. */
   readonly started: boolean;
-  /** Where the last thing to cross the screen was when it went. */
-  crossed: Point;
   /** Where a post of his has landed on the map, until it leaves. Nothing is read from behind it. */
   landed: Landed | null;
   /** Where the card about somebody who has turned up is, while it is there. The same goes for that. */
   arrived: Rect | null;
+  /** Where the printer of the receipts is. */
+  printer: Rect | null;
+  /** Where a receipt hangs. Words that somebody has to catch stay out from behind it. */
+  paper: Rect | null;
+  /** Up to when such words are there, by the clock of the scene. The next receipt waits for that. */
+  wordsUntil: number;
   /** What he said as somebody turned up, by their id, so that he does not say it again as they are hired. */
   readonly greeted: Map<string, Greeting>;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
   act: (change: (state: GameState) => GameState | null) => boolean;
-  /** Writes down something that the player did not do, or only read, which does not keep Trump awake. */
+  /** For opening a story or turning its page. It keeps him awake, but does not wake him. */
+  reads: (change: (state: GameState) => GameState) => boolean;
+  /** Writes down something that the player did not do, which does not keep Trump awake. */
   note: (change: (state: GameState) => GameState | null) => boolean;
   /** Clicks him, wherever the press was. */
   poke: (at: Point) => void;

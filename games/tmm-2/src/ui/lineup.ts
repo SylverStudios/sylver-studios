@@ -142,7 +142,8 @@ const grown = ({ x, y, width, height }: Rect): Rect => ({ x, y: y - 2, width, he
 /** What somebody's job is and how strong, as it is printed on them. For somebody who is not at work, what hiring them now would give. */
 export function perkOf(state: GameState, id: string): string {
   if (!state.working.includes(id)) {
-    const { [id]: _, ...cronies } = state.cronies;
+    const { raises } = cronyOf(state, id);
+    const cronies = { ...state.cronies, [id]: { served: 0, earned: 0, raises, away: 0 } };
     return perkOf({ ...state, cronies, working: [...state.working, id] }, id);
   }
   const def = person(id);

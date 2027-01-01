@@ -1,4 +1,5 @@
 import { PALETTE } from "../../art/art.ts";
+import { billOf } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
 import { tightMoney } from "../../economy/format.ts";
@@ -95,18 +96,23 @@ const view: MakeView = (stage) => {
     );
   const shut = scene.add
     .bitmapText(0, 0, "label", "FIRST THINGS FIRST")
-    .setOrigin(1, 0.5)
+    .setOrigin(0.5)
     .setTint(PALETTE.gold)
     .setDepth(DEPTH.shop + 0.7)
+    .setVisible(false);
+  const board = scene.add
+    .rectangle(0, 0, shut.width + 12, 17, PALETTE.velvet)
+    .setStrokeStyle(1, PALETTE.gold)
+    .setDepth(DEPTH.shop + 0.65)
     .setVisible(false);
 
   /** The shop is locked while there is something to decide. */
   const lock = (locked: boolean): void => {
     veil.setVisible(locked);
     shut.setVisible(locked);
+    board.setVisible(locked);
     stage.shop.lock(locked);
     if (locked) {
-      shut.copyPosition(stage.shop.corner);
       veil.setInteractive();
     } else {
       veil.disableInteractive();
@@ -184,7 +190,7 @@ const view: MakeView = (stage) => {
       if (dollars > 0) {
         audio.play("withdrawal", 0.6);
         juice.burst(x, y, {
-          frame: stage.state.mintTier,
+          frame: billOf(stage.state),
           count: 30,
           power: 1.3,
           spread: 2.5,
@@ -221,7 +227,9 @@ const view: MakeView = (stage) => {
       ({ shop } = layout);
       tray.place(layout, trump);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
-      shut.copyPosition(stage.shop.corner);
+      const [x, y] = [shop.x + shop.width / 2, shop.y + shop.height / 2].map(Math.round);
+      shut.setPosition(x, y);
+      board.setPosition(x, y);
       const table = onTheTable(stage.state);
       if (table) {
         sheet.rewrite(asked(table));
@@ -253,7 +261,7 @@ const view: MakeView = (stage) => {
         audio.play("fanfare", 0.7);
         audio.duck(6000);
         juice.flash(0xff_f2_b0, 0.9, 600);
-        juice.rain([state.mintTier], 90);
+        juice.rain([billOf(state)], 90);
         trump.cheer(4000);
         since = 0;
       }

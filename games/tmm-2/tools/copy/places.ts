@@ -18,14 +18,22 @@ export interface Place {
 
 const at = (name: string, shot: string): Place => ({ name, shot });
 const byThing = new Map(things.map((each) => [each.id, each]));
+const decided = new Set<string>(cards.map(({ thing }) => thing));
 
 interface Outcome {
+  stamp: string;
   result: string;
   really?: boolean;
 }
 interface Card {
   thing: string;
-  answers: ReadonlyArray<{ really?: boolean | undefined; outcomes: ReadonlyArray<Outcome> }>;
+  text: string;
+  after: string;
+  answers: ReadonlyArray<{
+    says: string;
+    really?: boolean | undefined;
+    outcomes: ReadonlyArray<Outcome>;
+  }>;
 }
 const isReal = ({ really }: Outcome): boolean => really === true;
 
@@ -44,33 +52,81 @@ function reallyOf(thing: string): string {
 function aboutThing(id: string, field: string, i: string): ReadonlyArray<Place> {
   const kind = byThing.get(id)?.kind;
   const story = at("Its story", `story/thing/${id}`);
+  const page = at("Its page in RECEIPTS", `page/thing/${id}`);
   const shop = at("For sale", `shop/${id}`);
-  const moment = at("Just bought", `moment/thing/${id}`);
+  // What comes with a decision has a card in place of a receipt.
+  const receipt = decided.has(id) ? [] : [at("Its receipt", `strip/thing/${id}`)];
   if (field === "steps") {
     return i === "0" ? [] : [at("Money put into it", `seek/grew/${id}/${Number(i) - 1}`)];
   }
   const map = at("On the map", `map/${id}`);
   return field === "name"
-    ? [shop, moment, story, ...(kind === "building" ? [at("In what he has", `more/${id}/1`)] : [])]
+    ? [
+        shop,
+        ...receipt,
+        story,
+        ...(kind === "building" ? [at("In what he has", `more/${id}/1`)] : []),
+      ]
     : field === "text"
-      ? [story, shop, map]
-      : [story, map];
+      ? [...receipt, story, page]
+      : field === "what"
+        ? [at("Asked about, for sale", `shop/${id}`)]
+        : field === "story"
+          ? [page]
+          : [story, map];
+}
+
+/** Where a card says a sum, which has its year after it: in the question, under what came of it, or in what came of one of the answers. */
+function aboutSum(
+  id: string,
+  sum: string,
+  question: Place,
+  told: (each: string, name: string) => ReadonlyArray<Place>,
+): ReadonlyArray<Place> {
+  const all: ReadonlyArray<Card> = [...cards, ...cases];
+  const { text = "", after = "", answers = [] } = all.find(({ thing }) => thing === id) ?? {};
+  const says = (words: string): boolean =>
+    [...words.matchAll(/\$[\d.,]*\d(?: [mb]illion)?/gi)].some(
+      ([each]) => each.toLowerCase() === sum,
+    );
+  if ([text, ...answers.map((each) => each.says)].some(says)) {
+    return [question];
+  }
+  if (says(after)) {
+    return told(reallyOf(id), "Under what came of it");
+  }
+  const [came] = answers.flatMap(({ outcomes }, i) =>
+    outcomes.flatMap(({ stamp, result }, j) => ([stamp, result].some(says) ? [`${i}/${j}`] : [])),
+  );
+  return came === undefined ? [] : told(came, "What came of it");
 }
 
 function aboutCard(id: string, field: string, path: ReadonlyArray<string>): ReadonlyArray<Place> {
-  const [which, , outcome] = path;
+  const [which, , outcome, said] = path;
   const question = at("The question", `ask/${id}`);
   const told = (each: string, name: string): ReadonlyArray<Place> => [
     at(name, `tell/${id}/${each}`),
-    at("In RECEIPTS", `book/decision/${id}/${each}`),
     at("Its story", `story/decision/${id}/${each}`),
   ];
   if (field === "answers") {
-    return outcome === undefined ? [question] : told(`${which}/${outcome}`, "What came of it");
+    // The row in RECEIPTS has only the heading and what he said, cut to fit. The rest is on its page.
+    return outcome === undefined
+      ? [question]
+      : told(`${which}/${outcome}`, "What came of it").slice(0, said === "stamp" ? 1 : 2);
   }
+  if (field === "years") {
+    return aboutSum(id, which ?? "", question, told);
+  }
+  const page = at("Its page in RECEIPTS", `page/decision/${id}/${reallyOf(id)}`);
+  const [card = question, story = question] = told(reallyOf(id), "Under what came of it");
   return field === "after" || field === "byline"
-    ? told(reallyOf(id), "Under what came of it")
-    : [question, ...(field === "heading" ? told(reallyOf(id), "What came of it").slice(2) : [])];
+    ? [card, page, story]
+    : [
+        question,
+        // Its page opens with the question, under its heading.
+        ...(field === "heading" ? [] : [page]),
+        ...told(reallyOf(id), "What came of it").slice(1),
+      ];
 }
 
 function aboutPerson(id: string, field: string, path: ReadonlyArray<string>): ReadonlyArray<Place> {
@@ -138,6 +194,7 @@ function aboutPerson(id: string, field: string, path: ReadonlyArray<string>): Re
 const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new Map([
   ["mechanics/cronies/view/offerOf#2", ["As they turn up", "arrives/stanley-friedman"]],
   ["mechanics/posting/view/TRUTH/name", ["Over the phone", "seek/frenzy/10"]],
+  ["mechanics/posting/words/appOf#1", ["Over the phone", "seek/frenzy/10"]],
   ["mechanics/posting/words/appOf#2", ["Just posted", "seek/posted"]],
   [
     "mechanics/reading/readings/aboutPerson/really/head",
@@ -150,11 +207,27 @@ const PLACED: ReadonlyMap<string, readonly [name: string, shot: string]> = new M
   ["mechanics/reading/readings/REALLY", ["Its story", "story/thing/commodore"]],
   ["mechanics/visitors/words/KINDS#2", ["While it lasts", "seek/notes/click"]],
   ["mechanics/visitors/words/KINDS#3", ["While it lasts", "seek/notes/property"]],
+  ["mechanics/reading/readings/readingOf/parts/head#1", ["Its story", "story/golden/shore-haven"]],
+  [
+    "mechanics/reading/book/receipts/page/showPage/cite/art",
+    ["Its page", "seek/receipt/decision/taj-mahal/0/0"],
+  ],
+  ["mechanics/works/words/offers#1", ["For sale", "shop/trading-cards"]],
+  ["mechanics/works/view/view/shut", ["Over the shop", "seek/card/private-wall/first-term/1/0"]],
   ["mechanics/works/last-page/COUNT#7", ["The last page", "seek/end/best"]],
+  ["scene/GameScene/makeShop/empty", ["A tab with nothing left", "seek/bought-out"]],
+  ["mechanics/works/words/mysteryTip/rest#2", ["What is this?", "seek/undecided"]],
   ["scene/VERB#1", ["Before the first click", "seek/first/0"]],
   ["mechanics/visitors/words/byline", ["Its story", "story/clipping/pizza/0"]],
-  ["mechanics/works/words/offers#1", ["Just bought", "moment/thing/trump-the-game"]],
   ["playtest/switch-eras/openEras/waiting#2", ["Eras", "seek/eras/here"]],
+  ["mechanics/works/things/GROUPS#1", ["On its tab", "seek/shelf/casinos/PROPERTY"]],
+  ["mechanics/works/things/GROUPS#2", ["On its tab", "seek/shelf/casinos/SHOWBIZ"]],
+  ["mechanics/works/things/GROUPS#3", ["On its tab", "seek/shelf/apprentice/BRAND"]],
+  ["mechanics/works/things/GROUPS#4", ["On its tab", "seek/shelf/first-term/DECREES"]],
+  ["mechanics/works/things/GROUPS#5", ["On its tab", "seek/shelf/first-term/GRIFTS"]],
+  ["mechanics/works/things/GROUPS#6", ["On its tab", "seek/shelf/first-term/STUNTS"]],
+  ["mechanics/works/things/GROUPS#7", ["On its tab", "seek/shelf/exile/MERCH"]],
+  ["mechanics/works/things/GROUPS#8", ["On its tab", "seek/shelf/exile/CAMPAIGN"]],
 ]);
 
 /** Where a piece of the code comes up, if that is clear from its name. */
@@ -186,8 +259,12 @@ function knownPlace(id: string): Place | null {
   if (one) {
     return at(...one);
   }
-  if (id.startsWith("code/content/story/TRANSITIONS/exile/post")) {
-    return at("The curtain", "curtain/exile");
+  const said = /^code\/content\/story\/TRANSITIONS\/([\w-]+)\/said\//.exec(id);
+  if (said) {
+    return at("The curtain", `curtain/${said[1]}`);
+  }
+  if (id.startsWith("code/content/story/OPENING/")) {
+    return at("The opening card", "seek/welcome");
   }
   return null;
 }
@@ -201,8 +278,12 @@ export function placesOf(id: string): ReadonlyArray<Place> {
       return aboutThing(which, field, path[0] ?? "0");
     case "upgrades":
       return field === "name"
-        ? [at("For sale", `gold/${which}`)]
-        : [at("For sale, asked about", `gold/${which}/tip`)];
+        ? [
+            at("For sale", `gold/${which}`),
+            at("Its receipt", `strip/golden/${which}`),
+            at("Its story", `story/golden/${which}`),
+          ]
+        : [at("Its receipt", `strip/golden/${which}`), at("Its story", `story/golden/${which}`)];
     case "cards":
     case "cases":
       return aboutCard(which, field, path);
@@ -214,20 +295,26 @@ export function placesOf(id: string): ReadonlyArray<Place> {
         : field === "name"
           ? [
               at("As it is brought", `gift/${which}`),
-              at("Just taken", `moment/tribute/${which}`),
+              at("Its receipt", `strip/tribute/${which}`),
               at("Its story", `story/tribute/${which}`),
             ]
-          : [at("Its story", `story/tribute/${which}`)];
+          : [
+              ...(field === "line" ? [at("Its receipt", `strip/tribute/${which}`)] : []),
+              at("Its story", `story/tribute/${which}`),
+            ];
     case "fights":
       return [
-        ...(field === "name" ? [at("Just picked", `moment/fight/${which}`)] : []),
+        ...(["name", "line"].includes(field) ? [at("Its receipt", `strip/fight/${which}`)] : []),
         at("Its story", `story/fight/${which}`),
       ];
     case "judges":
       return ["what", "who", "did"].includes(field)
-        ? [at("Just blocked", `moment/blocked/${which}`), at("The story", `story/blocked/${which}`)]
+        ? [
+            at("Just blocked", `moment/blocked/${which}`),
+            ...(field === "who" ? [at("The story", `story/blocked/${which}`)] : []),
+          ]
         : field === "end"
-          ? [at("It pays again", `moment/ruled/${which}`)]
+          ? [at("Its receipt, once it pays again", `strip/ruled/${which}`)]
           : field === "ended"
             ? [at("How it ended", `story/ruled/${which}`)]
             : [at("The story", `story/blocked/${which}`)];
@@ -239,10 +326,10 @@ export function placesOf(id: string): ReadonlyArray<Place> {
         : field === "name"
           ? [
               at("Asked about", `visitor/${which}/tip`),
-              at("Just gone by", `moment/clipping/${which}`),
+              at("Its receipt", `strip/clipping/${which}`),
               story,
             ]
-          : [story];
+          : [...(field === "fact" ? [at("Its receipt", `strip/clipping/${which}`)] : []), story];
     }
     case "achievements":
       return field === "hint"
@@ -308,6 +395,18 @@ const isSecret = (which: string | undefined): boolean =>
 
 /** Why nobody ever sees some of it, by the shape of its name. */
 export const UNSEEN: ReadonlyArray<readonly [name: RegExp, why: string]> = [
+  [
+    /^cards\/taj-mahal\/years\//,
+    "Only the heading has this sum, and a heading never says the year of one.",
+  ],
+  [
+    /^code\/(?:scene\/GameScene\/hire\/back#1|ui\/exits\/Exits\/promote#2)$/,
+    "The card about them comes up in front of it at once, so nobody can read it.",
+  ],
+  [
+    /^code\/mechanics\/works\/view\/view\/conclude$/,
+    "The card is in front of it, and says the same.",
+  ],
   [/^code\/scene\/GameScene\/hint\/upgrade#1$/, "It is a note that the game leaves for itself."],
   [/^code\/content\/tips\/TIPS\/job\/title#5$/, "It is the end of a verb: DO or DOES."],
   [
@@ -354,8 +453,8 @@ export const UNSEEN: ReadonlyArray<readonly [name: RegExp, why: string]> = [
     "It is the name of the browser's tab while another one is open, so it is never on the screen.",
   ],
   [
-    /^code\/economy\/balance\/DENOMINATIONS\/name#1$/,
-    "He starts with it, and only a bill or coin that he can mint next is named.",
+    /^code\/economy\/balance\/MONEY\/name#\d+$/,
+    "The game shows the coin or the bill, and never says its name.",
   ],
   [
     /^code\/content\/tips\/TIPS\/next\/body#2$/,

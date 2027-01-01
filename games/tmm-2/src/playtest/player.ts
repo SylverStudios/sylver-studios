@@ -10,16 +10,15 @@ import {
   has,
   hire,
   isFull,
-  nextDenomination,
   personPrice,
   raise,
   raisePrice,
   rates,
+  rouse,
   secondsLeft,
   severance,
   standing,
   strengthOf,
-  upgradeMint,
   workingCronies,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
@@ -110,7 +109,7 @@ export const HOPELESS: Mind = (state, each) => -chances(state, each);
 /** Never gambles, if there is another way. */
 export const CAUTIOUS: Mind = (_, { outcomes }) => -outcomes.length;
 
-/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, whatever is new and cheapest, or no thing at all, only people and bigger money. */
+/** Whatever earns its price back soonest, the first thing in the shop that he can pay for, whatever is new and cheapest, or no thing at all, only people. */
 export type Buys = "best" | "order" | "new" | "nothing";
 
 export interface Habits {
@@ -129,6 +128,15 @@ export interface Habits {
   /** For the players of `pnpm simulate` alone: how he shops instead, and whether he only looks at the moment. */
   shops?: (state: GameState, habits: Habits, seconds: number) => GameState;
   looks?: (seconds: number) => boolean;
+  /** Seconds of reading that have come up, during which he does nothing else, and how long each card takes him. */
+  reader?: (state: GameState) => number;
+  readsCard?: (state: GameState) => number;
+  /** For somebody who only clicks now and then: how often he does while he is at it. `clicksPerSecond` is what that comes to all in all. */
+  pace?: number;
+  /** How fast he clicks until he owns something, if that is not how fast he goes on. */
+  begins?: number;
+  /** False if he never gives a raise. */
+  raises?: boolean;
 }
 /** One hand on one mouse, reading as it goes. */
 export const HAND: Habits = {
@@ -148,6 +156,8 @@ export interface Run {
   state: GameState;
   /** The longest there was nothing he could buy or decide, and nobody to press, in seconds. */
   dull: number;
+  /** Seconds he spent reading, for one who does. */
+  read: number;
 }
 
 /** He likes to see something new. Once he has the money, he buys it as if it paid for itself in this many seconds. */
@@ -156,11 +166,14 @@ const CURIOUS = 60;
 const KEEN = 0.8;
 const STEP = 0.5;
 const NOON = 12;
-const TOO_LONG = 3 * 60 * 60;
-/** What the shop shows him, from the top. */
+const TOO_LONG = 12 * 60 * 60;
+/** Of what he has he looks at golden upgrades first, and then at whatever adds most. Every row says how much. */
+const byWorth = (a: Offer, b: Offer): number =>
+  Number(b.how === "upgrade") - Number(a.how === "upgrade") || b.gain - a.gain;
+/** What he looks at in the shop. */
 export const onShow = (state: GameState): ReadonlyArray<Offer> => [
   ...newOffers(state, "build").slice(0, SHOWN.build),
-  ...moreOffers(state).slice(0, SHOWN.more),
+  ...moreOffers(state).toSorted(byWorth).slice(0, SHOWN.more),
   ...newOffers(state, "once").slice(0, SHOWN.once),
 ];
 
@@ -171,7 +184,6 @@ export const isBusy = (state: GameState): boolean =>
   isOffered(state) ||
   (nextFight(state) !== null && has(state, fightCost(state))) ||
   onShow(state).some(({ price }) => canAfford(state, price)) ||
-  canAfford(state, nextDenomination(state)?.price ?? Infinity) ||
   PEOPLE.some(({ id }) => standing(state, id) === "turned" || hire(state, id) !== null);
 
 /** How soon more of a thing earns its price back, if its upgrade is what he is after. */
@@ -188,27 +200,18 @@ export function foresees(state: GameState, { thing, how, gain, back }: Offer): n
   return Math.min(back, cost / (gain * (needs * UPGRADE.times - has)));
 }
 
-/** Buys what he likes best, and saves up for it if he must. His people and bigger money he buys for what they bring in, whatever else he does. */
+/** Buys what he likes best, and saves up for it if he must. His people he hires for what they bring in, whatever else he does. */
 export function shop(state: GameState, habits: Habits): GameState {
   const { buys } = habits;
   const income = (each: GameState): number => incomeOf(each, habits);
   let now = state;
   while (!isHeld(now)) {
     const was = income(now);
-    const mint = nextDenomination(now);
     const last = forSale(now, "build")[0]?.kind === "finale";
-    const people = (mint ? [{ price: mint.price, buy: upgradeMint }] : []).flatMap(
-      ({ price, buy }) => {
-        const after = buy({ ...now, cash: Infinity });
-        if (!after) {
-          return [];
-        }
-        const gain = income(after) - was;
-        const back = gain > 0 ? price / gain : Infinity;
-        return [{ price, buy, back: canAfford(now, price) ? Math.min(CURIOUS, back) : back }];
-      },
-    );
-    people.push(...likes(now, habits), ...raises(now, habits));
+    const people = [...likes(now, habits)];
+    if (habits.raises !== false) {
+      people.push(...raises(now, habits));
+    }
     const rest = thingsOf(now.era)
       .filter(({ id }) => !works.of(now).done.includes(id))
       .reduce((sum, thing) => sum + priceOf(now, thing), 0);
@@ -275,7 +278,7 @@ function worthOfCrony(state: GameState, id: string, habits: Habits): number {
   // Whoever makes things cheaper saves him that much of all that he spends, which is all that he makes.
   const adds =
     job.kind === "cuts"
-      ? plain * (strengthOf(def) - 1)
+      ? plain * (strengthOf(def, cronyOf(state, id).raises) - 1)
       : job.kind === "bursts"
         ? plain * FIRINGS * START.share
         : incomeOf(hired, habits) - plain;
@@ -314,13 +317,13 @@ export function likes(state: GameState, habits: Habits): ReadonlyArray<Wish> {
     });
 }
 
-/** Raises that pay for themselves while that person is still here. */
+/** Raises that pay for themselves in about the time that person stays, and is gone, and stays again. */
 export const raises = (state: GameState, habits: Habits): ReadonlyArray<Wish> =>
   state.working.flatMap((id) => {
     const price = raisePrice(state, id);
     const after = raise({ ...state, cash: Infinity }, id);
     const gain = after ? incomeOf(after, habits) - incomeOf(state, habits) : 0;
-    return price !== null && gain > 0 && price / gain < secondsLeft(state, id)
+    return price !== null && gain > 0 && price / gain < LONG * 2
       ? [{ price, back: price / gain, buy: (from: GameState) => raise(from, id) }]
       : [];
   });
@@ -362,6 +365,7 @@ export function run(
   let reading = 0;
   let card = "";
   let [dull, bored] = [0, 0];
+  let [owed, read] = [0, 0];
   const sweating = new Map<string, number>();
   for (let seconds = 0; seconds < TOO_LONG && works.of(state).won === null; seconds += STEP) {
     state = advance(state, STEP);
@@ -374,7 +378,8 @@ export function run(
     const now = open ? `${open.thing} ${open.said ? 1 : 0}` : "";
     if (now !== card) {
       card = now;
-      reading = decides;
+      reading = SIMULATED && habits.readsCard && open ? habits.readsCard(state) : decides;
+      read += SIMULATED && habits.readsCard && open ? reading : 0;
     }
     for (const { id } of PEOPLE) {
       const waited = standing(state, id) === "turned" ? (sweating.get(id) ?? 0) + STEP : 0;
@@ -388,13 +393,29 @@ export function run(
       state = reading > 0 ? state : decide(state, mind);
       continue;
     }
+    if (SIMULATED && habits.reader) {
+      const more = habits.reader(state);
+      owed += more;
+      read += more;
+    }
+    // Somebody who never clicks still moves about, and opening a story counts, so he does not fall asleep.
+    if (SIMULATED && (clicksPerSecond === 0 || habits.reader) && state.idle > 0) {
+      state = rouse(state);
+    }
+    if (SIMULATED && owed > 0) {
+      owed -= STEP;
+      continue;
+    }
     if (SIMULATED && habits.looks?.(seconds)) {
       continue;
     }
     if (seconds % (reads.every + reads.seconds) >= reads.every) {
       continue;
     }
-    for (clicks += clicksPerSecond * STEP; clicks >= 1; clicks--) {
+    const owns = works.of(state).done.length > 0;
+    const pace =
+      SIMULATED && !owns ? (habits.begins ?? clicksPerSecond) : (habits.pace ?? clicksPerSecond);
+    for (clicks += pace * STEP; clicks >= 1; clicks--) {
       state = click(state);
     }
     if (habits.posts) {
@@ -415,5 +436,6 @@ export function run(
     eras: works.of(state).won === null ? [...eras.slice(0, -1), Infinity] : eras,
     state,
     dull,
+    read,
   };
 }

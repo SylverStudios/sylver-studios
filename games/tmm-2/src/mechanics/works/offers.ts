@@ -1,8 +1,8 @@
 import { canAfford, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { FADES, LEARNED, UPGRADE } from "./balance.ts";
-import { thingOf, thingsOf } from "./things.ts";
-import type { Thing } from "./things.ts";
+import { groupsOf, thingOf, thingsOf } from "./things.ts";
+import type { Group, Thing } from "./things.ts";
 import {
   buy,
   fameOf,
@@ -84,7 +84,7 @@ function newOffer(state: GameState, thing: Thing): Offer {
   return { id, thing, how: "new", price, gain: famous + pays, back };
 }
 
-/** Everything new in a list, cheapest first. */
+/** Everything that is new, cheapest first. */
 export const newOffers = (state: GameState, list: "build" | "once"): ReadonlyArray<Offer> =>
   fresh[list](state);
 
@@ -99,13 +99,7 @@ export interface Mystery {
   thing: Thing;
 }
 
-/** The rows of BUILD, from the top: everything new, and what ends the era under it while it is hidden. */
-export const buildRows = once((state): ReadonlyArray<Offer | Mystery> => {
-  const thing = hiddenOf(state);
-  return [...newOffers(state, "build"), ...(thing ? [{ how: "mystery" as const, thing }] : [])];
-});
-
-/** Putting more into what he has in this era: whatever adds most comes first, so buying changes no places. */
+/** Putting more into what he has in this era. */
 function stakes(state: GameState): ReadonlyArray<Offer> {
   const times = multiplier(state);
   return thingsOf(state.era)
@@ -114,11 +108,10 @@ function stakes(state: GameState): ReadonlyArray<Offer> {
       const price = moreOf(state, thing);
       const gain = (yieldOf(state, thing) * times) / stakeIn(state, thing);
       return { id: thing.id, thing, how: "more", price, gain, back: price / gain };
-    })
-    .toSorted((a, b) => b.gain - a.gain);
+    });
 }
 
-/** The upgrades that he has put enough money in for, whichever earns its price back soonest first. */
+/** The golden upgrades that he has put enough money in for. */
 function upgrades(state: GameState): ReadonlyArray<Offer> {
   const times = multiplier(state);
   return thingsOf(state.era)
@@ -127,21 +120,50 @@ function upgrades(state: GameState): ReadonlyArray<Offer> {
       const price = upgradePrice(state, thing);
       const gain = yieldOf(state, thing) * times * (UPGRADE.times - 1);
       return { id: `${thing.id}/upgrade`, thing, how: "upgrade", price, gain, back: price / gain };
-    })
-    .toSorted((a, b) => a.back - b.back);
+    });
 }
 
-/** What the list of his own things shows: one upgrade, if there is any, and then what adds most. */
-export const moreOffers = once((state): ReadonlyArray<Offer> => [
-  ...upgrades(state).slice(0, 1),
-  ...stakes(state),
-]);
+const dearest = <T extends { thing: Thing }>(all: ReadonlyArray<T>): ReadonlyArray<T> =>
+  all.toSorted((a, b) => b.thing.price - a.thing.price);
 
-/** Which row of his own things to show him, out of those in sight: the one that earns its price back soonest. Null once he knows, or if he can pay for none. */
-export function lesson(state: GameState, inSight: ReadonlyArray<Offer>): number | null {
+/** Everything of his that he can put more into, by what it cost at first, so buying changes no places. A golden upgrade has the row of its thing until he buys it. */
+export const moreOffers = once((state): ReadonlyArray<Offer> => {
+  const golden = new Map(upgrades(state).map((offer) => [offer.thing, offer]));
+  return dearest(stakes(state).map((offer) => golden.get(offer.thing) ?? offer));
+});
+
+/** No more than this much is for sale at once of what stays, and as much again of what happens once, on all the tabs together. No tab ever has more that is new, so that all of it is in sight at the top. */
+const NEW_AT_ONCE = 3;
+
+/** What is on each tab. */
+const lists = once((state): ReadonlyMap<Group, ReadonlyArray<Offer | Mystery>> => {
+  const last = hiddenOf(state);
+  const stays: ReadonlyArray<Offer | Mystery> = [
+    ...newOffers(state, "build"),
+    ...(last ? [{ how: "mystery" as const, thing: last }] : []),
+  ];
+  const passes = newOffers(state, "once");
+  const soon = [...stays.slice(0, NEW_AT_ONCE), ...passes.slice(0, NEW_AT_ONCE)];
+  return new Map(
+    groupsOf(state.era).map((group) => {
+      const isOn = ({ thing }: Offer | Mystery): boolean => thing.group === group;
+      const news = dearest(soon.filter(isOn)).slice(-NEW_AT_ONCE);
+      const next = dearest([...stays, ...passes].filter(isOn)).slice(-1);
+      return [group, [...(news.length > 0 ? news : next), ...moreOffers(state).filter(isOn)]];
+    }),
+  );
+});
+
+/** The rows of a tab, from the top: what is new, or else the next thing that is coming to it, and under that what he has, both with the dearest first. Something cheap that he has skipped is never hidden among what he has. */
+export const rowsOf = (state: GameState, group: Group): ReadonlyArray<Offer | Mystery> =>
+  lists(state).get(group) ?? [];
+
+/** Which row to show him, out of those in sight: whatever of his own earns its price back soonest. Null once he knows, or if he can pay for none. */
+export function lesson(state: GameState, inSight: ReadonlyArray<Offer | Mystery>): number | null {
   const { more, best } = works.of(state);
   const times = Object.values(more).reduce((sum, each) => sum + each, 0);
   const [soonest] = inSight
+    .filter((row): row is Offer => row.how === "more" || row.how === "upgrade")
     .filter(({ price }) => canAfford(state, price))
     .toSorted((a, b) => a.back - b.back);
   return soonest && best === null && times < LEARNED ? inSight.indexOf(soonest) : null;

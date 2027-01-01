@@ -11,9 +11,8 @@ import {
   isStill,
   rates,
   restart,
-  upgradeMint,
 } from "../../economy/economy.ts";
-import { person } from "../../economy/cronies.ts";
+import { person, SWEAT_SECONDS } from "../../economy/cronies.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { catchUp, deserialize, serialize } from "../../economy/save.ts";
@@ -33,7 +32,7 @@ import {
 } from "./balance.ts";
 import { give, running } from "./buffs.ts";
 import { BEFORE_NOON, CASES, dilemmaOf } from "./dilemmas.ts";
-import { finaleOf, THINGS, thingOf, thingsOf } from "./things.ts";
+import { finaleOf, groupsOf, THINGS, thingOf, thingsOf } from "./things.ts";
 import {
   admired,
   answer,
@@ -60,10 +59,11 @@ import {
 } from "./model.ts";
 import { FIGHTS } from "../second-term/facts.ts";
 import { pickFight } from "../second-term/model.ts";
-import { buildRows, lesson, moreOffers, take } from "./offers.ts";
+import { lesson, moreOffers, rowsOf, take } from "./offers.ts";
 import { changes, entails } from "./words.ts";
 
 const RICH = 1e20;
+const names = (state: GameState) => moreOffers(state).map(({ id }) => id);
 let fresh: GameState;
 
 beforeEach(() => {
@@ -163,11 +163,43 @@ describe("putting more in", () => {
     expect(upgrade(better, plaza)).toBeNull();
   });
 
-  it("keeps its place in the shop however often he buys it", () => {
-    const [top, ...rest] = moreOffers(rich());
-    const after = moreOffers(must(take(rich(), top!)));
-    expect(after.map(({ id }) => id)).toEqual([top!, ...rest].map(({ id }) => id));
-    expect(after[0]!.back).toBeGreaterThan(top!.back);
+  it("keeps its place in the shop, by what it cost at first, and gives it to its golden upgrade until he has that", () => {
+    const both = ["bonwit-teller", "commodore"];
+    expect(names(rich())).toEqual(both);
+    const ready = rich(UPGRADE.needs - 1);
+    expect(names(ready)).toEqual(["bonwit-teller", "commodore/upgrade"]);
+    expect(names(must(take(ready, moreOffers(ready)[1]!)))).toEqual(both);
+  });
+
+  it("is under everything new, even something cheap that he has skipped", () => {
+    const rows = rowsOf(rich(), "property").map(({ how, thing }) => [how, thing.id]);
+    const cheapest = thingsOf("trust-fund-kid").filter(({ kind }) => kind === "building");
+    expect(rows).toEqual([
+      ...cheapest
+        .slice(0, 3)
+        .toReversed()
+        .map(({ id }) => ["new", id]),
+      ["more", "bonwit-teller"],
+      ["more", "commodore"],
+    ]);
+  });
+
+  it("always has something new on every tab with anything left to buy, and never more than fits", () => {
+    for (const { id: era } of PLAYED) {
+      const all = thingsOf(era);
+      for (let had = 0; had < all.length; had++) {
+        const state = works.put(during(era), { done: all.slice(0, had).map(({ id }) => id) });
+        const tabs = groupsOf(era).map((group) =>
+          rowsOf(state, group).filter(({ how }) => how === "new" || how === "mystery"),
+        );
+        const left = all.slice(had);
+        expect(tabs.map(({ length }) => length > 0)).toEqual(
+          groupsOf(era).map((group) => left.some((each) => each.group === group)),
+        );
+        expect(Math.max(...tabs.map(({ length }) => length))).toBeLessThanOrEqual(3);
+        expect(tabs.flat().some(({ thing }) => thing === left[0])).toBe(true);
+      }
+    }
   });
 
   it("is shown to him while he can pay for it, until he has done it a few times", () => {
@@ -273,7 +305,6 @@ describe("a dilemma", () => {
   it("locks everything there is to buy, while money comes in", () => {
     const open = asked("bonwit-teller");
     expect(forSale(open, "build").some((thing) => canBuy(open, thing))).toBe(false);
-    expect(upgradeMint(open)).toBeNull();
     expect(hire(open, "fred-trump")).toBeNull();
     expect(wait({ ...open, cash: 0 }, 2).cash).toBeGreaterThan(0);
   });
@@ -285,7 +316,7 @@ describe("a dilemma", () => {
     const card = { ...asked("bonwit-teller"), cronies: served, working: ["fred-trump"] };
     const later = wait(card, 300);
     expect([later.cronies, later.gone]).toEqual([served, []]);
-    expect(wait(must(putAway(must(answer(later, 1)))), 31).gone).toHaveLength(1);
+    expect(wait(must(putAway(must(answer(later, 1)))), SWEAT_SECONDS + 1).gone).toHaveLength(1);
   });
 
   it("stays until it is answered, and no other opens meanwhile", () => {
@@ -584,16 +615,20 @@ const due = () =>
     ...(id === "second-term" ? second() : almost(during(id))),
     cash: 1e30,
   }));
-const isHidden = (state: GameState) => buildRows(state).at(-1)?.how === "mystery";
+/** The tab with what ends the era. */
+const lastTab = (state: GameState) => rowsOf(state, finaleOf(state.era)!.group);
+const isHidden = (state: GameState) => lastTab(state).some(({ how }) => how === "mystery");
 
 describe("the last thing in an era", () => {
-  it("has a row that hides it for exactly as long as it is not for sale", () => {
-    expect(early().filter((state) => !isHidden(state))).toEqual([]);
+  it("has a row that hides it, once there is room, for exactly as long as it is not for sale", () => {
+    const few = early().filter((state) => forSale(state, "build").length < 3);
+    expect(few.length).toBeGreaterThan(PLAYED.length);
+    expect(few.filter((state) => !isHidden(state))).toEqual([]);
     for (const state of due()) {
       const last = finaleOf(state.era)!;
       expect(isHidden(state)).toBe(false);
       expect(forSale(state, "build")).toEqual([last]);
-      expect(buildRows(own(state, last.id))).toEqual([]);
+      expect(lastTab(own(state, last.id)).filter(({ how }) => how === "new")).toEqual([]);
     }
   });
 
@@ -615,6 +650,10 @@ describe("the last thing in an era", () => {
     const again = restart(over);
     expect(again.era).toBe("trust-fund-kid");
     expect(works.of(again)).toMatchObject({ done: [], won: null, best });
+    // One that was played by other prices, or saved before there was a pace, is no record.
+    const { pace: _, ...before } = works.of(second());
+    const save = { ...second(), mechanics: { works: { ...before, best: 60 } } };
+    expect(works.of(deserialize(serialize(save, 0))!.state).best).toBeNull();
   });
 
   it("comes in his second term with all 50 states gold, 19 of them from fights", () => {

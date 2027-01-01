@@ -13,6 +13,12 @@ export interface Stopwatch {
   run: (ms: number) => Promise<void>;
   /** Runs one more frame, and draws it. */
   draw: () => Promise<void>;
+  /** Throws the same dice as at the start again, so that what comes next comes the same way twice. */
+  again: () => void;
+  /** Lets something draw for itself, while no time goes by. */
+  drawing: <T>(act: () => T) => T;
+  /** The addresses of pictures that never came. The game goes on without them. */
+  readonly lost: ReadonlyArray<string>;
 }
 
 const FRAME = 1000 / 60;
@@ -179,11 +185,55 @@ window.XMLHttpRequest = class extends XMLHttpRequest {
 };
 around(URL, "createObjectURL", (was) => (blob) => pictures.get(blob) ?? was.call(URL, blob));
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+/** How often a picture is asked for before the game is told that it cannot be had. The game's own loader asks as often. */
+const TRIES = 6;
+/** How many are on their way at a time. The browser refuses some if a thousand are asked for at once. */
+const AT_ONCE = 16;
+const lost: Array<string> = [];
+const line: Array<() => void> = [];
+let asked = 0;
+function next(): void {
+  while (asked < AT_ONCE && line.length > 0) {
+    asked += 1;
+    line.shift()?.();
+  }
+}
+/** Fetches a picture from its own address, and again if it does not come. The browser would give up the first time, and the game with it. */
+function insist(image: HTMLImageElement, to: string): void {
+  let tries = 0;
+  const ask = (): void => {
+    tries += 1;
+    src?.set?.call(image, to);
+  };
+  const over = (): void => {
+    image.removeEventListener("error", failed, true);
+    image.removeEventListener("load", over);
+    asked -= 1;
+    next();
+  };
+  const failed = (event: Event): void => {
+    if (tries < TRIES) {
+      event.stopImmediatePropagation();
+      later(ask, 200 * tries);
+    } else {
+      lost.push(to);
+      over();
+    }
+  };
+  image.addEventListener("error", failed, { capture: true });
+  image.addEventListener("load", over);
+  line.push(ask);
+  next();
+}
 Object.defineProperty(HTMLImageElement.prototype, "src", {
   ...src,
   set(this: HTMLImageElement, to: string) {
     arrived(this, "load", "error");
-    src?.set?.call(this, to);
+    if (/^(data|blob):/.test(to)) {
+      src?.set?.call(this, to);
+    } else {
+      insist(this, to);
+    }
   },
 });
 
@@ -262,6 +312,7 @@ async function step(): Promise<void> {
 }
 
 window.stopwatch = {
+  lost,
   async ready() {
     while (!isReady()) {
       await breath();
@@ -277,6 +328,17 @@ window.stopwatch = {
     drawn = true;
     await step();
     drawn = false;
+  },
+  again() {
+    dice = 1;
+  },
+  drawing(act) {
+    drawn = true;
+    try {
+      return act();
+    } finally {
+      drawn = false;
+    }
   },
 };
 

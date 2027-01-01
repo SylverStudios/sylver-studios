@@ -7,7 +7,7 @@ import type { Reading } from "./readings.ts";
 export const PAPER = 0xf6_f1_e4;
 const GRAY = 0x6a_60_5a;
 const PAD = 8;
-const STRIP = 15;
+export const STRIP = 15;
 /** The widest a picture may be without crowding the words. */
 const BESIDE = 0.52;
 
@@ -24,6 +24,9 @@ export interface Sheet {
   height: number;
 }
 
+/** How the desk that edits the words knows that a text goes on with the one before it. */
+export const GOES_ON = "goes-on";
+
 /** Prints something to read on a sheet of paper, with its top left corner at 0, 0. It is as tall as it needs to be, and shrinks if that is too tall. */
 export function print(
   scene: Phaser.Scene,
@@ -34,7 +37,7 @@ export function print(
   let sheet: Sheet | null = null;
   for (const step of STEPS) {
     sheet?.root.destroy();
-    sheet = lay(scene, reading, width, step);
+    sheet = lay(scene, reading, width, step, tallest === Infinity);
     if (sheet.height <= tallest) {
       break;
     }
@@ -42,11 +45,24 @@ export function print(
   return sheet!;
 }
 
+/** The black strip along the top, and what is on it. */
+export function strip(scene: Phaser.Scene, kicker: string, width: number) {
+  return scene.add.container(0, 0, [
+    scene.add.rectangle(0, 0, width, STRIP, PALETTE.ink).setOrigin(0),
+    scene.add
+      .bitmapText(Math.round(width / 2), 8, "label", kicker)
+      .setOrigin(0.5)
+      .setTint(0xff_ff_ff),
+  ]);
+}
+
 function lay(
   scene: Phaser.Scene,
   { kicker, title, picture, note, parts }: Reading,
   width: number,
   { font, small, bare = false }: (typeof STEPS)[number],
+  /** Whether a text that is longer than the picture beside it goes on under that. */
+  flows: boolean,
 ): Sheet {
   const paper = scene.add.graphics();
   const root = scene.add.container(0, 0, [paper]);
@@ -74,16 +90,28 @@ function lay(
       .setMaxWidth(width - x - PAD)
       .setText(words);
     root.add(text);
+    const { wrappedText } = text.getTextBounds(true);
+    const lines = (wrappedText || words).split("\n");
+    const fit = Math.max(1, Math.ceil(((under - y) * lines.length) / text.height));
+    if (flows && beside && lines.length > fit) {
+      // The breaks are not all his, so it is the letters that say where it was cut.
+      let letters = lines.slice(0, fit).join("").replaceAll(/\s/g, "").length;
+      let end = 0;
+      while (letters > 0) {
+        letters -= /\s/.test(words.charAt(end)) ? 0 : 1;
+        end++;
+      }
+      text.setText(words.slice(0, end).trimEnd());
+      y = Math.max(under, y + Math.ceil(text.height));
+      write(key, tint, words.slice(end).trimStart(), leading);
+      root.list.at(-1)!.setName(GOES_ON);
+      return x;
+    }
     y += Math.ceil(text.height);
     return x;
   };
 
-  root.add(
-    scene.add
-      .bitmapText(Math.round(width / 2), 8, "label", kicker)
-      .setOrigin(0.5)
-      .setTint(0xff_ff_ff),
-  );
+  root.add(strip(scene, kicker, width));
   y -= 4;
   write("title-plain", PALETTE.crimson, title, -7);
   y -= 1;
@@ -107,12 +135,7 @@ function lay(
     }
   }
   const height = Math.max(y + 2, frame.width > 0 ? under + 2 : 0);
-  paper
-    .fillStyle(PAPER)
-    .fillRect(0, 0, width, height)
-    .fillStyle(PALETTE.ink)
-    .fillRect(0, 0, width, STRIP)
-    .fillStyle(PALETTE.crimson);
+  paper.fillStyle(PAPER).fillRect(0, 0, width, height).fillStyle(PALETTE.crimson);
   rules.forEach(({ x, y: at }) => paper.fillRect(x, at, width - x - PAD, 1));
   return { root, height };
 }

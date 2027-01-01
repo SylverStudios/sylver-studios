@@ -39,6 +39,7 @@ import {
   INFAMY,
   LAST_ERA,
   OPENS_AFTER,
+  PACE,
   QUIET,
   RETURN,
   MORE,
@@ -136,6 +137,8 @@ type Works = {
   won: number | null;
   /** The best time so far, in seconds. */
   best: number | null;
+  /** By which prices it was played. A time by other prices is no record. */
+  pace: number;
 };
 
 const START: Works = {
@@ -158,6 +161,7 @@ const START: Works = {
   told: 0,
   won: null,
   best: null,
+  pace: PACE,
 };
 
 const amount = pipe(number(), finite(), minValue(0));
@@ -222,82 +226,90 @@ function own(slice: Works, { id, era, kind, seconds }: Thing): Works {
 export const works = defineSlot<Works>(
   "works",
   START,
-  object({
-    seed: optional(whole, UNDRAWN),
-    done: optional(
-      pipe(
-        known,
-        transform((ids) => ids.filter(isThing)),
-      ),
-      [],
-    ),
-    runs: optional(
-      pipe(
-        record(string(), amount),
-        transform((runs) => Object.fromEntries(Object.entries(runs).filter(([id]) => isThing(id)))),
-      ),
-      {},
-    ),
-    more: optional(
-      pipe(
-        record(string(), whole),
-        transform((more) => Object.fromEntries(Object.entries(more).filter(([id]) => isThing(id)))),
-      ),
-      {},
-    ),
-    upgraded: optional(
-      pipe(
-        known,
-        transform((ids) => ids.filter((id) => upgradeFor(id) !== undefined)),
-      ),
-      [],
-    ),
-    shares: amounts,
-    waiting: optional(
-      pipe(
-        known,
-        transform((ids) => ids.filter((id) => dilemmaOf(id) !== undefined)),
-      ),
-      [],
-    ),
-    open: optional(
-      pipe(
-        nullable(open),
-        transform((each) =>
-          each &&
-          dilemmaOf(each.thing) &&
-          (!each.said || isSaid({ ...each.said, thing: each.thing }))
-            ? each
-            : null,
+  pipe(
+    object({
+      seed: optional(whole, UNDRAWN),
+      done: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter(isThing)),
         ),
+        [],
       ),
-      null,
-    ),
-    quiet: optional(amount, 0),
-    answers: optional(
-      pipe(
-        array(said),
-        transform((all) => all.filter(isSaid)),
+      runs: optional(
+        pipe(
+          record(string(), amount),
+          transform((runs) =>
+            Object.fromEntries(Object.entries(runs).filter(([id]) => isThing(id))),
+          ),
+        ),
+        {},
       ),
-      [],
-    ),
-    bankruptcies: optional(whole, 0),
-    ending: optional(nullable(amount), null),
-    count: optional(nullable(count), null),
-    returned: optional(nullable(amount), null),
-    left: optional(boolean(), false),
-    /** Whatever was on its way to the screen when the game closed is old news. */
-    news: optional(
-      pipe(
-        array(object({})),
-        transform((): ReadonlyArray<News> => []),
+      more: optional(
+        pipe(
+          record(string(), whole),
+          transform((more) =>
+            Object.fromEntries(Object.entries(more).filter(([id]) => isThing(id))),
+          ),
+        ),
+        {},
       ),
-      [],
-    ),
-    told: optional(whole, 0),
-    won: optional(nullable(amount), null),
-    best: optional(nullable(amount), null),
-  }),
+      upgraded: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter((id) => upgradeFor(id) !== undefined)),
+        ),
+        [],
+      ),
+      shares: amounts,
+      waiting: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter((id) => dilemmaOf(id) !== undefined)),
+        ),
+        [],
+      ),
+      open: optional(
+        pipe(
+          nullable(open),
+          transform((each) =>
+            each &&
+            dilemmaOf(each.thing) &&
+            (!each.said || isSaid({ ...each.said, thing: each.thing }))
+              ? each
+              : null,
+          ),
+        ),
+        null,
+      ),
+      quiet: optional(amount, 0),
+      answers: optional(
+        pipe(
+          array(said),
+          transform((all) => all.filter(isSaid)),
+        ),
+        [],
+      ),
+      bankruptcies: optional(whole, 0),
+      ending: optional(nullable(amount), null),
+      count: optional(nullable(count), null),
+      returned: optional(nullable(amount), null),
+      left: optional(boolean(), false),
+      /** Whatever was on its way to the screen when the game closed is old news. */
+      news: optional(
+        pipe(
+          array(object({})),
+          transform((): ReadonlyArray<News> => []),
+        ),
+        [],
+      ),
+      told: optional(whole, 0),
+      won: optional(nullable(amount), null),
+      best: optional(nullable(amount), null),
+      pace: optional(whole, 0),
+    }),
+    transform((saved) => (saved.pace === PACE ? saved : { ...saved, best: null })),
+  ),
 );
 
 const STATE_NAMES = new Set(STATE_LIST);
@@ -463,13 +475,16 @@ export function upgrade(state: GameState, thing: Thing): GameState | null {
   const paid = takesUpgrade(state, thing) ? spend(state, upgradePrice(state, thing)) : null;
   return (
     paid &&
-    tell(
-      thankCutters(
-        works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
-        upgradePrice(state, thing),
+    emit(
+      tell(
+        thankCutters(
+          works.put(paid, { upgraded: [...works.of(paid).upgraded, thing.id] }),
+          upgradePrice(state, thing),
+        ),
+        thing.id,
+        "upgraded",
       ),
-      thing.id,
-      "upgraded",
+      { type: "mechanic", from: works.id, what: "upgraded", who: thing.id },
     )
   );
 }
@@ -797,11 +812,12 @@ function finish(state: GameState): GameState {
   if (state.era !== LAST_ERA) {
     return moveOn(fresh) ?? fresh;
   }
-  const { best } = works.of(fresh);
+  const { best, pace } = works.of(fresh);
+  const counts = pace === PACE && !isPlaytest(state);
   const { seconds } = state;
   return works.put(fresh, {
     won: seconds,
-    best: isPlaytest(state) || (best !== null && best <= seconds) ? best : seconds,
+    best: counts && (best === null || seconds < best) ? seconds : best,
   });
 }
 
@@ -880,5 +896,5 @@ export default defineMechanic(works, {
         ? peelAway(now, seconds)
         : deal(now, seconds);
   },
-  keep: ({ best }) => ({ ...START, best }),
+  keep: ({ best, pace }) => ({ ...START, best: pace === PACE ? best : null }),
 });

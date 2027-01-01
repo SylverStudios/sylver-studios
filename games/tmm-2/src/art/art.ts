@@ -14,8 +14,6 @@ const SHEETS = {
   "trump-near": { frameWidth: 256, frameHeight: 256 },
   "trump-talk": { frameWidth: 256, frameHeight: 256 },
   money: { frameWidth: 80, frameHeight: 40 },
-  "mint-small": { frameWidth: 48, frameHeight: 34 },
-  mint: { frameWidth: 48, frameHeight: 44 },
   buffs: { frameWidth: 32, frameHeight: 32 },
   "buffs-small": { frameWidth: 24, frameHeight: 24 },
   "buffs-tiny": { frameWidth: 16, frameHeight: 16 },

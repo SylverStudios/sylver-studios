@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.24.0",
+    "date": "2026-12-30",
+    "lines": [
+      "The game is about twice as long, so your best time from before no longer counts.",
+      "What a building pays depends on how well you really did out of it. A few are steals and a few are duds, so read what each one adds before you buy.",
+      "Putting more money into a place costs more at first and climbs more slowly. A golden upgrade makes it pay twice as much, no longer four times, and costs about as much as putting money in once more.",
+      "Cronies bring in less, so missing one no longer sets you far behind. They stay loyal about twice as long, and you have 45 seconds to fire one who turns.",
+      "What a crony asks for no longer follows your income. Some cost too much when an era starts and little by the end of it, and each raise costs more than the last. They keep their raises until the era is over, even if they leave and come back.",
+      "There is no bigger money to buy any more. A click pays a cent and 3% of what you make in a second, in every era.",
+      "You stay awake for two minutes when you are left alone, and buffs last longer. Opening a story keeps you awake too.",
+      "You cheer when you are clicked six times a second for a few seconds. It used to take seven.",
+      "The coins and bills that fly around change as you make more, all the way to the ones with your face on them.",
+      "Every curtain has something you really said on it.",
+      "On a phone, what you make and your fame are beside your money, so there is more room for everything else.",
+      "The shop is one list now. What is new is at the top. Buy something that lasts, and its row becomes the way to put more money into it.",
+      "A golden upgrade takes over the row of the thing it belongs to. Buy it, and that thing keeps a gold picture and a star.",
+      "What you buy is sorted into PROPERTY, SHOWBIZ, BRAND, DECREES, GRIFTS, STUNTS, MERCH and CAMPAIGN, with new tabs in each era. BUILD and ENTERTAIN are gone.",
+      "The keys 1 to 9 buy the rows that you can see, and 0 turns to the next tab.",
+      "What you buy and what the news brings is printed on a strip of receipt paper over the map. Press a receipt or ENTER to tear it off, or MORE to open its page in RECEIPTS.",
+      "Up to three receipts wait behind the one you are reading. After that the printer is FULL, and the next goes straight to RECEIPTS.",
+      "A golden upgrade has a receipt of its own, and every page in RECEIPTS has its SOURCES to press. A long page scrolls, and a swipe to the side turns to the next one.",
+      "The words have been written again from the sources. Ask about anything in the shop and it says what it is, and its page in RECEIPTS has the rest of the story."
+    ]
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-29",
     "lines": [

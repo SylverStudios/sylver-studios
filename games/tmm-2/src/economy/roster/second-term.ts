@@ -20,7 +20,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     exit: "promoted",
     hotkey: "u",
-    job: { kind: "cuts", target: "all", times: 1.25, label: "PRICES" },
+    job: { kind: "cuts", target: "all", times: 1.1, label: "PRICES" },
     shelfLife: 130,
     deeds: [
       {
@@ -41,22 +41,22 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       },
       {
         name: "$8bn",
-        note: "A canceled contract worth $8 billion, he said. It was worth $8 million.",
+        note: "A canceled contract. His website claimed $8 billion. It was worth $8 million.",
         source: "https://www.nytimes.com/2025/02/18/upshot/doge-contracts-musk-trump.html",
         second_source:
           "https://www.usatoday.com/story/news/politics/2025/02/19/doge-said-it-cut-8-billion-contract-8-million/79176949007/",
       },
     ],
     hired: ["HE BROUGHT A CHAINSAW", "EVERYTHING IN THE SHOP COSTS LESS. SOMETHING WILL BREAK."],
-    turned: ["ELON READ YOUR BILL", "HE CALLED IT A DISGUSTING ABOMINATION. SEE HIM OUT!"],
+    turned: ["ELON HATES YOUR TAX BILL", "HE CALLED IT A DISGUSTING ABOMINATION. SEE HIM OUT!"],
     promotion: "HOLDER OF A GOLDEN KEY",
-    fired: "IT DOES NOT OPEN ANYTHING.",
+    fired: "SIX DAYS LATER YOU THREATENED HIS CONTRACTS.",
     left: {
       era: "second-term",
       word: "DONE",
       how: "walk",
       news: ["ELON POSTED!", "HE SAYS YOU WOULD HAVE LOST WITHOUT HIM."],
-      text: "Elon's 130 days ran out on May 30, 2025. Six days later he said you would have lost without him.",
+      text: "Elon's post had a limit of 130 days. You said goodbye to him in the Oval Office on May 30, 2025. Six days later he wrote that without him you would have lost the election.",
       date: "2025-05-30",
       sources: [
         "https://www.theguardian.com/us-news/2025/may/30/elon-musk-leaving-white-house-doge-trump",
@@ -79,14 +79,16 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/31910",
     },
     ended: {
-      text: "Elon's 130 days ran out in May 2025. You gave him a golden key. By September 2026 he was back beside you. After the midterms he backed away again.",
-      date: "2025-05-30",
+      text: "You gave Elon a golden key in May 2025, and called him a train wreck in July. In 2026 he spent more than $400 million on Republicans, who lost. On December 21 you called him “a great man.”",
+      date: "2026-12-21",
       sources: [
         "https://www.whitehouse.gov/videos/potus-gives-elon-musk-a-gold-key-to-the-white-house/",
         "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05",
         "https://thehill.com/homenews/administration/5335049-elon-musk-criticizes-trump/",
         "https://www.theguardian.com/us-news/2025/may/30/elon-musk-leaving-white-house-doge-trump",
         "https://news.sky.com/story/musk-appears-with-black-eye-at-white-house-farewell-as-trump-says-hes-not-really-leaving-13376824",
+        "https://www.cnn.com/2026/12/21/politics/elon-musk-spacex-trump-accounts",
+        "https://www.trumpstruth.org/statuses/31374",
       ],
     },
     sources: [
@@ -113,21 +115,24 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     exit: "promoted",
     hotkey: "n",
-    job: { kind: "boost", target: "property", times: 3, label: "INCOME" },
-    shelfLife: 140,
-    hired: ["SHE'S IN THE AD", "$220 MILLION OF PUBLIC MONEY. SHE HAS A HORSE."],
+    job: { kind: "boost", target: "property", times: 1.59, label: "INCOME" },
+    shelfLife: 280,
+    hired: [
+      "SHE STARS IN HER DEPARTMENT'S ADS",
+      "$220 MILLION OF PUBLIC MONEY. IN ONE SHE RIDES A HORSE.",
+    ],
     turned: [
-      "KRISTI LOST HER BLANKET",
+      "KRISTI'S BLANKET IS LEFT ON A PLANE",
       "THE PILOT WAS FIRED FOR IT, REPORTEDLY. THEN REHIRED, TO FLY.",
     ],
     promotion: "SPECIAL ENVOY FOR THE SHIELD OF THE AMERICAS",
-    fired: "THE JOB DID NOT EXIST YESTERDAY.",
+    fired: "FOR A PLAN THAT HAS NOT BEEN ANNOUNCED YET.",
     left: {
       era: "second-term",
       word: "MOVED",
       how: "walk",
       news: ["KRISTI SAID YOU KNEW!", "YOU APPROVED THE ADS, SHE TOLD THE SENATE."],
-      text: "Kristi was moved on March 5, 2026, to a job that had not existed the day before.",
+      text: "On March 3, 2026 Kristi told the Senate that you had approved her $220 million of ads. You said that you never knew. On March 5 you made her envoy for a security plan that had not been announced yet.",
       date: "2026-03-05",
       sources: [
         "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
@@ -143,8 +148,8 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/37156",
     },
     ended: {
-      text: "Kristi was moved in March 2026 to a job that had not existed the day before. It ran out in September. Now she advises the State Department, which is her third job.",
-      date: "2026-03-05",
+      text: "Kristi was the first Cabinet secretary to go in your second term. In March 2026 you made her envoy for a security plan that had not been announced yet. The post ran out in September, and by October she was an adviser at the State Department.",
+      date: "2026-10",
       sources: [
         "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
         "https://apnews.com/article/trump-homeland-security-noem-mullin-38c583b3cef97b4ef60d84b8f8b5961a",
@@ -185,10 +190,10 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     exit: "promoted",
     hotkey: "h",
     job: { kind: "bursts", times: 1.5, label: "FIRINGS" },
-    shelfLife: 130,
+    shelfLife: 260,
     hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],
     turned: [
-      "PETE TEXTED THE WAR PLANS",
+      "PETE TEXTED THE LAUNCH TIMES",
       "THE EDITOR OF THE ATLANTIC WAS IN THE CHAT. MOVE HIM ALONG!",
     ],
     promotion: "SECRETARY OF WAR",
@@ -202,8 +207,8 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       second_source: "https://www.trumpstruth.org/statuses/43798",
     },
     ended: {
-      text: "Pete is still in office. In 2025 you signed an order letting him go by Secretary of War. Congress never made it law.",
-      date: "2025-09-05",
+      text: "In December 2026 Pete was still in office. In 2025 you had signed an order letting him go by Secretary of War. Only Congress can rename the department, and that December it left the new name out of the defense bill.",
+      date: "2026-12",
       sources: [
         "https://www.reuters.com/world/us/trump-orders-return-us-war-department-2025-09-05/",
         "https://www.whitehouse.gov/fact-sheets/2025/09/fact-sheet-president-donald-j-trump-restores-the-united-states-department-of-war/",

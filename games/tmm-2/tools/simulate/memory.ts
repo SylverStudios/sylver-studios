@@ -19,7 +19,7 @@ const his = ({ mechanics }: GameState, ...names: ReadonlyArray<string>): Readonl
  * every change makes a new one. The files of the game know nothing of this.
  */
 export const REMEMBERED = {
-  "economy/economy.ts": { rates: all, takings: all },
+  "economy/economy.ts": { rates: all },
   "economy/eras.ts": { eraIndex: NAME },
   "economy/mechanics.ts": { openMechanics: ({ era }: GameState) => [era] },
   "mechanics/works/buffs.ts": { running: all },

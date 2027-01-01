@@ -22,10 +22,14 @@ export interface ButtonFace {
   brief?: { price: string; exact?: string; detail: string };
   /** How many you have, shown big. */
   owned?: number;
-  /** How far it is up to a star: so many of so many. */
+  /** How far it is to its golden upgrade: so many of so many. */
   steps?: { done: number; of: number };
-  /** Made of gold, because there is only one like it. */
+  /** The golden upgrade itself, in place of the thing until he has it. */
   golden?: boolean;
+  /** He has its golden upgrade. */
+  starred?: boolean;
+  /** He does not have it yet. */
+  fresh?: boolean;
   /** Not for sale yet: its picture is only a shape, and pressing it says what has to come first. */
   mystery?: boolean;
   progress: number;
@@ -59,8 +63,6 @@ const TEXT_LEFT = 53;
 const SHORT = 45;
 /** Below this one, or where it is narrow, there are two lines: the name, and the price with what it does. */
 const SLIM = { below: 32, words: 24, icon: 17, text: 34 };
-/** How far apart the steps up to a star are. */
-const STEP = 4;
 /** A star, in rectangles: across, down, how wide and how tall. */
 const STAR = [
   [3, 0, 1, 2],
@@ -73,7 +75,9 @@ const STAR = [
 /** A row this tall under a finger has the big picture. */
 const BIG = 47;
 const UNLIT = 0x9a_8c_80;
-const GOLDEN = 0xff_e0_80;
+/** What is printed on a golden row, and the same while he cannot pay for it. */
+const GILT = { title: PALETTE.gold, price: 0xff_ff_ff, good: 0x8c_f0_8c };
+const DULL = { title: 0xc8_b0_78, price: 0xb8_a8_90, good: 0xb8_a8_90 };
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
@@ -92,7 +96,11 @@ export class ShopButton {
   private readonly word: Phaser.GameObjects.BitmapText;
   private readonly detail: Phaser.GameObjects.BitmapText;
   private readonly owned: Phaser.GameObjects.BitmapText;
-  private readonly steps: Phaser.GameObjects.Graphics;
+  /** The frame of a golden row, the steps up to it, and the star that stays. */
+  private readonly trim: Phaser.GameObjects.Graphics;
+  /** Gold leaf under the picture of what has had its golden upgrade. */
+  private readonly leaf: Phaser.GameObjects.Graphics;
+  private readonly tag: Phaser.GameObjects.BitmapText;
   /** Over the shape of what is hidden. */
   private readonly mark: Phaser.GameObjects.BitmapText;
   /** Two halves of a curtain, which part when it is no longer hidden. */
@@ -119,7 +127,9 @@ export class ShopButton {
   private sells = "";
   private golden = false;
   private hidden = false;
-  private stepped = "";
+  private trimmed = "";
+  /** Whether he could pay for it when it was last drawn. */
+  private lit = false;
   private had = 0;
   private touch = false;
   /** The part of it that can be pressed, from its own corner. */
@@ -166,7 +176,9 @@ export class ShopButton {
     this.word = scene.add.bitmapText(0, 0, "label-plain", "");
     this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
     this.owned = scene.add.bitmapText(0, 0, "label", "").setOrigin(1, 1).setTint(PALETTE.gold);
-    this.steps = scene.add.graphics();
+    this.trim = scene.add.graphics();
+    this.leaf = scene.add.graphics();
+    this.tag = scene.add.bitmapText(0, 0, "label", "NEW").setOrigin(0, 1).setVisible(false);
     this.mark = scene.add.bitmapText(0, 0, "title", "?").setOrigin(0.5).setVisible(false);
     this.drapes = [0, 1].map((side) =>
       scene.add.rectangle(0, 0, 10, 10).setOrigin(side, 0.5).setVisible(false),
@@ -182,6 +194,7 @@ export class ShopButton {
         this.stone,
         this.shine,
         this.plate,
+        this.leaf,
         this.fill,
         this.icon,
         this.mark,
@@ -190,7 +203,8 @@ export class ShopButton {
         this.word,
         this.detail,
         this.owned,
-        this.steps,
+        this.trim,
+        this.tag,
         this.key,
         ...this.drapes,
       ])
@@ -410,7 +424,8 @@ export class ShopButton {
     this.title.setX(left + textLeft);
     this.price.setPosition(left + textLeft, first + (roomy ? 14 : slim ? 10 : short ? 9 : 12));
     this.owned.setPosition(left + textLeft - 3, -top - (narrow ? 3 : 5));
-    this.steps.setPosition(left + 3, top + (narrow ? 2 : 5));
+    this.tag.setPosition(left + 5, -top - (narrow ? 3 : 5));
+    this.trimmed = "";
     this.entitle(this.named);
     this.detail.setPosition(
       left + textLeft,
@@ -420,29 +435,97 @@ export class ShopButton {
     this.fill.setPosition(left + 4, -top - (narrow ? 3 : 6));
   }
 
-  /** A star, and a step up to it for each time that he has to put money in. The star lights up at the top. */
-  private count(steps: ButtonFace["steps"]): void {
-    const key = steps ? `${steps.done}/${steps.of}` : "";
-    if (key === this.stepped) {
+  /** Draws whatever says how golden it is, or that it is new. */
+  private adorn(face: ButtonFace): void {
+    const { steps, golden = false, starred = false, fresh = false, ready } = face;
+    const key = [steps?.done, steps?.of, golden, starred, fresh, ready, this.era].join();
+    if (key === this.trimmed) {
       return;
     }
-    this.stepped = key;
-    this.steps.clear();
-    if (!steps) {
-      return;
+    this.trimmed = key;
+    this.lit = ready;
+    this.tag.setVisible(fresh).setAlpha(ready ? 1 : 0.75);
+    const { trim, leaf } = this;
+    trim.clear();
+    leaf.clear();
+    const { width, height } = this.rect;
+    const [left, top] = [-width / 2, -height / 2];
+    if (golden) {
+      this.frame();
     }
-    const { done, of } = steps;
-    const lit = done >= of;
-    for (const [x, y, wide, tall] of STAR) {
-      this.steps.fillStyle(PALETTE.ink).fillRect(x - 1, y - 1, wide + 2, tall + 2);
+    if (starred) {
+      this.gild();
+    } else if (steps) {
+      for (let i = 0; i < steps.of; i++) {
+        const [x, y] = [-left - 9 - (steps.of - 1 - i) * 7, -top - 6];
+        const lit = i < steps.done;
+        trim.fillStyle(PALETTE.ink).fillRect(x - 1, y - 1, 6, 6);
+        trim.fillStyle(lit ? PALETTE.gold : UNLIT).fillRect(x, y, 4, 4);
+        if (lit) {
+          trim.fillStyle(0xff_f7_c8).fillRect(x, y, 2, 2);
+        }
+      }
     }
-    for (const [x, y, wide, tall] of STAR) {
-      this.steps.fillStyle(lit ? PALETTE.gold : UNLIT).fillRect(x, y, wide, tall);
+  }
+
+  /** The frame of a golden row, with a stone in each corner. */
+  private frame(): void {
+    const { trim } = this;
+    const { width, height } = this.rect;
+    const [left, top] = [-width / 2, -height / 2];
+    const { rim, stone } = look(this.era).golden;
+    const dim = !this.lit;
+    const metal = (color: string): number =>
+      Phaser.Display.Color.HexStringToColor(color).darken(dim ? 35 : 0).color;
+    const round = (out: number, thick: number, color: number): void => {
+      const [x, y, w, h] = [left - out, top - out, width + out * 2, height + out * 2];
+      trim
+        .fillStyle(color)
+        .fillRect(x, y, w, thick)
+        .fillRect(x, y + h - thick, w, thick)
+        .fillRect(x, y + thick, thick, h - thick * 2)
+        .fillRect(x + w - thick, y + thick, thick, h - thick * 2);
+    };
+    round(1, 1, PALETTE.ink);
+    round(0, 3, metal(rim.middle));
+    round(0, 1, metal(rim.light));
+    round(-3, 1, metal(rim.dark));
+    for (const x of [left + 2, -left - 3]) {
+      for (const y of [top + 2, -top - 3]) {
+        trim.fillStyle(PALETTE.ink).fillRect(x - 3, y - 3, 7, 7);
+        trim.fillStyle(metal(rim.middle)).fillRect(x - 2, y - 2, 5, 5);
+        trim.fillStyle(dim ? metal(rim.light) : stone).fillRect(x - 1, y - 1, 3, 3);
+      }
     }
-    for (let i = 0; i < of; i++) {
-      const y = 8 + (of - 1 - i) * STEP;
-      this.steps.fillStyle(PALETTE.ink).fillRect(1, y, 5, STEP + 1);
-      this.steps.fillStyle(i < done ? PALETTE.gold : UNLIT).fillRect(2, y + 1, 3, STEP - 1);
+  }
+
+  /** What has had its golden upgrade stands on gold leaf for good, under a star. */
+  private gild(): void {
+    const { width, height } = this.rect;
+    const [left, top] = [-width / 2, -height / 2];
+    const wide = this.textLeft - 5;
+    const edge = 3;
+    const tall = height - edge * 2 - (this.narrow ? 1 : 3);
+    const { leaf, trim } = this;
+    leaf.fillStyle(0x9a_5c_08).fillRect(left + edge, top + edge, wide, tall);
+    leaf.fillStyle(PALETTE.gold).fillRect(left + edge, top + edge, wide - 1, tall);
+    leaf.fillStyle(0xff_ee_a0);
+    for (let row = 0; row < tall; row++) {
+      const at = Math.floor(wide * 0.75) - row;
+      const [from, to] = [Math.max(0, at), Math.min(wide - 1, at + 7)];
+      if (to > from) {
+        leaf.fillRect(left + edge + from, top + edge + row, to - from, 1);
+      }
+    }
+    for (const [color, rim] of [
+      [PALETTE.ink, 1],
+      [0xff_f7_c8, 0],
+    ] as const) {
+      for (const [x, y, w, h] of STAR) {
+        trim
+          .fillStyle(color)
+          .fillRect(left + 3 + x - rim, top + 3 + y - rim, w + rim * 2, h + rim * 2);
+      }
     }
   }
 
@@ -454,7 +537,7 @@ export class ShopButton {
       this.affordable = null;
       this.had = face.owned ?? 0;
     }
-    this.count(face.steps);
+    this.adorn(face);
     if (golden !== this.golden || mystery !== this.hidden) {
       this.golden = golden;
       this.hidden = mystery;
@@ -535,7 +618,7 @@ export class ShopButton {
   /** Prints it in this era's colors, or faded while it costs too much. */
   private ink(): void {
     const { ready } = this;
-    const { inks, plate } = look(this.era);
+    const { golden, inks, plate } = look(this.era);
     if (this.hidden) {
       this.stone.setTint(plate.fill);
       this.icon.setTint(PALETTE.ink).setTintMode(Phaser.TintModes.FILL);
@@ -549,10 +632,19 @@ export class ShopButton {
     }
     this.icon.setTintMode(Phaser.TintModes.MULTIPLY);
     this.key.setTint(PALETTE.faded);
+    if (this.golden) {
+      const { title, price, good } = ready ? GILT : DULL;
+      this.stone.setTint(golden.field);
+      this.price.setTint(price);
+      this.word.setTint(price);
+      this.title.setTint(title);
+      this.detail.setTint(good);
+      this.key.setTint(DULL.title);
+      this.icon.setTint(ready ? 0xff_ff_ff : 0xc4_b8_b4);
+      return;
+    }
     const { title, price, good } = inks;
-    this.stone.setTint(
-      this.golden ? (ready ? GOLDEN : 0xc0_a4_60) : ready ? 0xff_ff_ff : 0xb4_a8_a4,
-    );
+    this.stone.setTint(ready ? 0xff_ff_ff : 0xb4_a8_a4);
     this.price.setTint(ready ? price : PALETTE.faded);
     this.word.setTint(ready ? price : PALETTE.faded);
     this.title.setTint(ready ? title : PALETTE.faded);
@@ -616,7 +708,6 @@ export class ShopButton {
     this.mark.setScale(hop);
     const popped = this.pop.update(deltaMs);
     this.owned.setScale(popped);
-    this.steps.setScale(popped);
     this.failed = Math.max(0, this.failed - deltaMs);
     this.plate.setTint(this.failed > 0 ? PALETTE.red : 0xff_ff_ff);
     this.stone.setAlpha(this.failed > 0 ? 0.6 : 1);

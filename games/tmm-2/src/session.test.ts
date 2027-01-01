@@ -159,12 +159,18 @@ describe("left alone", () => {
     expect(session.act(paid)).toBe(true);
   });
 
-  it("is kept awake by what he does, and not by what he reads", () => {
+  it("is kept awake by what he does and opens to read, and not by bookkeeping", () => {
     const session = left(0);
     session.state = { ...session.state, idle: 20 };
     session.note(same);
     expect(session.state.idle).toBe(20);
     session.act(same);
     expect(session.state.idle).toBe(0);
+    session.state = { ...session.state, idle: 20 };
+    session.reads(same);
+    expect(session.state.idle).toBe(0);
+    const asleep = left(DOZE.after);
+    asleep.reads(same);
+    expect(isAsleep(asleep.state)).toBe(true);
   });
 });

@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { person, PEOPLE } from "../../src/economy/cronies.ts";
 import { ERAS } from "../../src/economy/eras.ts";
+import { hasHistory, isAbout } from "./background.ts";
+import type { Background } from "./background.ts";
 import { clipsIn } from "./catalog.ts";
 import { DATA } from "./fields.ts";
 import { placesOf, unseen } from "./places.ts";
+import earlier from "./earlier.json" with { type: "json" };
 import type { Place } from "./places.ts";
 import type { Piece } from "./reader.ts";
 
@@ -18,6 +21,8 @@ export interface Entry {
   /** When it comes up, and what is before and after it. */
   when: string;
   sources: ReadonlyArray<{ what: string; url: string }>;
+  /** Whether it tells of something that really happened. */
+  tellsHistory: boolean;
   lines: ReadonlyArray<Line>;
 }
 
@@ -27,7 +32,14 @@ export interface Line extends Piece {
   places: ReadonlyArray<Place>;
   /** Why nobody ever sees it. */
   unseen?: string;
+  /** What it said before the copy was rewritten from the sources, if that was something else. */
+  earlier?: string;
+  /** The notes about what is behind it, by their names. */
+  background: ReadonlyArray<string>;
 }
+
+/** What each rewritten piece said before, by its name. `earlier.json` is written once, when a rewrite lands. */
+const EARLIER: Readonly<Record<string, string>> = earlier;
 
 /** What each kind is called on the desk. */
 export interface Kinds {
@@ -145,6 +157,8 @@ const kindOfCode = (id: string): string =>
   CODE.find(([begins]) => id.startsWith(`code/${begins}`))?.[1] ??
   (/tip|hint/i.test(id) ? "tips" : "screens");
 
+/** With a period, unless it ends in one already. */
+const ended = (name: string): string => (name.endsWith(".") ? name : `${name}.`);
 const cardAt = (place: ReadonlyArray<Row>, i: number): string => textOf(place[i]?.["name"]);
 
 /** When something in the data comes up. */
@@ -160,22 +174,32 @@ function whenOf(
   const about = textOf(thing?.["name"]);
   switch (kind) {
     case "things": {
-      const mine = things.filter((each) => each["era"] === era);
+      const all = things.filter((each) => each["era"] === era);
+      // They cost more and more in the order of the file, and each tab of the shop has its own.
+      const mine = all.filter((each) => each["group"] === row["group"]);
       const i = mine.indexOf(row);
       const [before, after] = [cardAt(mine, i - 1), cardAt(mine, i + 1)];
-      const how =
-        row["kind"] === "building"
-          ? "under BUILD"
-          : row["kind"] === "finale"
-            ? "last of all, and ends the era"
-            : "under ENTERTAIN";
+      // An era with only one list has no tabs.
+      const where =
+        mine.length < all.length ? `under ${textOf(row["group"]).toUpperCase()}` : "for sale";
       return {
         eras,
-        when: `Number ${i + 1} of the ${mine.length} things for sale in ${eraName(era)}, ${how}.${before && ` Before it: ${before}.`}${after && ` After it: ${after}.`}`,
+        when: [
+          `Number ${i + 1} of the ${mine.length} things ${where} in ${eraName(era)}, from the cheapest.`,
+          before && `Before it: ${ended(before)}`,
+          after && `After it: ${ended(after)}`,
+          row["kind"] === "finale" &&
+            "It is hidden until he has everything else, and ends the era.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       };
     }
     case "upgrades":
-      return { eras, when: `For sale once he has put enough money into ${about}.` };
+      return {
+        eras,
+        when: `Takes over the row of ${about} in the shop once he has put enough money into it.`,
+      };
     case "cards":
       return { eras, when: `Dealt soon after he buys ${about}. ${about} has a story of its own.` };
     case "cases":
@@ -225,7 +249,11 @@ function whenOf(
 const KEYS = ["id", "thing", "state", "posted", "version"];
 
 /** Puts everything there is to read together by what it is about. */
-export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): ReadonlyArray<Entry> {
+export function entriesOf(
+  pieces: ReadonlyArray<Piece>,
+  folder: string,
+  notes: ReadonlyArray<Background>,
+): ReadonlyArray<Entry> {
   const rows: Record<string, ReadonlyArray<Row>> = {};
   for (const { name, file } of DATA) {
     const found: unknown = JSON.parse(readFileSync(join(folder, file), "utf8"));
@@ -244,7 +272,7 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
           : `${kind}/${rest[0]}`;
     groups.set(id, [...(groups.get(id) ?? []), piece]);
   }
-  return [...groups].map(([id, mine]): Entry => {
+  const all = [...groups].map(([id, mine]): Omit<Entry, "tellsHistory"> => {
     const [kind = "", which = ""] = id.split("/");
     const lines = mine.map((piece): Line => {
       const why = unseen(piece.id);
@@ -257,7 +285,12 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
         ...piece,
         part: [part, number].filter(Boolean).join(" ") || "text",
         places: placesOf(piece.id),
+        background: notes.flatMap((note) =>
+          note.pieces.some((name) => isAbout(name, piece.id)) ? [note.id] : [],
+        ),
         ...(why !== undefined && { unseen: why }),
+        ...(EARLIER[piece.id] !== undefined &&
+          EARLIER[piece.id] !== piece.text && { earlier: EARLIER[piece.id] }),
       };
     });
     if (kind === "code") {
@@ -268,7 +301,9 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
         ? `The curtain before ${era.name}`
         : id.endsWith("/ERAS")
           ? "What the eras are called"
-          : names;
+          : id.endsWith("/OPENING")
+            ? "The curtain of a new game"
+            : names;
       return {
         id,
         kind: kindOfCode(id),
@@ -334,4 +369,5 @@ export function entriesOf(pieces: ReadonlyArray<Piece>, folder: string): Readonl
       lines,
     };
   });
+  return all.map((entry) => ({ ...entry, tellsHistory: hasHistory(entry) }));
 }

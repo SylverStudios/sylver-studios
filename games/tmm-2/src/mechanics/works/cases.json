@@ -6,7 +6,7 @@
     "year": "January 2, 2021",
     "art": "case-georgia",
     "heading": "How many do you need?",
-    "text": "You have lost Georgia by 11,779 votes. You have the number of the man in charge of counting them.",
+    "text": "You lost Georgia in the 2020 presidential election by 11,779 votes, and a recount of every ballot by hand agreed. You have the Republican in charge of the state's elections on the telephone.",
     "answers": [
       {
         "says": "Ask him to check",
@@ -37,14 +37,14 @@
             "odds": 10,
             "stamp": "WRONG NUMBER",
             "good": false,
-            "result": "He says that you have the wrong number. He means the votes.",
+            "result": "He and his staff answer your claims one by one, and explain why each is wrong.",
             "effects": {}
           }
         ],
         "really": true
       }
     ],
-    "after": "You said, \"I just want to find 11,780 votes, which is one more than we have.\" The call was recorded.",
+    "after": "You said: \"I just want to find 11,780 votes, which is one more than we have.\" He did not find them. The call was recorded.",
     "byline": "THE JANUARY 6 COMMITTEE, 2022",
     "sources": ["https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html"]
   },
@@ -55,7 +55,7 @@
     "year": "January 6, 2021",
     "art": "case-187",
     "heading": "It is on television",
-    "text": "Your supporters have broken into the Capitol. Everybody you know is ringing to say that you must stop it.",
+    "text": "On January 6, 2021 Congress is counting the votes that make Joe Biden president, and your supporters have broken into the Capitol. Your family, your staff and Fox News hosts ask you to send them home.",
     "answers": [
       {
         "says": "Tell them to go home",
@@ -81,7 +81,7 @@
               "infamy": 2,
               "buff": {
                 "id": "backlash",
-                "seconds": 45
+                "seconds": 68
               }
             },
             "really": true
@@ -90,7 +90,7 @@
         "really": true
       }
     ],
-    "after": "It took 187 minutes from the end of your speech until you told them to leave. \"So go home. We love you. You're very special.\" Twitter closed your account two days later.",
+    "after": "It was 187 minutes from the end of your speech, which told them to march there, to your video. \"So go home. We love you. You're very special.\" Twitter closed your account two days later.",
     "byline": "THE JANUARY 6 COMMITTEE, 2022; NPR, 2021",
     "sources": [
       "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch7.html",
@@ -106,7 +106,7 @@
     "art": "case-boxes",
     "served": 5,
     "heading": "They want their boxes back",
-    "text": "The government has been asking for its papers for more than a year. You have given some of them back.",
+    "text": "You took boxes of government papers to Mar-a-Lago, your Florida club, when you left the White House. You have given some back. In June 2022 federal agents come with a subpoena for the rest.",
     "answers": [
       {
         "says": "Give back the rest",
@@ -115,7 +115,7 @@
             "odds": 100,
             "stamp": "NOTHING HAPPENS",
             "good": true,
-            "result": "They thank you, and nobody writes about it.",
+            "result": "It is over. There is nothing to raise money on.",
             "effects": {}
           }
         ]
@@ -133,7 +133,7 @@
               "money": -15,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -152,7 +152,7 @@
     "years": {
       "$1 million": "2022"
     },
-    "after": "The FBI found more than 100 classified papers. Your fund took in more than $1 million a day.",
+    "after": "The FBI searched Mar-a-Lago and found more than 100 further classified documents. On at least two days afterward your fund took in more than $1 million.",
     "byline": "ABC NEWS AND THE WASHINGTON POST, 2022",
     "sources": [
       "https://abcnews.com/US/timeline-special-counsels-investigation-trumps-handling-classified-documents/story?id=101768329",
@@ -167,7 +167,7 @@
     "art": "case-company",
     "served": 8,
     "heading": "Free apartments, free cars",
-    "text": "Your company gave its bosses apartments and cars, and did not tell the tax people. Now the company is on trial.",
+    "text": "For years your company paid its top people partly in apartments and cars, and hid that from the tax authorities. Your finance chief has pleaded guilty. Now the company itself is on trial in Manhattan.",
     "answers": [
       {
         "says": "Say sorry and pay the tax",
@@ -184,7 +184,7 @@
         ]
       },
       {
-        "says": "Blame the accountant",
+        "says": "Blame the finance chief",
         "outcomes": [
           {
             "odds": 90,
@@ -201,7 +201,7 @@
             "odds": 10,
             "stamp": "NOT GUILTY",
             "good": true,
-            "result": "It was all him. He goes to jail alone.",
+            "result": "The jury agrees. The company pays nothing.",
             "effects": {}
           }
         ],
@@ -211,7 +211,7 @@
     "years": {
       "$1.6 million": "2023"
     },
-    "after": "Your lawyers told the jury again and again that \"Weisselberg did it for Weisselberg.\" Guilty on all 17 counts. The fine was $1.6 million, the most that the law allowed.",
+    "after": "The defense was \"Weisselberg did it for Weisselberg,\" the finance chief. The jury found the company guilty on all 17 counts. The fine, just over $1.6 million, was the most that the law allowed.",
     "byline": "CBS NEWS, 2022; ABC NEWS, 2023",
     "sources": [
       "https://www.cbsnews.com/news/trump-organization-trial-verdict-tax-fraud-charges/",
@@ -226,7 +226,7 @@
     "art": "case-tuesday",
     "served": 11,
     "heading": "Something about a film star",
-    "text": "New York is looking into money that was paid to an actress before the 2016 election, to keep her quiet.",
+    "text": "It is March 2023. The district attorney of Manhattan is investigating hush money paid to Stormy Daniels, an adult film star, before the 2016 election. Nobody has charged you. You could say something first.",
     "answers": [
       {
         "says": "Say nothing",
@@ -255,7 +255,7 @@
               "money": -15,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -275,7 +275,7 @@
       "$1.5 million": "2023",
       "$36": "2023"
     },
-    "after": "You raised $1.5 million in three days, before anybody had charged you. Nobody took a mug shot either, so your campaign made one up and sold it on a T-shirt for $36.",
+    "after": "Your campaign said that it raised $1.5 million in three days. You were not charged until April. No mug shot was taken, so it sold a made-up one on a T-shirt for $36.",
     "byline": "THE WASHINGTON TIMES AND VARIETY, 2023",
     "sources": [
       "https://www.washingtontimes.com/news/2023/mar/23/trump-team-raises-15-million-indictment-looms/",
@@ -291,7 +291,7 @@
     "art": "case-bathroom",
     "served": 14,
     "heading": "Boxes in the bathroom",
-    "text": "The government says that it knows where you kept its secret papers. It has a photograph of your bathroom.",
+    "text": "A special counsel has charged you with keeping the government's secret papers at Mar-a-Lago, your Florida club. His indictment has photographs of boxes in a ballroom, a bathroom and a shower. You need a defense.",
     "answers": [
       {
         "says": "Say that they are not mine",
@@ -300,7 +300,7 @@
             "odds": 100,
             "stamp": "CHARGED",
             "good": false,
-            "result": "Your name is on the bathroom.",
+            "result": "The photographs show the boxes in your bathroom.",
             "effects": {
               "money": -15
             }
@@ -314,13 +314,13 @@
             "odds": 90,
             "stamp": "CHARGED",
             "good": false,
-            "result": "Nobody can find a piece of paper that says so.",
+            "result": "Prosecutors have a tape of you saying otherwise.",
             "effects": {
               "infamy": 1,
               "money": -15,
               "buff": {
                 "id": "news",
-                "seconds": 48
+                "seconds": 72
               }
             },
             "really": true
@@ -329,21 +329,18 @@
             "odds": 10,
             "stamp": "BELIEVED",
             "good": true,
-            "result": "It turns out that you can do it by thinking.",
+            "result": "Nobody charges you, and it costs you nothing.",
             "effects": {}
           }
         ],
         "really": true
       }
     ],
-    "years": {
-      "$7 million": "2023"
-    },
-    "after": "The charges say that boxes were kept in a ballroom, a bathroom and a shower. You raised $7 million in a week. A judge whom you had appointed threw the case out.",
-    "byline": "PBS NEWS AND REUTERS, 2023; NPR, 2024",
+    "after": "You were on tape in 2021, showing people a military paper: \"As president I could have declassified, but now I can't.\" A judge whom you had appointed dismissed the case.",
+    "byline": "PBS NEWS AND ABC NEWS, 2023; NPR, 2024",
     "sources": [
       "https://www.pbs.org/newshour/politics/photos-from-trump-indictment-show-boxes-of-classified-documents-stored-in-mar-a-lago-shower-ballroom",
-      "https://www.reuters.com/world/us/trump-raises-7-million-2024-campaign-since-federal-indictment-2023-06-14/",
+      "https://abcnews.com/US/timeline-special-counsels-investigation-trumps-handling-classified-documents/story?id=101768329",
       "https://www.npr.org/2024/07/15/nx-s1-5040294/trump-appointed-federal-judge-dismisses-classified-docs-case"
     ]
   },
@@ -355,7 +352,7 @@
     "art": "case-mug-shot",
     "served": 18,
     "heading": "Look at the camera",
-    "text": "Washington has charged you, and now Georgia has too, both about the 2020 election. This time there is a camera.",
+    "text": "It is August 2023. You have been charged over the 2020 election in federal court in Washington, and now in Georgia. At the jail in Atlanta they are going to take a mug shot.",
     "answers": [
       {
         "says": "Smile",
@@ -378,13 +375,13 @@
             "odds": 95,
             "stamp": "FAMOUS",
             "good": false,
-            "result": "It is the first mug shot of a president, and you look furious.",
+            "result": "Your campaign sells the picture at once.",
             "effects": {
               "infamy": 2,
               "money": -25,
               "buff": {
                 "id": "donors",
-                "seconds": 48
+                "seconds": 72
               }
             },
             "really": true
@@ -393,7 +390,7 @@
             "odds": 5,
             "stamp": "BLURRED",
             "good": true,
-            "result": "They have to take it again.",
+            "result": "It is a picture that nobody can sell.",
             "effects": {}
           }
         ],
@@ -403,7 +400,7 @@
     "years": {
       "$7.1 million": "2023"
     },
-    "after": "Your campaign put the picture on mugs and shirts. It said that it took in $7.1 million in two days. A new prosecutor later dropped every charge in Georgia.",
+    "after": "Two days later your campaign said that it had raised $7.1 million, and that the day after the booking was its best yet. In 2025 the Georgia case was dismissed.",
     "byline": "CNN, 2023; NPR, 2025",
     "sources": [
       "https://www.cnn.com/2023/08/26/politics/trump-mugshot-fundraising-campaign",
@@ -419,7 +416,7 @@
     "art": "case-carroll",
     "served": 21,
     "heading": "You could stop talking",
-    "text": "A jury has found that you sexually abused E. Jean Carroll, and that you defamed her. You owe her $5 million.",
+    "text": "A federal jury in New York has found you liable for sexually abusing the writer E. Jean Carroll in the mid-1990s, and for defaming her. You owe her $5 million. Tomorrow evening you are on CNN.",
     "answers": [
       {
         "says": "Say nothing more about her",
@@ -452,7 +449,7 @@
             "odds": 5,
             "stamp": "$5 MILLION",
             "good": true,
-            "result": "For once, nobody was listening.",
+            "result": "You owe her nothing more.",
             "effects": {
               "money": -10
             }
@@ -465,7 +462,7 @@
       "$5 million": "2023",
       "$83.3 million": "2024"
     },
-    "after": "One morning in January 2024 you posted more than 40 times in less than an hour, to attack her. That week a second jury told you to pay her $83.3 million more.",
+    "after": "You repeated your statements about her on CNN the next evening. In January 2024, during a second trial, you posted about her more than 40 times in less than an hour. That jury awarded her $83.3 million.",
     "byline": "CBS NEWS, 2023; FORBES AND THE NEW YORK TIMES, 2024",
     "sources": [
       "https://www.cbsnews.com/news/e-jean-carroll-trump-lawsuit-defamation-cnn-town-hall/",
@@ -482,7 +479,7 @@
     "art": "case-apartment",
     "served": 24,
     "heading": "How big is your apartment?",
-    "text": "The banks lend you more if you are worth more. Your apartment in Trump Tower is 10,996 square feet.",
+    "text": "Each year your company gives banks a statement of what you own and what it is worth, and they lend on better terms to a richer man. Your apartment in Trump Tower is 10,996 square feet.",
     "answers": [
       {
         "says": "Say 10,996",
@@ -511,7 +508,7 @@
               "money": -30,
               "buff": {
                 "id": "credit",
-                "seconds": 45
+                "seconds": 68
               }
             },
             "really": true
@@ -532,7 +529,7 @@
     "years": {
       "$355 million": "2024"
     },
-    "after": "The judge ordered you to pay $355 million. The next day you were selling gold shoes. In 2025 a higher court kept the fraud and threw out the fine.",
+    "after": "A judge ordered you to pay almost $355 million. The next day you were selling gold shoes. An appeals court later threw out the fine, not the fraud.",
     "byline": "NEW YORK ATTORNEY GENERAL, 2022; NPR, 2024; CNBC, 2025",
     "sources": [
       "https://ag.ny.gov/press-release/2022/attorney-general-james-sues-donald-trump-years-financial-fraud",
@@ -549,7 +546,7 @@
     "art": "case-34-counts",
     "served": 31,
     "heading": "All rise",
-    "text": "The jury has gone out to decide about the actress, the money, and 34 pieces of paperwork.",
+    "text": "In May 2024 a New York jury is deciding whether you falsified 34 business records to hide a payment to an adult film star before the 2016 election. You will have to say something about the verdict.",
     "answers": [
       {
         "says": "Say that I am sorry",
@@ -558,7 +555,7 @@
             "odds": 100,
             "stamp": "GUILTY",
             "good": false,
-            "result": "Guilty, 34 times. The judge thinks better of you. Nobody buys a hat.",
+            "result": "Guilty, 34 times. Nobody sends any money.",
             "effects": {
               "money": -15
             }
@@ -572,13 +569,13 @@
             "odds": 95,
             "stamp": "GUILTY",
             "good": false,
-            "result": "Guilty, 34 times. So many people send money that your website breaks.",
+            "result": "Guilty, 34 times. The party's donation website crashes.",
             "effects": {
               "infamy": 3,
               "money": -20,
               "buff": {
                 "id": "donors",
-                "seconds": 24
+                "seconds": 36
               }
             },
             "really": true
@@ -613,7 +610,7 @@
     "art": "card-liberation",
     "served": 6,
     "heading": "Everybody is selling",
-    "text": "You have put a tariff on nearly the whole world, penguins included. The stock market is falling. What now?",
+    "text": "In April 2025 you announced tariffs, taxes on imports, for almost every country in the world, penguins included. A week later the stock market is falling. What now?",
     "answers": [
       {
         "says": "Tell them to buy, then pause it",
@@ -622,11 +619,11 @@
             "odds": 80,
             "stamp": "A GREAT TIME TO BUY",
             "good": true,
-            "result": "You tell everybody to buy. By lunchtime the tariffs are off, and it all goes up.",
+            "result": "You pause the tariffs that afternoon. The market jumps.",
             "effects": {
               "buff": {
                 "id": "dip",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -635,11 +632,11 @@
             "odds": 20,
             "stamp": "SOMEBODY BOUGHT FIRST",
             "good": false,
-            "result": "People ask who knew. You say that everybody could read it.",
+            "result": "Senators ask who knew beforehand. Your fame does you no good.",
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -657,7 +654,7 @@
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 40
+                "seconds": 60
               }
             }
           },
@@ -665,7 +662,7 @@
             "odds": 30,
             "stamp": "CANADA PAYS",
             "good": true,
-            "result": "Canada pays the higher rate, and says something in French.",
+            "result": "Canada pays the higher rate.",
             "effects": {
               "also": {
                 "thing": "canada",
@@ -682,22 +679,24 @@
             "odds": 100,
             "stamp": "YOU MISSED IT",
             "good": false,
-            "result": "You win at your own club. The market does not.",
+            "result": "The market goes on falling while you play.",
             "effects": {
               "buff": {
                 "id": "slump",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
         ]
       }
     ],
-    "after": "On April 9, 2025 you wrote, \"THIS IS A GREAT TIME TO BUY!!!\" By lunchtime you had paused the tariffs, and the market had one of its best days since 2008.",
+    "after": "At 9:37 a.m. you posted: \"THIS IS A GREAT TIME TO BUY!!!\" At 1:18 you paused most tariffs. Stocks had their best day since 2008.",
     "byline": "NBC NEWS AND CNN, 2025",
     "sources": [
       "https://www.nbcnews.com/business/markets/trump-tariff-pause-experts-question-timing-trump-social-media-posts-rcna200526",
-      "https://www.cnn.com/2025/04/09/business/reciprocal-tariff-pause-trump"
+      "https://www.cnn.com/2025/04/09/business/reciprocal-tariff-pause-trump",
+      "https://truthsocial.com/@realDonaldTrump/114308272725981913",
+      "https://truthsocial.com/@realDonaldTrump/114309144289505174"
     ]
   },
   {
@@ -708,7 +707,7 @@
     "art": "card-plane",
     "when": "gift/jet",
     "heading": "Is there a problem?",
-    "text": "A foreign government has given you a 747. Somebody asks whether you may keep it.",
+    "text": "In 2025 Qatar offers the United States a 747 for you to use as Air Force One, the president's plane. Critics say that you should turn it down. Should you?",
     "answers": [
       {
         "says": "Only a stupid person says no",
@@ -717,11 +716,11 @@
             "odds": 80,
             "stamp": "IT'S FREE",
             "good": true,
-            "result": "It is free. Somebody else pays to make it safe.",
+            "result": "It is free. Converting it is not.",
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -730,11 +729,11 @@
             "odds": 20,
             "stamp": "UNDER OATH",
             "good": false,
-            "result": "A judge would like to hear more about it.",
+            "result": "It goes to court, and that costs you.",
             "effects": {
               "buff": {
                 "id": "oath",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -748,11 +747,11 @@
             "odds": 100,
             "stamp": "HE WORKS FOR YOU",
             "good": true,
-            "result": "The lawyer works for you. He finds that it is fine.",
+            "result": "The lawyer works for you. You keep the plane.",
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 25
+                "seconds": 38
               }
             }
           }
@@ -765,18 +764,23 @@
             "odds": 100,
             "stamp": "NOBODY BELIEVES IT",
             "good": false,
-            "result": "Nobody believes that you did it. It is still outside.",
+            "result": "It goes back, and you gain nothing.",
             "effects": {}
           }
         ]
       }
     ],
-    "after": "You took it. A federal employee may keep a gift of up to $50 (2025) from anybody else. This one, in 2025, was worth about $400 million.",
-    "byline": "CBS NEWS, 2025, AND THE GUARDIAN, 2026",
+    "after": "Federal employees may take gifts of up to $50. A new 747 is worth about $400 million. This one is to go to your library.",
+    "byline": "CBS NEWS AND THE GUARDIAN, 2026",
     "sources": [
       "https://www.theguardian.com/us-news/2026/jun/19/trump-air-force-one-qatar",
-      "https://www.cbsnews.com/news/air-force-one-new-plane-trump-qatar/"
-    ]
+      "https://www.cbsnews.com/news/air-force-one-new-plane-trump-qatar/",
+      "https://www.npr.org/2026/03/31/nx-s1-5768094/trump-presidential-library-renderings-miami"
+    ],
+    "years": {
+      "$50": "2025",
+      "$400 million": "2025"
+    }
   },
   {
     "thing": "case-group-chat",
@@ -786,7 +790,7 @@
     "art": "card-chat",
     "when": "hired/pete-hegseth",
     "heading": "Who added him?",
-    "text": "Your people planned the bombing of Yemen in a group chat. There was a journalist in it. Who put him there?",
+    "text": "In March 2025 your top people planned the bombing of Yemen in a group chat. Somebody had added a magazine's editor, and he has published the story. What do you say?",
     "answers": [
       {
         "says": "I know nothing about it",
@@ -795,11 +799,11 @@
             "odds": 75,
             "stamp": "THE ONLY NEWS",
             "good": true,
-            "result": "You know nothing about it. Everybody wants to hear more about that.",
+            "result": "You know nothing about it. Everybody else does.",
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 20
+                "seconds": 30
               }
             },
             "really": true
@@ -812,7 +816,7 @@
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -826,7 +830,7 @@
             "odds": 100,
             "stamp": "A BETTER JOB",
             "good": false,
-            "result": "He goes to the United Nations. It costs you a party.",
+            "result": "He goes to the United Nations. The change costs you money.",
             "effects": {
               "money": -10
             }
@@ -840,24 +844,25 @@
             "odds": 100,
             "stamp": "47 NEW MEMBERS",
             "good": true,
-            "result": "They all send a thumbs up.",
+            "result": "More journalists means more news about you.",
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
         ]
       }
     ],
-    "after": "Mike Waltz had added him. He was sent to the United Nations. In December 2026 you made him your press secretary, so now he talks to journalists for a living.",
+    "after": "Your national security adviser, Mike Waltz, had added him. He was sent to the United Nations. In December 2026 you named him White House press secretary.",
     "byline": "THE ATLANTIC, 2025, AND THE ASSOCIATED PRESS, 2026",
     "sources": [
       "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/",
       "https://apnews.com/article/trump-waltz-national-security-signal-db2443f6fed98e4067edd57f26f23603",
       "https://apnews.com/article/trump-press-secretary-un-mike-waltz-65505a7128b82541f350eb46179e995c",
-      "https://www.cbsnews.com/news/what-is-signal-app-messaging/"
+      "https://www.cbsnews.com/news/what-is-signal-app-messaging/",
+      "https://www.bbc.com/news/articles/c6894k714nelo"
     ]
   },
   {
@@ -868,7 +873,7 @@
     "art": "tesla",
     "when": "gone/elon-musk",
     "heading": "He says you would have lost",
-    "text": "Elon has gone home. Now he says that without him you would have lost the election.",
+    "text": "Elon Musk, who spent a fortune on your 2024 campaign, has left your government. On June 5, 2025 he posts that without him you would have lost the election.",
     "answers": [
       {
         "says": "Threaten his contracts",
@@ -877,11 +882,11 @@
             "odds": 75,
             "stamp": "HE THREATENS BACK",
             "good": false,
-            "result": "You both post all afternoon. Everything that he made cheaper costs more again.",
+            "result": "You both post all day. Prices go back up.",
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 30
+                "seconds": 45
               }
             },
             "really": true
@@ -894,7 +899,7 @@
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 30
+                "seconds": 45
               }
             }
           }
@@ -908,11 +913,11 @@
             "odds": 100,
             "stamp": "HE POSTS AGAIN",
             "good": false,
-            "result": "He posts again, and again. People begin to believe him.",
+            "result": "He goes on posting, and your fame does you no good.",
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -925,7 +930,7 @@
             "odds": 100,
             "stamp": "SOLD",
             "good": true,
-            "result": "One careful owner. It has never been driven.",
+            "result": "The Tesla that you chose in March brings in some money.",
             "effects": {
               "money": 8
             }
@@ -933,12 +938,15 @@
         ]
       }
     ],
-    "after": "Tesla lost $150 billion in value that day, June 5, 2025. By September 2026 he was back beside you at the White House. After the midterms he backed away again.",
+    "after": "Tesla's value fell about $150 billion that day. In 2026 he spent over $400 million on Republicans, who lost, and said: \"I mean, I'm not MAGA.\"",
     "byline": "REUTERS, 2025, AND THE ASSOCIATED PRESS, 2026",
     "sources": [
       "https://www.reuters.com/world/us/trump-blames-musks-criticism-decision-cut-ev-tax-credits-2025-06-05/",
       "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05"
-    ]
+    ],
+    "years": {
+      "$150 billion": "2025"
+    }
   },
   {
     "thing": "case-pay-me",
@@ -952,16 +960,16 @@
     "art": "card-pay-me",
     "served": 11,
     "heading": "Pay yourself",
-    "text": "The government investigated you. Now you are the government. Should it pay you for that?",
+    "text": "Before you were president again your lawyers asked the Justice Department to pay you for having investigated you. Now your former lawyers run the department. Should it pay?",
     "answers": [
       {
-        "says": "Ask myself for $230 million",
+        "says": "Keep asking for $230 million",
         "outcomes": [
           {
             "odds": 75,
             "stamp": "IT IS ON YOUR DESK",
             "good": false,
-            "result": "The request goes all the way to the top. That is you. You will have to think about it.",
+            "result": "Your own former lawyers would have to approve it.",
             "effects": {},
             "really": true
           },
@@ -969,12 +977,12 @@
             "odds": 25,
             "stamp": "PAID",
             "good": true,
-            "result": "You agree with yourself, and shake hands.",
+            "result": "You agree with yourself, and the money is yours.",
             "effects": {
               "money": 45,
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -982,7 +990,7 @@
         "really": true
       },
       {
-        "says": "Sue myself for $10 billion",
+        "says": "Sue my own tax office for $10 billion",
         "outcomes": [
           {
             "odds": 100,
@@ -993,7 +1001,7 @@
               "money": 25,
               "buff": {
                 "id": "oath",
-                "seconds": 30
+                "seconds": 45
               }
             }
           }
@@ -1006,13 +1014,13 @@
             "odds": 100,
             "stamp": "IT STAYS THERE",
             "good": true,
-            "result": "The paper stays on the desk, and looks at you.",
+            "result": "Nobody pays you, and it costs you nothing.",
             "effects": {}
           }
         ]
       }
     ],
-    "after": "In 2025 you asked your own Justice Department for $230 million. In 2026 you sued your own tax office for $10 billion, and settled. A judge called it self-dealing.",
+    "after": "In 2025 the claims were still open. In 2026 you sued your own tax office for $10 billion, and settled. A judge found an \"improper purpose.\"",
     "byline": "CNN, 2025, AND THE ASSOCIATED PRESS, 2026",
     "sources": [
       "https://www.cnn.com/2025/10/22/politics/trump-doj-request-230-mil-explained",
@@ -1027,7 +1035,7 @@
     "art": "card-lawyers",
     "served": 16,
     "heading": "A firm you do not like",
-    "text": "A big law firm once worked for people you do not like. What do you want from it?",
+    "text": "In 2025 you sign orders against several of the country's largest law firms. One of them would rather make a deal than fight. What do you want from it?",
     "answers": [
       {
         "says": "Free work, for years",
@@ -1036,11 +1044,11 @@
             "odds": 75,
             "stamp": "DONE",
             "good": true,
-            "result": "They will work for nothing. You find them plenty to do.",
+            "result": "You drop it. They promise to work for nothing.",
             "effects": {
               "buff": {
                 "id": "pocket",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -1049,11 +1057,11 @@
             "odds": 25,
             "stamp": "THEY SUE",
             "good": false,
-            "result": "The firm goes to court. It knows the way.",
+            "result": "The firm goes to court instead.",
             "effects": {
               "buff": {
                 "id": "oath",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
@@ -1067,7 +1075,7 @@
             "odds": 100,
             "stamp": "40 PAGES",
             "good": true,
-            "result": "It comes to 40 pages. They charge nobody for it.",
+            "result": "It is long, and it brings in a little money.",
             "effects": {
               "money": 6
             }
@@ -1081,13 +1089,13 @@
             "odds": 100,
             "stamp": "THEY ASK WHY",
             "good": true,
-            "result": "They have never been so nervous.",
+            "result": "You ask for nothing, and you get nothing.",
             "effects": {}
           }
         ]
       }
     ],
-    "after": "Nine firms promised you $940 million of free work in 2025. Four went to court instead, and all four won. Your appeals were still going on in December 2026.",
+    "after": "Nine firms promised $940 million of free work in 2025. Four others sued, and all four won. Your appeals were still going on in December 2026.",
     "byline": "THE UNIVERSITY OF WISCONSIN, 2025, AND LAW.COM, 2026",
     "sources": [
       "https://ladd.law.wisc.edu/2025/08/15/trumps-940-million-law-firm-deals-face-uncertainty/",
@@ -1103,7 +1111,7 @@
     "art": "card-court",
     "served": 21,
     "heading": "It was never legal",
-    "text": "The Supreme Court says that you never had the power to do any of this. The money has to go back.",
+    "text": "Most of your tariffs rest on one law. In February 2026 the Supreme Court rules that it never gave you the power. The importers must get their money back. What now?",
     "answers": [
       {
         "says": "Do it again under another law",
@@ -1112,11 +1120,11 @@
             "odds": 80,
             "stamp": "REFUNDS, AND MORE TARIFFS",
             "good": false,
-            "result": "The money goes out of one door and comes in at the other.",
+            "result": "Refunds go out. New tariffs come in.",
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             },
             "really": true
@@ -1125,12 +1133,12 @@
             "odds": 20,
             "stamp": "NOT THAT LAW EITHER",
             "good": false,
-            "result": "The next court says no as well.",
+            "result": "You have to pay that money back as well.",
             "effects": {
               "money": -15,
               "buff": {
                 "id": "refunds",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -1138,17 +1146,17 @@
         "really": true
       },
       {
-        "says": "Say that I am ashamed of them",
+        "says": "Say that I am ashamed of the court",
         "outcomes": [
           {
             "odds": 100,
             "stamp": "THEY HEARD YOU",
             "good": false,
-            "result": "You are ashamed of the court. It still has to go back.",
+            "result": "You say so. The money still has to go back.",
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 40
+                "seconds": 60
               }
             }
           }
@@ -1161,23 +1169,24 @@
             "odds": 100,
             "stamp": "NOBODY HAS EVER SEEN THIS",
             "good": false,
-            "result": "Everybody gets a check, and a card. It takes a long time.",
+            "result": "The importers get their money. It takes a long time.",
             "effects": {
               "buff": {
                 "id": "refunds",
-                "seconds": 60
+                "seconds": 90
               }
             }
           }
         ]
       }
     ],
-    "after": "The court ruled on February 20, 2026. You said that you were ashamed of some of the judges. Four days later you had new tariffs under another law. By November 2026 $130.94 billion had been sent back.",
+    "after": "You were \"ashamed of certain members of the Court,\" and announced a new tariff the same day. By November 2026 refunds had reached $130.94 billion.",
     "byline": "THE SUPREME COURT AND MARKETSTORY, 2026",
     "sources": [
       "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf",
       "https://marketstory.com/data/tariff-refunds",
-      "https://www.china-briefing.com/news/us-china-tariff-rates-2025/"
+      "https://www.china-briefing.com/news/us-china-tariff-rates-2025/",
+      "https://www.presidency.ucsb.edu/documents/the-presidents-news-conference-1274"
     ]
   },
   {
@@ -1188,7 +1197,7 @@
     "art": "card-greenland",
     "when": "fights/8",
     "heading": "It is not for sale",
-    "text": "You want Greenland. Denmark says that it is not for sale.",
+    "text": "It is January 2026. You want Greenland, an Arctic island that belongs to Denmark, an ally. Denmark will not hand it over. What do you do?",
     "answers": [
       {
         "says": "Put a tariff on eight countries",
@@ -1197,11 +1206,11 @@
             "odds": 75,
             "stamp": "CALLED OFF",
             "good": true,
-            "result": "You call it off within the week. Everybody talked about nothing else.",
+            "result": "You call it off four days later.",
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 25
+                "seconds": 38
               }
             },
             "really": true
@@ -1210,11 +1219,11 @@
             "odds": 25,
             "stamp": "IT ALL COSTS MORE",
             "good": false,
-            "result": "Eight countries send you the bill.",
+            "result": "What you buy from eight countries costs more.",
             "effects": {
               "buff": {
                 "id": "credit",
-                "seconds": 25
+                "seconds": 38
               }
             }
           }
@@ -1228,7 +1237,7 @@
             "odds": 100,
             "stamp": "NOT FOR SALE",
             "good": false,
-            "result": "They tell you again, slowly.",
+            "result": "You have no price, and no Greenland.",
             "effects": {}
           }
         ]
@@ -1240,7 +1249,7 @@
             "odds": 100,
             "stamp": "THEY LOOK AT THE MAP",
             "good": true,
-            "result": "They look for it on the map, and ask if you are all right.",
+            "result": "You do not get Greenland, but it brings in some money.",
             "effects": {
               "money": 5
             }
@@ -1248,7 +1257,7 @@
         ]
       }
     ],
-    "after": "In January 2026 you announced the tariffs on a Saturday, and dropped them four days later for a \"framework of a future deal\". In September 2026 you signed one, for bases. You called it \"a dream come true\". It is still not yours.",
+    "after": "You dropped the tariffs for a \"framework of a future deal.\" In September 2026 you signed, for bases: \"a dream come true.\" It is still Denmark's.",
     "byline": "NBC NEWS, 2026",
     "sources": [
       "https://www.nbcnews.com/business/economy/trump-pauses-greenland-tariffs-rcna255270",
@@ -1267,7 +1276,7 @@
     "art": "card-dividend",
     "served": 28,
     "heading": "Where is my $2,000?",
-    "text": "You told every American that the tariffs would pay them $2,000 each. They are asking where it is.",
+    "text": "In November 2025 you promised everybody but the rich $2,000 each from your tariffs. Ten months later nobody has been sent it, and an election is coming. What now?",
     "answers": [
       {
         "says": "Promise them $5,000",
@@ -1276,11 +1285,11 @@
             "odds": 75,
             "stamp": "THEY CHEER",
             "good": true,
-            "result": "Everybody talks about it. Nobody asks when.",
+            "result": "Everybody talks about it. Nobody is paid.",
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 40
+                "seconds": 60
               }
             },
             "really": true
@@ -1289,11 +1298,11 @@
             "odds": 25,
             "stamp": "THEY CAN COUNT",
             "good": false,
-            "result": "They remember the last number.",
+            "result": "They remember the $2,000. Your fame does you no good.",
             "effects": {
               "buff": {
                 "id": "backlash",
-                "seconds": 20
+                "seconds": 30
               }
             }
           }
@@ -1307,7 +1316,7 @@
             "odds": 100,
             "stamp": "THEY GOT IT",
             "good": false,
-            "result": "They all get it. They are so surprised that some send it back.",
+            "result": "They all get it, and you pay for it.",
             "effects": {
               "money": -40
             }
@@ -1321,21 +1330,23 @@
             "odds": 100,
             "stamp": "TWO EACH",
             "good": true,
-            "result": "They were hoping for 30.",
+            "result": "With your tariffs, you once said, children might have two dolls and not 30.",
             "effects": {
               "buff": {
                 "id": "news",
-                "seconds": 15
+                "seconds": 23
               }
             }
           }
         ]
       }
     ],
-    "after": "Ten months later nobody had been sent the money. So in September 2026 you promised $5,000 instead, if Republicans kept the House and the Senate. They lost both.",
+    "after": "In September 2026 you promised every adult citizen $5,000 instead, if Republicans kept the House and the Senate. In November they lost both.",
     "byline": "ABC NEWS, 2026",
     "sources": [
-      "https://abcnews.com/Politics/trump-promised-2000-tariff-dividends-materialized-10-months/story?id=136329468"
+      "https://abcnews.com/Politics/trump-promised-2000-tariff-dividends-materialized-10-months/story?id=136329468",
+      "https://www.nytimes.com/2025/04/30/us/politics/trump-tariffs-dolls-comment.html",
+      "https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05"
     ]
   }
 ]

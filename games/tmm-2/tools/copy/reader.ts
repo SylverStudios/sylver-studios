@@ -258,6 +258,54 @@ export function rewritten(
   return inside(0, source.length);
 }
 
+const at = (node: Node, start: number, end: number): Node | null => {
+  for (const [, child] of under(node)) {
+    if (child.start <= start && child.end >= end) {
+      return at(child, start, end) ?? (child.type === "ObjectExpression" ? child : null);
+    }
+  }
+  return null;
+};
+
+/** Where the record that a piece is part of begins and ends, and the same record with other values. One that is undefined is left out. */
+export function recordAround(
+  file: string,
+  source: string,
+  { start, end }: Pick<Spot, "start" | "end">,
+  change: (
+    keys: ReadonlySet<string>,
+  ) => Readonly<Record<string, string | number | boolean | undefined>>,
+): { start: number; end: number; text: string } | null {
+  const json = file.endsWith(".json");
+  // parseJson puts a bracket before the file.
+  const off = json ? 1 : 0;
+  const record = at(json ? parseJson(file, source) : parse(file, source), start + off, end + off);
+  if (!record) {
+    return null;
+  }
+  const fields = [...under(record)].map(([, each]) => ({
+    key: wordOf(nodeAt(each, "key")) ?? "",
+    text: source.slice(each.start - off, each.end - off),
+  }));
+  const values = change(new Set(fields.map(({ key }) => key)));
+  const write = (key: string, value: unknown): string =>
+    `${json ? JSON.stringify(key) : key}: ${JSON.stringify(value)}`;
+  const kept = fields.flatMap(({ key, text }) =>
+    !(key in values) ? [text] : values[key] === undefined ? [] : [write(key, values[key])],
+  );
+  const added = Object.entries(values).flatMap(([key, value]) =>
+    value === undefined || fields.some((each) => each.key === key) ? [] : [write(key, value)],
+  );
+  const from = record.start - off;
+  const margin = /[^\n]*$/.exec(source.slice(0, from))?.[0].match(/^\s*/)?.[0] ?? "";
+  const lines = [...kept, ...added].map((each) => `${margin}  ${each}`).join(",\n");
+  return {
+    start: from,
+    end: record.end - off,
+    text: `{\n${lines}${json ? "" : ","}\n${margin}}`,
+  };
+}
+
 /** What a stretch of HTML says once a browser has read it. */
 export const fromHtml = (html: string): string =>
   html.replaceAll("&lt;", "<").replaceAll("&quot;", '"').replaceAll("&amp;", "&");

@@ -58,7 +58,7 @@ const PATIENCE_MS: Readonly<Record<Rank, number>> = {
 /** One of these is his first line, as soon as the game opens. */
 const GREETINGS: ReadonlyArray<VoiceMoment> = ["inherit", "welcome-back"];
 /** What somebody new hears soonest after that. */
-const FIRST_LINES: ReadonlyArray<VoiceMoment> = ["mint"];
+const FIRST_LINES: ReadonlyArray<VoiceMoment> = ["golden"];
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,

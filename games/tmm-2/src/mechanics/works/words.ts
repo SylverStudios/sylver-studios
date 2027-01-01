@@ -1,7 +1,9 @@
 import type { Tip } from "../../content/tips.ts";
+import { CLICK } from "../../economy/balance.ts";
 import { isAsleep, isStill, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { era } from "../../economy/eras.ts";
+import type { EraId } from "../../economy/eras.ts";
 import { lastPost } from "../posting/model.ts";
 import { appOf, day } from "../posting/words.ts";
 import {
@@ -18,11 +20,11 @@ import { COUNT, INFAMY, LAST_ERA, PLAYED, RETURN, UPGRADE, WON_2024 } from "./ba
 import { buffOf, frameOf, give, isGood, POSTED, RED, without } from "./buffs.ts";
 import type { Buff, Running } from "./buffs.ts";
 import { withYears, dilemmaOf, subjectOf } from "./dilemmas.ts";
-import { finaleOf, isThing, THINGS, thingOf } from "./things.ts";
+import { finaleOf, groupsOf, isThing, THINGS, thingOf, thingsOf } from "./things.ts";
 import { multiplier } from "./offers.ts";
 import type { Offer } from "./offers.ts";
 import { upgradeFor } from "./upgrades.ts";
-import type { Kind, Thing } from "./things.ts";
+import type { Group, Kind, Thing } from "./things.ts";
 import {
   comeOut,
   dollarsFor,
@@ -73,16 +75,6 @@ export const fameTip = (state: GameState): Tip => ({
   body: `Everything you own pays ${percent(fameOf(state))} more, for good. The things that happen only once add to it.${infamyOf(state) > 0 && state.era === RETURN.era ? ` Infamy comes from the cases you lose. Your merchandise pays ${percent(infamyOf(state))} more because of it.` : ""}`,
 });
 
-/** What the lists are called: what is new, what he has and can put more into, and what happens only once. */
-export const BUILD = "BUILD";
-export const MORE = "UPGRADE";
-export const ONCE = "ENTERTAIN";
-
-export const ONCE_TIP: Tip = {
-  title: "Entertain",
-  body: "Each of these happens once. It adds to your fame, and fame makes everything you own pay more, for good.",
-};
-
 /** What a gift does for him, besides any money. */
 export const gave = ({ works: more = 0, fame = 0, buff }: Tribute): string =>
   [
@@ -93,15 +85,29 @@ export const gave = ({ works: more = 0, fame = 0, buff }: Tribute): string =>
     .filter((part) => typeof part === "string")
     .join("\n");
 
-export const MORE_TIP: Tip = {
-  title: "Upgrade",
-  body: "What you own and can put more money into, whatever adds most on top. It costs more every time. Put enough into one place, and a golden upgrade may come up for sale.",
-};
+const KEEPS =
+  "What is new is at the top. Under it is what you own. You can put more money into that, and it costs more every time. Put enough into one thing, and its golden upgrade comes up for sale.";
+const PASSES = "adds to your fame, and fame makes everything you own pay more, for good.";
+
+/** What a tab has on it, in that era. */
+export function groupTip(era: EraId, group: Group): Tip {
+  const all = thingsOf(era).filter((thing) => thing.group === group && thing.kind !== "finale");
+  const stay = all.filter(({ kind }) => kind === "building").length;
+  return {
+    title: `${group.charAt(0).toUpperCase()}${group.slice(1)}`,
+    body:
+      stay === 0
+        ? `Each of these happens once. It ${PASSES}`
+        : stay === all.length
+          ? KEEPS
+          : `${KEEPS} Whatever happens only once ${PASSES}`,
+  };
+}
 
 /** For whoever wants the sum done for him: what each dollar brings in, if all of them are back in so many seconds. */
 function perDollar(back: number): string {
   const cents = 100 / back;
-  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
+  return `Every $1 of the price brings in ${cents.toFixed(cents < 0.1 ? 3 : cents < 1 ? 2 : cents < 10 ? 1 : 0)}¢ a second.`;
 }
 
 /** What a thing does, as the shop says it. */
@@ -127,7 +133,8 @@ export const adds = ({ how, gain }: Offer): string =>
   `${how === "upgrade" ? `X${UPGRADE.times}: ` : ""}+${tightRate(gain)}`;
 
 /** The same where there is hardly any room. */
-export const addsBriefly = ({ gain }: Offer): string => `+${roughMoney(gain)}`;
+export const addsBriefly = ({ how, gain }: Offer): string =>
+  `${how === "upgrade" ? `X${UPGRADE.times} ` : ""}+${roughMoney(gain)}`;
 
 /** A price where there is hardly any room. */
 export const priceBriefly = (price: number): string =>
@@ -405,7 +412,7 @@ const titleOf = ({ name, place, year }: Thing): string =>
 export const aboutOf = ({ name, year }: Pick<Thing, "name" | "year">): string =>
   (name.includes(year) ? name : `${name}, ${year}`).toUpperCase();
 
-/** What the shop says about a thing, by what becomes of it. */
+/** What the shop says about a thing, by what becomes of it. Its story is on its receipt. */
 const TERMS: Readonly<Record<Kind, (state: GameState, thing: Thing) => string>> = {
   building: (state, thing) => `It pays you ${perSecond(wouldPay(state, thing))}.`,
   product: (state, thing) =>
@@ -427,7 +434,7 @@ const famously = ({ fame }: Thing): string =>
 export const shopTip = (state: GameState, thing: Thing, back: number): Tip => ({
   title: titleOf(thing),
   picture: upClose(thing.art),
-  body: `${thing.text}\n\n${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
+  body: `${thing.what ? `${thing.what}\n` : ""}${TERMS[thing.kind](state, thing)}${thing.kind === "building" ? ` ${perDollar(back)}` : ""}`,
 });
 
 const things = (count: number): string => `${count} ${count === 1 ? "thing" : "things"}`;
@@ -435,9 +442,16 @@ const things = (count: number): string => `${count} ${count === 1 ? "thing" : "t
 /** What the shop says about what ends the era while it is hidden: what has to come first. */
 export function mysteryTip(state: GameState): Tip {
   const { build, once, decide, states } = restOf(state);
+  const groups = groupsOf(state.era);
+  const left = thingsOf(state.era).filter(
+    ({ id, kind }) => kind !== "finale" && !works.of(state).done.includes(id),
+  );
   const rest = [
-    build > 0 && `${things(build)} to build`,
-    once > 0 && `${things(once)} to buy under ${ONCE}`,
+    ...groups.map((group) => {
+      const count = left.filter((thing) => thing.group === group).length;
+      const where = groups.length > 1 ? ` under ${group.toUpperCase()}` : "";
+      return count > 0 && `${things(count)} to buy${where}`;
+    }),
     decide && "something to decide",
     states > 0 && `${states} ${states === 1 ? "state" : "states"} to turn gold`,
   ].filter((part) => part !== false);
@@ -462,11 +476,11 @@ export function grewTo(state: GameState, thing: Thing): string {
 
 /** What the shop says about putting more into something of his, or about its upgrade. */
 export function moreTip(state: GameState, { thing, how, gain, back }: Offer): Tip {
-  const { name, text, needs = 0 } = upgradeFor(thing.id) ?? {};
+  const { name, needs = 0 } = upgradeFor(thing.id) ?? {};
   if (how === "upgrade") {
     return {
       title: `${name}, ${thing.name}`,
-      body: `${text} ${thing.name} pays ${UPGRADE.times} times as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
+      body: `${thing.name} pays twice as much, for good. That is ${perSecond(gain)} more. ${perDollar(back)}`,
     };
   }
   const has = stakeIn(state, thing);
@@ -512,21 +526,12 @@ function doesNow(state: GameState, thing: Thing): string {
   }
 }
 
-/** How far he has gone into it, and what he knows how to get out of it. */
-function stakes(state: GameState, thing: Thing): string {
+/** What the map says about something of his. A press on it opens its story, so that is told here only if there is nothing else to say. */
+export function mapTip(state: GameState, thing: Thing): Tip {
   const has = stakeIn(state, thing);
-  const upgrade = works.of(state).upgraded.includes(thing.id) ? upgradeFor(thing.id) : undefined;
-  return [has > 1 && `You have put money in ${has} times.`, upgrade?.text]
-    .filter((part) => typeof part === "string")
-    .join(" ");
+  const now = [doesNow(state, thing), has > 1 ? `You have put money in ${has} times.` : ""];
+  return { title: titleOf(thing), body: now.filter(Boolean).join(" ") || thing.text };
 }
-
-export const mapTip = (state: GameState, thing: Thing): Tip => ({
-  title: titleOf(thing),
-  body: [thing.text, doesNow(state, thing), stakes(state, thing)]
-    .filter((part) => part !== "")
-    .join(" "),
-});
 
 export function signTip(state: GameState): Tip {
   const { done, of } = progress(state);
@@ -537,7 +542,7 @@ export function signTip(state: GameState): Tip {
 }
 
 export function rateTip(state: GameState): Tip {
-  const { perSecond: total, withdrawal, mechanics } = rates(state);
+  const { perSecond: total, perClick, withdrawal, mechanics } = rates(state);
   const rent = mechanics[works.id] ?? 0;
   const title = "Income without clicking";
   if (isStill(state)) {
@@ -545,13 +550,14 @@ export function rateTip(state: GameState): Tip {
     return { title, body: `None for now. ${why}` };
   }
   if (total === 0 && rent === 0) {
-    return { title, body: "None yet. Build something, and money comes in on its own." };
+    return { title, body: "None yet. Buy something, and money comes in on its own." };
   }
   const parts = [
     rent > 0 && `${perSecond(rent)} from what you own`,
     withdrawal !== 0 && `the rest from Father`,
   ].filter((part) => part !== false);
-  return { title, body: `${parts.join(", and ")}.` };
+  const click = `Each click on yourself pays ${shortMoney(perClick)}: a cent and ${Math.round(CLICK.share * 100)}% of a second's income.`;
+  return { title, body: `${parts.join(", and ")}. ${click}` };
 }
 
 /** How it all went, for the last page. */

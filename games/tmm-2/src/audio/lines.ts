@@ -129,7 +129,8 @@ export const VOICE_LINES = {
     clips: ["dont-have-the-money", "very-sad", "not-going-to-happen", "so-sad", "need-money"],
     quietMs: 9000,
   },
-  mint: {
+  /** A golden upgrade. */
+  golden: {
     clips: ["tremendous-income", "massive-huge", "stable-genius", "i-beat-china"],
     eras: {
       casinos: ["im-really-rich", "beauty-of-me"],

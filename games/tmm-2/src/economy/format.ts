@@ -128,10 +128,15 @@ export function factor(times: number): string {
   return `X${Number(times.toFixed(2))}`;
 }
 
-/** Time left, as in "1:05". */
+const two = (part: number): string => String(part).padStart(2, "0");
+
+/** Time left, as in "1:05", or "1:46:12". */
 export function clock(seconds: number): string {
   const whole = Math.ceil(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  const [hours, minutes] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60];
+  return hours > 0
+    ? `${hours}:${two(minutes)}:${two(whole % 60)}`
+    : `${minutes}:${two(whole % 60)}`;
 }
 
 export function duration(seconds: number): string {

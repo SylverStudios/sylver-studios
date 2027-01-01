@@ -6,21 +6,19 @@ import { AudioDirector } from "./audio/director.ts";
 import { keepSounding } from "./audio/phone.ts";
 import { fetchBank, trumpQuotes } from "./content/news.ts";
 import type { NewsItem } from "./content/news.ts";
-import { TRANSITIONS } from "./content/story.ts";
+import { OPENING, TRANSITIONS } from "./content/story.ts";
 import type { Milestone } from "./content/story.ts";
-import { TIPS } from "./content/tips.ts";
-import { DENOMINATIONS } from "./economy/balance.ts";
+import { MONEY } from "./economy/balance.ts";
 import { calledBy, exitOf, leavingOf, partingOf, person } from "./economy/cronies.ts";
 import {
   hiredLine,
   canAfford,
   cronyOf,
-  denomination,
   DOZE,
   flipCost,
   isAsleep,
   isStill,
-  nextDenomination,
+  billOf,
   rates,
   secondsLeft,
   severance,
@@ -30,7 +28,7 @@ import {
 import { isHeld } from "./economy/mechanics.ts";
 import { reached } from "./economy/eras.ts";
 import type { GameState } from "./economy/economy.ts";
-import { money, shortMoney, tightMoney } from "./economy/format.ts";
+import { money, tightMoney } from "./economy/format.ts";
 import { Juice } from "./juice/juice.ts";
 import type { Point } from "./juice/juice.ts";
 import { DOCK, dockButton, layout } from "./layout.ts";
@@ -43,7 +41,6 @@ import { Session } from "./session.ts";
 import { againPage } from "./ui/again-page.ts";
 import { Banner } from "./ui/banner.ts";
 import { Bubble } from "./ui/bubble.ts";
-import type { ShopButton } from "./ui/button.ts";
 import { CashReadout } from "./ui/cash.ts";
 import { Curtain } from "./ui/curtain.ts";
 import { Dock } from "./ui/dock.ts";
@@ -65,7 +62,6 @@ import { Room } from "./ui/room.ts";
 import { openSaveBox } from "./ui/save-box.ts";
 import { settingsPage } from "./ui/settings-page.ts";
 import { Shop } from "./ui/shop.ts";
-import type { ListId } from "./ui/shop.ts";
 import { Ticker } from "./ui/ticker.ts";
 import { Tips } from "./ui/tips.ts";
 import { Trump } from "./ui/trump.ts";
@@ -88,23 +84,14 @@ import { secondTerm } from "./mechanics/second-term/slot.ts";
 import secondTermView from "./mechanics/second-term/view.ts";
 import statistics from "./mechanics/statistics/view.ts";
 import visitors from "./mechanics/visitors/view.ts";
-import { canBuy, forSale, hiddenOf, works } from "./mechanics/works/model.ts";
-import { lesson, moreOffers } from "./mechanics/works/offers.ts";
+import { forSale, hiddenOf, works } from "./mechanics/works/model.ts";
+import { lesson, rowsOf } from "./mechanics/works/offers.ts";
+import type { Mystery, Offer } from "./mechanics/works/offers.ts";
 import { preloadWorks } from "./mechanics/works/pictures.ts";
-import { stock } from "./mechanics/works/rows.ts";
+import { linesOf, stock } from "./mechanics/works/rows.ts";
+import { groupsOf } from "./mechanics/works/things.ts";
 import worksView from "./mechanics/works/view.ts";
-import {
-  BUILD,
-  fameLine,
-  fameTip,
-  mapTip,
-  MORE,
-  MORE_TIP,
-  ONCE,
-  ONCE_TIP,
-  rateTip,
-  signTip,
-} from "./mechanics/works/words.ts";
+import { fameLine, fameTip, groupTip, mapTip, rateTip, signTip } from "./mechanics/works/words.ts";
 import { openEras } from "./playtest/switch-eras.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
@@ -161,9 +148,6 @@ export class GameScene extends Phaser.Scene {
   /** Where the buttons are that still work while he is asleep. */
   private bar: ReadonlyArray<Rect> = [];
   private tips!: Tips;
-  private mintButton!: ShopButton;
-  /** What he can build, cheapest first, and what he has, and can put more into. */
-  private rows!: Readonly<Record<ListId, ReadonlyArray<ShopButton>>>;
   /** What ends the era: still hidden, or for sale since a moment ago with nobody having seen it yet. */
   private last: "hidden" | "due" | null = null;
   private shop!: Shop;
@@ -236,10 +220,6 @@ export class GameScene extends Phaser.Scene {
     );
     this.bubble = new Bubble(this, this.trump);
     this.cash = new CashReadout(this, this.look);
-    this.juice.keepClear = () => [
-      this.cash.bounds,
-      layout(this.scale.width, this.scale.height).ticker,
-    ];
     this.cash.snap(this.session.state.cash);
     this.map = new EraMap(this, this.look);
     this.map.restore(this.session.state);
@@ -275,7 +255,7 @@ export class GameScene extends Phaser.Scene {
       banner: this.banner,
       lineup: this.lineup,
       trump: this.trump,
-      money: () => ({ frame: this.session.state.mintTier, till: this.cash.point }),
+      money: () => ({ frame: billOf(this.session.state), till: this.cash.point }),
     });
     this.letter = new Letter(this, () => this.settings.now.reducedMotion);
     this.letter.onStamp = () => {
@@ -286,7 +266,7 @@ export class GameScene extends Phaser.Scene {
     this.dusk = new Dusk(this);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
-    this.overlays = new Overlays(this, this.audio);
+    this.overlays = new Overlays(this, this.audio, () => this.settings.now.reducedMotion);
     this.overlays.fill(
       "settings",
       settingsPage(
@@ -309,11 +289,17 @@ export class GameScene extends Phaser.Scene {
       "keys",
       keysPage(this, () => this.session.state.era),
     );
-    this.overlays.fill("changelog", changelogPage(this, this.audio));
+    this.overlays.fill("changelog", changelogPage(this, this.audio, this.overlays.leaf));
     this.createButtons();
     this.createDock();
     this.hush = new Hush(this, [this.trump.zone, ...(BAR_STAYS_AWAKE ? this.dock.zones : [])]);
     const stage = this.stage();
+    this.juice.keepClear = () => [
+      this.cash.bounds,
+      layout(this.scale.width, this.scale.height).ticker,
+      ...(stage.printer ? [stage.printer] : []),
+      ...(stage.paper ? [stage.paper] : []),
+    ];
     this.views = this.makeViews(stage);
     this.mapPlay = new MapPlay(stage, {
       covered: () => this.covered,
@@ -334,35 +320,28 @@ export class GameScene extends Phaser.Scene {
 
   private makeShop(): Shop {
     return new Shop(this, this.audio, this.tips, this.session.state, {
-      lists: {
-        build: { label: BUILD },
-        more: {
-          label: MORE,
-          tip: () => MORE_TIP,
-          count: (state) => moreOffers(state).length,
-        },
-        once: { label: ONCE, tip: () => ONCE_TIP },
-      },
-      empty: "NONE FOR NOW",
+      tabs: (state) =>
+        groupsOf(state.era).map((group) => ({
+          label: group.toUpperCase(),
+          tip: groupTip(state.era, group),
+          rows: linesOf(state, group),
+        })),
+      empty: "NOTHING LEFT",
       lesson: () => {
         const { state } = this.session;
-        return !HOVERS && !isHeld(state) && !reading.of(state).held;
+        return !HOVERS && !reading.of(state).held;
       },
     });
   }
 
   private makeViews(stage: Stage): Views {
-    receipts(stage);
-    this.moments = moments(stage, (place, which) => {
+    const book = receipts(stage, (id) => this.moments.holds(id));
+    this.moments = moments(stage, book, (place, which) => {
       switch (place) {
         case "thing":
           return this.map.boundsOf(which);
         case "crony":
           return this.lineup.boundsOf(which);
-        case "state":
-          return { ...this.map.locate(which), width: 0, height: 0 };
-        case "crossing":
-          return { ...stage.crossed, width: 0, height: 0 };
         default:
           return null;
       }
@@ -391,46 +370,55 @@ export class GameScene extends Phaser.Scene {
     const speaks = this.bubble.bounds !== null;
     const him: Spot = speaks ? this.trump.shoulder : { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
-    const point = (button: ShopButton | undefined): Spot | null => {
-      const way = this.shop.way(button);
+    const point = (tab: number, what: number, has = false): Spot | null => {
+      const way = this.shop.way(tab, what);
       if (!way || !upright) {
-        return way && besideRow(way, this.lineup.crowd);
+        return way && besideRow(way.at, this.lineup.crowd);
       }
+      const spot = after(way.at, this.trump.tie);
       if (way.to === "tab") {
-        return { ...after(way.at, this.trump.tie), frame: way.at, silent: true };
+        return { ...spot, frame: way.at, silent: true };
       }
       // Beside what he has are his phone, his face and his hands, so nothing but the row lights up. The same goes for whatever he is saying.
-      const spot = after(way.at, this.trump.tie);
-      return way.under || speaks ? { ...spot, frame: way.at, silent: true } : spot;
+      return has || speaks ? { ...spot, frame: way.at, silent: true } : spot;
     };
-    const [lot] = this.rows.build;
-    const [next] = forSale(state, "build");
-    const ready = next !== undefined && canBuy(state, next);
+    const { tab: open } = this.shop;
+    const lists = groupsOf(state.era).map((group) => rowsOf(state, group));
+    const rows = lists[open]!;
+    const canPay = (row: Offer | Mystery): boolean =>
+      row.how !== "mystery" && canAfford(state, row.price);
+    const ready = rows.some((row) => row.how === "new" && canPay(row));
+    const ends = rows.some((row) => row.thing.kind === "finale" && canPay(row));
     const { done, more, told } = works.of(state);
-    const all = moreOffers(state);
-    const { first, sight } = this.shop;
-    // One that is in sight if any of those will do, or else the list moves. On the other tab it is the tab that lights up.
-    const near = sight && lesson(state, all.slice(sight.from, sight.to));
-    const row = near === null ? lesson(state, all) : sight!.from + near;
+    const sight = this.shop.sight(open);
+    // One that is in sight if any of those will do. If not the list moves, but never away from something new that he can pay for. If there is none on this tab, another lights up.
+    const near = sight && lesson(state, rows.slice(sight.from, sight.to));
+    const row = near !== null ? sight!.from + near : ready ? null : lesson(state, rows);
+    const tab =
+      row !== null || ready ? open : lists.findIndex((each) => lesson(state, each) !== null);
     const upgrade = (afterMs: number) => {
-      if (row === null) {
+      if (tab < 0 || (row === null && tab === open)) {
         return null;
       }
       // It waits all over again whenever he has spent something.
-      const spent = [told, state.mintTier, Object.keys(state.cronies).length].join();
-      const button =
-        near !== null ? this.rows.more[row - first] : sight ? undefined : this.rows.more[0];
-      const { nudge, spot } = say(`more ${spent}`, "OR MORE OF THIS", afterMs, point(button));
-      return { nudge: { ...nudge, bring: () => this.shop.bring("more", row) }, spot };
+      const spent = [told, Object.keys(state.cronies).length].join();
+      const { nudge, spot } = say(
+        `more ${spent}`,
+        "OR MORE OF THIS",
+        afterMs,
+        point(tab, row ?? 0, true),
+      );
+      return { nudge: { ...nudge, bring: () => this.shop.bring(tab, row ?? 0) }, spot };
     };
     if (state.era !== "trust-fund-kid") {
-      return ready && next.kind === "finale" ? null : upgrade(DITHERS);
+      return ends ? null : upgrade(DITHERS);
     }
     if (state.clicks < CLICKS) {
       return say("him", state.clicks === 0 ? `${VERB} YOURSELF` : "AGAIN", 700, him);
     }
     if (done.length === 0) {
-      return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
+      const cheapest = rows.findLastIndex(({ how }) => how === "new");
+      return ready ? say("tenement", "BUY IT", 600, point(0, cheapest)) : null;
     }
     if (Object.keys(state.cronies).length === 0 && canAfford(state, 1)) {
       const tag = this.lineup.offer("fred-trump");
@@ -446,13 +434,7 @@ export class GameScene extends Phaser.Scene {
     if (worthy && !taught) {
       return say("raise", "GIVE A RAISE", 2500, above(worthy));
     }
-    const mint = nextDenomination(state);
-    if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {
-      return say("mint", "BIGGER MONEY", 3500, point(this.mintButton));
-    }
-    return ready && next.kind === "finale"
-      ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
-      : upgrade(DITHERS);
+    return ends ? say("signature", "MOVE UP IN LIFE", 4000, point(0, 0)) : upgrade(DITHERS);
   }
 
   /** What ends the era has just come up for sale. It is shown once its row is in sight. */
@@ -462,8 +444,8 @@ export class GameScene extends Phaser.Scene {
       this.last = "hidden";
       return;
     }
-    const [lot] = this.rows.build;
-    if (this.last === null || !lot || forSale(state, "build")[0]?.kind !== "finale") {
+    const [last] = forSale(state, "build");
+    if (this.last === null || last?.kind !== "finale") {
       this.last = null;
       return;
     }
@@ -471,8 +453,10 @@ export class GameScene extends Phaser.Scene {
     if (this.covered) {
       return;
     }
-    if (this.shop.way(lot)?.to !== "button") {
-      this.shop.bring("build", 0);
+    const lot = this.shop.at(0);
+    const tab = groupsOf(state.era).indexOf(last.group);
+    if (!lot || this.shop.way(tab, 0)?.to !== "button") {
+      this.shop.bring(tab, 0);
       return;
     }
     this.last = null;
@@ -481,7 +465,7 @@ export class GameScene extends Phaser.Scene {
     this.audio.play("whoosh", 0.4);
     this.audio.play("mint-upgrade", 0.7);
     this.juice.ring(x, y, 70, PALETTE.gold);
-    this.juice.burst(x, y, { frame: state.mintTier, count: 16, behindHim: true });
+    this.juice.burst(x, y, { frame: billOf(state), count: 16, behindHim: true });
   }
 
   /** Where his phone is, once he has one. */
@@ -533,13 +517,16 @@ export class GameScene extends Phaser.Scene {
       dusk: this.dusk,
       shop: this.shop,
       overlays: this.overlays,
+      dock: this.dock,
       map: this.map,
       trump: this.trump,
       bubble: this.bubble,
       settings: this.settings.now,
-      crossed: { x: 0, y: 0 },
       landed: null,
       arrived: null,
+      printer: null,
+      paper: null,
+      wordsUntil: 0,
       greeted: this.greeted,
       get state() {
         return session.state;
@@ -551,6 +538,7 @@ export class GameScene extends Phaser.Scene {
         return cash.point;
       },
       act: (change) => session.act(change),
+      reads: (change) => session.reads(change),
       note: (change) => session.note(change),
       poke: ({ x, y }) => this.withdraw(x, y),
       restart: () => this.startOver(),
@@ -600,7 +588,7 @@ export class GameScene extends Phaser.Scene {
     this.unveil();
     for (const { x, y } of this.room.furnish(furniture(state), this.look === state.era)) {
       this.juice.ring(x, y, 30, PALETTE.gold);
-      this.juice.burst(x, y, { frame: state.mintTier, count: 5, power: 0.5 });
+      this.juice.burst(x, y, { frame: billOf(state), count: 5, power: 0.5 });
     }
     if (state.era !== before.era) {
       this.enterEra();
@@ -762,40 +750,7 @@ export class GameScene extends Phaser.Scene {
 
   private createButtons(): void {
     this.shop = this.makeShop();
-    this.sellMint();
-    this.rows = stock(this.shop, this.session, this.audio);
-  }
-
-  private sellMint(): void {
-    this.mintButton = this.shop.add({
-      list: "build",
-      order: 0,
-      icon: "mint",
-      smallIcon: "mint-small",
-      key: "M",
-      buy: () => this.upgradeMint(),
-      face: (state) => {
-        const next = nextDenomination(state);
-        return (
-          next && {
-            title: `Mint ${next.name}`,
-            price: shortMoney(next.price),
-            detail: `CLICK PAYS ${tightMoney(next.value)}`,
-            brief: {
-              price: tightMoney(next.price),
-              detail: `${tightMoney(next.value)}/${VERB}`,
-            },
-            progress: Math.max(0, state.cash / next.price),
-            ready: canAfford(state, next.price),
-            frame: state.mintTier + 1,
-          }
-        );
-      },
-      tips: {
-        detail: () => TIPS.clickPays(this.session.state),
-        key: () => TIPS.hotkey("the next bill", "M"),
-      },
-    });
+    stock(this.shop, this.session, this.audio);
   }
 
   private createDock(): void {
@@ -865,7 +820,7 @@ export class GameScene extends Phaser.Scene {
     this.trump.place(spots.trump);
     this.bubble.place(spots);
 
-    this.cash.place(spots.cash);
+    this.cash.place(spots.cash, height > width);
     this.bar = BAR_STAYS_AWAKE ? DOCK.map((id) => dockButton(spots.dock, id)) : [];
     // On a phone the row is right over his head and the shop beside him, and a button half in the light looks as if it could be pressed.
     const dark =
@@ -920,8 +875,8 @@ export class GameScene extends Phaser.Scene {
       if (this.overlays.open) {
         if (event.key === "Escape") {
           this.overlays.close();
-        } else if (!event.repeat) {
-          this.overlays.key(event.key);
+        } else {
+          this.overlays.key(event.key, event.repeat);
         }
         return;
       }
@@ -987,7 +942,7 @@ export class GameScene extends Phaser.Scene {
       }
       this.audio.speak(this.session.returning ? "welcome-back" : "inherit");
       this.audio.play("news-stinger", 0.5);
-      this.juice.rain([this.session.state.mintTier], 40);
+      this.juice.rain([billOf(this.session.state)], 40);
       this.trump.cheer(900);
     };
     if (staged) {
@@ -996,6 +951,7 @@ export class GameScene extends Phaser.Scene {
     this.letter.show(
       {
         staged,
+        ...(staged && { said: OPENING }),
         title: "",
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning
@@ -1024,7 +980,7 @@ export class GameScene extends Phaser.Scene {
     }
     const { excitement } = this.trump;
     this.juice.burst(x, y, {
-      frame: state.mintTier,
+      frame: billOf(state),
       count: 2 + Math.round(excitement * 2),
       power: 1.05 + excitement * 0.45,
       spread: 1.5,
@@ -1050,7 +1006,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.audio.speak("click");
     }
-    const sound = denomination(state).kind === "coin" ? "click-coin" : "click-bill";
+    const sound = MONEY[billOf(state)]?.isCoin ? "click-coin" : "click-bill";
     this.audio.play(sound, 0.55, 0.92 + excitement * 0.45);
     if (first) {
       this.firstCent(x, y);
@@ -1067,7 +1023,7 @@ export class GameScene extends Phaser.Scene {
     this.juice.shake(0.6);
     this.juice.ring(x, y, 120);
     this.juice.burst(x, y, {
-      frame: this.session.state.mintTier,
+      frame: billOf(this.session.state),
       count: 30,
       power: 1.4,
       spread: 2.2,
@@ -1075,30 +1031,6 @@ export class GameScene extends Phaser.Scene {
     });
     this.trump.cheer(1500);
     this.banner.show("SELF-MADE MAN!");
-  }
-
-  private upgradeMint(): boolean {
-    if (!this.session.upgradeMint()) {
-      return false;
-    }
-    const tier = this.session.state.mintTier;
-    const face = DENOMINATIONS[tier]!;
-    const { x, y } = this.mintButton.iconPoint;
-    this.audio.speak("mint");
-    this.audio.play("mint-upgrade", 0.8);
-    this.audio.duck(1800);
-    this.juice.flash(0xff_f2_b0, 0.8, 320);
-    this.juice.hitPause(110);
-    this.juice.shake(0.75);
-    this.juice.ring(x, y, 80);
-    this.juice.burst(x, y, { frame: tier, count: 36, power: 1.5, spread: 2.4 });
-    this.juice.rain([tier], 60);
-    this.trump.cheer(2200);
-    this.banner.show(face.name.toUpperCase());
-    if (face.kind === "bill") {
-      this.audio.play("crowd-cheer", 0.7);
-    }
-    return true;
   }
 
   private hire(id: string): boolean {
@@ -1113,7 +1045,7 @@ export class GameScene extends Phaser.Scene {
     this.lineup.arrive(id);
     this.audio.play("hire", 0.6);
     this.juice.ring(x, y, 60);
-    this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 18, power: 0.8 });
+    this.juice.burst(x, y, { frame: billOf(this.session.state), count: 18, power: 0.8 });
     const back = they === "they" ? "THEY'RE BACK!" : `${they.toUpperCase()}'S BACK!`;
     this.juice.words(x + 10, y - 30, known ? back : "HIRED!", { tint: PALETTE.gold });
     this.juice.shake(0.25);
@@ -1124,7 +1056,7 @@ export class GameScene extends Phaser.Scene {
       } else {
         this.audio.speak(bark);
       }
-      this.celebrate(hiredLine(person(id)));
+      this.celebrate(hiredLine(person(id), cronyOf(before, id).raises));
     }
     return true;
   }
@@ -1138,7 +1070,7 @@ export class GameScene extends Phaser.Scene {
     this.lineup.act(id);
     this.audio.play("raise", 0.6);
     this.juice.ring(x, y, 34);
-    this.juice.burst(x, y, { frame: this.session.state.mintTier, count: 8, power: 0.8 });
+    this.juice.burst(x, y, { frame: billOf(this.session.state), count: 8, power: 0.8 });
     this.juice.words(x + 10, y - 30, `RAISE ${cronyOf(this.session.state, id).raises}`, {
       tint: PALETTE.gold,
     });
@@ -1181,7 +1113,7 @@ export class GameScene extends Phaser.Scene {
     at: Point,
     { paid, turned, first }: { paid: number; turned: boolean; first: boolean },
   ): void {
-    const { mintTier } = this.session.state;
+    const frame = billOf(this.session.state);
     this.audio.play("fired", 0.9);
     this.lineup.eject(id);
     this.juice.hitPause(170);
@@ -1189,7 +1121,7 @@ export class GameScene extends Phaser.Scene {
     this.juice.shake(1);
     this.juice.ring(at.x, at.y, 140, PALETTE.red);
     this.juice.burst(at.x, at.y, {
-      frame: mintTier,
+      frame,
       count: turned ? 90 : 26,
       power: 1.7,
       spread: 1.6,
@@ -1205,7 +1137,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(650, () => {
         this.audio.play("jackpot", 0.6);
         this.audio.play("crowd-cheer", 0.5);
-        this.juice.rain([mintTier], 90);
+        this.juice.rain([frame], 90);
         this.trump.cheer(1800);
       });
     }
@@ -1234,7 +1166,7 @@ export class GameScene extends Phaser.Scene {
         this.audio.follow(next);
         this.audio.play("crowd-cheer", 0.7);
         this.audio.play("fanfare", 0.6);
-        this.juice.rain([this.session.state.mintTier], 80);
+        this.juice.rain([billOf(this.session.state)], 80);
         this.trump.cheer(2400);
       },
       shut,
@@ -1277,17 +1209,17 @@ export class GameScene extends Phaser.Scene {
     this.juice.hitPause(90);
     this.juice.flash(0xff_ff_ff, 0.6);
     this.juice.shake(0.65);
-    this.juice.rain([this.session.state.mintTier], 45);
+    this.juice.rain([billOf(this.session.state)], 45);
     this.trump.cheer(1800);
   }
 
   private withdrawal(at: Point): void {
     const { state } = this.session;
-    const { withdrawal } = rates(state);
+    const { withdrawal, perClick } = rates(state);
     this.audio.play("withdrawal", 0.3);
-    const bills = Math.min(8, Math.ceil(withdrawal / denomination(state).value));
+    const bills = Math.min(8, Math.ceil(withdrawal / perClick));
     for (let i = 0; i < bills; i++) {
-      this.juice.deliver(at, this.cash.point, state.mintTier);
+      this.juice.deliver(at, this.cash.point, billOf(state));
     }
     this.juice.words(at.x, at.y - 22, `+${tightMoney(withdrawal)}`, {
       font: "label",
@@ -1309,7 +1241,7 @@ export class GameScene extends Phaser.Scene {
     const rent = (perSecond * this.rentMs) / 1000;
     this.rentMs = 0;
     this.audio.play("rent", 0.16);
-    this.juice.deliver(spot.at, this.cash.point, this.session.state.mintTier);
+    this.juice.deliver(spot.at, this.cash.point, billOf(this.session.state));
     this.juice.words(spot.at.x, spot.at.y - 4, `+${tightMoney(rent)}`, {
       font: "label",
       tint: PALETTE.green,

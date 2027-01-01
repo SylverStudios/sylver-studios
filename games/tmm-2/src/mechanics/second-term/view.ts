@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { spokenOn } from "../works/spoken.ts";
-import { isAsleep } from "../../economy/economy.ts";
+import { billOf, isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -543,12 +543,6 @@ const view: MakeView = (stage) => {
     done.label?.setVisible(false);
     // What it brought him is printed in front of it.
     done.root.setDepth(DEPTH.shout - 1.5);
-    // What it says about it goes over the shoes of whoever brought it, so that his face is seen.
-    const over = id === "jet" ? 0 : done.size.height / 2;
-    stage.crossed = {
-      x: Math.min(scene.scale.width - 40, Math.max(40, last.x)),
-      y: last.y + over,
-    };
     const line = spokenOn(`tribute/${which}`);
     if (line) {
       audio.speak(line);
@@ -589,7 +583,7 @@ const view: MakeView = (stage) => {
   /** The whole of it, out of somebody's hands and into the bank. */
   const pay = ({ x, y }: Point, money: number, count: number): void => {
     juice.burst(x, y, {
-      frame: stage.state.mintTier,
+      frame: billOf(stage.state),
       count,
       power: 1.3,
       spread: 2,

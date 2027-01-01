@@ -10,7 +10,7 @@
   },
   {
     "id": "claims",
-    "text": "The Washington Post counted 30,573 false or misleading claims in your first four years.",
+    "text": "The Washington Post counted 30,573 false or misleading claims by you in your first term as president.",
     "date": "2021-01-24",
     "sources": [
       "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/"
@@ -18,7 +18,7 @@
   },
   {
     "id": "triplex",
-    "text": "You told lenders your apartment was 30,000 square feet. It is 10,996.",
+    "text": "Your company told lenders that your own apartment in Trump Tower was 30,000 square feet. It is 10,996.",
     "date": "2024-02-16",
     "sources": [
       "https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf",
@@ -27,13 +27,16 @@
   },
   {
     "id": "turnover",
-    "text": "By the end of your first term, 92% of your top White House staff had turned over.",
+    "text": "By the end of your first term, 92% of the top jobs around you in the White House had changed hands. You like to boast that you hire only the best people.",
     "date": "2021-01-20",
-    "sources": ["https://www.brookings.edu/articles/tracking-turnover-in-the-trump-administration/"]
+    "sources": [
+      "https://www.brookings.edu/articles/tracking-turnover-in-the-trump-administration/",
+      "https://apnews.com/article/466ab28fb2f142aa8fa6221df947803d"
+    ]
   },
   {
     "id": "cohen",
-    "text": "Your lawyer Michael Cohen testified that you had ordered the payment. The jury convicted you on all 34 counts.",
+    "text": "In October 2016 your lawyer Michael Cohen paid Stormy Daniels $130,000 to keep quiet. He testified that you had approved the plan to pay him back. In May 2024 the jury convicted you on all 34 counts.",
     "date": "2024-05-13",
     "sources": [
       "https://apnews.com/article/donald-trump-michael-cohen-hush-money-trial-c8b39c498f354cb8b2b67dc429bdc456",
@@ -51,7 +54,7 @@
   },
   {
     "id": "two-hundred",
-    "text": "Your record as president is 200 tweets and retweets in one day.",
+    "text": "Your record as president is 200 tweets and retweets in one day, Friday, June 5, 2020. That is one every seven minutes, if you did not sleep.",
     "date": "2020-06-05",
     "sources": [
       "https://www.businessinsider.com/trump-breaks-record-most-tweets-in-a-single-day-2020-6",
@@ -59,17 +62,8 @@
     ]
   },
   {
-    "id": "own-dollar",
-    "text": "A $1 coin with your face on it costs up to $2.44.",
-    "date": "2026-09-02",
-    "sources": [
-      "https://www.cbsnews.com/news/trump-1-dollar-coins-us-mint-sale/",
-      "https://apnews.com/article/trump-coin-america-250-gold-817c62abfcec862b8c1ec622e5809ab4"
-    ]
-  },
-  {
     "id": "escalator",
-    "text": "At the United Nations on September 23, 2025 the escalator stopped as you stepped on. You called it sabotage. The UN said someone from your own party had run ahead and set off the stop mechanism.",
+    "text": "At the United Nations on September 23, 2025 the escalator stopped as you and your wife stepped on. You called it sabotage. The UN said that your own videographer, going up backward ahead of you to film, may have set off a safety device.",
     "date": "2025-09-23",
     "sources": [
       "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",

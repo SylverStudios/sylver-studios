@@ -17,10 +17,8 @@ import {
   boost,
   raise,
   candidates,
-  clickShare,
   cronyOf,
   flipCost,
-  nextDenomination,
   personPrice,
   raisePrice,
   rates,
@@ -102,6 +100,14 @@ function gain(state: GameState, id: string): string {
       : "";
 }
 
+/** For somebody who leaves or comes back: his raises are not lost. */
+function kept(state: GameState, id: string): string {
+  const { raises } = cronyOf(state, id);
+  return raises === 0
+    ? ""
+    : `, with the ${raises === 1 ? "raise" : `${raises} raises`} you gave ${PRONOUNS[person(id).they].them}`;
+}
+
 /** What the next raise does: the money first, if it shows in the income, and then what the row will say. */
 function raised(state: GameState, id: string): string {
   const def = person(id);
@@ -143,22 +149,6 @@ function deedOf(state: GameState, { id, deeds = [], ...def }: PersonDef): string
 }
 
 export const TIPS = {
-  clickPays: (state: GameState): Tip => {
-    const next = nextDenomination(state);
-    const { perClick } = rates(state);
-    const now = `Clicking yourself pays ${shortMoney(perClick)} now`;
-    const then = next
-      ? `, and ${shortMoney(rates({ ...state, mintTier: state.mintTier + 1 }).perClick)} once you mint this.`
-      : ".";
-    const share = clickShare(state);
-    const fame =
-      share > 0 ? ` That includes ${Math.round(share * 100)}% of a second's income.` : "";
-    return {
-      title: "WHAT A CLICK PAYS",
-      body: `${now}${then}${fame} Dad withdraws the same bills.`,
-    };
-  },
-
   places: (state: GameState): Tip => {
     const open = placesIn(state.era) - state.working.length;
     const waiting = candidates(state).filter(({ id }) => standing(state, id) === "available");
@@ -185,7 +175,7 @@ export const TIPS = {
     const had =
       raises === 0
         ? "No raise yet"
-        : `${raises} ${raises === 1 ? "raise" : "raises"} of ${RAISE.most} this time`;
+        : `${raises} ${raises === 1 ? "raise" : "raises"} of ${RAISE.most} in this era`;
     return { title: def.name, body: `${had}.\n\n${deedOf(state, def) ?? truth}` };
   },
 
@@ -312,7 +302,7 @@ export const TIPS = {
       : ` Wait until ${they} turn${s}, and it pays ${SEVERANCE.turned / SEVERANCE.loyal} times as much.`;
     return {
       title,
-      body: `${what}${wait} ${They} can be hired again after ${AWAY_SECONDS.left} seconds.`,
+      body: `${what}${wait} ${They} can be hired again after ${AWAY_SECONDS.left} seconds${kept(state, id)}.`,
     };
   },
 
@@ -331,7 +321,7 @@ export const TIPS = {
           }
         : {
             title: `RAISE ${raises + 1} OF ${RAISE.most}`,
-            body: `${shortMoney(price)}. ${raised(state, id)} It lasts until ${PRONOUNS[def.they].they} leave${PRONOUNS[def.they].s}.`,
+            body: `${shortMoney(price)}. ${raised(state, id)} ${They} keep${PRONOUNS[def.they].s} it all era, even after leaving.`,
           };
     }
     if (place === "turned" || place === "unpaid") {
@@ -345,7 +335,7 @@ export const TIPS = {
     }
     return {
       title: def.name,
-      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def)}.${def.intro ? ` ${def.intro.text}` : ""}`,
+      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}${kept(state, id)}.${def.intro ? ` ${def.intro.text}` : ""}`,
     };
   },
 
@@ -355,9 +345,5 @@ export const TIPS = {
       title: "WHO ELSE IS THERE",
       body: `${count} ${count === 1 ? "person wants" : "people want"} this place. This shows you the next one, and costs nothing.`,
     };
-  },
-
-  hotkey: (what: string, key: string): Tip => {
-    return { title: `KEY ${key}`, body: `Press ${key} on your keyboard to buy ${what}.` };
   },
 };

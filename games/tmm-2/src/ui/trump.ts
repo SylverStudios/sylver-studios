@@ -118,10 +118,19 @@ const SHOULDER = { right: 78, up: 74 };
 type Pose = keyof typeof TRUMP_FRAMES;
 type Sheet = "trump" | "trump-near";
 
+/**
+ * How clicking excites him. Each click adds `click`, and it drains by a factor of e every `lasts` seconds, so
+ * at a steady rate it settles, and fewer than six clicks a second settle below `cheers` however long they are
+ * kept up. Six get there in about four seconds and ten in one. He goes on smiling until it is below `calms`,
+ * or he would stop between one click and the next.
+ */
+const GIDDY = { click: 0.1326, lasts: 1, cheers: 0.85, calms: 0.65 };
+
 /** The trust fund himself. Squashes from the waist, leans away from pokes and gets giddy with speed. */
 export class Trump {
   /** 0 when bored, 1 when being clicked as fast as a person can click. */
   excitement = 0;
+  private giddy = false;
   readonly zone: Phaser.GameObjects.Zone;
   private readonly sprite: Phaser.GameObjects.Sprite;
   /** Which of his pictures there is room for. */
@@ -376,10 +385,11 @@ export class Trump {
   }
 
   poke(x: number): void {
-    this.excitement = Math.min(1, this.excitement + 0.085);
+    this.excitement = Math.min(1, this.excitement + GIDDY.click);
+    this.giddy ||= this.excitement >= GIDDY.cheers;
     this.squash.kick(-2.4 - this.excitement * 1.2);
     this.lean.kick(x < this.feet.x ? 1.5 : -1.5);
-    if (this.excitement < 0.55 && this.cheerMs <= 0 && this.shoutMs <= 0) {
+    if (!this.giddy && this.cheerMs <= 0 && this.shoutMs <= 0) {
       this.pose("grab", true);
     }
   }
@@ -401,14 +411,16 @@ export class Trump {
   /** `voice` is how loud he is talking, or null when he is not. `left` is how many seconds he will still be awake. */
   update(deltaMs: number, calm: boolean, voice: number | null, left: number): void {
     this.time += deltaMs;
-    this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
+    const calmer = this.excitement * Math.exp(-deltaMs / 1000 / GIDDY.lasts);
+    this.excitement = calmer < 0.02 ? 0 : calmer;
+    this.giddy &&= this.excitement >= GIDDY.calms;
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
     this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
     if (this.shoutMs > 0) {
       if (this.posing !== "grab") {
         this.pose("grab");
       }
-    } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
+    } else if (this.cheerMs > 0 || this.giddy) {
       this.pose("cheer");
     } else if (this.posing !== "grab" || !this.sprite.anims.isPlaying) {
       this.pose("idle");

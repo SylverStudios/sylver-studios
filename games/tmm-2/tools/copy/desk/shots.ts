@@ -8,7 +8,7 @@ import { momentOf } from "../../../src/mechanics/reading/moments.ts";
 import { chapterOf } from "../../../src/mechanics/reading/readings.ts";
 import { reading } from "../../../src/mechanics/reading/model.ts";
 import { secondTerm } from "../../../src/mechanics/second-term/slot.ts";
-import { tributeOf } from "../../../src/mechanics/second-term/facts.ts";
+import { FIGHTS, tributeOf } from "../../../src/mechanics/second-term/facts.ts";
 import { STAY_MS } from "../../../src/mechanics/posting/card.ts";
 import { posting } from "../../../src/mechanics/posting/slot.ts";
 import { postCalled } from "../../../src/mechanics/posting/model.ts";
@@ -25,15 +25,17 @@ import { upgradeFor } from "../../../src/mechanics/works/upgrades.ts";
 import { bought, halfway } from "../../pictures/staging.ts";
 import type { Save } from "../../pictures/staging.ts";
 import type { Actor } from "./actor.ts";
-import { hasWords, textsOf } from "./look.ts";
+import { aboutIt, hasWords, pageOf, textsOf } from "./look.ts";
 import type { Asked } from "./stage.ts";
 import { openRow } from "./receipts.ts";
 import { STATES } from "./states.ts";
 
 const RICH = { cash: 1e40 };
 const eraFor = (id: string | undefined): EraId => eraNamed(id) ?? "second-term";
-const isUp = ({ scene }: Actor, text: string): boolean =>
-  textsOf(scene).some((each) => hasWords(each.text, text));
+/** What is about the words, and not only the same. */
+const printsOf = ({ scene }: Actor, { text, others }: Asked) =>
+  aboutIt(textsOf(scene), text, others);
+const isUp = (actor: Actor, asked: Asked): boolean => printsOf(actor, asked).length > 0;
 
 /** A card about something of his, as it is dealt. */
 async function ask(actor: Actor, thing: string): Promise<void> {
@@ -76,6 +78,24 @@ async function turnTo(actor: Actor, text: string): Promise<void> {
   }
 }
 
+/** Scrolls a page of RECEIPTS until the first of the words is in sight. */
+async function turnPageTo(actor: Actor, asked: Asked): Promise<void> {
+  for (let i = 0; i < 200; i++) {
+    const page = pageOf();
+    const seen = page?.window;
+    const at = printsOf(actor, asked)[0]?.rect;
+    if (!page || !seen || !at) {
+      return;
+    }
+    const whole = at.y + at.height <= seen.y + seen.height;
+    if (whole || at.y <= seen.y + 30) {
+      return;
+    }
+    page.key("ArrowDown");
+    await actor.play(0.1);
+  }
+}
+
 /** Every answer comes out one way or another by luck. Here it comes out the way that is looked at. */
 async function tell(actor: Actor, thing: string, which: number, outcome: number, asked: Asked) {
   await ask(actor, thing);
@@ -98,6 +118,7 @@ function placeFor(id: string): Save {
   const [kind, which = "", era] = id.split("/");
   switch (kind) {
     case "thing":
+    case "golden":
       return halfway(thingOf(which).era, { mechanics: { works: { done: bought(which) } } });
     case "decision": {
       const card = dilemmaOf(which);
@@ -126,7 +147,15 @@ function placeFor(id: string): Save {
   }
 }
 
-/** Something has just happened, and the map says so. */
+/** Something has just happened, and is on the strip of receipts. */
+async function receipt(actor: Actor, id: string): Promise<null> {
+  await actor.begin(placeFor(id));
+  await actor.tell(id);
+  await actor.play(2);
+  return null;
+}
+
+/** Something has just happened, and the screen says so. */
 async function moment(actor: Actor, id: string): Promise<number | null> {
   await actor.begin(placeFor(id));
   await actor.tell(id);
@@ -144,7 +173,7 @@ async function story(actor: Actor, id: string): Promise<null> {
       return null;
     }
   }
-  if (kind === "thing" || kind === "clipping" || momentOf(actor.state, { id, paid: 0 })) {
+  if (momentOf(actor.state, { id, paid: 0 })) {
     await actor.tell(id);
     await actor.more();
     return null;
@@ -236,21 +265,30 @@ const ACTS: Acts = {
     tell(actor, which, Number(say), Number(outcome), asked),
   story: (actor, { all }) => story(actor, all),
   moment: (actor, { all }) => moment(actor, all),
+  strip: (actor, { all }) => receipt(actor, all),
   async book(actor, { all }) {
     const [, which] = all.split("/");
     await actor.begin(placeFor(all));
     await book(actor, ...(all.startsWith("left/") ? [`hired/${which}`] : []), all);
   },
 
+  /** Its whole page in RECEIPTS, which has the rest of the story. */
+  async page(actor, { all }) {
+    await actor.begin(placeFor(all));
+    await book(actor, all);
+    await openRow(actor);
+  },
+
   async shop(actor, { which }) {
     const { era, kind } = thingOf(which);
     const done = bought(which, 1);
-    await actor.begin(halfway(era, { ...RICH, mechanics: { works: { done } } }));
+    // What ends the last era is hidden until every state is gold.
+    const won = kind === "finale" && { fights: FIGHTS.map(({ state }) => state) };
+    await actor.begin(
+      halfway(era, { ...RICH, mechanics: { works: { done }, ...(won && { "second-term": won }) } }),
+    );
     await actor.play(0.4);
-    if (kind !== "building" && kind !== "finale") {
-      actor.scene["shop"]["show"]("once");
-      await actor.play(0.3);
-    }
+    await actor.bring(which);
   },
   async more(actor, { which, rest: [steps = "1"] }) {
     const { era } = thingOf(which);
@@ -262,6 +300,7 @@ const ACTS: Acts = {
       }),
     );
     await actor.play(0.6);
+    await actor.bring(which);
   },
   async gold(actor, { which, rest: [part] }, asked) {
     const { era } = thingOf(which);
@@ -273,6 +312,7 @@ const ACTS: Acts = {
       }),
     );
     await actor.play(0.6);
+    await actor.bring(which);
     if (part === "tip") {
       await actor.ask(asked.id, asked.text);
     }
@@ -285,7 +325,15 @@ const ACTS: Acts = {
     const at = map.boundsOf(which);
     const spot = tips["spots"].find(({ find }) => find !== undefined);
     if (at && spot) {
-      map.find({ x: at.x + at.width / 2, y: at.y + at.height / 2 });
+      // Something else may stand in front of the middle of it.
+      const parts = [0.5, 0.3, 0.7, 0.1, 0.9];
+      const points = parts.flatMap((down) =>
+        parts.map((across) => ({ x: at.x + at.width * across, y: at.y + at.height * down })),
+      );
+      points.find((point) => {
+        map.find(point);
+        return map.pointed?.thing.id === which;
+      });
       tips.tell(spot);
       await actor.play(0.3);
     }
@@ -322,7 +370,7 @@ const ACTS: Acts = {
       await press(actor, which, asked.id);
       return 2000;
     } else if (part === "said") {
-      for (let hits = 0; hits < CARDS.length && !isUp(actor, asked.text); hits++) {
+      for (let hits = 0; hits < CARDS.length && !isUp(actor, asked); hits++) {
         actor.scene["views"].key("e", false);
         await actor.play(0.1);
       }
@@ -376,7 +424,7 @@ const ACTS: Acts = {
         for (const { label } of rows(tab, actor.state)) {
           await actor.pressWords(label);
           await actor.play(0.05);
-          if (isUp(actor, asked.text)) {
+          if (isUp(actor, asked)) {
             return;
           }
         }
@@ -401,10 +449,10 @@ const ACTS: Acts = {
   },
 
   async news(actor, _, asked) {
-    await actor.begin(halfway("second-term"), "stays");
+    await actor.begin(halfway("second-term"));
     actor.scene["overlays"].show("changelog");
     await actor.play(0.2);
-    for (let i = 0; i < 60 && !isUp(actor, asked.text); i++) {
+    for (let i = 0; i < 60 && !isUp(actor, asked); i++) {
       if (!(await turnPage(actor))) {
         return;
       }
@@ -543,8 +591,9 @@ export async function act(actor: Actor, asked: Asked): Promise<number | null> {
     throw new Error(`There is no way to show ${asked.shot}.`);
   }
   const stays = await found(actor, { which, rest, all: args.join("/") }, asked);
-  if (name !== "loading" && !isUp(actor, asked.text)) {
+  if (name !== "loading" && !isUp(actor, asked)) {
     await actor.ask(asked.id, asked.text);
   }
+  await turnPageTo(actor, asked);
   return stays ?? null;
 }

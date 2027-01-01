@@ -1,7 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
 import { ALL_LINES } from "../../audio/voice.ts";
-import { isAsleep } from "../../economy/economy.ts";
+import { billOf, isAsleep } from "../../economy/economy.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -135,7 +135,7 @@ const view: MakeView = (stage) => {
     }
     if (made > 0) {
       juice.burst(at.x, at.y, {
-        frame: stage.state.mintTier,
+        frame: billOf(stage.state),
         count: 3,
         power: 0.8,
         target: stage.till,
@@ -220,14 +220,17 @@ const view: MakeView = (stage) => {
       x: Math.min(width - 30, Math.max(30, last.x)),
       y: Math.min(height - 90, Math.max(104, last.y)),
     };
-    stage.crossed = spot;
     juice.ring(spot.x, spot.y, good ? 70 : 40, good ? PALETTE.gold : PALETTE.red);
+    const { paper } = stage;
+    const crosses = paper !== null && spot.x + (words.length * WIDE) / 2 > paper.x;
+    const says = { x: spot.x, y: crosses ? Math.max(spot.y, paper.y + paper.height + 62) : spot.y };
+    stage.wordsUntil = scene.time.now + SHOUT_MS;
     if (words !== "") {
-      shout({ x: spot.x, y: spot.y - 24 }, words, good ? PALETTE.gold : PALETTE.red, SHOUT_MS);
+      shout({ x: says.x, y: says.y - 24 }, words, good ? PALETTE.gold : PALETTE.red, SHOUT_MS);
     }
     if (pay !== 0) {
       shout(
-        spot,
+        says,
         `${pay > 0 ? "+" : "-"}${tightMoney(Math.abs(pay))}`,
         pay > 0 ? PALETTE.green : PALETTE.red,
         SHOUT_MS,
@@ -235,7 +238,7 @@ const view: MakeView = (stage) => {
     }
     if (good && pay >= 1) {
       juice.burst(spot.x, spot.y, {
-        frame: stage.state.mintTier,
+        frame: billOf(stage.state),
         count: 26,
         power: 1.2,
         spread: 1.8,
