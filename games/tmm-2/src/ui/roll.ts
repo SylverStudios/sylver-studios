@@ -5,6 +5,12 @@ const GLIDE = 70;
 const FLICK = 160;
 /** A finger that has stood still for so many milliseconds before it lifts is no flick. */
 const FRESH = 80;
+/** A turn that begins with at least this much, in the browser's own pixels, is a notch of a mouse wheel. A trackpad begins with a few. */
+const NOTCH = 40;
+/** The wheel has to be still for so many milliseconds before it is asked again which of the two it is. */
+const STILL = 150;
+/** How many pixels a browser means by a line or a page, if it counts in those. */
+const COUNTED = [1, 20, 400];
 
 /** The finger that has it: what that came down on, where the card would be with it at the top, and how fast it goes. */
 interface Hand {
@@ -25,6 +31,9 @@ export class Roll {
   private now = 0;
   private goal: number | null = null;
   private hand: Hand | null = null;
+  /** When the wheel last turned, and whether by notches. */
+  private turned = -Infinity;
+  private notched = false;
 
   get at(): number {
     return Math.round(this.now);
@@ -51,6 +60,28 @@ export class Roll {
 
   by(pixels: number): void {
     this.to((this.goal ?? this.now) + pixels);
+  }
+
+  /**
+   * Moves it as far as the browser would. A notch is a long way at once, so it glides there. A trackpad sends
+   * many small steps and slows down by itself, so each counts at once, and a glide would only lag behind.
+   * `size` is how many pixels of the game one of the browser's is.
+   */
+  wheel({ deltaY, deltaMode }: Pick<WheelEvent, "deltaY" | "deltaMode">, size: number, ms: number) {
+    const pixels = deltaY * (COUNTED[deltaMode] ?? 1);
+    if (pixels === 0) {
+      return;
+    }
+    if (ms - this.turned > STILL) {
+      this.notched = Math.abs(pixels) >= NOTCH;
+    }
+    this.turned = ms;
+    if (this.notched) {
+      this.by(pixels * size);
+    } else {
+      this.goal = null;
+      this.now = this.within(this.now + pixels * size);
+    }
   }
 
   to(at: number): void {

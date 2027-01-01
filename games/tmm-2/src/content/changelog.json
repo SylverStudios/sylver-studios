@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.24.2",
+    "date": "2027-01-01",
+    "lines": [
+      "A long page in RECEIPTS glides under your trackpad or mouse wheel instead of jumping, and its paragraphs stand further apart."
+    ]
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-30",
     "lines": [

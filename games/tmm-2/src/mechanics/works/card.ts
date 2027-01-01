@@ -65,7 +65,7 @@ const WIDEST = 300;
 const WIDER = 560;
 /** A press that was already on its way when a card came up does not answer it. */
 const DEAF_MS = 600;
-/** How far one turn of the wheel or one press of a key moves a card, and how much stays in sight when an arrow or a page key does. */
+/** How far one press of a key moves a card, and how much stays in sight when an arrow or a page key does. */
 const TURN = 28;
 const KEPT = 24;
 /** How large a press on an arrow is. */
@@ -462,15 +462,12 @@ export class Card {
     const lift = ({ id }: Phaser.Input.Pointer): void => roll.lift(id, time.now);
     input.on("pointerup", lift);
     input.on("pointerupoutside", lift);
-    input.on(
-      "wheel",
-      ({ worldX, worldY }: Phaser.Input.Pointer, _: unknown, __: number, down: number) => {
-        const over = this.root.visible && this.zone.getBounds().contains(worldX, worldY);
-        if (down !== 0 && this.foot !== null && this.tips.enabled && over) {
-          roll.by(Math.sign(down) * TURN);
-        }
-      },
-    );
+    input.on("wheel", ({ worldX, worldY, event }: Phaser.Input.Pointer) => {
+      const over = this.root.visible && this.zone.getBounds().contains(worldX, worldY);
+      if (this.foot !== null && this.tips.enabled && over && "deltaMode" in event) {
+        roll.wheel(event, this.scene.scale.displayScale.y, time.now);
+      }
+    });
   }
 
   /** The real story is torn out of a newspaper, and the rest is on the stock of his own money. */

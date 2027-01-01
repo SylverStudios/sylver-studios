@@ -9,8 +9,8 @@ import { Roll } from "./roll.ts";
 
 /** How wide the bar beside a long page is, and how tall the arrow at each of its ends. */
 export const BAR = 18;
-/** How far one turn of the wheel or one press of a key moves it, and how much stays in sight when a whole page goes by. */
-const TURN = 28;
+/** How far one press of a key moves it, and how much stays in sight when a whole page goes by. */
+const STEP = 28;
 const KEPT = 24;
 const TROUGH = 0xe9_e0_ca;
 const EDGE = 0xc9_bf_a6;
@@ -73,9 +73,9 @@ export class Scroller {
     };
     input.on("pointerup", lift);
     input.on("pointerupoutside", lift);
-    input.on("wheel", (_: unknown, __: unknown, ___: number, down: number) => {
-      if (this.live && down !== 0) {
-        this.roll.by(Math.sign(down) * TURN);
+    input.on("wheel", ({ event }: Phaser.Input.Pointer) => {
+      if (this.live && "deltaMode" in event) {
+        this.roll.wheel(event, scene.scale.displayScale.y, time.now);
       }
     });
   }
@@ -162,8 +162,8 @@ export class Scroller {
       return;
     }
     const by = {
-      ArrowDown: TURN,
-      ArrowUp: -TURN,
+      ArrowDown: STEP,
+      ArrowUp: -STEP,
       PageDown: this.page,
       PageUp: -this.page,
       " ": this.page,
@@ -228,9 +228,9 @@ export class Scroller {
 
   /** The thumb says how far he is, and how much of the page he sees. */
   private thumbAt({ window, tall: all }: Shown) {
-    const trough = window.height - BAR * 2 - 2;
+    const trough = window.height - BAR * 2;
     const tall = Math.max(BAR, Math.round((trough * window.height) / all));
-    const from = window.y + BAR + 1;
+    const from = window.y + BAR;
     const room = trough - tall;
     return { from, room, tall, top: from + Math.round((room * this.roll.at) / this.roll.last) };
   }
@@ -242,6 +242,7 @@ export class Scroller {
     }
     const { window, body, bar, presses } = live;
     body.setY(window.y - roll.at);
+    document.body.dataset["scrolled"] = `${roll.at}/${roll.last}`;
     presses.forEach((zone) => {
       const middle = zone.y + zone.height / 2 - roll.at;
       zone.input!.enabled = middle >= 0 && middle <= window.height;

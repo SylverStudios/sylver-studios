@@ -186,33 +186,23 @@ const receipts = (
   shows: ({ strip }) => strip.length === left,
 });
 
-/** The end of what the longest page in RECEIPTS says first. */
-const LAST = "Then you explained the message.";
-/** That page, with its first text told so many times over. */
-const page = (about: string, times: number, then: (game: Game) => Promise<void>): Scene => {
-  const id = "decision/the-jacket/1/1";
-  return {
-    about,
-    save: halfway("second-term", {
-      mechanics: { reading: { ...UNTOLD, book: [{ id, paid: 0 }], unread: [id] } },
-    }),
-    ...(times > 1 && {
-      says: [LAST, Array.from({ length: times }, () => `${LAST} ${TOLD}`).join(" ")] as const,
-    }),
-    async steps(game) {
-      await start(game);
-      await game.open("receipts");
-      const { x, y } = cardIn(game);
-      await game.tap({ x: x + 60, y: y + 86, width: 0, height: 0 });
-      await game.play(0.5);
-      await then(game);
-    },
-    // Nothing is new once the page has been open.
-    shows: ({ state }) => JSON.stringify(state.mechanics["reading"]).includes('"unread":[]'),
-  };
-};
-const TOLD =
-  "On Friday you said that you could not do it through an executive order. On Wednesday you did it through an executive order.";
+/** The page of something in RECEIPTS, with nothing else there. */
+const page = (about: string, id: string, then: (game: Game) => Promise<void>): Scene => ({
+  about,
+  save: halfway("second-term", {
+    mechanics: { reading: { ...UNTOLD, book: [{ id, paid: 0 }], unread: [id] } },
+  }),
+  async steps(game) {
+    await start(game);
+    await game.open("receipts");
+    const { x, y } = cardIn(game);
+    await game.tap({ x: x + 60, y: y + 86, width: 0, height: 0 });
+    await game.play(0.5);
+    await then(game);
+  },
+  // Nothing is new once the page has been open.
+  shows: ({ state }) => JSON.stringify(state.mechanics["reading"]).includes('"unread":[]'),
+});
 /** The card that a page of the bar is on. */
 const cardIn = ({ size: { width, height, ratio, scale } }: Game): Rect => {
   const [across, tall] = [(width * ratio) / scale, (height * ratio) / scale];
@@ -449,14 +439,18 @@ export const SCENES = {
   "receipt-more": receipts("MORE on a receipt has opened its page in RECEIPTS", 1, 0, (game) =>
     game.file(),
   ),
-  "page-longest": page("The longest page there is in RECEIPTS", 1, async () => {}),
-  "page-long": page("A page in RECEIPTS that is several times as long", 9, async () => {}),
-  "page-long-middle": page("The same page, halfway down", 9, async (game) => {
+  "page-longest": page(
+    "The longest page in RECEIPTS about a decision",
+    "decision/the-jacket/1/1",
+    async () => {},
+  ),
+  "page-story": page("The longest story in RECEIPTS", "thing/the-party", async () => {}),
+  "page-story-middle": page("The same story, halfway down", "thing/the-party", async (game) => {
     const { x, y, width, height } = cardIn(game);
     await game.tap({ x: x + width - 39, y: y + height / 2 + 30, width: 0, height: 0 });
     await game.play(1);
   }),
-  "page-long-end": page("The same page, at its end", 9, async (game) => {
+  "page-story-end": page("The same story, at its end", "thing/the-party", async (game) => {
     await game.press("End");
     await game.play(1);
   }),

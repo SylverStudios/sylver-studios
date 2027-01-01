@@ -24,6 +24,9 @@ export interface Sheet {
   height: number;
 }
 
+/** Under a text, over a heading, and over a paragraph that goes on with the one before it. */
+const GAP = { text: 3, head: 6, paragraph: 5 };
+
 /** How the desk that edits the words knows that a text goes on with the one before it. */
 export const GOES_ON = "goes-on";
 
@@ -120,20 +123,22 @@ function lay(
     y += 4;
   }
   const rules: Array<{ x: number; y: number }> = [];
-  for (const { head, text, by } of parts) {
+  parts.forEach(({ head, text, by }, i) => {
     if (head) {
-      y += 6;
+      y += GAP.head;
       const x = write("label-plain", PALETTE.crimson, head, 2);
       rules.push({ x, y: y - 13 });
-      y += 3;
+      y += GAP.text;
+    } else if (i > 0) {
+      y += GAP.paragraph;
     }
     write(font, PALETTE.ink, text, 1);
-    y += 3;
+    y += GAP.text;
     if (by) {
       write("label-plain", GRAY, by, 2);
-      y += 3;
+      y += GAP.text;
     }
-  }
+  });
   const height = Math.max(y + 2, frame.width > 0 ? under + 2 : 0);
   paper.fillStyle(PAPER).fillRect(0, 0, width, height).fillStyle(PALETTE.crimson);
   rules.forEach(({ x, y: at }) => paper.fillRect(x, at, width - x - PAD, 1));
