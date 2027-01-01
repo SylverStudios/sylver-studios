@@ -18,13 +18,13 @@ The absurdity is the timing. Three days after her one prediction about him came 
 
 ## Line by line
 
-- `ticker/q-20220527-ever-since-my-wild-ride-down`: the last eight words of the fourth sentence of a longer post. The game shortens it. The one "calling it wrong" in that sentence is Noonan.
+- `ticker/q-20220527-ever-since-my-wild-ride-down`: the first two sentences of a longer post, which name the one he means.
 
 ## In his words
 
 ### `ticker/q-20220527-ever-since-my-wild-ride-down`
 
-He posted it at 9:06 in the morning of Friday, May 27, 2022. This is the whole post. The game's line is the end of its fourth sentence.
+He posted it at 9:06 in the morning of Friday, May 27, 2022. This is the whole post. The game's line is its first two sentences.
 
 > Trump: Is RINO writer Peggy Noonan the worst? After 6 years she's never come close to figuring out the Trump , America First, or MAGA "thing." She lives in a different, much more simple World. Ronald Reagan made her look good in that, by herself, she's got no political skill or vision - ZERO - calling it wrong ever since my wild ride down the escalator. She never understood the hatred and "sickness" of the opposition, and what it takes today to get good things done. MAKE AMERICA GREAT AGAIN!
 

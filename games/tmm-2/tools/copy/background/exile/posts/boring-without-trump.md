@@ -20,7 +20,7 @@ The fraud is the cause. A company lost money for reasons that CBS News lists, an
 
 ## Line by line
 
-- `ticker/q-20220929-it-all-became-boring-without-trump`: the second half of the first sentence of the post. The game shortens it. The post begins "They made a bad decision," goes on to a second sentence, and ends with a link.
+- `ticker/q-20220929-it-all-became-boring-without-trump`: the whole post but for the link at its end. "They" are the people at Facebook.
 
 ## In his words
 

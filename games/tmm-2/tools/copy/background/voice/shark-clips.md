@@ -47,10 +47,6 @@ It comes just before the clip.
 
 > Trump: I said, "I think it's a good question. I think there's a lot of electric current coming through that water." But you know what I'd do if there was a shark or you get electrocuted, I'll take electrocution every single time. I'm not getting near the shark.
 
-## In doubt
-
-- `voice/take-electrocution`: the game's times run to 88 seconds of a film of 85 seconds.
-
 ## Sources
 
 - [The rally, Rev](https://www.rev.com/transcripts/donald-trump-rally-in-nevada)

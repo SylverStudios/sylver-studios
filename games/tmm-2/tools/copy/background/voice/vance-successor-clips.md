@@ -56,7 +56,6 @@ Baier had asked about an endorsement.
 
 - Factba.se has "No, but is he very capable." The game has "No, but he's very capable."
 - The interview was recorded on February 8, 2025, by the transcript's note. This part was shown on February 10.
-- `voice/no-but-hes-capable`: the game starts the clip at 23 seconds of the film. By the captions he says it at 15.
 
 ## Sources
 

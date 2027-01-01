@@ -235,6 +235,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
       text: "They met on The Apprentice in 2004. They pitched you your own app.",
       date: "2021-01",
       sources: [
+        "https://iol.co.za/business-report/companies/2022-10-17-a-look-at-the-bitter-infighting-at-donald-trumps-social-media-company-truth-social/",
         "https://www.theguardian.com/us-news/2024/apr/03/trump-apprentice-truth-social-co-founder-lawsuit",
         "https://www.cbsnews.com/news/trump-sues-truth-social-co-founders-apprentice-djt-stock/",
       ],
@@ -268,7 +269,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     bark: "cronies/litinsky",
     farewell: "cronies/litinsky-out",
     ended: {
-      text: "Andy and Wes brought you the idea for Truth Social in early 2021. In 2024 your company sued to take away their shares in it. It settled with them in December 2025.",
+      text: "Andy and Wes brought you the idea for Truth Social in January 2021. In 2024 your company sued to take away their shares in it. It settled with them in December 2025.",
       date: "2025-12-02",
       sources: [
         "https://www.cnbc.com/2025/12/02/trump-media-djt-united-atlantic-ventures-settlement.html",

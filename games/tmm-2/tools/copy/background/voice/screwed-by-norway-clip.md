@@ -33,7 +33,7 @@ He is telling how the building where they met was named after him.
 
 ## In doubt
 
-- The game has "let's give them a peace prize." The transcript has "Let's give him a peace prize."
+- The transcript and a large speech program have "let's give him a peace prize," as the game does. Smaller programs hear "them." The word is very short on the recording.
 
 ## Sources
 

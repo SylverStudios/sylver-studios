@@ -7,7 +7,7 @@
 
 ## What happened
 
-In 2005 Trump rode a bus onto a Hollywood set with Billy Bush, a host of the entertainment show _Access Hollywood_. He was there to tape a small part in the soap opera _Days of Our Lives_. A microphone was on.
+In 2005 Trump rode a bus onto the lot of NBC's studios in Burbank, California, with Billy Bush, a host of the entertainment show _Access Hollywood_. He was there to tape a small part in the soap opera _Days of Our Lives_. A microphone was on.
 
 He told Bush how he had tried to seduce a married woman: "I moved on her, and I failed. I'll admit it." Then, as they caught sight of the actress who was to meet them, he said: "I just start kissing them. It's like a magnet. Just kiss. I don't even wait. And when you're a star they let you do it. You can do anything." He went on, in cruder words, to say that a star can grab women by the genitals. Bush laughed along.
 
@@ -22,7 +22,7 @@ The hypocrisy is in one statement: an apology, and then "nothing more than a dis
 ## Line by line
 
 - `things/the-tape/text`: "What a star can do to women" stands for his own words: "And when you're a star they let you do it. You can do anything." The tape came out on October 7 and the election was on November 8.
-- `things/the-tape/place`: The sources say only that the bus was on a Hollywood set, where the soap opera was taped.
+- `things/the-tape/place`: The field producer told _Variety_ that he filmed the bus as it arrived on the NBC lot in Burbank.
 - `cards/the-tape/answers/0/says`: He did not do this. Each apology came with something else: the "distraction" in the video, and "locker room talk" and ISIS at the debate.
 - `cards/the-tape/answers/1/says`: This is what he did, at the debate two days after the tape came out.
 - `cards/the-tape/answers/1/outcomes/1/result`: This happened. Professional athletes wrote that it was not how their locker rooms talked.
@@ -39,6 +39,7 @@ Carroll's case is not otherwise part of this note. _ABC News_ reported the depos
 
 ## Sources
 
+- [Variety, December 13, 2017, with the field producer](https://variety.com/2017/politics/news/trump-access-hollywood-tape-revived-1202638328/)
 - [The Washington Post, October 7, 2016](https://www.washingtonpost.com/politics/trump-recorded-having-extremely-lewd-conversation-about-women-in-2005/2016/10/07/3b9ce776-8cb4-11e6-bf8a-3d26847eeed4_story.html)
 - [BBC News, October 2016, transcript of the tape](https://www.bbc.com/news/election-us-2016-37595321)
 - [NPR, October 8, 2016, on the setting](https://www.npr.org/2016/10/08/497164654/trump-caught-on-tape-making-lewd-remarks-about-women-in-2005)

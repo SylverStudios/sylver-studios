@@ -18,13 +18,13 @@ The absurdity is the scale. Business Insider called it "the FBI's lawful search.
 
 ## Line by line
 
-- `ticker/q-20220919-and-they-didnt-even-take-off`: one sentence from near the end of a longer post. The game shortens it, and leaves off the two words and the dash that come before it in that sentence: "Many Agents -".
+- `ticker/q-20220919-and-they-didnt-even-take-off`: the end of a longer post, from "Many Agents" on, as he wrote it.
 
 ## In his words
 
 ### `ticker/q-20220919-and-they-didnt-even-take-off`
 
-He posted it at 1:24 in the morning of Monday, September 19, 2022. This is the whole post. The game's line is near the end.
+He posted it at 1:24 in the morning of Monday, September 19, 2022. This is the whole post. The game's line is the end of it.
 
 > Trump: Arrived in Florida last night and had a long and detailed chance to check out the scene of yet another government "crime," the FBI's Raid and Break-In of my home, Mar-a-Lago. I guess they don't think there is a Fourth Amendment anymore, and to them, there isn't. In any event, after what they have done, the place will never be the same. It was "ransacked," and in far different condition than the way I left it. Many Agents - And they didn't even take off their shoes in my bedroom. Nice!!!
 

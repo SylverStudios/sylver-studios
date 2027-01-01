@@ -8,7 +8,7 @@
 
 Andy Litinsky and Wes Moss met as contestants on the second season of _The Apprentice_ in 2004. Trump "fired" both of them on the show. Litinsky then went to work for him: in 2006 Trump hired him to run his television production company.
 
-In early 2021 Trump had just left office and had been thrown off the big social networks after the attack on the Capitol. The two men came to him with the idea of a network of his own. It became Trump Media & Technology Group and its app, Truth Social. For founding it their partnership, United Atlantic Ventures, was given shares. Truth Social opened in February 2022.
+In January 2021 Trump had just left office and had been thrown off the big social networks after the attack on the Capitol. The two men came to him with the idea of a network of his own. It became Trump Media & Technology Group and its app, Truth Social. For founding it their partnership, United Atlantic Ventures, was given shares. Truth Social opened in February 2022.
 
 It went wrong quickly. Reuters reported in June 2022 that Litinsky had left months before. That October a former executive, Will Wilkerson, told _The Washington Post_ that Trump had pressed Litinsky to hand some of his shares to Melania Trump, that Litinsky had refused, and that Litinsky believed his removal from the board was the payback. The company called the report false and defamatory.
 
@@ -26,7 +26,7 @@ The absurdity is that he fired them on television, built a company on their idea
 
 ## In doubt
 
-The month of the pitch differs. Business Insider, citing _The New York Times_, _The Guardian_ and Reuters, says January 2021, as the game does. CNBC says February 2021.
+CNBC puts the pitch in February 2021. _The Washington Post_ has the meeting at Mar-a-Lago in late January, and Trump Media's own suit says that the two formed their partnership for it on January 26. The contract was signed on February 2.
 
 By the time of the settlement there was little left to take back. They had sold all but 100 of their shares in September 2024.
 
@@ -36,6 +36,8 @@ None of the sources we opened says what Moss did at the company or when he left.
 
 ## Sources
 
+- [The Washington Post, reprinted by IOL, October 2022, on the first meeting](https://iol.co.za/business-report/companies/2022-10-17-a-look-at-the-bitter-infighting-at-donald-trumps-social-media-company-truth-social/)
+- [Trump Media's suit, March 2024](https://s3.documentcloud.org/documents/24529979/trump-suit.pdf)
 - [The New York Times, September 26, 2024, on who they are and the sale](https://www.nytimes.com/2024/09/26/business/truth-social-trump-media-stock-sale.html)
 - [The Guardian, April 3, 2024, on the suit in Florida](https://www.theguardian.com/us-news/2024/apr/03/trump-apprentice-truth-social-co-founder-lawsuit)
 - [CBS News, 2024, on the suit in Florida](https://www.cbsnews.com/news/trump-sues-truth-social-co-founders-apprentice-djt-stock/)
