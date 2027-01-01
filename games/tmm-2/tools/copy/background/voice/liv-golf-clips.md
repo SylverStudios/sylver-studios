@@ -53,7 +53,7 @@ It is the same answer.
 
 ## In doubt
 
-- `voice/friends-in-saudi`: the game has "But I've known these people." The captions have "But I can tell you that I've known these people."
+- `voice/friends-in-saudi`: the captions have "But I can tell you that I've known these people." The game's recording begins at "I've known."
 - The words are from the captions, with our punctuation. _Newsweek_ quotes the same answer.
 
 ## Sources

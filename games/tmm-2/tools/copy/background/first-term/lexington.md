@@ -18,7 +18,7 @@ The absurdity is the plea. He asked a state to choose its governor so that he wo
 
 ## Line by line
 
-- `things/lexington/text`: "Begged" is the game's word for "You can't let that happen to me." "Twelve days later" counts from the rally to the vote in Louisiana on November 16.
+- `things/lexington/text`: The quotation is exact.
 
 ## In his words
 

@@ -17,7 +17,7 @@ The hypocrisy is in the small print: his in the speech, and not his at the foot 
 
 ## Line by line
 
-- `things/waikiki/text`: "More than 460" is 464 suites. The $700 million is what the buyers agreed to pay.
+- `things/waikiki/text`: The $700 million is what the buyers agreed to pay.
 - `upgrades/waikiki/text`: His company ran the hotel, so he did have people working for him there, on the owner's money.
 
 ## Sources

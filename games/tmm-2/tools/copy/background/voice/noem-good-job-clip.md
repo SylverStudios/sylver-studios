@@ -32,10 +32,6 @@ It is the same answer.
 
 > Trump: You know, people forget as soon as you accomplish something, it goes into history and nobody ever wants to talk about it.
 
-## In doubt
-
-- The game has "Remarks to reporters, White House." It was as he left by helicopter.
-
 ## Sources
 
 - [The questions, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-before-marine-one-departure-january-27-2026/)

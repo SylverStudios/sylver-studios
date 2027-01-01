@@ -22,12 +22,10 @@ There is fraud in it, told by the man who did the writing: the famous book about
 
 - `cronies/tony-schwartz/hired/1`: Half of the advance and half of the royalties.
 - `cronies/tony-schwartz/fired`: Trump's lawyer asked for the royalties and for Schwartz's half of the advance.
-- `cronies/tony-schwartz/left/news/1`: The phrase is from May 2019, not from 2016.
+- `cronies/tony-schwartz/left/news/1`: The phrase is from July 2016.
 - `cronies/tony-schwartz/left/text`: What he spoke of in 2016 was "a deep sense of remorse." The lawyers' letter is from that July.
 
 ## In doubt
-
-The game says that he called the book the greatest regret of his life in 2016. The sources that opened for this note have that phrase only from CBS News on May 24, 2019. In 2016 he spoke of "a deep sense of remorse."
 
 How much each of them wrote is argued over. Trump has said that he wrote the book. Schwartz says that he wrote all of it, and the head of the publishing house at the time agreed with him. Trump's lawyer did not say in his letter that Trump had written it, only that he was "the source of all of the material in the book."
 

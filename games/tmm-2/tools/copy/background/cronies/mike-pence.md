@@ -55,8 +55,6 @@ He posted it two days after the post above. This is the whole post.
 
 ## In doubt
 
-The game's last word on Pence leaves out January 6, which is the reason for the break and the thing he is best known for.
-
 A former White House aide told Congress that Trump had approved of the chant. He denies it: "I NEVER said, or even thought of saying, 'Hang Mike Pence.'"
 
 ## Sources

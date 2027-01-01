@@ -18,12 +18,12 @@ The absurdity is the reward. A governor gave up his own campaign, endorsed him, 
 
 ## Line by line
 
-- `things/oklahoma-city/text`: _The Philadelphia Inquirer_ wrote on March 3 that, by Christie's account, "the first time he was on Trump's plane was last Friday," which is February 26, the day of Oklahoma City. The sources describe the plane itself only at the hangar rallies of February 27. The words were "Get in the plane and go home. It's over there." For "In Arkansas," see below.
+- `things/oklahoma-city/text`: _The Philadelphia Inquirer_ wrote on March 3 that, by Christie's account, "the first time he was on Trump's plane was last Friday," which is February 26, the day of Oklahoma City. The sources describe the plane itself only at the hangar rallies of February 27. The words were "Get in the plane and go home. It's over there." For where he said them, see below.
 - `things/oklahoma-city/date`: February 26 is the day of the endorsement and of the Oklahoma City rally. The remark came on February 27.
 
 ## In doubt
 
-The sources do not agree on where he said it. _The Hill_, which is the game's source, says that it was at the rally in Arkansas. _The Independent_ says that it was "at the event in Tennessee," and the _Daily Mail_, which describes the scene, puts it in the hangar at Millington. The _Memphis Daily News_, the game's other source, has Christie arriving at Millington with Trump, on a jet that stopped "just a few yards from the stage." Tennessee is the better supported, so "In Arkansas" in the game's line is doubtful.
+The sources do not agree on where he said it. _The Hill_ says that it was at the rally in Arkansas. _The Independent_ says that it was "at the event in Tennessee," and the _Daily Mail_, which describes the scene, puts it in the hangar at Millington. The _Memphis Daily News_ has Christie arriving at Millington with Trump, on a jet that stopped "just a few yards from the stage." Tennessee is the better supported. The game names no place.
 
 _The Hill_ has "Get on the plane" in its headline and "Get in the plane" in its web address. _The Independent_ and the _Daily Mail_ have "Get in the plane."
 

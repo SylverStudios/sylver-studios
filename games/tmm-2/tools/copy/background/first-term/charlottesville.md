@@ -21,12 +21,12 @@ The absurdity is the answer to a plain question. Asked whether he would visit a 
 
 ## Line by line
 
-- `things/charlottesville/text`: The sources call it a rally of white supremacists and neo-Nazis. "On your way out" is right: the official transcript marks a break after his "Thank you," and the question about going came after it. A reporter said the word "winery" first.
+- `things/charlottesville/text`: The sources call it a rally of white supremacists and neo-Nazis. The official transcript marks a break after his "Thank you," and the question about going came after it. A reporter said the word "winery" first.
 - `cards/charlottesville/text`: The question was: "Will you go to Charlottesville? Will you go to check out what happened?"
 - `cards/charlottesville/answers/0/says`: What he said about blame, at this press conference, was: "I think there's blame on both sides."
 - `cards/charlottesville/answers/1/says`: This is what he did. He never said whether he would go.
 - `cards/charlottesville/answers/1/outcomes/0/stamp`: These are his words: "It is the winery."
-- `cards/charlottesville/answers/1/outcomes/1/result`: This is not what happened. Reporters asked at once: "Where is it?" and "Is it a winery or something?"
+- `cards/charlottesville/answers/1/outcomes/1/result`: He answered with the house instead. Reporters asked at once: "Where is it?" and "Is it a winery or something?"
 - `cards/charlottesville/after`: Both quotations are exact, and they are in this order, in the same press conference. The fuller words of the second are in the fourth paragraph above. Two other sentences from the same answer could stand here. One is: "I mean, I know a lot about Charlottesville. Charlottesville is a great place that's been very badly hurt over the last couple of days." (It fits because it is how he explained bringing up the winery.) The other, when he was asked where the house was, is: "It's in Charlottesville. You'll see." (It fits because it is his whole answer to "Where is it?")
 - `cards/charlottesville/byline`: The White House transcript has his words. _Town & Country_ has the size of the winery.
 

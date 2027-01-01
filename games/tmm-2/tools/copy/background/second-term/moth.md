@@ -16,7 +16,7 @@ Nazari said that the name was meant kindly, or at least usefully: "to bring wide
 
 ## Line by line
 
-- `achievements/smallest-of-its-kind/fact`: "For the hair on its head" is the paper's "resemblance of the scales on the frons (head) of the moth" to his hair. "Smaller than those of its nearest relative" is Vice's account of the paper: "comparatively smaller" than those of _Neopalpa neonata_.
+- `achievements/smallest-of-its-kind/fact`: The paper speaks of the "resemblance of the scales on the frons (head) of the moth" to his hair. By Vice's account of it, the genitals are "comparatively smaller" than those of _Neopalpa neonata_.
 - `achievements/smallest-of-its-kind/date`: January 2017. The paper is of January 17.
 - `achievements/smallest-of-its-kind/hint`: A moth crosses the screen in the game.
 

@@ -52,7 +52,7 @@ He goes on to new houses.
 
 ## In doubt
 
-- `voice/drip-drip-drip`: the game and the transcript have "comes out." On the recording it sounds like "It comes down."
+- `voice/drip-drip-drip`: the transcript has "comes out." On the recording it sounds like "It comes down," as the game has it.
 
 ## Sources
 

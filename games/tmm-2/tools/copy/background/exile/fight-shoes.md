@@ -16,7 +16,7 @@ The absurdity is the speed, and the shoes. What he asked for with the blood stil
 
 ## Line by line
 
-- `things/fight-shoes/text`: "Hit your ear" and the shoes are from the recordings, as _Florida Today_ and _U.S. News_ wrote them down. The price and the picture are the Associated Press's. "Four days later" is Saturday to Wednesday.
+- `things/fight-shoes/text`: The ear and the shoes are from the recordings, as _Florida Today_ and _U.S. News_ wrote them down. The price and the picture are the Associated Press's. The four days run from Saturday to Wednesday.
 - `things/fight-shoes/date`: July 17, 2024, the day the shoes went on sale.
 - `things/fight-shoes/place`: Butler, Pennsylvania, is the place of the shooting.
 

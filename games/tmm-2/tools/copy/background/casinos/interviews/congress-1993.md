@@ -16,7 +16,7 @@ In 2000 his own company signed up to run a casino for a tribe in California. "We
 
 ### `ticker/q-19931005-i-say-that-modestly-as-you`
 
-From the written speech, so he handed it in but did not say it aloud. The boast comes two paragraphs after he calls himself a little guy.
+From the written speech, so he handed it in but did not say it aloud. The game credits it to the written statement. The boast comes two paragraphs after he calls himself a little guy.
 
 > Trump: I am not here to quarrel with Indians. But I and others do have a quarrel with the federal government And when it comes time for a single citizen to stand up to the power and resources of Washington, all of us, including Donald Trump, are just members of John Q. Public. A little guy against the biggies.
 > Trump: As stated, I operate three casinos in Atlantic City. Actually, although a lot of people seem to think I know little about the business, I am the largest individual casino operator in the world. I say that modestly as you would expect
@@ -73,10 +73,6 @@ He was telling the members why the mob would move in on the tribes' casinos.
 
 > Trump: No, the conclusion is, hey, this thing is running rampant, they are running public companies for the most part, they might as well get on the ship. But they know, and if they were down here testifying, they know that when you have this many entities, this many -- they know, they are professionals -- that you cannot control the mob, you cannot control the organized crime, you are not going to do it.
 > Trump: Willy Sutton -- excuse me, sir -- Willy Sutton said he robbed banks, he said that is where the money is. Well, the mob is going into the casinos, and what they are doing is, they are going into the Indian casinos because, sir, that is where the money is, but also that is where the lack of enforcement is.
-
-## In doubt
-
-"I say that modestly as you would expect" is in the statement that he handed in. He told the members that he would not read it. The game shows it as something he said.
 
 ## Sources
 

@@ -18,7 +18,7 @@ The absurdity is the culprit. He called for arrests over a sabotage that, on the
 
 ## Line by line
 
-- `things/un-escalator/text`: "The UN thinks that your own cameraman did it" is the spokesman's note: "a videographer from the U.S. delegation."
+- `things/un-escalator/text`: The spokesman's note has "a videographer from the U.S. delegation."
 - `things/un-escalator/date`: September 23, 2025.
 
 ## In doubt

@@ -25,8 +25,8 @@ And when a reporter remarked on the crowd, he hoped the floor would hold. That o
 
 He has read out the order on mental institutions.
 
-> Trump: You know, we used to have -- when I was growing up, we had in my area in Queens, I grew up in Queens, we had a place called Creedmoor.
-> Trump: Creedmoor, did anybody know that? Creedmoor, it was a big -- I said mom, why are those bars on the building? I used to play Little League baseball there at a place called Cunningham Park, who's quite the baseball player, you wouldn't believe.
+> Trump: You know, we used to have—when I was growing up, we had, in my area in Queens—I grew up in Queens. We had a place called Creedmoor. Creedmoor. Did anybody know that? Creedmoor. It was a big—I said, "Mom, why are those bars on the building?"
+> Trump: I used to play Little League Baseball there, at a place called Cunningham Park. I was quite the baseball player. You wouldn't believe it. But I said to my mother, "Mom"—she would be there. Always there for me. She said, "Son, you could be a professional baseball player."
 
 #### I said mom, why are those bars on the building?
 
@@ -144,7 +144,7 @@ It ends the answer.
 
 ## In doubt
 
-- The game has "a place called Cunningham Park, who's quite the baseball player, you wouldn't believe," as the Factba.se transcript does. The government's official text and the _Queens Daily Eagle_ have "I was quite the baseball player. You wouldn't believe it."
+- For the first quote the game and this note have the government's official text. The Factba.se transcript, which the others follow, has "who's quite the baseball player."
 - Which park it was is not settled: he says Cunningham Park, and the _Queens Daily Eagle_ suggests Alley Pond Park.
 - What his mother said rests on him alone. _Slate_'s box scores are from high school, not Little League.
 - The hospital is part of the story only because he tells it. The note makes no joke about the people who were treated there.

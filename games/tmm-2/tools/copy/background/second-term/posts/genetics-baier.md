@@ -3,6 +3,7 @@
 ## Pieces
 
 - ticker/q-20250516-its-a-pretty-grueling-schedule-people
+- ticker/q-20250923-let-jimmy-kimmel-rot-in-his
 
 ## What happened
 
@@ -10,9 +11,11 @@ In the middle of May 2025 he toured Saudi Arabia, Qatar and the United Arab Emir
 
 Explaining why he had not gone to Turkey for talks on Ukraine, he said: "It's a pretty grueling schedule. A lot of people said, how the hell do you do it?" Baier took the cue: "By the way, how the hell do you do it?" The answer was his parents: "I think it's genetics. It's good genetics."
 
+He went on to his speeches. The night before, he said, his host had made a beautiful one, and nobody had told him that he had to make one too. So he made it up as he went. Then he marked it.
+
 At 6:55 that evening he posted the clip with a caption that compresses the exchange. The caption gives the interviewer's question to "people" and the answer to himself.
 
-The absurdity is the post itself: a president publishing, as his own advertisement, a clip of a journalist asking him the question that he had just asked for.
+The absurdity is the post itself: a president publishing, as his own advertisement, a clip of a journalist asking him the question that he had just asked for. In the second line it is the review: he asks whether his predecessor could have done it, answers for him, and passes himself.
 
 ## In his words
 
@@ -34,17 +37,27 @@ Baier had just said: "By the way, how the hell do you do it?" He went on, over B
 
 > Uh I don't know. I think it's genetics. It's good genetics. I had a --
 
-#### So I had to make a speech off the cuff. Do you think Biden could do that? I don't think so. Actually, it was a pretty good speech.
+### `ticker/q-20250923-let-jimmy-kimmel-rot-in-his`
+
+It follows a few lines later in the same answer, about a speech the night before. "Mohammed" is his host.
+
+> Trump: And it's meeting after meeting. And not only that, it's speech after speech.
+> Bret Baier: Big ones.
+> Trump: It's not like—big ones. Like, last night, if you look, he got up, made a beautiful speech. Mohammed, he got up and made a beautiful speech. I wasn't told I even had a speech to make. So I had to make a speech off the cuff. Do you think Biden could do that? I don't think so. Actually, it was a pretty good speech.
+> Trump: I looked at it. It was pretty good. I didn't know I was doing it. So, but it's meeting after meeting with the highest-level people.
+
+#### I looked at it. It was pretty good. I didn't know I was doing it.
 
 - Date: 2025-05-16
 - Where: To Bret Baier of Fox News, in Abu Dhabi
 - Source: https://www.presidency.ucsb.edu/documents/interview-with-bret-baier-fox-news-0
 
-Why it fits: Absurdity: his own review of his own speech, with the predecessor marked down for a speech that he did not give.
+Why it fits: Absurdity: he has watched his own speech and reports that he liked it.
 
-It follows a few lines later in the same answer, about a speech the night before.
+They are his next words.
 
-> Like, last night, if you look, he got up, made a beautiful speech. Mohammed, he got up and made a beautiful speech. I wasn't told I even had a speech to make. So I had to make a speech off the cuff. Do you think Biden could do that? I don't think so. Actually, it was a pretty good speech.
+> Trump: Actually, it was a pretty good speech.
+> Trump: I looked at it. It was pretty good. I didn't know I was doing it.
 
 ## In doubt
 

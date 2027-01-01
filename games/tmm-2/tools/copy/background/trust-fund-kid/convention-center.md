@@ -17,7 +17,7 @@ It was named after Jacob Javits, a senator from New York. In 2016 Hillary Clinto
 
 ## Line by line
 
-- `cards/convention-center/after`: He was "due about $500,000" by the city's reading of his contract with the railroad.
+- `cards/convention-center/after`: The sum is the city's reading of his contract with the railroad.
 - `things/convention-center/text`: Both sums are Solomon's. He told it with some admiration: "It was unbelievable."
 
 ## Sources

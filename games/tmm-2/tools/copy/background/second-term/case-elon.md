@@ -20,19 +20,17 @@ The absurdity is two of the most powerful men in the world conducting a breakup 
 
 ## Line by line
 
-- `cases/case-elon/text`: "Without him you would have lost the election" is Musk's post of June 5, 2025. "Elon has gone home" is his departure from the government, which is not in the part of the reports that we saved.
+- `cases/case-elon/text`: The post is Musk's, of June 5, 2025.
 - `cases/case-elon/answers/0/says`: This is what he did.
-- `cases/case-elon/answers/0/outcomes/0/result`: "You both post all afternoon" is the Associated Press's account of the day.
+- `cases/case-elon/answers/0/outcomes/0/result`: This is the Associated Press's account of the day.
 - `cases/case-elon/answers/2/says`: The red car is the Tesla that he chose on the driveway in March 2025.
-- `cases/case-elon/after`: $150 billion and June 5, 2025, are the Associated Press's. "After the midterms he backed away again" is its report of Musk's "I'm not MAGA." For September 2026 see "In doubt."
+- `cases/case-elon/after`: $150 billion and June 5, 2025, are the Associated Press's. So are the $400 million and "I'm not MAGA."
 - `cases/case-elon/byline`: Reuters, June 5, 2025; the Associated Press, 2026.
 
 ## In doubt
 
-- "By September 2026 he was back beside you at the White House" is not in the part of the AP's report that we saved, which says only that Musk spent more than $400 million on the president's allies in 2026. It needs a source.
 - Reuters's page would not open. The day is told here from the Associated Press's account, as PBS News carried it.
 - Musk's claim about the Epstein files was made without evidence and is not for a joke.
-- "It has never been driven" is the game's joke. He said in March that his staff would drive the car.
 
 ## Sources
 

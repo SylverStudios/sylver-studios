@@ -22,7 +22,7 @@ The absurdity is the price: a company with the sales of a few restaurants was va
 
 ## Line by line
 
-- `things/ticker/text`: The $4.1 million is all of its revenue for 2023, and the $58 million is the net loss, $58.2 million. "Billions" was nearly $6.6 billion on April 1, 2024.
+- `things/ticker/text`: The $4.1 million is all of its revenue for 2023, and the $58.2 million is the net loss. The value is that of April 1, 2024.
 - `things/ticker/date`: March 26, 2024, the first day of trading as DJT.
 - `upgrades/ticker/text`: The warning is in the prospectus of June 14, 2024. The words are quoted above.
 - `cards/ticker/text`: "More than half" was 57.3 percent in April and "nearly 57%" in September. "Next week" puts the card on September 13, six days before the lockup ended.
@@ -35,7 +35,6 @@ The absurdity is the price: a company with the sales of a few restaurants was va
 
 - Whether he sold any shares after September 2024 is not in these sources.
 - "The sales of a few restaurants" is our comparison, not a source's.
-- The price of December 2026 is after a merger with another company that month. The game's "they cost $2.42" compares it with 2024 without saying so.
 
 ## Sources
 

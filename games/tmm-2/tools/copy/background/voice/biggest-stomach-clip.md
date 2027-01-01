@@ -31,7 +31,7 @@ It follows the clip.
 
 ## In doubt
 
-- The game and the transcript have "but he's got." On the recording it sounds like "And he's got."
+- The transcript has "but he's got." On the recording it sounds like "And he's got," as the game has it.
 
 ## Sources
 

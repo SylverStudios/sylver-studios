@@ -18,9 +18,10 @@ That play is the game God was watching. On the way to it he tells the room about
 
 He has reached the game, a year after the shooting.
 
-> Trump: then amazingly he was like a year later he was in the baseball game against the Democrats and he was playing second base and he was having a hard time. You know, it's a hard time getting around and with his luck a shot was hit to him on the ground a ground ball.
-> Trump: And he got down and that ball was no way that ball was, it was right at him, but really it was whacked. I don't know who the hell hit. It looked like a major league ground ball and Steve went down and blocked that sucker and got on his knees and threw it to first base. It was the most unbelievable thing that it could happen.
-> Trump: This was God, this was God watching a game I'm telling you does everybody remember that he blocked it or knocked the hell out of his foot, not his glove. It was his foot and he got down and grabbed the ball, threw it out and got the runner by quite a bit and uh, they then took him out of the game and I said what a great move.
+> Trump: And then, amazingly, he was—like, a year later, he was in the baseball game against the Democrats, and he's playing second base. And he was having a hard time. You know, it's a hard time getting around.
+> Trump: And with his luck, a shot was hit to him on the ground. A ground ball. And he got down, and that ball was—no way that ball was—it was right at him. But really, it was whacked. I don't know who the hell hit it. It looked like a Major League ground ball. And Steve went down and blocked that sucker and got on his knees and threw it to first base.
+> Trump: It was the most unbelievable thing, that it could happen. This was God watch—this was God watching the game, I'm telling you. Does everybody remember that? He blocked it. It knocked the hell out of his foot. Not his glove. It was his foot.
+> Trump: And he got down and grabbed the ball, threw it out, and got the runner by quite a bit. And they then took him out of the game. And I said, "What a great move."
 
 #### They took him out of the game because you can't improve on that.
 
@@ -49,7 +50,7 @@ He has been comparing the wives of men in the hospital.
 
 ## In doubt
 
-- The game has "This was God watching a game. I'm telling you." The Factba.se page is marked as transcribed by A.I. and reads "This was God, this was God watching a game I'm telling you," without the period. The transcript of the American Presidency Project has "This was God watch—this was God watching the game, I'm telling you."
+- The game has the words of the American Presidency Project's transcript, without the start that he breaks off: "This was God watch—this was God watching the game, I'm telling you." The Factba.se page is marked as transcribed by A.I. and reads "God watching a game."
 - That the ball struck Scalise's foot and that he was then taken out of the game rest on him alone. CNN says that he made the play.
 - The stories about other men's wives rest on him alone.
 

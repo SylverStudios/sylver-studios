@@ -68,7 +68,7 @@ He goes on from the casinos to their shares.
 
 ## In doubt
 
-- Factba.se could not establish the day, only that it was broadcast between November 4 and November 9, 1995. The game gives November 4. That was a Saturday, and Factba.se calls it a Monday.
+- Factba.se could not establish the day, only that it was broadcast between November 4 and November 9, 1995. The game gives November 4, marked as approximate.
 - The words are from the film's captions, with our punctuation.
 - We did not check his claim that 12 casinos in Atlantic City did more business than the Las Vegas Strip.
 

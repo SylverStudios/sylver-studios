@@ -61,8 +61,6 @@ He was hosting the leaders of the Shield of the Americas countries in New York. 
 
 ## In doubt
 
-"Moved on March 5" is the day of the announcement. Her successor was to start on March 31, and she finished her time as secretary on a tour of Latin America.
-
 Who approved the ads is disputed. She said a year earlier that Trump had asked her for an ad thanking him for closing the border. He says that he knew nothing of the $220 million campaign.
 
 The pilot story rests on unnamed people who spoke to _The Wall Street Journal_. The game's "reportedly" is right. The Reuters report on it would not open.

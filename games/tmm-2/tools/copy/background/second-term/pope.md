@@ -20,7 +20,7 @@ The absurdity is the timing, eleven days after a death and five before the concl
 
 ## Line by line
 
-- `things/pope/text`: "The Pope had died" is April 21, 2025. "You said that you would like the job" is "I'd like to be Pope." The picture is the post of May 2.
+- `things/pope/text`: The Pope died on April 21, 2025. The picture is the post of May 2.
 - `things/pope/date`: May 2, 2025, the Friday night of the post.
 
 ## In doubt

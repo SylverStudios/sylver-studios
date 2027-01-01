@@ -19,7 +19,7 @@ The absurdity is an owner who goes to court to prove that his own building has r
 
 ## Line by line
 
-- `things/empire-state/text`: "For nothing" is his own claim, and nobody has disputed it. "The tenant" is Helmsley's group, which had the whole building and rented it on.
+- `things/empire-state/text`: That he got his half for nothing is his own claim, and nobody has disputed it. The lease was held by Helmsley's group, which had the whole building and rented it on.
 - `upgrades/empire-state/text`: The words in the lawsuit were "second-rate, rodent-infested."
 
 ## In doubt

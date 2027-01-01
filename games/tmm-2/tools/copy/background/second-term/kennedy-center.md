@@ -20,13 +20,13 @@ The absurdity is the end of it: the name is gone, and the cover that hid its goi
 
 ## Line by line
 
-- `things/kennedy-center/text`: The signs went up on December 19, 2025. "Above his": in the new name his comes first. Where the letters were placed on the wall is not in CNN's text.
+- `things/kennedy-center/text`: The signs went up on December 19, 2025. In the new name his comes first. Where the letters were placed on the wall is not in CNN's text.
 - `things/kennedy-center/date`: December 19, 2025.
 - `judges/kennedy-center/text`: Judge Cooper's ruling of May 29, 2026.
 - `judges/kennedy-center/happened`: May 29, 2026.
-- `judges/kennedy-center/ended`: The appeals court's refusal is of July 8, 2026. "Won the right to close the building" is _The Independent_'s report that on December 4 the same judge "allowed the Kennedy Center to close for renovations but continued to bar the venue from adding Trump's name."
+- `judges/kennedy-center/ended`: The December ruling is _The Independent_'s report that on December 4 the same judge "allowed the Kennedy Center to close for renovations but continued to bar the venue from adding Trump's name."
 - `judges/kennedy-center/end`: "Still off" is _The Independent_'s account in December 2026: he was "still fighting in court to get his name on the building."
-- `upgrades/kennedy-center/text`: "Behind a tarpaulin in June 2026" is NPR's "covered with tarp and scaffolding since June 13." "The tarpaulin stayed up" is the state of things on July 8, 2026, by Beatty's statement.
+- `upgrades/kennedy-center/text`: NPR has the signs "covered with tarp and scaffolding since June 13." The state of things on July 8, 2026 is by Beatty's statement.
 
 ## In doubt
 

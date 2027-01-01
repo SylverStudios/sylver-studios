@@ -26,7 +26,7 @@ The fraud, if it is one, is in the timing. A suit that a judge had dismissed, an
 
 ## Line by line
 
-- `tributes/checks/line`: "Paid you" is short. By the reports, ABC's and Paramount's money and most of Meta's were to go to his library, and most of YouTube's to the ballroom. "December 2024 to September 2025" runs from ABC's settlement to YouTube's.
+- `tributes/checks/line`: By the reports, ABC's and Paramount's money and most of Meta's were to go to his library, and most of YouTube's to the ballroom. The five run from ABC's settlement in December 2024 to YouTube's in September 2025.
 - `tributes/checks/happened`: September 2025, the month of the last of the five, YouTube's.
 - `tributes/checks/checks/0/sum`: $15 million to the library, and $1 million more in legal fees.
 - `tributes/checks/checks/1/sum`: $25 million, of which $22 million was for the library fund.

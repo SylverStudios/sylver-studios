@@ -18,7 +18,7 @@ The absurdity is the list of defendants: a government that disliked a court's ru
 
 ## Line by line
 
-- `fights/Maryland/line`: "All 15 federal judges in Maryland" is CNN's count.
+- `fights/Maryland/line`: The 15 is CNN's count.
 - `fights/Maryland/happened`: August 26, 2025, the day of the dismissal. The suit was filed in late June.
 - `fights/Maryland/ended`: The same day.
 

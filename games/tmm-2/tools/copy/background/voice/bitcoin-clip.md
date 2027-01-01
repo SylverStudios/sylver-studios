@@ -32,7 +32,7 @@ It is a moment later.
 
 ## In doubt
 
-- The game has "If Bitcoin is going to the moon." The transcript has "And if." A machine that listened to the clip heard no "If."
+- The game has the words of the recording as a speech program hears them, which begin with "Bitcoin." The transcript has "And if Bitcoin."
 
 ## Sources
 

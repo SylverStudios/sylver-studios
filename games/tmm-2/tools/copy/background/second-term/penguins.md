@@ -21,7 +21,7 @@ The absurdity is a tax on a place with no people, on a list that Australia's tra
 
 ## Line by line
 
-- `things/penguins/text`: Ten percent and the islands are in both reports. "Nobody lives there except the penguins" is the BBC's "populated by penguins and seals."
+- `things/penguins/text`: Ten percent and the islands are in both reports. The BBC has the islands "populated by penguins and seals."
 - `things/penguins/place`: The islands are near Antarctica, about 4,000 kilometers southwest of Australia.
 - `things/penguins/date`: April 2, 2025, the day of the announcement.
 - `upgrades/penguins/text`: "About 2,200 people" and 29 percent are the BBC's figures for Norfolk Island. _The Guardian_ has 2,188.

@@ -16,7 +16,7 @@ The absurdity is the scene: the head of Apple putting a gold stand together on t
 
 ## Line by line
 
-- `tributes/apple/line`: "Put it together on your desk himself" is _Time_'s "set it up on the Resolute Desk in front of Trump." "24-karat gold" is what Cook said of the base.
+- `tributes/apple/line`: _Time_ has Cook "set it up on the Resolute Desk in front of Trump." "24-karat gold" is what Cook said of the base.
 - `tributes/apple/happened`: August 6, 2025.
 
 ## In doubt

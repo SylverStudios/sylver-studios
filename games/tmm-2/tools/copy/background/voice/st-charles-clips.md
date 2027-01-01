@@ -95,7 +95,7 @@ He goes on in the same breath.
 
 ## In doubt
 
-- The transcript has "This is going to cost me a fortune." In the captions the first word is missing. The game has "It's going to cost me a fortune." A speech program hears "This is" in the game's recording.
+- The transcript and the game have "This is going to cost me a fortune." In the captions the first word is missing.
 
 ## Sources
 

@@ -18,7 +18,7 @@ He has always said that he did not know, and that it was the contractor's doing.
 ## Line by line
 
 - `things/demolition/text`: The hard hats and the 12-hour shifts are in court testimony. The gloves and masks come from _The New York Times_ of 2017, which would not open for this note.
-- `cards/demolition/after`: "Twice" is from a judge's opinion of 1989: "the lawyer twice filed mechanics liens." Szabo himself, as _TIME_ tells it, spoke of three. That the company paid what the claims asked for is in the same opinion.
+- `cards/demolition/after`: A judge's opinion of 1989 says that "the lawyer twice filed mechanics liens." Szabo himself, as _TIME_ tells it, spoke of three. That the company paid what the claims asked for is in the same opinion.
 - `cards/demolition/text`: "Your contractor" is Kaszycki. Whether they were in law also Trump's own workers is what the long lawsuit was about, and it was settled before a jury could say.
 
 ## In doubt

@@ -16,7 +16,7 @@ The absurdity is how simple the instruction was. CNN put it this way: there is "
 
 ## Line by line
 
-- `visitors/eclipse/fact`: "The balcony" is the Blue Room Balcony in the pool report, the Truman Balcony in the Associated Press's report and the South Portico in CNN's.
+- `visitors/eclipse/fact`: It is the Blue Room Balcony in the pool report, the Truman Balcony in the Associated Press's report and the South Portico in CNN's.
 
 ## In doubt
 

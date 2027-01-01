@@ -19,7 +19,7 @@ The absurdity is the reasons, which changed while the number rose: first drugs, 
 
 ## Line by line
 
-- `things/canada/text`: Twenty-five and 35 percent are in the White House's fact sheet. Fifty percent "on a long list of goods" is the law firm Dorsey's account of August 2026.
+- `things/canada/text`: Twenty-five and 35 percent are in the White House's fact sheet. Fifty percent is the law firm Dorsey's account of August 2026.
 - `things/canada/date`: February 1, 2025, is the game's date for the first order. The fact sheet says only "in February."
 - `upgrades/canada/text`: The Associated Press, October 25, 2025.
 

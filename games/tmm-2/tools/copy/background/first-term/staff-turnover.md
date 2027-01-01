@@ -18,7 +18,7 @@ The hypocrisy is the boast beside the count. If they were the best, he lost near
 
 ## Line by line
 
-- `facts/turnover/text`: "Turned over" includes people who were promoted, not only those who were fired or quit. "Top White House staff" is what Brookings calls the "A Team."
+- `facts/turnover/text`: The jobs that changed hands include those of people who were promoted, not only of those who were fired or quit. The top jobs are what Brookings calls the "A Team."
 - `facts/turnover/date`: The day to which Brookings counted, his last in office.
 
 ## Sources

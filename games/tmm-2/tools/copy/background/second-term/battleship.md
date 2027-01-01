@@ -16,7 +16,7 @@ The absurdity is the name. The first ship is to be the _Defiant_, and the class 
 
 ## Line by line
 
-- `things/battleship/text`: "A new kind of battleship" is the announcement of December 22, 2025. "Named the whole class after yourself" is the budget office's "designated as the Trump class."
+- `things/battleship/text`: The announcement is of December 22, 2025. The budget office has the ships as "designated as the Trump class."
 - `things/battleship/date`: December 22, 2025.
 
 ## In doubt

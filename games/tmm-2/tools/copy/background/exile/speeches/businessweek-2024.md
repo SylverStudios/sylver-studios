@@ -84,7 +84,7 @@ He is retelling what she said.
 
 ## In doubt
 
-- The game dates both lines July 16, 2024. That is the day of publication. He spoke on June 25.
+- The transcript's address has July 16, 2024, the day of publication. He spoke on June 25, as the game has it.
 - What the woman said is given here as he retells it. In the video, as Newsweek quotes it, she says: "I don't care what the media tells you, Mr. Trump, we support you!"
 - He says that she "didn't know I was coming." We found nothing on that either way.
 - The transcript at Factba.se names no speakers. Who speaks is clear from the text.

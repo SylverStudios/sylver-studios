@@ -16,7 +16,7 @@ This one is not his doing. It is a fight that his admirers picked for him.
 
 ## Line by line
 
-- `fights/Minnesota/line`: Five senators, by Minnesota Public Radio's count. "Disliking you" is the game's short form of the bill's definition.
+- `fights/Minnesota/line`: Five senators, by Minnesota Public Radio's count.
 - `fights/Minnesota/happened`: March 17, 2025, the day the bill was introduced.
 - `fights/Minnesota/ended`: The bill's record at BillTrack50: introduced and in committee on March 17, 2025, and marked "Dead."
 

@@ -14,8 +14,6 @@ They have a beginning. At 5:44 on the evening of December 30, 2025, he posted a 
 
 Three days later, on the morning of Friday, January 2, 2026, he went on. At 8:50 he shared a Fox News report about a wind company and bald eagles. At 9:15 came a picture of small birds flying past a turbine, with the words "Killing birds by the millions!" At 9:16 came "Eagles going down!", over another picture of a dead bird in front of turbines. He corrected nothing.
 
-On March 19 he posted a photograph of turbines beside a California highway and a message from a columnist, Douglas MacKinnon, who had driven past them. "Eagle and bird killers" is MacKinnon's phrase.
-
 The absurdity is the bald eagle that was a falcon, and not in America. The fraud is that the correction was in the newspapers before the second and third posts.
 
 ## In his words
@@ -26,17 +24,17 @@ He posted it at 9:15 in the morning of Friday, January 2, 2026, over a picture o
 
 > Trump: Killing birds by the millions!
 
-#### Windmills are killing all of our beautiful Bald Eagles!
+#### Windmills are an economic and environmental disaster. I don't want even one built during my Administration.
 
-- Date: 2025-12-30
+- Date: 2025-01-15
 - Where: Truth Social
-- Source: https://truthsocial.com/@realDonaldTrump/115810938895873142
+- Source: https://truthsocial.com/@realDonaldTrump/113833216412524131
 
-Why it fits: Fraud: the bird in the picture was a falcon, photographed in Israel eight years before.
+Why it fits: Absurdity: in the same post the windmills are dying too: "The thousands of dead and broken ones should be ripped down ASAP."
 
-He posted it at 5:44 in the evening of Tuesday, December 30, 2025, over the picture of the dead bird. This is the whole post.
+He posted it at 11:03 in the morning of January 15, 2025, with a video. This is the whole post.
 
-> Trump: Windmills are killing all of our beautiful Bald Eagles!
+> Trump: Windmills are an economic and environmental disaster. I don't want even one built during my Administration. The thousands of dead and broken ones should be ripped down ASAP. Most expensive energy, only work with massive government subsidies, which we will no longer pay!
 
 ### `ticker/q-20260102-eagles-going-down`
 
@@ -58,9 +56,9 @@ He posted it at 7:19 in the morning of Friday, January 23, 2026. This is the who
 
 ### `ticker/q-20260319-eagle-and-bird-killers-which-suck`
 
-He posted it at 10:04 in the morning of Thursday, March 19, 2026, over a photograph of turbines beside a highway. The words in quotation marks are Douglas MacKinnon's message to him. The game takes one sentence of it. This is the whole post.
+He posted it at 5:44 in the evening of Tuesday, December 30, 2025, over the picture of the dead bird. The bird was a falcon, photographed in Israel eight years before. This is the whole post.
 
-> Trump: From Douglas MacKinnon: "This is a photo from yesterday on the drive from LA to Palm Springs. Hundreds and Hundreds of these pieces of junk windmills. No surprise to The President, but ONLY ten percent of them working as we drove past!!! Eagle and bird killers which suck the taxpayers dry!! My best to The President!"
+> Trump: Windmills are killing all of our beautiful Bald Eagles!
 
 #### Great news for the wealth and prosperity of the United Kingdom, and the wonderful region of Aberdeen. The U.K. has started drilling in the North Sea, one of the greatest and most prosperous areas of OIL in the World. They should go FULL BLAST!!! This will make the U.K. very wealthy again. TAKE DOWN THE COSTLY AND RIDICULOUS WINDMILLS! President DJT
 
@@ -76,9 +74,7 @@ He posted it at 8:14 in the morning of Wednesday, October 21, 2026, about the Un
 
 ## In doubt
 
-- The ticker credits him with "Eagle and bird killers which suck the taxpayers dry." The words are Douglas MacKinnon's, in a message that he posted. They should be credited so, or give way to the alternate.
 - What the two pictures of January 2 show is from the pictures themselves, as the archive keeps them. Which bird the second one is, and where it lay, no report that we opened says.
-- "Ten percent of them working" is MacKinnon's count from a car.
 - How many birds turbines kill is disputed and is not settled here; _The Guardian_ quotes Israel's parks authority, by way of _Haaretz_, that the damage there is significant.
 
 ## Sources
@@ -87,7 +83,7 @@ He posted it at 8:14 in the morning of Wednesday, October 21, 2026, about the Un
 - [His post of 9:15 a.m., January 2, 2026](https://truthsocial.com/@realDonaldTrump/115825922328928515)
 - [His post of 9:16 a.m., January 2, 2026](https://truthsocial.com/@realDonaldTrump/115825927097030404)
 - [His post of January 23, 2026](https://truthsocial.com/@realDonaldTrump/115944376084632033)
-- [His post of March 19, 2026](https://truthsocial.com/@realDonaldTrump/116256214426681641)
+- [His post of January 15, 2025](https://truthsocial.com/@realDonaldTrump/113833216412524131)
 - [His post of October 21, 2026](https://truthsocial.com/@realDonaldTrump/117478842004893362)
 - [The Guardian on the falcon, December 30, 2025](https://www.theguardian.com/us-news/2025/dec/30/trump-wind-turbine-bald-eagle-falcon)
 - [Agence France-Presse, fact check](https://factcheck.afp.com/doc.afp.com.89D88T9)

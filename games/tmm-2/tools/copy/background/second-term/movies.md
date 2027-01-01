@@ -18,7 +18,7 @@ The absurdity is a border tax on something that does not cross a border, to resc
 
 ## Line by line
 
-- `things/movies/text`: "A 100% tariff on every movie made outside America" is his post. "You did not say how it would work" is the AP's "It was unclear how these tariffs would operate."
+- `things/movies/text`: The tariff is in his post. The AP wrote: "It was unclear how these tariffs would operate."
 - `things/movies/date`: September 29, 2025. The time is from the archive of his posts.
 
 ## In doubt

@@ -21,14 +21,9 @@ The absurdity is the order: the trademark was filed in February, and the law tha
 
 ## Line by line
 
-- `things/airport/text`: The name is the state's doing, not Palm Beach's. See "In doubt." The trademark applications of February 2026 are NPR's report.
+- `things/airport/text`: By NPR and by the airport, the name was required by a state law. The county owns and runs the airport. A Democratic member of Congress from the area called the name "imposed from above," and NPR counts two local lawsuits against it. The trademark applications were filed in February 2026, before the law was signed. NPR says that they were still pending in July.
 - `things/airport/date`: July 9, 2026, the day the name took effect.
 - `upgrades/airport/text`: The code changed to DJT on August 18, 2026, by the airport's own announcement. It "is used by airlines and passengers for flight bookings, reservations, check-ins and baggage tracking."
-
-## In doubt
-
-- "Palm Beach put your name on its airport": by NPR and by the airport, the name was required by a state law. A Democratic member of Congress from the area called it "imposed from above," and NPR counts two local lawsuits against it. The county owns and runs the airport.
-- "Had already filed": the applications were filed in February 2026, before the law was signed. NPR says that they were still pending in July.
 
 ## Sources
 

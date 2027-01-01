@@ -20,7 +20,7 @@ This is a dark one. The joke, where there is one, is on a man who paid to be ang
 ## Line by line
 
 - `cards/full-page/text`: "Five teenagers" are Antron McCray, Kevin Richardson, Yusef Salaam, Raymond Santana and Korey Wise.
-- `cards/full-page/answers/1/outcomes/1/result`: The mattress sale is the game's own invention. The real ad was on page A13 of _The New York Times_.
+- `cards/full-page/answers/1/outcomes/1/result`: That fewer people saw it is the game's own invention. The real ad was on page A13 of _The New York Times_.
 - `cards/full-page/after`: The "$41 million" is the final sum. The first reports, on the day that he wrote about it, said $40 million.
 
 ## Sources

@@ -20,10 +20,10 @@ The absurdity is the speed of the answer. The court said that he had never had t
 
 ## Line by line
 
-- `cases/case-tariff-ruling/text`: "You never had the power" is the court's holding. "The money has to go back" is the refunds.
+- `cases/case-tariff-ruling/text`: This is the court's holding.
 - `cases/case-tariff-ruling/answers/0/says`: This is what he did, under section 122 of the Trade Act.
 - `cases/case-tariff-ruling/answers/1/says`: His words were "I'm ashamed of certain members of the Court."
-- `cases/case-tariff-ruling/after`: February 20, 2026, is the date on the opinion. "Four days later" is February 24, the day the new tariff began, by China Briefing's table; he announced it on the day of the ruling. $130.94 billion is MarketStory's figure for November 24, 2026.
+- `cases/case-tariff-ruling/after`: February 20, 2026, is the date on the opinion and the day on which he announced the new tariff. It began on February 24, by China Briefing's table. $130.94 billion is MarketStory's figure for November 24, 2026.
 - `cases/case-tariff-ruling/byline`: The Supreme Court's opinion; MarketStory, 2026.
 
 ## In his words
@@ -36,7 +36,6 @@ The card's line is not a locked quote. This is the opening of his statement of F
 
 - "Judges": they are justices of the Supreme Court.
 - MarketStory is a data site, and we did not check its figure against Customs's own.
-- "Everybody gets a check" on the third answer is the game's invention. The refunds went to importers.
 
 ## Sources
 

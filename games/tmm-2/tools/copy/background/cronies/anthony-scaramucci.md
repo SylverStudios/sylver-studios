@@ -61,8 +61,6 @@ It is the second half of a thought. The first half came just before it.
 
 The game's introduction says that he "gets 11 days." By the calendar it was ten, as the game's own "fired" line allows.
 
-"The Mooch told all" is the game's headline. He did write and talk about it, but his first public break with Trump that we found is from August 2019.
-
 ## Sources
 
 - [NBC News, July 21, 2017, on who he is](https://www.nbcnews.com/politics/white-house/meet-anthony-scaramucci-trump-s-new-communications-director-n785381)

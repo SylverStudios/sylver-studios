@@ -20,7 +20,7 @@ The absurdity is the size of the room. He booked hockey and basketball arenas fo
 
 ## Line by line
 
-- `things/history-tour/text`: "To talk about you" is the game's summary. The reports describe a conversation between the two men about his presidency, the 2020 election and January 6. "In Florida they closed the top level" is the _Sun Sentinel_'s report of the first night, as _Business Insider_ and _Newsweek_ give it.
+- `things/history-tour/text`: The reports describe a conversation between the two men about his presidency, the 2020 election and January 6. The closed level in Florida is the _Sun Sentinel_'s report of the first night, as _Business Insider_ and _Newsweek_ give it.
 - `things/history-tour/place`: Texas, with the date of December 18, 2021, is the Houston night. Dallas was the next day and the last.
 
 ## In doubt

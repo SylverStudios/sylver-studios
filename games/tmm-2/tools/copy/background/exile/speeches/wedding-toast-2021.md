@@ -51,7 +51,7 @@ The video starts here.
 
 ## In doubt
 
-- The game dates the line March 29, 2021. That is the day of the reports. They say that he spoke "on Saturday night," which was March 27.
+- The reports are of March 29, 2021. They say that he spoke "on Saturday night," which was March 27.
 - We opened no transcript of the video. The words are as the reports took them down, and they differ in small ways: Global News has "75 million" and "howdya" where _The Guardian_ prints "75m" and "how do you."
 - His vote total is 74.2 million in Global News and "around 74.3m" in _The Guardian_.
 

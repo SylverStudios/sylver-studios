@@ -19,7 +19,7 @@ The fraud is the timing in both years. He began on Jeddah the day of his biggest
 
 ## Line by line
 
-- `things/jeddah/text`: "A Saudi firm" is Dar Global. "By the Red Sea" is the game's way of saying the Jeddah Corniche; the developer's page says "Seafront Residences." The announcement was on July 1, 2024, and the election was on November 5.
+- `things/jeddah/text`: The Saudi firm is Dar Global. The announcement was on July 1, 2024, and the election was on November 5.
 - `things/jeddah/date`: July 1, 2024.
 - `upgrades/jeddah/text`: Eight companies in August 2015 is BuzzFeed's count.
 

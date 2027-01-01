@@ -22,7 +22,7 @@ Two of the era's strongest facts are here: a boast on the worst day in the city'
 
 - `cards/40-wall-street/text`: The station was WWOR, and the call was on the day itself.
 - `cards/40-wall-street/after`: His exact words are above. The game shortens "And now it's the tallest."
-- `upgrades/40-wall-street/text`: "That year" is 2012. "The bank's appraiser" is one that the bank had ordered.
+- `upgrades/40-wall-street/text`: The appraiser was one that the bank had ordered.
 
 ## In doubt
 

@@ -20,7 +20,7 @@ The hypocrisy is lovely: the man who would not believe a birth certificate sent 
 ## Line by line
 
 - `visitors/orangutan/fact`: The joke was about his mother and an orangutan, so the father was the ape. The money was to go to charity, not to Trump.
-- `achievements/not-an-orangutan/fact`: "Eight weeks" is from February 4 to March 29.
+- `achievements/not-an-orangutan/fact`: The lawsuit ran from February 4 to March 29.
 
 ## In his words
 

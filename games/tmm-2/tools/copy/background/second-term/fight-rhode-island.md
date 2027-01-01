@@ -16,7 +16,7 @@ The absurdity, if the governor's figures are right, is a record snowfall that di
 
 ## Line by line
 
-- `fights/Rhode Island/line`: "38 inches" is the governor's 37.9. "Not a disaster" is the refusal of a disaster declaration; no words of his own on the storm are in the source.
+- `fights/Rhode Island/line`: The governor's figure was 37.9 inches. No words of his own on the storm are in the source.
 - `fights/Rhode Island/happened`: September 3, 2026, the day of the governor's statement on the appeal.
 - `fights/Rhode Island/ended`: The appeal was refused.
 

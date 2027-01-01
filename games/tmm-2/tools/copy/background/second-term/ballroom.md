@@ -23,22 +23,21 @@ The hypocrisy is "not touching it," said of a building whose neighbor he then kn
 
 ## Line by line
 
-- `things/ballroom/text`: "It would not touch the building that was there" is his "near it but not touching it" of July 31, 2025. The East Wing came down in October.
+- `things/ballroom/text`: He said it on July 31, 2025. The East Wing came down in October.
 - `things/ballroom/date`: July 31, 2025, the day of the announcement.
-- `upgrades/ballroom/text`: "A store in the ballroom, right in the middle of everything" is his remark as _New York_ magazine quotes it.
+- `upgrades/ballroom/text`: "Right in the middle of everything" is from his remark about the store, as _New York_ magazine quotes it.
 - `cards/ballroom/text`: This is the same promise.
 - `cards/ballroom/answers/0/says`: This is what he did.
-- `cards/ballroom/answers/0/outcomes/0/result`: "Other people are paying" is his statement that private donations will fund it.
+- `cards/ballroom/answers/0/outcomes/0/result`: This is his own statement.
 - `cards/ballroom/after`: October 2025 and the first lady's offices are PolitiFact's.
 - `cards/ballroom/byline`: PolitiFact, October 22, 2025.
-- `judges/ballroom/text`: The order is Judge Leon's of March 31, 2026. "Stopped" says more than happened: by SCOTUSblog's account the order "had never actually gone into effect." "Because Congress had not agreed" is the ground that the appeals court gave.
+- `judges/ballroom/text`: The order is Judge Leon's of March 31, 2026. By SCOTUSblog's account it "had never actually gone into effect." That Congress had not agreed is the ground that the appeals court gave.
 - `judges/ballroom/happened`: March 31, 2026.
 - `judges/ballroom/ended`: The Supreme Court's order of Monday, August 31, 2026, by 5 to 4. It paused the judge's order while the case goes on. It did not rule that the ballroom is lawful.
 - `judges/ballroom/end`: The same.
 
 ## In doubt
 
-- The middle step of the price in the game, $300 million, is not in these sources. They have $200 million, $250 million and $400 million.
 - The day of the remark about the store: the magazine says "on Wednesday," and the game dates its report December 2, 2026.
 - On the day of his remark, his press secretary said that the ballroom would stand "where the small, heavily changed and reconstructed East Wing currently sits." So the East Wing was named from the first day; what he promised was that the building would not be touched.
 - The second and third answers on the card are the game's invention.

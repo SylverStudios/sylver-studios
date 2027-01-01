@@ -21,8 +21,8 @@ This is absurdity and fraud together: a promise broken by jackhammer, defended b
 
 ## Line by line
 
-- `upgrades/bonwit-teller/text`: The size is uncertain. One source has the grille at 15 by 25 feet and another at six by nine meters, which is about 20 by 30 feet.
-- `cards/bonwit-teller/after`: "Your company said" is John Baron, so in truth he said it himself.
+- `upgrades/bonwit-teller/text`: The sources differ on its size. One has the grille at 15 by 25 feet and another at six by nine meters, which is about 20 by 30 feet.
+- `cards/bonwit-teller/after`: The paper spelled the name "Baron" that day.
 - `achievements/artistic-merit/fact`: The spelling in the paper that day was "Baron." Elsewhere it is "Barron," which is what the game calls him as a crony.
 
 ## Sources

@@ -16,9 +16,9 @@ The absurdity is the threat to take away something that was not his. It was FIFA
 
 ## Line by line
 
-- `fights/Washington/line`: His words of November 17, 2025. "It was not yours" is the game's comment: he said himself that he "would ask Gianni."
+- `fights/Washington/line`: His words are of November 17, 2025. He said himself that he "would ask Gianni."
 - `fights/Washington/happened`: November 17, 2025.
-- `fights/Washington/ended`: That Seattle held its matches is not in the game's sources, which are both of November 2025.
+- `fights/Washington/ended`: This is the exchange of November 17, 2025.
 
 ## In doubt
 

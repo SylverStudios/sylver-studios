@@ -32,7 +32,7 @@ He was starting on the story of Ford.
 
 ## In doubt
 
-- The game dates the clip April 7, 2016 and calls it a campaign rally. That is the day when this film was put on YouTube. The film has the same words as the speech of August 11, 2015: "people like me from previous months," "total control," and then the sound.
+- The film was put on YouTube on April 7, 2016. It has the same words as the speech of August 11, 2015: "people like me from previous months," "total control," and then the sound.
 - CNN's transcript has four of the sounds. The film has more.
 
 ## Sources

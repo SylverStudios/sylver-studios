@@ -59,7 +59,7 @@ Fallon reminded him that he had once said that he never apologizes.
 
 ## In doubt
 
-The game dates both quotes February 26, 2013, because the archive's address does. That is wrong. In the transcript Fallon calls him the "Republican presidential nominee," and they talk about a debate to come on September 26 with Lester Holt. _The Daily Mail_ quoted "I'm better off with fast food" from the show of September 15, 2016.
+The archive's address says February 26, 2013, which is wrong. In the transcript Fallon calls him the "Republican presidential nominee," and they talk about a debate to come on September 26 with Lester Holt. _The Daily Mail_ quoted "I'm better off with fast food" from the show of September 15, 2016, the date that the game gives.
 
 ## Sources
 

@@ -16,11 +16,11 @@ The last one on the list came on his way out of town, in his farewell speech at 
 
 ## Line by line
 
-- `code/content/story/TRANSITIONS/exile/fact/text`: "False or misleading" is the Post's own wording and matters, because not all of them were plain lies. "The four years" are those of the first term.
+- `code/content/story/TRANSITIONS/exile/fact/text`: "False or misleading" is the Post's own wording and matters, because not all of them were plain lies. The four years are those of the first term.
 - `achievements/claims/fact`: The same count, in the Post's own words: "false or misleading claims."
 - `achievements/claims/hint`: The 30,573 clicks are the 30,573 claims.
 - `achievements/claims/date`: January 24, 2021, is the date in the address of the Post's article. _The Hill_ wrote that the Post had reported the total "on Wednesday"; our copy of its report shows no date.
-- `facts/claims/text`: The same count again. "Your first four years" is the first term.
+- `facts/claims/text`: The same count again.
 
 ## In doubt
 

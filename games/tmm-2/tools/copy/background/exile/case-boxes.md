@@ -20,16 +20,14 @@ The fraud is the turn from a search to a sale. Papers that he had sworn through 
 
 ## Line by line
 
-- `cases/case-boxes/text`: "Some of them" is the 15 boxes of early 2022 and the 38 documents of June.
+- `cases/case-boxes/text`: He had given back the 15 boxes of early 2022 and the 38 documents of June.
 - `cases/case-boxes/answers/1/says`: This is what was done in his name. A lawyer signed the statement.
 - `cases/case-boxes/answers/1/outcomes/0/result`: August 8, 2022.
-- `cases/case-boxes/after`: "More than 100" is ABC's. For "more than $1 million a day," see "In doubt."
+- `cases/case-boxes/after`: "More than 100" is ABC's. The money is the _Post_'s: contributions "topped $1 million" on "at least two days" after the search.
 - `cases/case-boxes/byline`: ABC's timeline runs to December 2024. The _Post_'s report is of August 2022, read here in the _Portland Press Herald_.
 
 ## In doubt
 
-- "More than a year": ABC's timeline says that the efforts "began in early 2022." It does not say when the Archives first asked, so "more than a year" before the search of August 2022 is not supported by it.
-- "More than $1 million a day": the _Post_ says that contributions "topped $1 million" on "at least two days" after the search. It does not say that this went on.
 - The special counsel dropped the case in December 2024, after the election. He had pleaded not guilty.
 
 ## Sources

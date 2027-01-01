@@ -16,7 +16,7 @@ The absurdity is the prediction, made twice, beside the number.
 
 ## Line by line
 
-- `things/honors/text`: "Hosted yourself" and "fewer people watched than ever before" are both _The Hollywood Reporter_'s, from Nielsen's figures.
+- `things/honors/text`: The hosting and the record low are both _The Hollywood Reporter_'s, from Nielsen's figures.
 - `things/honors/date`: December 2025.
 
 ## In his words

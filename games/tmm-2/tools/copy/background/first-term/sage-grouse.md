@@ -21,11 +21,11 @@ The absurdity is the card: the man who writes the rules for the oil companies ha
 
 - `things/sage-grouse/text`: "9 million acres" is the round number of the _Times_ and of the Sabin Center at Columbia. Reuters has 8.9 million. The land was not all opened at once. Its protection was lowered and exceptions were made easier.
 - `things/sage-grouse/place`: The plans cover seven of eleven Western states: California, Colorado, Idaho, Nevada, Oregon, Utah and Wyoming.
-- `upgrades/sage-grouse/text`: "The man behind the plan" is Bernhardt. The card was a list of clients to keep away from, as the line says.
+- `upgrades/sage-grouse/text`: The acting secretary is Bernhardt. The card was a list of clients to keep away from, as the line says.
 
 ## In doubt
 
-- The game's sources do not describe the bird's display. The note takes it from the Cornell Lab of Ornithology, which does not say "to impress the females" in so many words.
+- The game's sources do not describe the bird's display. The note takes it from the Cornell Lab of Ornithology.
 - _The Washington Post_'s story about the card opened only at its first paragraphs. The number 22 is from _USA Today_, which cites the _Post_.
 - We did not look for what the courts later did with the plans.
 

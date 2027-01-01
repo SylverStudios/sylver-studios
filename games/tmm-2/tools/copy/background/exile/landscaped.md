@@ -22,7 +22,7 @@ The absurdity is complete in itself: the last stand of a presidency, in a parkin
 
 ## Line by line
 
-- `achievements/landscaped/fact`: "Your lawyers" is Giuliani, with others. "On the same block as a sex shop and across from a crematorium" is the _Inquirer_'s "across from a crematorium and nestled next to a sex shop." _The Guardian_ puts the firm "between" the two.
+- `achievements/landscaped/fact`: The lawyers were Giuliani and others. The neighbors are the _Inquirer_'s "across from a crematorium and nestled next to a sex shop." _The Guardian_ puts the firm "between" the two.
 - `achievements/landscaped/hint`: "Lose an election" is the day. Biden was declared the winner during the news conference.
 - `achievements/landscaped/date`: November 7, 2020.
 

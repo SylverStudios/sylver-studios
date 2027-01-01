@@ -21,7 +21,7 @@ The hypocrisy is in the card. He said on Friday that it could not be done with a
 
 ## Line by line
 
-- `things/the-jacket/text`: "Children taken from their parents" is the reason for the trip. The Associated Press says only that the shelter housed 55 migrant children, not how many of them had been separated from a parent. "Then you explained the message" is his post of 5:51 that afternoon, which is given below.
+- `things/the-jacket/text`: The Associated Press says only that the shelter housed 55 migrant children, not how many of them had been separated from a parent. His explanation is his post of 5:51 that afternoon, which is given below.
 - `cards/the-jacket/heading`: "Only Congress can" is what he and Nielsen said. He said it on June 15, and she said on June 18 that "Congress alone can fix it."
 - `cards/the-jacket/answers/0/says`: This is what he did on June 20, five days after he said that it could not be done. The order kept "zero tolerance." The plan was to hold parents and children together, for longer than the courts then allowed.
 - `cards/the-jacket/answers/1/outcomes/1/result`: When he signed the order, no bill was close to passing. It was members of both parties, and by _The New York Times_'s account his wife and his eldest daughter, who pressed him.

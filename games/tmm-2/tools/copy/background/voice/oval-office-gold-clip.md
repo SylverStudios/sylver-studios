@@ -32,7 +32,7 @@ He is explaining what was wrong with them before.
 
 ## In doubt
 
-- The game dates the clip September 2025, from the day a news program posted it. The words match Factba.se's transcript of the tour, dated September 4.
+- The film is one that a news program posted in September 2025. The words match Factba.se's transcript of the tour, dated September 4.
 
 ## Sources
 

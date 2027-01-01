@@ -19,8 +19,7 @@ The absurdity is a press conference for cement. The hypocrisy is that the builde
 
 ## Line by line
 
-- `things/wollman-rink/text`: The budget was his own estimate, not the city's.
-- `upgrades/wollman-rink/text`: "The builders" is HRH Construction, which had worked on other buildings of his.
+- `upgrades/wollman-rink/text`: HRH Construction had worked on other buildings of his.
 
 ## Sources
 

@@ -21,11 +21,9 @@ There is fraud in it, of the kind that television allows: the successful boss th
 - `cronies/mark-burnett/hired/1`: The rink is Wollman Rink in Central Park. Trump ran it under a lease from 1986.
 - `cronies/mark-burnett/turned/0`: _Survivor_, and later _The Voice_ and _Shark Tank_.
 - `cronies/mark-burnett/fired`: What a director shouts to stop the cameras.
-- `cronies/mark-burnett/ended/text`: February 13, 2025 is the date of the British government's note on his visit to the prime minister the evening before. Trump telephoned while he was there.
+- `cronies/mark-burnett/ended/text`: The British government's note of February 13, 2025 is on his visit to the prime minister the evening before. Trump telephoned while he was there.
 
 ## In doubt
-
-"Mark never left" leaves out the statement of October 2016, in which he said that he had never supported Trump's campaign and rejected its "hatred, division and misogyny." The two of them stayed friends all the same.
 
 "In 2025 he was your special envoy" is right as far as it goes. He held the post for only part of the year.
 

@@ -18,7 +18,7 @@ The absurdity is in the order of events: the sign on the screen, and then the ch
 
 ## Line by line
 
-- `things/rapid-city/text`: "Stood beside you" and the words on the screen are NPR's. The book is from _The Guardian_.
+- `things/rapid-city/text`: The endorsement and the words on the screen are NPR's. The book is from _The Guardian_.
 - `things/rapid-city/date`: September 8, 2023, the day of the rally.
 
 ## In doubt

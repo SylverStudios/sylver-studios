@@ -21,13 +21,12 @@ The absurdity is a government ruling on stickers: the face may not be covered by
 
 ## Line by line
 
-- `things/park-pass/text`: "Your face on the pass" is the design for 2026, with Washington beside him. The stickers are NPR's report.
+- `things/park-pass/text`: This is the design for 2026. The stickers are NPR's report.
 - `things/park-pass/date`: January 2026, when the pass was in use and the guidance went out.
 - `upgrades/park-pass/text`: The Park Service's guidance of January 2026, by NPR. The department says that the rule is old.
 
 ## In doubt
 
-- "Does not count anymore" is stronger than the guidance, which says that such passes "may no longer be valid."
 - The news of the 2027 pass is from the group that sued, which says that the pass will "apparently" show the forest.
 
 ## Sources

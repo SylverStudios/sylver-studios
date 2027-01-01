@@ -72,7 +72,6 @@ It leads to the clip.
 
 ## In doubt
 
-- The game dates the clips January 23, 2020, the day of the film, and says that the original date is not established.
 - "You know Russians better than I do, Kevin": the transcript does not say who Kevin is. It shows that McCarthy was there. That he is meant is our reading.
 - The line on technology is from a website that collects transcripts of his words. The page of the meeting itself did not open for us.
 

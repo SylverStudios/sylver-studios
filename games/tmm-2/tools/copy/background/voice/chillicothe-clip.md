@@ -32,7 +32,6 @@ It is a minute before the clip.
 ## In doubt
 
 - The game starts the clip at 91 seconds of the film. By the captions he says it at 84.
-- The game marks the date as approximate. October 28, 2026 is right.
 
 ## Sources
 

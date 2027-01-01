@@ -18,7 +18,7 @@ It is a small fraud done in the open, and the buyers were in on it. "People are 
 
 ## Line by line
 
-- `upgrades/trump-world-tower/text`: "Unused air" is the height that the law would have let the neighbors build, and that they had not. The church is the Church of the Holy Family.
+- `upgrades/trump-world-tower/text`: The height is what the law would have let the neighbors build, and that they had not. The church is the Church of the Holy Family.
 
 ## Sources
 

@@ -18,7 +18,7 @@ The absurdity is the record of the trip. Two of the three people he flew in for 
 
 ## Line by line
 
-- `things/anchorage/text`: "Two others" are Tshibaka and Dunleavy. "Palin lost, and a Democrat won" is the BBC's report of November 2022.
+- `things/anchorage/text`: The candidate against Murkowski was Tshibaka. Palin's two defeats, in August and in November 2022, are in the fourth paragraph above.
 - `things/anchorage/date`: July 9, 2022, a Saturday.
 
 ## In doubt

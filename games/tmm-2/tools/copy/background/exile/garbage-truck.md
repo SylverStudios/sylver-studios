@@ -19,7 +19,7 @@ The absurdity is the speed from insult to costume: by his own account, an idea o
 
 ## Line by line
 
-- `visitors/garbage-truck/fact`: "Met the press in a garbage truck" is the gaggle of October 30. The vest is in the Green Bay station's report and in his speech.
+- `visitors/garbage-truck/fact`: The questions from the cab are the gaggle of October 30. The vest is in the Green Bay station's report and in his speech.
 
 ## In his words
 

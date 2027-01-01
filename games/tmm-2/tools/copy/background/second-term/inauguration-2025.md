@@ -16,12 +16,8 @@ The hypocrisy is the AP's headline: "a populist president, is flanked by tech bi
 
 ## Line by line
 
-- `things/inauguration-2025/text`: "Indoors" is the Rotunda. The four are Zuckerberg, Bezos, Pichai and Musk. "Behind you" is the game's; the AP says that they "flanked" him.
+- `things/inauguration-2025/text`: He was sworn in in the Rotunda. The four are Zuckerberg, Bezos, Pichai and Musk. The Associated Press says that they "flanked" him.
 - `things/inauguration-2025/date`: January 20, 2025.
-
-## In doubt
-
-- "Four of the richest men": the AP names Musk as the world's wealthiest person and calls the others "tech's wealthiest leaders." It gives no ranking.
 
 ## Sources
 

@@ -20,7 +20,7 @@ The absurdity is that the name is the only part of the program that he added for
 
 ## Line by line
 
-- `things/trumprx/text`: This is YouGov's experiment. "More people liked" is 57 percent against 41.
+- `things/trumprx/text`: This is YouGov's experiment.
 - `things/trumprx/date`: February 5, 2026, is the game's date for the website. YouGov's article shows no date in our copy.
 
 ## In doubt

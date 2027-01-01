@@ -32,7 +32,6 @@ He is addressing Norway.
 ## In doubt
 
 - The game starts the clip at 35 seconds of the film. By the captions he says it at 27.
-- The game marks the date as approximate. October 9, 2026 is right.
 
 ## Sources
 

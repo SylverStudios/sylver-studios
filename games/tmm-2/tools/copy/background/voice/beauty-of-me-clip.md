@@ -31,7 +31,6 @@ It is the next sentence.
 ## In doubt
 
 - The film that the game links to is a collection of short clips, and begins in the middle of the sentence. On it he says "Beauty of me." ABC printed "part of the beauty of me is that I'm very rich," so he was not claiming it as the whole.
-- The game gives the year only. ABC's article is dated March 17, 2011.
 
 ## Sources
 

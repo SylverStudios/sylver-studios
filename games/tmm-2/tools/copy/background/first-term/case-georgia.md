@@ -21,12 +21,12 @@ The fraud is the request. The president asked the man who counts the votes to fi
 
 ## Line by line
 
-- `cases/case-georgia/text`: "The man in charge of counting them" is Raffensperger. Trump did not simply have his number: he had tried to reach him at least 18 times.
+- `cases/case-georgia/text`: The Republican is Raffensperger. Trump did not simply have his number: he had tried to reach him at least 18 times.
 - `cases/case-georgia/answers/0/says`: The checking had been done before the call. Georgia had recounted every ballot by hand.
-- `cases/case-georgia/answers/1/outcomes/1/result`: "The wrong number" is the game's joke. On the call Raffensperger and his staff told him that his claims were wrong. The committee's report does not give those words.
+- `cases/case-georgia/answers/1/outcomes/1/result`: On the call Raffensperger and his staff told him that his claims were wrong.
 - `cases/case-georgia/after`: His sentence went on: "because we won the State."
 - `achievements/one-more-than-we-have/hint`: 11,780 is one more than the 11,779 votes by which he lost Georgia.
-- `achievements/one-more-than-we-have/fact`: "Hour-long" is _The Guardian_'s word. The committee's report says that he pressed Raffensperger "for more than an hour." "Find 11,780 votes" is his own sentence, given below.
+- `achievements/one-more-than-we-have/fact`: The quote is his own sentence, given below. The committee's report says that he pressed Raffensperger "for more than an hour."
 - `achievements/one-more-than-we-have/date`: January 2, 2021, the day of the call.
 
 ## In his words

@@ -23,7 +23,7 @@ The absurdity is the scale. Thirteen thousand jobs were announced with a golden 
 
 - `things/foxconn/text`: Several people dug, each with a gold-colored shovel. The 13,000 was Foxconn's promise. The 1,454 is the number in the contract of April 2021, a target and not a count of people at work.
 - `things/foxconn/date`: June 28, 2018 is the day of the groundbreaking.
-- `upgrades/foxconn/text`: "Innovation centers" is Foxconn's name for them. "In 2020" is April 12, 2020, when _The Verge_ went back, a year to the day after Foxconn's answer.
+- `upgrades/foxconn/text`: "Innovation centers" is Foxconn's name for them. _The Verge_ went back on April 12, 2020, a year to the day after Foxconn's answer.
 
 ## In doubt
 

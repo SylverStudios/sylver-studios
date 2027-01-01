@@ -21,7 +21,7 @@ The fraud is small and plain. The landlord is the man being guarded, the tenant 
 
 ## Line by line
 
-- `things/cottage/text`: The records show the $17,000 for three months, July to October 2017, and other documents "appear to show" the same rate being paid in May 2017. The _Post_ could not tell when the payments began or ended. "Whether you are there or not" is right: the rent was by the month, and he was there about a third of the time.
+- `things/cottage/text`: The records show the $17,000 for three months, July to October 2017, and other documents "appear to show" the same rate being paid in May 2017. The _Post_ could not tell when the payments began or ended. The rent was by the month, and he was there about a third of the time.
 - `cards/cottage/text`: Eric Trump's words are exact. He was talking about rooms at the family's properties in general, not about the cottage.
 - `cards/cottage/answers/0/says`: This is not what happened.
 - `cards/cottage/answers/1/says`: This is what happened.

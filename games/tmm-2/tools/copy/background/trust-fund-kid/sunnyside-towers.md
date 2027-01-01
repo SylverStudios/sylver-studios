@@ -15,8 +15,8 @@ In 1990 Donald was close to ruin. He owed far more than his casinos and hotels c
 
 ## Line by line
 
-- `things/sunnyside-towers/text`: "He told the tax man" means the figure that he wrote on his gift tax return.
-- `upgrades/sunnyside-towers/text`: "This, among others" are the eight buildings. It is funny against the way he told the story, in which his father had given him next to nothing.
+- `things/sunnyside-towers/text`: The tax return is his gift tax return.
+- `upgrades/sunnyside-towers/text`: The buildings are eight. It is funny against the way he told the story, in which his father had given him next to nothing.
 
 ## Sources
 

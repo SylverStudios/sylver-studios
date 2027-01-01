@@ -21,7 +21,7 @@ The hypocrisy is the order of events. He called the vote in Philadelphia a fraud
 
 ## Line by line
 
-- `things/election-2024/text`: "Could go either way" is 538's coin. "Four years saying that you won the last one" is the story of the notes on 2020 and 2021.
+- `things/election-2024/text`: The coin flip is 538's. That he had spent four years saying that he won the last one is the story of the notes on 2020 and 2021.
 - `cards/election-2024/text`: The 1,000 runs and the 49 and 50 are 538's final forecast, as _Newsweek_ sums it up. The two do not add up to 100, and the sources do not say why.
 - `cards/election-2024/answers/0/says`: This is what he did, at 4:39 in the afternoon.
 - `cards/election-2024/answers/1/outcomes/0/result`: In 2020 he said that he had won while the votes were still being counted. See the note on the election of 2020.

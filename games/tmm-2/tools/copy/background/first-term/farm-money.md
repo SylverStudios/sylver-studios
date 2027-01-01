@@ -21,7 +21,7 @@ The absurdity is the circle. A trade war cost American farmers their market, the
 
 - `things/farm-money/place`: Iowa received more in the department's table than any other state.
 - `things/farm-money/text`: "$28 billion" is the two years together, $12 billion and $16 billion. The date on the card is the day the second sum was announced.
-- `upgrades/farm-money/text`: "Owned in Brazil" is JBS. Its plants and hogs in this program were American, which was the company's defense and Perdue's.
+- `upgrades/farm-money/text`: The Brazilian company is JBS. Its plants and hogs in this program were American, which was the company's defense and Perdue's.
 
 ## In doubt
 

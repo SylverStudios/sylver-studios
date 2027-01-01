@@ -19,9 +19,9 @@ The fraud is the sequence. A government's arguments did nothing. A gold bar and 
 
 ## Line by line
 
-- `things/switzerland/text`: Thirty-nine and 15 percent, the gold bar and the Rolex are the BBC's. "Ten days later" is the game's count from the visit of November 4. The BBC's report of the deal shows no date in our copy and says that the visit was "last week." Axios's page on the gifts is dated November 14.
+- `things/switzerland/text`: Thirty-nine and 15 percent, the gold bar and the Rolex are the BBC's. The visit was on November 4. The BBC's report of the deal shows no date in our copy and says that the visit was "last week." Axios's page on the gifts is dated November 14.
 - `things/switzerland/date`: August 2025, when the 39 percent took effect.
-- `tributes/gold-bar/line`: "Your numbers" are 45 and 47, for his two presidencies, and the $130,000 is the bar's worth; both are _The Guardian_'s. "Ten days before" counts from the visit of November 4, 2025, to the deal. NPR, on November 14, says that the deal was announced "the following week."
+- `tributes/gold-bar/line`: The numbers are for his two presidencies, and the $130,000 is the bar's worth; both are _The Guardian_'s. The visit was on November 4, 2025. NPR, on November 14, says that the deal was announced "the following week."
 - `tributes/gold-bar/happened`: November 4, 2025, the day of the visit.
 
 ## In doubt

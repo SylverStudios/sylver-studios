@@ -25,7 +25,6 @@ The absurdity is the coincidence that nobody would own up to: a parade with tank
 
 ## In doubt
 
-- "It gave you a parade": the Army and the White House denied that it was for him.
 - The same day a state lawmaker in Minnesota and her husband were murdered. That is no part of the joke.
 
 ## Sources

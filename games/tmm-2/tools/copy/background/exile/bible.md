@@ -20,7 +20,7 @@ The fraud, if it is one, is a tender written around one product, and the product
 
 ## Line by line
 
-- `things/bible/text`: The price is _Fortune_'s. The 55,000 and "one of the few" are _The Oklahoman_'s.
+- `things/bible/text`: The price is _Fortune_'s. The 55,000 and the 2,900 are _The Oklahoman_'s.
 - `things/bible/date`: October 4, 2024, the date of the reports.
 
 ## In doubt

@@ -18,7 +18,7 @@ Trump told the tennis story himself in 2021, under oath, in a lawsuit by protest
 
 - `cronies/matthew-calamari/hired/1`: "At the tennis" is the US Open of 1981.
 - `cronies/matthew-calamari/turned/0`: The lawyer was for the tax investigation of 2021.
-- `cronies/matthew-calamari/ended/text`: "Began as your bodyguard in 1981" is loose. The match was in 1981, but he began as a guard on the building site, and became the bodyguard later.
+- `cronies/matthew-calamari/ended/text`: The match was in 1981. He began as a guard on the building site, and became the bodyguard later.
 
 ## Sources
 

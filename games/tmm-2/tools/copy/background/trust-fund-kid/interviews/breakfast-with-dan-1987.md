@@ -6,7 +6,7 @@
 
 ## What happened
 
-_The Art of the Deal_ came out in November 1987, and he went around the morning shows to sell it. This is one of them. Nobody has worked out which. He calls the host "Dan" and mentions his friends from Houston, so it may have been a station there. The game gives it the day that the book came out, November 1, 1987. The true day is not known.
+_The Art of the Deal_ came out in November 1987, and he went around the morning shows to sell it. This is one of them. Nobody has worked out which. He calls the host "Dan" and mentions his friends from Houston, so it may have been a station there. The day is not known, and the game gives the year only.
 
 The host asked about small things: whether he carried a wallet, whether he pumped his own gas, whether he ever stayed at home on a Friday night in his underwear with a pizza. He took that one gladly.
 

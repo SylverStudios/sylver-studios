@@ -93,10 +93,6 @@ It leads to the clip.
 
 > Trump: So there's no way you win. There's no way—Roger, there's no way you win with these people. But we are winning. We're winning like nobody's ever won before, the fact is.
 
-## In doubt
-
-- The game puts the rally in Wichita. The transcript puts it in Park City, a suburb.
-
 ## Sources
 
 - [The rally, the American Presidency Project](https://www.presidency.ucsb.edu/documents/remarks-campaign-rally-for-kansas-republican-candidates-park-city-kansas)

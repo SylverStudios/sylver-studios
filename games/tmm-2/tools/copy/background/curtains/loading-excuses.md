@@ -12,7 +12,7 @@ The seven lines are the game's own jokes, and none of them is a quote. Six point
 
 **"Adding ten floors."** Trump Tower has 58 floors, and its elevator goes to 68.
 
-**"Gilding the toilets."** That one is ours. What a reporter of _The New Yorker_ did see, on his airplane in 1997, was sinks, seat-belt clasps, door hinges and screws of gold.
+**"Gilding the seat belts."** What a reporter of _The New Yorker_ saw on his airplane in 1997 was sinks, seat-belt clasps, door hinges and screws of gold.
 
 **"Measuring the crowd again."** On his first full day as president his press secretary called in the reporters to say that the crowd had been "the largest audience to ever witness an inauguration, period." The photographs said otherwise.
 

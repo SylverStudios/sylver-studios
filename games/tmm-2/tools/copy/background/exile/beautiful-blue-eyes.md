@@ -17,7 +17,7 @@ The hypocrisy is a matter of 30 hours. He had called President Biden "SLEEPY JOE
 
 ## Line by line
 
-- `achievements/beautiful-blue-eyes/fact`: "Reported to have dozed off" is the _Times_'s report of the first day, April 15, 2024. "Closing your eyes to listen" is his post of May 2.
+- `achievements/beautiful-blue-eyes/fact`: That he appeared to nod off is the _Times_'s report of the first day, April 15, 2024. The quoted post is of May 2.
 - `achievements/beautiful-blue-eyes/date`: May 2, 2024, the day of the post.
 - `achievements/beautiful-blue-eyes/hint`: The game's "fall asleep" takes the _Times_'s side.
 

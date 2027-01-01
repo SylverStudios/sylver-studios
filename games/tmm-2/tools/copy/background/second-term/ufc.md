@@ -23,7 +23,7 @@ The absurdity is the address: a cage fight, with ring girls and the Marine Band,
 
 ## In doubt
 
-- "You turned 80, so": June 14 is his birthday, and the parade of 2025 fell on his 79th. But neither source here mentions the birthday. Both say that the event marked the country's 250th. The "so" is the game's.
+- June 14 is his birthday, and the parade of 2025 fell on his 79th. Neither source here mentions the birthday. Both say that the event marked the country's 250th.
 - The 34 million is the UFC's estimate.
 
 ## Sources

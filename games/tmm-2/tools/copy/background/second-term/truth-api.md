@@ -20,7 +20,7 @@ The fraud is the product itself: the president's announcements, sold early, by h
 
 ## Line by line
 
-- `things/truth-api/text`: "Up to $100,000 a month" is the chief executive's figure. "A moment before everybody else" is the BBC's "faster access" and "first sight."
+- `things/truth-api/text`: "Up to $100,000 a month" is the chief executive's figure. The BBC speaks of "faster access" and "first sight."
 - `things/truth-api/date`: August 2026.
 
 ## In doubt

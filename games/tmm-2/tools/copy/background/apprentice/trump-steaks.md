@@ -20,7 +20,7 @@ It is absurd as a shop, and the steaks of 2016 were a small pretense on top.
 
 ## Line by line
 
-- `things/trump-steaks/text`: "A gadget shop" is the Sharper Image, "Its boss" is Jerry Levin.
+- `things/trump-steaks/text`: The chief executive is Jerry Levin.
 
 ## Sources
 

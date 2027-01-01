@@ -23,8 +23,8 @@ The absurdity is a number that more than triples between one room and the next, 
 
 ## Line by line
 
-- `things/burgers/text`: "About 300" is his own first number; _The Hill_ and _Vox_ say that the photographs fit it. "More than 1,000" is his post.
-- `visitors/hamberders/fact`: "Minutes later" is _Vox_'s account. "By morning" is the post of 7:58 a.m. on January 15.
+- `things/burgers/text`: 300 is his own first number; _The Hill_ and _Vox_ say that the photographs fit it. The thousand is what he told the players.
+- `visitors/hamberders/fact`: "Minutes later" is _Vox_'s account. The post is of 7:58 a.m. on January 15.
 - `achievements/hamberders/hint`: One of this piece's sources is a report from October 2024, when he served french fries at a McDonald's in Pennsylvania during his campaign. It says nothing about Clemson.
 
 ## In his words

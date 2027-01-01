@@ -19,7 +19,7 @@ The absurdity is the tap. Around it is a house called Friendship that two friend
 
 ## Line by line
 
-- `things/maison/text`: "Four years later" is July 2008. The price of $95 million is the reported one.
+- `things/maison/text`: The sale was in July 2008. The price of $95 million is the reported one.
 - `upgrades/maison/text`: The reporter is Jose Lambiet, who told the story to the _Miami Herald_.
 
 ## In doubt

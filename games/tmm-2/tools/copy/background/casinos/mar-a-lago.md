@@ -20,7 +20,7 @@ This is hypocrisy with two prices: a bargain in the book and a burden in court, 
 ## Line by line
 
 - `things/mar-a-lago/text`: The $2,812 is from the tax case. The _Miami Herald_ has it as $2,811.
-- `upgrades/mar-a-lago/text`: "Gave up the right to build houses here" is the paper that he signed on October 17, 2002. The $245,000 is the difference between the two bills in _The Palm Beach Post_.
+- `upgrades/mar-a-lago/text`: He signed the paper on October 17, 2002. The $245,000 is the difference between the two bills in _The Palm Beach Post_.
 
 ## In doubt
 

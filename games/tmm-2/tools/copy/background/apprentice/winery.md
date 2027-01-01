@@ -22,7 +22,7 @@ The lawn is absurd, and rather clever. The workers are the hypocrisy.
 
 - `things/winery/text`: $6.2 million was for the vineyard alone. The equipment and stock cost $1.7 million more.
 - `cards/winery/text`: $16 million was the bank's price in 2011.
-- `upgrades/winery/text`: "You promised" is the campaign of 2016. "It" is the winery.
+- `upgrades/winery/text`: The jobs for Americans were his promise in the campaign of 2016.
 
 ## Sources
 

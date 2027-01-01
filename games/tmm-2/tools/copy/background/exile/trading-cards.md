@@ -22,7 +22,7 @@ The absurdity is the gap between the trumpet and the tune: "MAJOR ANNOUNCEMENT,"
 
 ## Line by line
 
-- `things/trading-cards/text`: "MAJOR ANNOUNCEMENT" is from his two posts. The superhero and the astronaut are in the BBC's report, and the price in his own post.
+- `things/trading-cards/text`: "MAJOR ANNOUNCEMENT" is from his two posts. The costumes are in the BBC's report, and the price in his own post.
 - `things/trading-cards/date`: December 15, 2022, the day of the sale.
 
 ## In his words

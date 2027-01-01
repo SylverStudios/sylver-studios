@@ -18,7 +18,7 @@ The absurdity is the title: a post in an initiative that had not yet been announ
 
 ## Line by line
 
-- `achievements/no-such-job/fact`: "The first secretary out" is the Associated Press's "first Cabinet secretary to leave during Trump's second term." "A job that had not existed the day before" is the game's way of putting it: he named the post two days before the initiative itself was to be announced.
+- `achievements/no-such-job/fact`: The Associated Press calls her the "first Cabinet secretary to leave during Trump's second term." He named the post two days before the initiative itself was to be announced.
 - `achievements/no-such-job/date`: March 5, 2026.
 - `achievements/no-such-job/hint`: The game's joke on the same.
 

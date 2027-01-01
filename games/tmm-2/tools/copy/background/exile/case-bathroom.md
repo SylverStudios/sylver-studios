@@ -25,13 +25,11 @@ The hypocrisy is on the tape: "As president I could have declassified, but now I
 - `cases/case-bathroom/text`: The photograph of the bathroom is in the indictment, as PBS News reported.
 - `cases/case-bathroom/answers/1/says`: This was his public defense.
 - `cases/case-bathroom/answers/1/outcomes/0/result`: The recording says the opposite in his own voice.
-- `cases/case-bathroom/after`: "A ballroom, a bathroom and a shower" is the prosecutors' sentence. "A judge whom you had appointed" is Judge Cannon, by NPR.
-- `cases/case-bathroom/byline`: PBS News, June 2023; Reuters, June 14, 2023; NPR, July 15, 2024.
+- `cases/case-bathroom/after`: The tape is the recording from Bedminster. The judge is Judge Cannon, by NPR.
+- `cases/case-bathroom/byline`: PBS News, June 2023; ABC News's timeline; NPR, July 15, 2024.
 
 ## In doubt
 
-- "$7 million in a week": Reuters's page would not open. Fox News, on the same day, has the campaign's figure as "over $6.6 million" since the Thursday before, which is six days.
-- "It turns out that you can do it by thinking" refers to something he said in another interview, which is not in these sources.
 - ABC's summary says 40 counts and NPR "some 38": counts were added after June 2023.
 
 ## Sources

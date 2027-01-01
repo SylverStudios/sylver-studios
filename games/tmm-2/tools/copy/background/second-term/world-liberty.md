@@ -25,7 +25,6 @@ The fraud is the timing and the secrecy: half a billion dollars from a foreign o
 
 ## In doubt
 
-- "Your family's coin company": he helped to launch it and his sons run it. The White House says that his assets are in a trust.
 - "Not known to the public for a year" rests on the date of _Fortune_'s report, February 2, 2026. We did not open the _Journal_'s article.
 - The losses are on paper. CNBC notes that the family's tokens cannot be freely sold.
 

@@ -56,7 +56,7 @@ It is the start of the answer.
 
 ## In doubt
 
-- The game has "I mean, Rudy is one of the great crime fighters." The transcript has "But certainly, Rudy is one of the great crime fighters." A machine that listened to the clip heard neither opening.
+- The transcript has "But certainly, Rudy is one of the great crime fighters." The game's recording begins at "Rudy."
 - The captions of this film are a loose rewording, so the words here are the transcript's.
 
 ## Sources

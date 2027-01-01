@@ -18,11 +18,10 @@ This is the crony with everything: absurdity in the chips, fraud in the taxes, a
 
 ## Line by line
 
-- `cronies/fred-trump/turned/0`: "The will" is the one of December 1990. What he read was a new version that Donald wanted, so he did not read it by chance.
+- `cronies/fred-trump/turned/0`: The new will is the version that Donald wanted in December 1990, so he did not read it by chance.
 - `cronies/fred-trump/ended/text`: "Over 16 times that" is $705.6 million, which the main buyer paid in 2004, against $41.4 million.
 - `cronies/fred-trump/deeds/0/note`: He was three years old around 1949. The sum is in 2018 dollars.
 - `cronies/fred-trump/deeds/2/note`: The laundry money was one of the 295 streams that the newspaper counted.
-- `cronies/fred-trump/deeds/5/note`: His father made him vice president of dozens of companies. That attendance was not taken is the game's joke, not a finding.
 - `cronies/fred-trump/deeds/11/note`: $3.5 million is the two purchases together. The fine of $65,000 came from the state of New Jersey, because a lender to a casino needs a license.
 - `cronies/fred-trump/deeds/12/note`: Trump Palace is an apartment tower in Manhattan. By the newspaper's account Fred put in $15.5 million from 1987 on, mostly by canceling debts that his son owed him, and sold the share back for $10,000 in December 1991. Neither of them declared the difference as a gift.
 - `cronies/fred-trump/deeds/13/note`: See the note on Beach Haven for how All County worked. A dealer agreed the price of 60 boilers with Fred, and the family's company added 20 to 25 percent.

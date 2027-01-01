@@ -16,7 +16,7 @@ The hypocrisy is in the one sentence: the disclaimer and the insult are joined b
 
 ## Line by line
 
-- `things/bozeman/text`: The plane is from CBS News. The quote is exact, from the transcript, and _The Hill_ has the same words.
+- `things/bozeman/text`: The quote is exact, from the transcript, and _The Hill_ has the same words.
 - `things/bozeman/date`: August 9, 2024.
 
 ## In his words

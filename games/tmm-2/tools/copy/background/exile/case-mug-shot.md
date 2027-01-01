@@ -18,14 +18,13 @@ The absurdity is that the booking photograph, which is meant to mark a man, beca
 
 ## Line by line
 
-- `cases/case-mug-shot/text`: "Washington" is the federal case over January 6. "This time" looks back to New York, where no photograph was taken.
-- `cases/case-mug-shot/answers/1/outcomes/0/result`: "The first mug shot of a president" is not in these three sources.
-- `cases/case-mug-shot/after`: $7.1 million is the campaign's own figure, as CNN and Politico report it. The count runs from Thursday evening to Saturday. "A new prosecutor later dropped every charge" is NPR's report of November 2025.
+- `cases/case-mug-shot/text`: The case in Washington is the federal one over January 6. In New York, in April, no photograph had been taken.
+- `cases/case-mug-shot/answers/1/outcomes/0/result`: CNN speaks of "merchandise featuring the former president's mug shot."
+- `cases/case-mug-shot/after`: $7.1 million is the campaign's own figure, as CNN and Politico report it. The count runs from Thursday evening to Saturday. That a new prosecutor dropped every charge in Georgia is NPR's report of November 2025.
 - `cases/case-mug-shot/byline`: CNN, August 26, 2023; NPR, November 26, 2025.
 
 ## In doubt
 
-- "On mugs and shirts": CNN says only "merchandise featuring the former president's mug shot." The mugs and shirts are in _The Guardian_'s report on the suit, which is listed with that note.
 - Whether he scowled on purpose is not in a source.
 - He pleaded not guilty in Georgia.
 

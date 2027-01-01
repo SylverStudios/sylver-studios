@@ -20,7 +20,7 @@ The hypocrisy belongs to him alone. A jury told him that what he had said was de
 
 ## Line by line
 
-- `cases/case-carroll/text`: "Sexually abused" and "defamed" are the jury's findings of May 9, 2023, in the words of the Associated Press. The $5 million is that verdict.
+- `cases/case-carroll/text`: The two findings are the jury's, of May 9, 2023, in the words of the Associated Press. The $5 million is that verdict.
 - `cases/case-carroll/answers/1/outcomes/0/result`: The CNN town hall was on May 10, 2023, "one day after" the verdict.
 - `cases/case-carroll/after`: "More than 40 times in less than an hour" is _Forbes_'s count, for the morning of Monday, January 22, 2024. The $83.3 million is in the Associated Press's later report.
 - `cases/case-carroll/byline`: CBS News, June 2023; _Forbes_, January 22, 2024; _The New York Times_, January 26, 2024.

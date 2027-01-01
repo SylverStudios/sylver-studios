@@ -44,10 +44,6 @@ It follows the clip.
 
 > Trump: And you know what? If we were doing a bad job, we should also be criticized. But we have done an incredible job. We're going to continue. It's going to disappear. One day — it's like a miracle — it will disappear. And from our shores, we — you know, it could get worse before it gets better. It could maybe go away. We'll see what happens. Nobody really knows.
 
-## In doubt
-
-- The game calls the event a reception for African American History Month. The White House's transcript of these words is headed "Meeting with African American Leaders," in the Cabinet Room.
-
 ## Sources
 
 - [The meeting, the White House](https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-meeting-african-american-leaders/)

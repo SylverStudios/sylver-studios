@@ -86,7 +86,7 @@ She asks about the people who voted for him.
 
 ## In doubt
 
-- The game dates both quotes May 4, 2025, the day the interview aired. The Associated Press says it was taped on Friday, which was May 2.
+- The interview aired on May 4, 2025. The Associated Press says it was taped on Friday, which was May 2, the date in the game.
 - At the Cabinet meeting he said 30 dolls. In this interview he says 30, and then "as I said, 35."
 
 ## Sources

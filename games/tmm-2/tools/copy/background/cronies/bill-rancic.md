@@ -20,16 +20,16 @@ The fraud, if there is one, is in the prize. Randal Pinkett, who won the fourth 
 
 ## Line by line
 
-- `cronies/bill-rancic/turned/0`: No source for it. The job was on a tower in Chicago, which was his home, though he also went back and forth to New York.
+- `cronies/bill-rancic/turned/0`: He said so in September 2005.
 - `cronies/bill-rancic/fired`: The prize was a job with Trump. The second half is a joke.
-- `cronies/bill-rancic/left/news/1`: See below. He signed up again.
-- `cronies/bill-rancic/ended/text`: He did say it, in September 2005. He changed his mind.
+- `cronies/bill-rancic/left/news/1`: The year is The List's.
+- `cronies/bill-rancic/ended/text`: The year is The List's. SheKnows says that he left when his first year was up, but it relies on what he said in 2005.
 
 ## In doubt
 
-"BILL IS LEAVING!", "His contract ran out before the tower went up" and the date of March 2006 are wrong. He announced that he would go, and then stayed. _People_ wrote on April 10, 2006 that he was "renewing his contract to work for Donald Trump for a third year." The two lines that say only what he said in 2005 are true, but they let the reader think that he went.
+He did not go when he said that he would. _People_ wrote on April 10, 2006 that he was "renewing his contract to work for Donald Trump for a third year."
 
-When he did leave is less certain. The List says 2007, after two extensions. SheKnows says that he left when his first year was up, but it relies on what he said in 2005. "He left in 2007, before the tower was finished" would be the safest line.
+When he did leave is less certain. The List says 2007, after two extensions. SheKnows says that he left when his first year was up, but it relies on what he said in 2005.
 
 ## Sources
 

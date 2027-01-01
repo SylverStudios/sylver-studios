@@ -20,12 +20,10 @@ The absurdity is the job: the president keeps an aide whose task is to print the
 
 - `cronies/natalie-harp/intro/text`: 2022 is the year she joined his staff, after two years at One America News.
 - `cronies/natalie-harp/hired/0`: The nickname comes from her colleagues on the campaign of 2024.
-- `cronies/natalie-harp/turned/0`: A joke. Nothing of the kind is reported.
+- `cronies/natalie-harp/turned/0`: The email is CNBC's report of December 2026.
 - `cronies/natalie-harp/ended/text`: The golf cart is from Maggie Haberman of _The New York Times_, speaking about her book.
 
 ## In doubt
-
-"In color" has no source. The reports mention a battery-powered portable printer and nothing about color.
 
 The game does not touch the cancer story. If it ever does, the story is disputed, and she has not explained the differences.
 

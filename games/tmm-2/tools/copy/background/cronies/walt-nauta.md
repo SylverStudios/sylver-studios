@@ -26,10 +26,6 @@ The absurdity is the path: he was charged with helping to hide the government's 
 
 ## In doubt
 
-"Dropped in January 2025" needs one more step. A judge had already dismissed the case in July 2024. What ended on January 29, 2025 was the government's appeal against that.
-
-"By then he was back at the White House" is likely, but the sources we opened give his title in 2026 and not the day he started.
-
 The charges were never tested in court. What he did with the boxes is the prosecutors' account.
 
 ## Sources

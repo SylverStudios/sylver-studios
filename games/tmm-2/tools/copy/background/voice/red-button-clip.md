@@ -48,7 +48,7 @@ It follows the clip.
 ## In doubt
 
 - The words of the exchange are from a copy of the transcript that a reader posted on a public forum on May 2, 2017. CBS's own page of the interview, as we could open it, does not have this part. The captions of the film confirm the lines on the phones and the red button, and stop before the answer.
-- The transcript has "it gets you a Coke or gets you a Pepsi." The game has "Gets you a Coke, or it gets you a Pepsi." A speech program hears "Get you a Coke or get you a Pepsi" in the game's recording.
+- The transcript has "it gets you a Coke or gets you a Pepsi." A speech program hears "Get you a Coke or get you a Pepsi" in the game's recording, and the game has that.
 - The game places the clip at 28 to 31 seconds of the linked film. The film is 23 seconds long.
 - The game's date, April 30, is marked as approximate.
 

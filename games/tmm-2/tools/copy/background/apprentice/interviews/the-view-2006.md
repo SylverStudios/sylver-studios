@@ -18,7 +18,7 @@ The absurdity is the phrase "I've said." It was not a slip. He tells them that h
 
 ## Line by line
 
-- `code/content/news/CLASSICS/text#4`: The Associated Press's wording. On the tape, as Snopes has it, he says, "I've said that if Ivanka weren't my daughter."
+- `code/content/news/CLASSICS/text#4`: The words on the tape, as Snopes has them. The Associated Press leaves out "that."
 
 ## In his words
 

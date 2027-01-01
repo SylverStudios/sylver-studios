@@ -20,7 +20,6 @@ The bulldozers are fraud told as a good story. The unpaid cabinetmaker is the ot
 
 ## Line by line
 
-- `things/harrahs-trump-plaza/text`: "Play money" was the state's rule for a new casino's first day or so, not a joke of his.
 - `cards/harrahs-trump-plaza/text`: The Friel company was a family firm. It had a contract of $400,000 to build the bases of the slot machines, and this was the last bill, which held all of the profit.
 - `cards/harrahs-trump-plaza/after`: The son, Paul Friel, told this to reporters in 2016. His father had died in 2006. The company went bankrupt some years after the job, and the son blames the unpaid bill and being shut out of other work in the city.
 

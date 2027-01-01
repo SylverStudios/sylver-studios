@@ -16,12 +16,11 @@ The absurdity is the name on the gift. The money is the public's, and the accoun
 
 ## Line by line
 
-- `things/accounts/text`: "$1,000 from the government" is the seed contribution. The name is the program's own.
+- `things/accounts/text`: The $1,000 is the seed contribution. The name is the program's own.
 - `things/accounts/date`: July 4, 2026, the day from which the White House counts the deposits.
 
 ## In doubt
 
-- "Every new baby": the $1,000 is for citizens born from 2025 through 2028.
 - Both sources are the White House's own releases. They say that the accounts were "created through President Trump's Working Families Tax Cuts Act." Who chose the name is not in them.
 
 ## Sources

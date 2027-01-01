@@ -18,17 +18,16 @@ The fraud is in the judge's finding: a lawsuit with one side, used to move publi
 
 ## Line by line
 
-- `cases/case-pay-me/text`: "The government investigated you" is the two investigations behind the claims.
+- `cases/case-pay-me/text`: The claims rest on two investigations.
 - `cases/case-pay-me/answers/0/says`: The $230 million is the sum of the two claims, by _The New York Times_ as CNN reports it.
-- `cases/case-pay-me/answers/0/outcomes/0/result`: "That is you" is CNN's point that his own former lawyers would have to approve it.
+- `cases/case-pay-me/answers/0/outcomes/0/result`: This is CNN's point.
 - `cases/case-pay-me/answers/1/says`: The lawsuit against the tax office, as the Associated Press reports it.
 - `cases/case-pay-me/answers/1/outcomes/0/result`: "Your lawyers settle with your lawyers" is the judge's "only one party."
-- `cases/case-pay-me/after`: See "In doubt" for "In 2025 you asked." "A judge called it self-dealing" is the AP's word for the ruling.
+- `cases/case-pay-me/after`: The claims were filed in 2023 and 2024, before he returned to office. In 2025 they were reported to be still alive, with his own appointees to decide them. The Associated Press's word for the judge's ruling is self-dealing.
 - `cases/case-pay-me/byline`: CNN, October 22, 2025; the Associated Press, 2026.
 
 ## In doubt
 
-- "In 2025 you asked your own Justice Department for $230 million": the claims were filed in 2023 and 2024, before he returned to office. What happened in 2025 is that they were reported to be still alive, with his own appointees to decide them.
 - Whether any of the $230 million was paid is not in these sources. The department need not announce such settlements.
 - "Self-dealing" is the AP's characterization. The judge's quoted words are "improper purpose."
 - The dates of the lawsuit and of the ruling are not in the saved part of the AP's report beyond "last spring" and "Monday."

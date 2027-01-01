@@ -20,7 +20,7 @@ Rubio has been here before. In the 2016 campaign he was mocked for a pair of glo
 
 ## Line by line
 
-- `visitors/shoes/fact`: "Guess" is the _Journal_'s word, as _The Guardian_ and Snopes retell it; in Vance's story he asked. "$145" is what many pairs sell for. "Looked too big" is CNN's expert's judgment of the photographs; whether those were the pairs that he gave is not known.
+- `visitors/shoes/fact`: "Guess" is the _Journal_'s word, as _The Guardian_ and Snopes retell it; in Vance's story he asked. "$145" is what many pairs sell for. The expert is CNN's, judging photographs.
 - `visitors/shoes/happened`: March 10, 2026, is the day of _The Guardian_'s report. The _Journal_'s own report is of March 9.
 
 ## In his words

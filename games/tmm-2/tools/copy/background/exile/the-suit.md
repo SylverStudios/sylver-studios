@@ -20,7 +20,7 @@ The absurdity is a relic made to order. The suit is the one in which he was book
 
 ## Line by line
 
-- `things/the-suit/text`: The number and the price are CNBC's. "From the mug shot" means the suit that he wore when the photograph was taken.
+- `things/the-suit/text`: The number and the price are CNBC's. The suit is the one that he wore when the photograph was taken.
 - `things/the-suit/date`: December 12, 2023, the day of the announcement.
 
 ## In doubt
