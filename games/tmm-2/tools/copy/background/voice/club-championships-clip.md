@@ -31,7 +31,7 @@ It comes just before the clip.
 
 ## In doubt
 
-- The linked film is somebody else's program, with the words inside it. The game starts the clip at 633 seconds. By the captions he says it at 625.
+- The linked film is somebody else's program, with the words inside it.
 
 ## Sources
 

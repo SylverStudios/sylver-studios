@@ -75,7 +75,6 @@ It comes just before the clip.
 
 - There is no published transcript. The words are from a machine's transcription of the film's sound, which we ran for this note, with our punctuation.
 - The day of the recording is not given. May 9, 2024 is the day it was published.
-- The game links to the station's article. The answer is in the longer film linked here, at 4:55.
 
 ## Sources
 

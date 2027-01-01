@@ -30,10 +30,6 @@ It is a moment after the clip.
 > Trump: The blades, they take three ships to ship them. It's crazy. They're dangerous. You see what's happening up in the Massachusetts area with the whales, where they had two whales wash ashore in, I think, a 17-year period, and now they had 14 this season. The windmills are driving the whales crazy, obviously.
 > Trump: And they had, actually, over, I think, 125 or something over a number of years and we don't want that to happen. It's a disaster for them. It's amazing the way a true environmentalist would say, oh, we love wind. It sounds good but that's about where it ends. After 10 years you have to redo them. And what happens is they don't do that.
 
-## In doubt
-
-- The game starts the clip at 95 seconds of the film. By the captions he says it at 85.
-
 ## Sources
 
 - [The news conference, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-mar-a-lago-january-7-2025/)

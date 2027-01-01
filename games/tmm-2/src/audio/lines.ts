@@ -29,7 +29,7 @@ export const VOICE_LINES = {
         "lousy-tipper",
         "doing-damn-well",
         "art-not-worth-much",
-        "mind-one-percent",
+        "monumental-deal",
       ],
       apprentice: [
         "greedy",

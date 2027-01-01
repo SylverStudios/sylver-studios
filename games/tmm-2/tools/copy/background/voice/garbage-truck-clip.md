@@ -28,10 +28,6 @@ They are nearly his last words from the cab.
 
 > Trump: I hope you enjoy this garbage truck. Thank you very much.
 
-## In doubt
-
-- The game starts the clip at 317 seconds of the film. By the captions he says it at 307.
-
 ## Sources
 
 - [The questions, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-garbage-truck-green-bay-wisconsin-october-30-2024/)
