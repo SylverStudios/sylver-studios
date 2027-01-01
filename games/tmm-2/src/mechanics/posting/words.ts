@@ -5,15 +5,14 @@ import { shortMoney } from "../../economy/format.ts";
 import {
   FRENZY,
   frenzy,
+  FULL,
   isBanned,
   isNight,
-  isReady,
-  marks,
-  MOST_MARKS,
   NIGHT,
   nextPost,
   onTruthSocial,
   postedAtNight,
+  posting,
   strength,
 } from "./model.ts";
 import type { Post } from "./model.ts";
@@ -56,7 +55,7 @@ export const counted = ({ reposts, likes }: Post): string =>
 
 /** What posting it would add to what he makes in a second. */
 const brings = (state: GameState, hour: number): string =>
-  shortMoney(rates(state).perSecond * (strength(state, hour) - 1));
+  shortMoney(rates(state).perSecond * (strength(hour) - 1));
 
 /** What the phone says when you ask it. */
 export function phoneTip(state: GameState, hour: number): Tip {
@@ -78,15 +77,13 @@ export function phoneTip(state: GameState, hour: number): Tip {
   const night = isNight(hour)
     ? `It is after midnight, so it pays double.${alsoAtNight}`
     : `Between midnight and ${NIGHT.until} a.m. a post pays double.`;
-  if (isReady(state)) {
-    const more =
-      marks(state) < MOST_MARKS
-        ? " Keep clicking and it gets an exclamation mark, and pays more."
-        : " There is no room for another exclamation mark.";
+  const { typed } = posting.of(state);
+  // Full behind a card too, where it has to wait a moment longer.
+  if (typed >= FULL) {
     return {
       title: "Ready to post",
       body: paragraphs(
-        `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${more}`,
+        `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
         night,
       ),
     };
@@ -98,7 +95,7 @@ export function phoneTip(state: GameState, hour: number): Tip {
     title: onTruthSocial(state) ? "Truth Social" : "Your phone",
     body: paragraphs(
       speed,
-      `When the screen is full you can post it, and it brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
+      `At ${FULL} letters you can post it: ${FULL - typed} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
       night,
     ),
   };
