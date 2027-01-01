@@ -6,6 +6,7 @@ import { era } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Settings } from "../settings.ts";
+import { between } from "./typography.ts";
 
 const CLOSE_MS = 340;
 const OPEN_MS = 460;
@@ -203,11 +204,11 @@ export class Curtain {
     credit(where, room);
     fact.setMaxWidth(Math.min(room, 300));
     const stack = [
-      [years, 4],
-      [name, 14],
-      [quote, 5],
-      [where, 20],
-      [fact, 16],
+      [years, between("paragraph", "label", "cash")],
+      [name, between("section", "cash", "title")],
+      [quote, between("tied", "title", "label")],
+      [where, between("section", "label", "label")],
+      [fact, between("section", "label", "label")],
       [go, 0],
     ] as const;
     const tall = stack.reduce((sum, [line, gap]) => sum + line.height / line.scaleY + gap, 0);

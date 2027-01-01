@@ -8,7 +8,6 @@ import {
   FULL,
   isBanned,
   isNight,
-  isReady,
   NIGHT,
   nextPost,
   onTruthSocial,
@@ -17,6 +16,7 @@ import {
   strength,
 } from "./model.ts";
 import type { Post } from "./model.ts";
+import { paragraphs } from "../../ui/typography.ts";
 
 export const clockTime = (hour: number, minute: number): string =>
   `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
@@ -75,12 +75,17 @@ export function phoneTip(state: GameState, hour: number): Tip {
     ? " You really sent this one in the small hours."
     : "";
   const night = isNight(hour)
-    ? ` It is after midnight, so it pays double.${alsoAtNight}`
-    : ` Between midnight and ${NIGHT.until} a.m. a post pays double.`;
-  if (isReady(state)) {
+    ? `It is after midnight, so it pays double.${alsoAtNight}`
+    : `Between midnight and ${NIGHT.until} a.m. a post pays double.`;
+  const { typed } = posting.of(state);
+  // Full behind a card too, where it has to wait a moment longer.
+  if (typed >= FULL) {
     return {
       title: "Ready to post",
-      body: `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
+      body: paragraphs(
+        `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
+        night,
+      ),
     };
   }
   const speed = onTruthSocial(state)
@@ -88,6 +93,10 @@ export function phoneTip(state: GameState, hour: number): Tip {
     : "It types as you click yourself.";
   return {
     title: onTruthSocial(state) ? "Truth Social" : "Your phone",
-    body: `${speed} At ${FULL} letters you can post it: ${Math.max(0, FULL - posting.of(state).typed)} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
+    body: paragraphs(
+      speed,
+      `At ${FULL} letters you can post it: ${FULL - typed} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
+      night,
+    ),
   };
 }

@@ -1,5 +1,7 @@
 import type { EraId } from "../../src/economy/eras.ts";
 import type { Rect } from "../../src/layout.ts";
+import THINGS from "../../src/mechanics/works/things.json" with { type: "json" };
+import { middleOf, TABLE } from "../../src/ui/tilt.ts";
 import type { Game, Seen } from "./game.ts";
 import { bought, halfway } from "./staging.ts";
 import type { Save } from "./staging.ts";
@@ -435,6 +437,27 @@ export const SCENES = {
     shows: ({ story }) => story === "hired/fred-trump",
   },
 
+  "story-longest": {
+    about: "The longest story on the map, scrolled to its end where it is too long for its place",
+    save: halfway("first-term", {
+      mechanics: {
+        works: { done: bought("charlottesville"), quiet: 1e6 },
+        reading: { ...UNTOLD, book: [{ id: "decision/charlottesville/1/1", paid: 0 }] },
+      },
+    }),
+    async steps(game) {
+      await start(game);
+      const { x, y } = middleOf(game.spots.map);
+      const { width, land } = TABLE;
+      const { at } = THINGS.find(({ id }) => id === "charlottesville")!;
+      await game.tap({ x: x - width / 2 + at.x, y: y - land.top + at.y - 8, width: 0, height: 0 });
+      await game.play(0.5);
+      await game.press("End");
+      await game.play(1);
+    },
+    shows: ({ story }) => story === "decision/charlottesville/1/1",
+  },
+
   "receipt-none": receipts("The printer with nothing in it", 0, 0),
   "receipt-one": receipts("A receipt, and nothing behind it", 1, 1),
   "receipt-three": receipts("Two more wait behind it", 3, 3),
@@ -671,11 +694,12 @@ export const SCENES = {
   },
   "shop-tip": {
     about: "What a row of the shop has to say, under the mouse or a finger",
-    save: halfway("casinos"),
+    save: halfway("first-term", { mechanics: { works: { done: bought("foxconn", 1) } } }),
     async steps(game) {
       await start(game);
       const { x, y, width } = game.spots.shop;
-      await game.ask({ x, y: y + 44, width, height: 20 });
+      const second = game.size.touch ? 47 : 100;
+      await game.ask({ x, y: y + second, width, height: 0 });
     },
     shows: nothingUp,
   },
@@ -700,6 +724,16 @@ export const SCENES = {
 
   "page-receipts": barPage("receipts", "RECEIPTS, the first page of the bar"),
   "page-achievements": barPage("achievements", "The achievements"),
+  "page-achievement": {
+    ...barPage("achievements", "The story of an achievement"),
+    async steps(game) {
+      await start(game);
+      await game.open("achievements");
+      const { x, y } = cardIn(game);
+      await game.tap({ x: x + 30, y: y + 66, width: 0, height: 0 });
+      await game.play(0.5);
+    },
+  },
   "page-statistics": barPage("statistics", "The statistics"),
   "page-settings": barPage("settings", "The settings"),
   "page-changelog": barPage("changelog", "What's new"),
