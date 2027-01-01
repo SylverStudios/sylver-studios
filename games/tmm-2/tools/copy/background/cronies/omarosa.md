@@ -23,6 +23,7 @@ The absurdity is that he gave the villain of his show a job in the White House, 
 - `cronies/omarosa/fired`: From his own post: "now got fired for the last time."
 - `cronies/omarosa/left/news/1`: The 200 comes from _The New York Times_, which said that she was believed to have as many as 200. She had released four when it was reported.
 - `cronies/omarosa/left/text`: Phones and recorders are not allowed in the Situation Room.
+- `cronies/omarosa/left/date`: The day she was fired. He thanked her on Twitter the day after.
 
 ## In his words
 
@@ -59,7 +60,7 @@ He was thanking the people around the table, 12 days after he became president.
 
 ## In doubt
 
-She was fired on Tuesday, December 12, 2017. The game's date, December 13, is the day on which it was announced. The White House said then that she had resigned, and so did she.
+She was fired on Tuesday, December 12, 2017, by CBS News, and it was announced on the 13th. The White House said then that she had resigned, and so did she.
 
 Trump said that he "would rarely see her." CBS News reported that she "had personal access to the president."
 

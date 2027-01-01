@@ -32,8 +32,6 @@ He gave two accounts of the letter in the same interview. He also said of it: "I
 
 Reuters on the letter would not open, so CNN, which had the interview, is used here.
 
-The game does not say that he has died.
-
 ## Sources
 
 - [The New York Times, January 14, 2021, his obituary](https://www.nytimes.com/2021/01/14/nyregion/harold-bornstein-dead.html)

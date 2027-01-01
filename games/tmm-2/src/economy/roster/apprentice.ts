@@ -101,14 +101,16 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/1100683974899363840",
     },
     ended: {
-      text: "Michael went to prison, partly for paying the porn actor Stormy Daniels $130,000 to keep quiet. In 2024 he told a jury that you had ordered it. The jury said guilty on all 34 counts.",
-      date: "2024-05-30",
+      text: "Michael went to prison, partly for paying the porn actor Stormy Daniels $130,000 to keep quiet. In 2024 he told a jury that you had ordered it, and it convicted you on all 34 counts. You are appealing. In August 2026 the two of you made up, on his radio show.",
+      date: "2026-08-20",
       sources: [
         "https://apnews.com/article/trump-trial-deliberations-jury-testimony-verdict-85558c6d08efb434d05b694364470aa0",
         "https://www.pbs.org/wgbh/frontline/article/historic-criminal-conviction-donald-trump-trial-michael-cohen/",
         "https://www.justice.gov/usao-sdny/pr/michael-cohen-sentenced-3-years-prison",
         "https://www.bbc.com/news/world-us-canada-69004872",
         "https://www.politico.com/news/2026/11/05/new-york-trump-hush-money-conviction-appeal",
+        "https://apnews.com/article/trump-michael-cohen-fixer-breakup-reconciliation-interview-7c183e3e579be93df6d83d64b7402379",
+        "https://www.inquirer.com/news/nation-world/trump-michael-cohen-reconciliation-recant-testimony-felony-convictions-conway-bragg-james-20260907.html",
       ],
     },
     sources: [
@@ -159,8 +161,9 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
         "ON MEET THE PRESS. SHE IS SAID TO HAVE AS MANY AS 200 TAPES.",
       ],
       text: "Your chief of staff, General Kelly, fired Omarosa in December 2017 in the Situation Room, a secure room where recorders are not allowed. She had one running.",
-      date: "2017-12-13",
+      date: "2017-12-12",
       sources: [
+        "https://www.cbsnews.com/news/trump-thanks-omarosa-reality-star-escorted-from-white-house/",
         "https://www.cnn.com/2018/08/12/politics/omarosa-manigault-newman-john-kelly",
         "https://www.nytimes.com/2018/08/12/us/politics/omarosa-trump-tape.html",
       ],
@@ -179,10 +182,11 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     ended: {
       text: "Omarosa was fired in December 2017 in the Situation Room, where recorders are not allowed. She had one running, and played it on Meet the Press.",
-      date: "2017-12-13",
+      date: "2017-12-12",
       sources: [
         "https://www.nytimes.com/2018/08/12/us/politics/omarosa-trump-tape.html",
         "https://www.cnn.com/2018/08/12/politics/omarosa-manigault-newman-john-kelly",
+        "https://www.cbsnews.com/news/trump-thanks-omarosa-reality-star-escorted-from-white-house/",
       ],
     },
     sources: [

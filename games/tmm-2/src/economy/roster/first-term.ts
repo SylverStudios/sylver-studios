@@ -73,7 +73,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       text: "Mike Pence is an innocent man. He never did anything knowingly dishonest in his life. Leave him alone!!!",
       date: "2023-01-24",
       source: "https://truthsocial.com/@realDonaldTrump/109745609909293294",
-      second_source: "https://www.trumpstruth.org/statuses/17395",
+      second_source: "https://www.trumpstruth.org/statuses/17396",
     },
     ended: {
       text: "Mike served all four years with you. On January 6, 2021 he refused to send back the votes of the election that you had lost. Then he ran against you, and would not endorse you.",
@@ -134,9 +134,11 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       source: "https://twitter.com/realDonaldTrump/status/949498795074736129",
     },
     ended: {
-      text: "Steve lasted seven months as your chief strategist. In 2021 you pardoned him, when he was charged with cheating donors to a private border wall. In 2024 he served four months in prison for ignoring Congress.",
-      date: "2024-10-29",
+      text: "Steve lasted seven months as your chief strategist. In 2021 you pardoned him, when he was charged with cheating donors to a private border wall. In 2024 he went to prison for ignoring Congress. In 2025 he pleaded guilty in New York to defrauding the donors.",
+      date: "2025-02-11",
       sources: [
+        "https://www.npr.org/2025/02/12/g-s1-48347/steve-bannon-pleads-guilty-border-fraud",
+        "https://www.bbc.com/news/articles/c4gpk267dvwo",
         "https://www.pbs.org/newshour/politics/steve-bannon-released-from-prison-after-serving-4-months-for-contempt-of-congress",
         "https://www.npr.org/2021/01/20/934139723/trump-pardons-steve-bannon-lil-wayne-in-final-clemency-flurry",
         "https://www.bbc.com/news/articles/cx2n71vr21yo",
@@ -432,9 +434,11 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "cronies/bornstein-out",
     ended: {
-      text: 'In 2015 your doctor signed a letter that said you would be "the healthiest individual ever elected to the presidency." In 2018 he said that you had dictated it.',
-      date: "2018-05-01",
+      text: 'In 2015 your doctor signed a letter that said you would be "the healthiest individual ever elected to the presidency." In 2018 he said that you had dictated it. He died in January 2021.',
+      date: "2021-01-08",
       sources: [
+        "https://www.nytimes.com/2021/01/14/nyregion/harold-bornstein-dead.html",
+        "https://www.cnn.com/2021/01/14/politics/harold-bornstein-donald-trump",
         "https://www.reuters.com/article/world/doctor-says-trump-dictated-glowing-2015-health-report-cnn-idUSKBN1I304C/",
         "https://www.nbcnews.com/politics/donald-trump/trump-doc-says-trump-bodyguard-lawyer-raided-his-office-took-n870351",
         "https://www.cnn.com/2018/05/01/politics/harold-bornstein-trump-letter/index.html",

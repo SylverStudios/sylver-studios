@@ -24,7 +24,7 @@ The hypocrisy is that the same man was a liar and a "rat" when his evidence hurt
 - `cronies/michael-cohen/fired`: He pleaded guilty on August 21, 2018. A plea is an admission of guilt in court.
 - `cronies/michael-cohen/left/news/1`: May 2024. There was other evidence besides his.
 - `cronies/michael-cohen/left/text`: Asked on June 15, 2018 whether Cohen was still his lawyer, Trump said: "No, he's not my lawyer — anymore." The sentence was for tax evasion and false statements as well as the payments.
-- `cronies/michael-cohen/ended/text`: That Trump ordered it is what Cohen told the court. He quoted him: "Just do it."
+- `cronies/michael-cohen/ended/text`: That Trump ordered it is what Cohen told the court. He quoted him: "Just do it." The radio show was Cohen's own, on August 20, 2026.
 - `facts/cohen/text`: Cohen testified on May 13, 2024 that Trump had approved the payment to Stormy Daniels and the plan to pay him back. The verdict came on May 30. There was other evidence besides his.
 
 ## In his words
@@ -65,12 +65,11 @@ He posted it two weeks after he had been on Cohen's radio show.
 
 "The jury said guilty on all 34 counts" is right, but the case is not over. A state court heard Trump's appeal on November 5, 2026. On November 23 a federal court revived his attempt to move the case and have it thrown out.
 
-The game's last word on Cohen is the verdict of 2024. It leaves out that the two men made it up in 2026.
-
 One of the game's sources, his post of February 27, 2019, would not open. Reuters on the pardon would not open either, so _The Guardian_ is used here.
 
 ## Sources
 
+- [Associated Press, August 20, 2026, on the radio show](https://apnews.com/article/trump-michael-cohen-fixer-breakup-reconciliation-interview-7c183e3e579be93df6d83d64b7402379)
 - [Vanity Fair, September 2017, with the bullet](https://www.vanityfair.com/news/2017/09/michael-cohen-interview-donald-trump)
 - [Associated Press, May 2024, on his testimony](https://apnews.com/article/donald-trump-michael-cohen-hush-money-trial-c8b39c498f354cb8b2b67dc429bdc456)
 - [Associated Press, May 30, 2024, on the verdict](https://apnews.com/article/trump-trial-deliberations-jury-testimony-verdict-85558c6d08efb434d05b694364470aa0)

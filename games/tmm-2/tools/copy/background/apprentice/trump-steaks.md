@@ -20,9 +20,12 @@ It is absurd as a shop, and the steaks of 2016 were a small pretense on top.
 
 ## Line by line
 
+- `things/trump-steaks/place`: New York, where he launched them. The store was in Rockefeller Center.
+- `things/trump-steaks/date`: The day of the launch.
 - `things/trump-steaks/text`: The chief executive is Jerry Levin.
 
 ## Sources
 
+- [UPI, May 8, 2007, a photograph of the launch in New York](https://www.upi.com/News_Photos/view/upi/df1c3a1c1e0d4560aecc40a3a2ea4b43/DONALD-TRUMP-LAUNCHES-LINE-OF-DELIVERY-STEAKS-IN-NEW-YORK/)
 - [ThinkProgress, March 2016, with Levin](https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/)
 - [CNBC, March 9, 2016](https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html)

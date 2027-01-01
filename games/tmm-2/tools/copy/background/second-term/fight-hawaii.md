@@ -6,7 +6,7 @@
 
 ## What happened
 
-Hawaii planned to sue the oil companies for the harm done to the state by a changing climate, one of about 30 such lawsuits now in the courts. Before it could, the Justice Department sued Hawaii, and asked a federal court to forbid the state to bring its case. The state's lawsuit, the government's lawyers said, would stand in the way of the national effort to secure energy.
+Hawaii planned to sue the oil companies for the harm done to the state by a changing climate, one of about 30 such lawsuits now in the courts. Before it could, on April 30, 2025, the Justice Department sued Hawaii, and asked a federal court to forbid the state to bring its case. The state's lawsuit, the government's lawyers said, would stand in the way of the national effort to secure energy.
 
 Hawaii filed its suit against BP, Exxon Mobil, Shell and others the next day.
 
@@ -17,7 +17,7 @@ The absurdity is the order of events: the government went to court to complain o
 ## Line by line
 
 - `fights/Hawaii/line`: All three sentences are from _Inside Climate News_ and the judge's ruling as it quotes it: the state filed "the following day."
-- `fights/Hawaii/happened`: April 15, 2026, is the day of the ruling, not of the government's suit. The report does not give the day on which the government sued.
+- `fights/Hawaii/happened`: April 30, 2025, the day on which the government sued, by the judge's order. Hawaii sued on May 1.
 - `fights/Hawaii/ended`: April 15, 2026.
 
 ## In doubt
@@ -26,4 +26,5 @@ The absurdity is the order of events: the government went to court to complain o
 
 ## Sources
 
+- [The judge's order, April 15, 2026](https://www.govinfo.gov/content/pkg/USCOURTS-hid-1_25-cv-00179/pdf/USCOURTS-hid-1_25-cv-00179-0.pdf)
 - [Inside Climate News, April 17, 2026](https://insideclimatenews.org/news/17042026/judge-dismisses-trump-bid-to-block-hawaii-climate-lawsuit/)
