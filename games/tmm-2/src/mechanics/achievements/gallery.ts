@@ -6,6 +6,7 @@ import type { Stage } from "../../stage/stage.ts";
 import { fit } from "../../ui/fit.ts";
 import { markAt } from "../../ui/mark.ts";
 import type { Page } from "../../ui/overlays.ts";
+import { between } from "../../ui/typography.ts";
 import { cite } from "../statistics/rows.ts";
 import { ACHIEVEMENTS } from "./list.ts";
 import type { Achievement } from "./list.ts";
@@ -184,10 +185,13 @@ function describe(
   const body = scene.add
     .bitmapText(x, 0, "body", "")
     .setMaxWidth(width)
-    .setY(Math.round(name.y + name.height) - (name.fontSize === FONT_SIZE.label ? 0 : 1));
+    .setY(
+      Math.round(name.y + name.height) +
+        between("tied", name.fontSize === FONT_SIZE.label ? "label" : "title", "body"),
+    );
   const words = earned ? it.fact : secret ? "It may be in a box in the bathroom." : it.hint;
   // Clear of the source, which is on the last line.
-  fit(body, words, bottom - 12 - body.y);
+  fit(body, words, bottom - 11 - between("tied", "body", "label") - body.y);
   const note = (at: number, words: string) =>
     scene.add
       .bitmapText(at, bottom, "label", words)

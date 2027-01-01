@@ -4,6 +4,7 @@ import type { FontKey } from "../../art/art.ts";
 import type { VoiceMoment } from "../../audio/voice.ts";
 import { person } from "../../economy/cronies.ts";
 import { DEPTH } from "../../juice/juice.ts";
+import { between } from "../../ui/typography.ts";
 import { centerOf, dockButton, grown, overlap } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
 import type { MechanicView, Stage } from "../../stage/stage.ts";
@@ -37,7 +38,7 @@ const REST_MS = 380;
 const THUMB = 44;
 const CROSS = 15;
 /** The way to its page in RECEIPTS, at the foot of a story. */
-const FOOT = 17;
+const FOOT = 7 + between("paragraph", "body", "label-plain");
 /** The frame round a moment, a story, and any other card. */
 const RIM = { mine: 2, card: 3 };
 /** Behind the shouts and any card. An open one is in front of the shouts, because he is reading. */
@@ -440,7 +441,10 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     let y = 4;
     for (const each of [name, words]) {
       each.setY(y);
-      y += each.text === "" ? 0 : Math.ceil(each.height) + 2;
+      y +=
+        each.text === ""
+          ? 0
+          : Math.ceil(each.height) + between("tied", "label-plain", "label-plain");
     }
     const height = y + BAR.row;
     const target = targetOf(moment);

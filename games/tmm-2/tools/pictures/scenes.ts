@@ -609,7 +609,7 @@ export const SCENES = {
   },
   "shop-tip": {
     about: "What a row of the shop has to say, under the mouse or a finger",
-    save: halfway("casinos"),
+    save: halfway("first-term", { mechanics: { works: { done: bought("foxconn", 1) } } }),
     async steps(game) {
       await start(game);
       const { x, y, width } = game.spots.shop;
@@ -626,6 +626,16 @@ export const SCENES = {
 
   "page-receipts": barPage("receipts", "RECEIPTS, the first page of the bar"),
   "page-achievements": barPage("achievements", "The achievements"),
+  "page-achievement": {
+    ...barPage("achievements", "The story of an achievement"),
+    async steps(game) {
+      await start(game);
+      await game.open("achievements");
+      const { x, y } = cardIn(game);
+      await game.tap({ x: x + 30, y: y + 66, width: 0, height: 0 });
+      await game.play(0.5);
+    },
+  },
   "page-statistics": barPage("statistics", "The statistics"),
   "page-settings": barPage("settings", "The settings"),
   "page-changelog": barPage("changelog", "What's new"),

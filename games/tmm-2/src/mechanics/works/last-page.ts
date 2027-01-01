@@ -4,6 +4,7 @@ import { clock } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import { isPlaytest } from "../../playtest/playtest.ts";
 import type { Stage } from "../../stage/stage.ts";
+import { between } from "../../ui/typography.ts";
 import { PACE, PLAYED } from "./balance.ts";
 import { works } from "./model.ts";
 import { reckoning } from "./words.ts";
@@ -33,7 +34,7 @@ export class LastPage {
     const { won, best, pace } = works.of(state);
     const seconds = won ?? state.seconds;
     const width = Math.min(380, W - 12);
-    const height = Math.min(256, H - 12);
+    const height = Math.min(286, H - 12);
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     const inner = width - 44;
     const add = (y: number, font: "label" | "title" | "cash", words: string, tint: number) =>
@@ -49,8 +50,9 @@ export class LastPage {
             ? "THAT IS YOUR BEST TIME"
             : "YOUR NEXT GAME IS A LONGER ONE";
     const record = add(time.y + time.height + 1, "label", closing, PALETTE.green);
+    const from = Math.round(record.y + record.height) + between("section", "label", "label");
     const rows = reckoning(state).flatMap(([label, value], i) => {
-      const y = Math.round(record.y + 20) + i * ROW;
+      const y = from + i * ROW;
       const words = (x: number, text: string, origin: number, tint: number) =>
         scene.add.bitmapText(x, y, "label", text).setOrigin(origin, 0).setTint(tint);
       return [words(-inner / 2, label, 0, PALETTE.dim), words(inner / 2, value, 1, PALETTE.gold)];

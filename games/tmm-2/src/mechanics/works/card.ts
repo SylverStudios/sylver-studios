@@ -9,6 +9,7 @@ import type { Stage } from "../../stage/stage.ts";
 import { ARROW, drawSign } from "../../ui/arrow.ts";
 import { cropped } from "../../ui/crop.ts";
 import { Roll } from "../../ui/roll.ts";
+import { between, GAP } from "../../ui/typography.ts";
 import { Choice } from "./choice.ts";
 import type { Offer } from "./choice.ts";
 import { Portrait } from "../reading/portrait.ts";
@@ -19,7 +20,8 @@ import type { Change } from "./words.ts";
 
 const PAD = 8;
 const STRIP = 15;
-const GAP = 3;
+/** Between two things to press, and between two rows of what has changed. */
+const APART = 3;
 const PAPER = 0xf6_f1_e4;
 /** What really happened is torn out of a newspaper. */
 const NEWSPRINT = 0xe6_e0_cf;
@@ -499,7 +501,7 @@ export class Card {
     outcome.removeAll(true).setPosition(PAD, y);
     const { tall, icon: from } = ROW;
     const columns = room > WIDEST ? 2 : 1;
-    const width = Math.floor((room - GAP * (columns - 1)) / columns);
+    const width = Math.floor((room - APART * (columns - 1)) / columns);
     changes.forEach((each, i) => {
       const { good, what, icon, red } = each;
       const { figure, unit } = figureOf(each);
@@ -532,18 +534,18 @@ export class Card {
       );
       const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
       of.setY(tall - 8 - Math.ceil(of.height));
-      const [x, y] = [(i % columns) * (width + GAP), Math.floor(i / columns) * (tall + GAP)];
+      const [x, y] = [(i % columns) * (width + APART), Math.floor(i / columns) * (tall + APART)];
       outcome.add(scene.add.container(x, y, [plate, picture, sum, of, says]));
     });
     if (changes.length > 0) {
-      return Math.ceil(changes.length / columns) * (tall + GAP);
+      return Math.ceil(changes.length / columns) * (tall + APART);
     }
     const same = scene.add
       .bitmapText(Math.round(room / 2), 0, "title-plain", "NOTHING CHANGES", 20)
       .setOrigin(0.5, 0)
       .setTint(PALETTE.ink);
     outcome.add(same);
-    return Math.ceil(same.height) + GAP;
+    return Math.ceil(same.height) + APART;
   }
 
   /** Lays it out from the top left corner, and says how tall it came out. The picture is always on it. */
@@ -560,7 +562,7 @@ export class Card {
       const offer = offers[i];
       choice.root.setVisible(offer !== undefined);
       if (offer) {
-        y += choice.place(offer, PAD, y, width - PAD * 2) + GAP;
+        y += choice.place(offer, PAD, y, width - PAD * 2) + APART;
       }
     });
     return y + 3;
@@ -578,9 +580,15 @@ export class Card {
     this.text
       .setMaxWidth(beside)
       .setText(asked.text)
-      .setPosition(left, Math.round(this.heading.y + this.heading.height));
-    this.edge = Math.max(top + frame.height, Math.ceil(this.text.y + this.text.height)) + 4;
-    return this.edge + 10;
+      .setPosition(
+        left,
+        Math.round(this.heading.y + this.heading.height) + between("tied", "title-plain", "body"),
+      );
+    this.edge = Math.max(
+      top + frame.height + 4,
+      Math.ceil(this.text.y + this.text.height) + GAP.section / 2,
+    );
+    return this.edge + GAP.section / 2;
   }
 
   /** What came of it comes first, and what really happened under that. */
@@ -599,17 +607,17 @@ export class Card {
       .setMaxWidth(room)
       .setText(told.result)
       .setPosition(PAD, under + 2);
-    let y = Math.ceil(this.text.y + this.text.height) + 4;
-    y += this.print(told, asked.era, y, room);
-    this.edge = y + 6;
-    this.head.setPosition(PAD, this.edge + 4);
-    this.after
-      .setMaxWidth(room)
-      .setText(told.after)
-      .setPosition(PAD, this.edge + 16);
-    y = this.edge + 16 + Math.ceil(this.after.height) + 3;
+    let y = Math.ceil(this.text.y + this.text.height) + GAP.paragraph;
+    y += this.print(told, asked.era, y, room) - APART;
+    this.edge = y + GAP.section / 2;
+    this.head.setPosition(PAD, this.edge + between("paragraph", "body", "label-plain"));
+    const after =
+      Math.ceil(this.head.y + this.head.height) + between("tied", "label-plain", "body");
+    this.after.setMaxWidth(room).setText(told.after).setPosition(PAD, after);
+    y = after + Math.ceil(this.after.height) + between("tied", "body", "label-plain");
     this.byline.setMaxWidth(room).setText(told.byline).setPosition(PAD, y);
-    this.end = y + Math.ceil(this.byline.height);
+    // The last of that is as close to what there is to press as the edge of a card that scrolls.
+    this.end = y + Math.ceil(this.byline.height) + GAP.paragraph - 4;
     return this.end + 4;
   }
 

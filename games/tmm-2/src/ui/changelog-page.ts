@@ -6,11 +6,14 @@ import { dated } from "../economy/format.ts";
 import type { Leaf } from "./leaf.ts";
 import type { Page } from "./overlays.ts";
 import { pager } from "./pager.ts";
+import { between } from "./typography.ts";
 
-const HEADING = 20;
+/** The name of a release stands this far over its place. */
+const RISE = 3;
+const HEADING = 23 - RISE + between("tied", "title", "body");
 const INDENT = 10;
-/** Between two lines, and between two releases. */
-const GAP = { line: 5, release: 10 };
+const LINE = between("paragraph", "body", "body");
+const RELEASE = between("section", "body", "title") + RISE;
 
 /** What has changed in how the game plays, newest first, on as many pages as it takes. */
 export const changelogPage =
@@ -32,7 +35,7 @@ export const changelogPage =
       y = area.y;
     };
     const head = ({ version, date }: (typeof changelog)[number]): void => {
-      const name = scene.add.bitmapText(area.x, y - 3, "title", version).setTint(PALETTE.gold);
+      const name = scene.add.bitmapText(area.x, y - RISE, "title", version).setTint(PALETTE.gold);
       const day = scene.add
         .bitmapText(name.x + name.width + 8, y + 5, "label", dated(date).toUpperCase())
         .setTint(PALETTE.dim);
@@ -56,9 +59,9 @@ export const changelogPage =
         }
         const dot = scene.add.rectangle(area.x + 3, y + 5, 3, 3, PALETTE.gold);
         sheets.at(-1)!.add([dot, line.setY(y)]);
-        y += line.height + GAP.line;
+        y += line.height + LINE;
       });
-      y += GAP.release - GAP.line;
+      y += RELEASE - LINE;
     }
 
     if (sheets.length > 1) {

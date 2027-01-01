@@ -269,9 +269,8 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       };
       const most = view.height + STRIP - need;
       let across = inner.width;
-      let story = print(scene, words, across, most);
+      let story = print(scene, words, across, Infinity);
       if (story.end > most) {
-        // It has to be scrolled, so there is no need to crowd it.
         story.root.destroy();
         across -= BAR;
         story = print(scene, words, across, Infinity);

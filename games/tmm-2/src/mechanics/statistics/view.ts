@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { dockButton } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
+import { between } from "../../ui/typography.ts";
 import { cite, rows, TABS } from "./rows.ts";
 import type { Tab } from "./rows.ts";
 
@@ -81,7 +82,7 @@ const view: MakeView = (stage) => {
       };
     });
 
-    const foot = top + first.length * ROW + 9;
+    const foot = top + first.length * ROW + between("paragraph", "label", "title");
     const bottom = area.y + area.height;
     const line = (tint: number) =>
       add(
@@ -109,10 +110,12 @@ const view: MakeView = (stage) => {
         .setFont("title", FONT_SIZE.title)
         .setLineSpacing(-6)
         .setText(chosen.fact.text)
-        .setY(Math.round(remark.y + remark.height + 1));
-      if (fact.y + fact.height > source.y) {
+        .setY(Math.round(remark.y + remark.height) + between("paragraph", "title", "title"));
+      if (fact.y + fact.height + between("tied", "title", "label") > source.y) {
         fact.setFont("label", FONT_SIZE.label).setLineSpacing(2);
-        fact.setText(chosen.fact.text.toUpperCase()).setY(fact.y + 3);
+        fact
+          .setText(chosen.fact.text.toUpperCase())
+          .setY(Math.round(remark.y + remark.height) + between("paragraph", "title", "label"));
       }
       source.setText(cite(chosen.fact));
     };

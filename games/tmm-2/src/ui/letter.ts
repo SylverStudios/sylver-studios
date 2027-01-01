@@ -5,6 +5,7 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Said } from "../content/story.ts";
 import { RELEASE } from "../release.ts";
 import { balance, credit, drawPlaque, printed } from "./curtain.ts";
+import { between } from "./typography.ts";
 
 const CARD_FOOT = 98;
 /** How far the logo stands out over the middle of the card. */
@@ -96,7 +97,7 @@ export class Letter {
     credit(where, wide - 40);
     const top = CARD_FOOT + gap;
     quote.setY(top + pad);
-    where.setY(Math.round(quote.y + quote.height + 5));
+    where.setY(Math.round(quote.y + quote.height) + between("tied", "title", "label"));
     const foot = Math.round(where.y + where.height + pad);
     plaque.setVisible(said);
     if (said) {

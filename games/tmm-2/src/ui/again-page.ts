@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { fit } from "./fit.ts";
 import type { Opening, Page } from "./overlays.ts";
+import { GAP } from "./typography.ts";
 
 const GOES =
   "You go back to the first era with nothing but the trust fund. The money, the buildings and the cronies of this game are gone for good.";
@@ -9,7 +10,8 @@ const STAYS =
   "You keep your achievements, your receipts, your all-time statistics and your settings.";
 /** The least a finger should have to hit, in pixels of the screen. */
 const FINGER = 44;
-const GAP = 8;
+/** Between the two answers. */
+const APART = 8;
 /** A press this soon was still meant for the page before. */
 const DEAF_MS = 400;
 
@@ -34,7 +36,8 @@ export function againPage(
     },
     page: (card, area) => {
       const tall = Math.max(28, Math.ceil(FINGER / scene.scale.zoom));
-      const most = Math.floor((area.height - tall) / 2 - GAP * 2);
+      const gaps = [GAP.paragraph, GAP.section] as const;
+      const most = Math.floor((area.height - tall - gaps[0] - gaps[1]) / 2);
       const texts = [
         { words: GOES, tint: 0xff_ff_ff },
         { words: STAYS, tint: PALETTE.gold },
@@ -44,17 +47,17 @@ export function againPage(
         return text.setTint(tint);
       });
       card.add(texts);
-      const used = texts.reduce((sum, { height }) => sum + height + GAP * 2, tall);
+      const used = texts.reduce((sum, { height }) => sum + height, tall + gaps[0] + gaps[1]);
       let foot = area.y + Math.max(0, Math.round((area.height - used) / 2));
-      for (const text of texts) {
+      texts.forEach((text, i) => {
         text.setY(foot);
-        foot += text.height + GAP * 2;
-      }
-      const wide = Math.floor((area.width - GAP) / 2);
+        foot += text.height + gaps[i]!;
+      });
+      const wide = Math.floor((area.width - APART) / 2);
       const plates = answers.map(({ words, press }, i) => {
         let down = false;
         const plate = scene.add
-          .rectangle(area.x + i * (wide + GAP), foot, wide, tall)
+          .rectangle(area.x + i * (wide + APART), foot, wide, tall)
           .setOrigin(0)
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", () => {

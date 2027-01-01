@@ -17,6 +17,7 @@ import {
   strength,
 } from "./model.ts";
 import type { Post } from "./model.ts";
+import { paragraphs } from "../../ui/typography.ts";
 
 export const clockTime = (hour: number, minute: number): string =>
   `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
@@ -75,8 +76,8 @@ export function phoneTip(state: GameState, hour: number): Tip {
     ? " You really sent this one in the small hours."
     : "";
   const night = isNight(hour)
-    ? ` It is after midnight, so it pays double.${alsoAtNight}`
-    : ` Between midnight and ${NIGHT.until} a.m. a post pays double.`;
+    ? `It is after midnight, so it pays double.${alsoAtNight}`
+    : `Between midnight and ${NIGHT.until} a.m. a post pays double.`;
   if (isReady(state)) {
     const more =
       marks(state) < MOST_MARKS
@@ -84,7 +85,10 @@ export function phoneTip(state: GameState, hour: number): Tip {
         : " There is no room for another exclamation mark.";
     return {
       title: "Ready to post",
-      body: `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${more}${night}`,
+      body: paragraphs(
+        `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${more}`,
+        night,
+      ),
     };
   }
   const speed = onTruthSocial(state)
@@ -92,6 +96,10 @@ export function phoneTip(state: GameState, hour: number): Tip {
     : "It types as you click yourself.";
   return {
     title: onTruthSocial(state) ? "Truth Social" : "Your phone",
-    body: `${speed} When the screen is full you can post it, and it brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
+    body: paragraphs(
+      speed,
+      `When the screen is full you can post it, and it brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.`,
+      night,
+    ),
   };
 }

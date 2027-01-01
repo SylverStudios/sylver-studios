@@ -10,7 +10,7 @@ const LINE = 12;
  * - `paragraph`: the next one goes on with the same subject. An empty line.
  * - `section`: something else begins. Two empty lines.
  */
-export const GAP = { tied: LINE / 3, paragraph: LINE, section: LINE * 2 } as const;
+export const GAP = { tied: LINE / 2, paragraph: LINE, section: LINE * 2 } as const;
 export type Gap = keyof typeof GAP;
 
 /** The large fonts have more blank pixels over and under their letters than `body`, and this many of them are part of the gap. */
