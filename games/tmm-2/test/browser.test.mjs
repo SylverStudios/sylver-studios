@@ -1021,6 +1021,48 @@ test(
   },
 );
 
+test(
+  "after a click in the shop, whatever else comes under the mouse is explained",
+  { timeout: 90_000 },
+  async () => {
+    const state = { ...SCENES["era-second-term"].save, cash: 1e27 };
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { version: 1, savedAt: Date.now(), state },
+    );
+    const [DECREES, GRIFTS] = [
+      [1018, 25],
+      [1120, 25],
+    ];
+    const ROW = [1160, 90];
+    const tip = async () => {
+      await play(page, 0.5);
+      return page.evaluate(() => document.body.dataset.tip);
+    };
+    await page.keyboard.press("Enter");
+    await play(page, 2);
+    await page.mouse.move(...ROW);
+    const first = await tip();
+    assert.notEqual(first, "");
+    await page.mouse.move(...GRIFTS);
+    await page.mouse.down();
+    await page.mouse.up();
+    assert.equal(await tip(), "", "a click puts it away");
+    await page.mouse.move(...DECREES);
+    assert.equal(await tip(), "Decrees", "another tab");
+    await page.mouse.click(...GRIFTS);
+    await page.mouse.move(...ROW, { steps: 8 });
+    const row = await tip();
+    assert.ok(row !== "" && row !== first, "and a row of the tab that has come up");
+    await page.mouse.down();
+    await page.mouse.up();
+    const next = await tip();
+    assert.ok(next !== "" && next !== row, "and what takes its place once it is bought");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 const PHONE = [
   { width: 390, height: 664 },
   { scale: 3, hasTouch: true, isMobile: true },
