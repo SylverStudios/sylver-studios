@@ -2,7 +2,7 @@
 const EXCUSES = [
   "Counting Father's money",
   "Adding ten floors",
-  "Gilding the toilets",
+  "Gilding the seat belts",
   "Measuring the crowd again",
   "Hiding the tax returns",
   "Combing it over",

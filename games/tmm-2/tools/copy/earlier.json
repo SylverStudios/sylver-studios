@@ -579,6 +579,10 @@
   "achievements/claims/fact": "The Post counted 30,573 false or misleading claims over the four years.",
   "achievements/smallest-of-its-kind/fact": "A moth is named after you for the hair on its head. Its genitals are smaller than those of its nearest relative.",
   "facts/claims/text": "The Washington Post counted 30,573 false or misleading claims in your first four years.",
+  "facts/triplex/text": "You told lenders your apartment was 30,000 square feet. It is 10,996.",
+  "facts/turnover/text": "By the end of your first term, 92% of your top White House staff had turned over.",
+  "facts/cohen/text": "Your lawyer Michael Cohen testified that you had ordered the payment. The jury convicted you on all 34 counts.",
+  "facts/two-hundred/text": "Your record as president is 200 tweets and retweets in one day.",
   "facts/escalator/text": "At the United Nations on September 23, 2025 the escalator stopped as you stepped on. You called it sabotage. The UN said someone from your own party had run ahead and set off the stop mechanism.",
   "code/content/story/TRANSITIONS/casinos/fact/text": "Trump Tower has 58 floors. The top one is numbered 68.",
   "code/content/story/TRANSITIONS/apprentice/fact/text": "The first season paid $25,000 an episode. For the second you asked for $6 million an episode.",
@@ -699,5 +703,6 @@
   "cronies/abe-beame/fired": "HE GAVE YOU THE KEY TO THE CITY. YOU KEPT IT.",
   "cronies/andy-warhol/fired": "YOU WANTED IT IN GOLD.",
   "cronies/andy-warhol/ended/text": "Andy made eight paintings of Trump Tower in 1981, and you bought none of them. One of them later went to auction.",
-  "cronies/matthew-calamari/ended/text": "Matthew never left, as far as anybody has reported. He began as your bodyguard in 1981 and rose to chief operating officer."
+  "cronies/matthew-calamari/ended/text": "Matthew never left, as far as anybody has reported. He began as your bodyguard in 1981 and rose to chief operating officer.",
+  "code/loading/EXCUSES#3": "Gilding the toilets"
 }
