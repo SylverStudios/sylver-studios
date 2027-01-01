@@ -245,19 +245,21 @@ const plural = (n: number, what: string): string => `${n} ${what}${n === 1 ? "" 
 // What is behind it.
 
 const behind = need("background");
-/** Text with its links and what is in bold or in italics. A star inside a word, as in "f**k", is left alone. */
+/** Text with its links, the names of pieces and what is in bold or in italics. A star inside a word, as in "f**k", is left alone. */
 const MARKED =
-  /(\[[^\]]+\]\([^)]+\)|(?<![\w*])\*\*(?=\S)[^*]+\*\*(?![\w*])|(?<![\w*])\*(?=[^\s*])[^*]+\*(?![\w*])|(?<!\w)_[^_]+_(?!\w))/;
+  /(`[^`]+`|\[[^\]]+\]\([^)]+\)|(?<![\w*])\*\*(?=\S)[^*]+\*\*(?![\w*])|(?<![\w*])\*(?=[^\s*])[^*]+\*(?![\w*])|(?<!\w)_[^_]+_(?!\w))/;
 const written = (text: string): ReadonlyArray<Node | string> =>
   text.split(MARKED).map((each) => {
     const [, name, url] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(each) ?? [];
     return name !== undefined && url !== undefined
       ? outside(url, name)
-      : /^\*\*.+\*\*$/.test(each)
-        ? make("strong", {}, ...written(each.slice(2, -2)))
-        : /^([*_]).+\1$/.test(each)
-          ? make("em", {}, each.slice(1, -1))
-          : each;
+      : /^`.+`$/.test(each)
+        ? make("code", {}, each.slice(1, -1))
+        : /^\*\*.+\*\*$/.test(each)
+          ? make("strong", {}, ...written(each.slice(2, -2)))
+          : /^([*_]).+\1$/.test(each)
+            ? make("em", {}, each.slice(1, -1))
+            : each;
   });
 const outside = (url: string, name: string): HTMLElement =>
   make("a", { href: url, target: "_blank", rel: "noreferrer" }, ...written(name));

@@ -165,7 +165,9 @@ export function readNote(id: string, source: string): Background {
     text: paragraphs(all("What happened")),
     lines,
     quotes,
-    doubts: paragraphs(all("In doubt")),
+    doubts: all("In doubt")
+      .split(/\n\s*\n/)
+      .flatMap(items),
     sources,
   };
   if (!note.title || [note.pieces, note.text, note.sources].some((each) => each.length === 0)) {
