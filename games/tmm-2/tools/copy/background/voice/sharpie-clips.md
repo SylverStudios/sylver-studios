@@ -77,7 +77,6 @@ He is speaking of forecasts that he says he saw.
 ## In doubt
 
 - `voice/i-dont-know-sharpie`: the words are the film's captions, which have "I don't know" once. Factba.se has the question and no answer.
-- The game places that clip at 45 to 47 seconds of the linked film. The film is 41 seconds long. By the captions he says it at about 35.
 
 ## Sources
 

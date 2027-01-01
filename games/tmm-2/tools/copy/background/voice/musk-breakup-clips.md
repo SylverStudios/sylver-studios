@@ -74,10 +74,6 @@ It is the end of the thought.
 
 > Trump: And I'll be honest, I think he misses the place. I think he got out there, and all of a sudden, he wasn't in this beautiful Oval Office, and he wasn't—and he's got nice offices too, but there's something about this one.
 
-## In doubt
-
-- `voice/elon-very-disappointed`: the game starts the clip at 22 seconds of the film. By the captions he says it at 12, and "misses the place" comes after it.
-
 ## Sources
 
 - [The meeting, the American Presidency Project](https://www.presidency.ucsb.edu/documents/remarks-prior-meeting-with-chancellor-friedrich-merz-germany-and-exchange-with-reporters)

@@ -31,7 +31,6 @@ It follows the clip.
 
 ## In doubt
 
-- The game starts the clip at 238 seconds of the film. By the captions he says it at 228.
 - We found no published transcript that opened. The words are from the captions, with our punctuation.
 
 ## Sources

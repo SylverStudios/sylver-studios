@@ -55,7 +55,6 @@ It is the start of the answer.
 
 ## In doubt
 
-- `voice/fifteen-minutes`: the game starts the clip at 132 seconds of the film. By the captions he says it at 125.
 - `voice/like-it-all`: between the two sentences the transcript has "I love my McDonald's."
 
 ## Sources

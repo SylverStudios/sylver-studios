@@ -29,10 +29,6 @@ It is a minute before the clip.
 
 > Trump: And the way it is -- I'm a very high-IQ person. Don't forget I'm the only president to pass without exception -- I passed three cognitive tests. I'm the only president that agreed to take them. And they're hard, you know? Obama -- Obama couldn't have passed it. Biden we don't even talk about. [Laughter] Republicans wouldn't have passed them.
 
-## In doubt
-
-- The game starts the clip at 91 seconds of the film. By the captions he says it at 84.
-
 ## Sources
 
 - [The rally, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-chillicothe-ohio-october-28-2026/)

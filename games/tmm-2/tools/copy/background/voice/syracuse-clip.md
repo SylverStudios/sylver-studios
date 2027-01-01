@@ -29,10 +29,6 @@ He is addressing Norway.
 
 > Trump: And we will not forget Norway, that you didn't give this prize with the greatest record in history, not eight wars, we should have had eight Nobel Prizes for each war, but that you didn't give the Nobel Prize for peace to the United States of America is just another sign of how Norway and all these others are ripping off our country.
 
-## In doubt
-
-- The game starts the clip at 35 seconds of the film. By the captions he says it at 27.
-
 ## Sources
 
 - [The rally, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-syracuse-new-york-october-9-2026/)
