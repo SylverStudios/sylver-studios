@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/orb
+- code/mechanics/visitors/rules/RULES_BY_ID/orb
+- code/mechanics/visitors/words/LABELS_BY_ID/orb
 
 ## What happened
 

@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/eclipse
+- code/mechanics/visitors/rules/RULES_BY_ID/eclipse
+- code/mechanics/visitors/words/LABELS_BY_ID/eclipse
 
 ## What happened
 

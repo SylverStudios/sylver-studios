@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/orangutan
+- code/mechanics/visitors/rules/RULES_BY_ID/orangutan
+- code/mechanics/visitors/words/LABELS_BY_ID/orangutan
 - achievements/not-an-orangutan
 
 ## What happened

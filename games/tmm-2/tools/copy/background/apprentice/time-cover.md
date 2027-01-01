@@ -3,6 +3,9 @@
 ## Pieces
 
 - visitors/time-cover
+- code/mechanics/visitors/rules/RULES_BY_ID/time-cover
+- code/mechanics/visitors/words/LABELS_BY_ID/time-cover
+- code/mechanics/visitors/rules/hang
 
 ## What happened
 

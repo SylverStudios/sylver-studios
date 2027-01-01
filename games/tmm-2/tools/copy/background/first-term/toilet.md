@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/toilet
+- code/mechanics/visitors/rules/RULES_BY_ID/toilet
+- code/mechanics/visitors/words/LABELS_BY_ID/toilet
 
 ## What happened
 

@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/hannibal
+- code/mechanics/visitors/rules/RULES_BY_ID/hannibal
+- code/mechanics/visitors/words/LABELS_BY_ID/hannibal
 - ticker/q-20250408-the-fake-news-would-say-why
 
 ## What happened

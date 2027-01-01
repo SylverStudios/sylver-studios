@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/fries
+- code/mechanics/visitors/rules/RULES_BY_ID/fries
+- code/mechanics/visitors/words/LABELS_BY_ID/fries
 - ticker/q-20241013-i-am-going-to-mcdonalds-to
 
 ## What happened

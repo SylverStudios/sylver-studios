@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/pizza
+- code/mechanics/visitors/rules/RULES_BY_ID/pizza
+- code/mechanics/visitors/words/LABELS_BY_ID/pizza
 
 ## What happened
 

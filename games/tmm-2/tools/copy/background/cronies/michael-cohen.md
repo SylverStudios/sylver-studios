@@ -3,6 +3,7 @@
 ## Pieces
 
 - cronies/michael-cohen
+- facts/cohen
 
 ## What happened
 
@@ -24,6 +25,7 @@ The hypocrisy is that the same man was a liar and a "rat" when his evidence hurt
 - `cronies/michael-cohen/left/news/1`: May 2024. There was other evidence besides his.
 - `cronies/michael-cohen/left/text`: Asked on June 15, 2018 whether Cohen was still his lawyer, Trump said: "No, he's not my lawyer — anymore." The sentence was for tax evasion and false statements as well as the payments.
 - `cronies/michael-cohen/ended/text`: "Who ordered it" is Trump. Cohen quoted him in court: "Just do it."
+- `facts/cohen/text`: Cohen testified on May 13, 2024 that Trump had approved the payment to Stormy Daniels and the plan to pay him back. The verdict came on May 30. There was other evidence besides his.
 
 ## In his words
 

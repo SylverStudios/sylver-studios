@@ -205,7 +205,11 @@ export const NO_HISTORY = new Map([
 ]);
 
 /** What has no history in a kind that has. */
-const PLAIN: ReadonlyArray<RegExp> = [/^code\/economy\/eras\//, /^code\/mechanics\/cronies\//];
+const PLAIN: ReadonlyArray<RegExp> = [
+  /^code\/economy\/eras\//,
+  /^code\/mechanics\/cronies\//,
+  /^code\/mechanics\/visitors\/words\/(?:tag|byline|KINDS|notices)$/,
+];
 
 export const hasHistory = ({ id, kind }: Pick<Entry, "id" | "kind">): boolean =>
   !NO_HISTORY.has(kind) && !PLAIN.some((each) => each.test(id));

@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/short-fingers
+- code/mechanics/visitors/rules/RULES_BY_ID/short-fingers
+- code/mechanics/visitors/words/LABELS_BY_ID/short-fingers
 
 ## What happened
 
@@ -26,19 +28,17 @@ Written in gold marker on the photograph. Carter is the only source for it.
 
 > Carter: To this day, I receive the occasional envelope from Trump. There is always a photo of him—generally a tear sheet from a magazine. On all of them he has circled his hand in gold Sharpie in a valiant effort to highlight the length of his fingers. I almost feel sorry for the poor fellow because, to me, the fingers still look abnormally stubby. The most recent offering arrived earlier this year, before his decision to go after the Republican presidential nomination. Like the other packages, this one included a circled hand and the words, also written in gold Sharpie: "See, not so short!"
 
-#### My fingers are long and beautiful, as, it has been well documented, are various other parts of my body
+#### From what I hear, the same cannot be said of editors of the failed Spy.
 
-- Date: 2011
+- Date: 2006
 - Where: Page Six
-- Source: https://people.com/celebrity/donald-trump-sends-vanity-fair-editor-photos-of-his-hands/
-- Cut: end
+- Source: https://nymag.com/news/articles/reasonstoloveny/2006/25629/
 
-Why it fits: Absurdity: the same defense, taken further than anybody asked.
+Why it fits: Absurdity: "the same" is long and beautiful fingers, and "various other parts of my body."
 
-He told the gossip column Page Six in 2011. _People_ quotes it without the day.
+He told the gossip column Page Six in 2006, when the founders of _Spy_ published a book about it. The sentence before it is in the game's ticker and has a note of its own.
 
-> People: Trump defended his phalanges to Page Six in 2011.
-> Trump: My fingers are long and beautiful, as, it has been well documented, are various other parts of my body," he said.
+> Trump: My fingers are long and beautiful, as, it has been well documented, are various other parts of my body. From what I hear, the same cannot be said of editors of the failed Spy.
 
 ### `visitors/short-fingers/quotes/1`
 
@@ -74,5 +74,5 @@ Later in the same talk.
 ## Sources
 
 - [Vanity Fair, October 2015, by Graydon Carter](https://www.vanityfair.com/culture/2015/10/graydon-carter-donald-trump)
-- [People, on the feud](https://people.com/celebrity/donald-trump-sends-vanity-fair-editor-photos-of-his-hands/)
+- [New York magazine, 2006, by a founder of Spy](https://nymag.com/news/articles/reasonstoloveny/2006/25629/)
 - [The Washington Post's editors, March 21, 2016, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-interview-washington-post-march-21-2016/)

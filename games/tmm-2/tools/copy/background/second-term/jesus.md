@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/jesus
+- code/mechanics/visitors/rules/RULES_BY_ID/jesus
+- code/mechanics/visitors/words/LABELS_BY_ID/jesus
 - ticker/q-20260413-its-supposed-to-be-me
 
 ## What happened

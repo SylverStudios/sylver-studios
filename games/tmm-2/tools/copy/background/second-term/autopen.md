@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/autopen
+- code/mechanics/visitors/rules/RULES_BY_ID/autopen
+- code/mechanics/visitors/words/LABELS_BY_ID/autopen
 
 ## What happened
 

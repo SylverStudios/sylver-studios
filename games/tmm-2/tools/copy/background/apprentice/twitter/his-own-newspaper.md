@@ -39,18 +39,6 @@ He posted it on October 17, 2012. This is the whole post.
 
 > Trump: My twitter followers will soon be over 2 million--& all the "biggies." It's like having your own newspaper.
 
-#### My twitter has become so powerful that I can actually make my enemies tell the truth.
-
-- Date: 2012-10-17
-- Where: Twitter
-- Source: https://trump.fm/post/x_258584864163500033
-
-Why it fits: Absurdity: what the newspaper is for.
-
-He posted it a minute before that one. This is the whole post.
-
-> Trump: My twitter has become so powerful that I can actually make my enemies tell the truth.
-
 ### `ticker/q-20130425-wow-im-at-2-200`
 
 He posted it at 12:50 on the afternoon of April 25, 2013. This is the whole post.

@@ -3,6 +3,8 @@
 ## Pieces
 
 - visitors/covfefe
+- code/mechanics/visitors/rules/RULES_BY_ID/covfefe
+- code/mechanics/visitors/words/LABELS_BY_ID/covfefe
 - achievements/covfefe
 
 ## What happened
