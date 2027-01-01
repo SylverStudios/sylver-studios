@@ -677,6 +677,16 @@ export const SCENES = {
     },
     shows: nothingUp,
   },
+  "shop-trackpad": {
+    about: "The list of what he has, after a short push on a trackpad",
+    save: halfway("second-term"),
+    async steps(game) {
+      await start(game);
+      const { x, y, width, height } = game.spots.shop;
+      await game.scroll({ x, y: y + height * 0.6, width, height: height * 0.3 }, 120, 40);
+    },
+    shows: nothingUp,
+  },
   "golden-kid": golden(
     "trust-fund-kid",
     ["central-park-south", "grand-hyatt", "tysens-park-3", "park-briar"],

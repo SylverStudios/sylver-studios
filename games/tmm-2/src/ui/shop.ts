@@ -14,6 +14,7 @@ import type { ButtonFace, ButtonOptions } from "./button.ts";
 import { FINGER, NEWS, shelve } from "./shelves.ts";
 import type { Shelves } from "./shelves.ts";
 import type { Tips } from "./tips.ts";
+import { Ratchet } from "./wheel.ts";
 
 /** One thing on a list. The same thing keeps its id for as long as it keeps its row. */
 export interface Row {
@@ -336,14 +337,17 @@ export class Shop {
   /** A wheel or a finger moves the whole list. */
   private listen(): void {
     const { input } = this.scene;
-    input.on(
-      "wheel",
-      ({ worldX, worldY }: Phaser.Input.Pointer, _: unknown, __: number, down: number) => {
-        if (down !== 0 && this.isOver(worldX, worldY)) {
-          this.step(Math.sign(down));
+    const ratchet = new Ratchet();
+    input.on("wheel", ({ worldX, worldY, event }: Phaser.Input.Pointer) => {
+      if (this.isOver(worldX, worldY) && "deltaMode" in event) {
+        const { tall, gap } = this.list;
+        const size = this.scene.scale.displayScale.y;
+        const rows = ratchet.rows(event, size, tall + gap, this.scene.time.now);
+        if (rows !== 0) {
+          this.step(rows);
         }
-      },
-    );
+      }
+    });
     /** The finger that has the list: where that would be with the finger where it came down, and how fast it goes. */
     let hand: {
       id: number;
@@ -641,6 +645,7 @@ export class Shop {
     const step = tall + gap;
     const start = y - Math.round(this.scroll);
     this.from = Math.max(0, Math.floor((y - start) / step));
+    document.body.dataset["sells"] = String(this.from);
     const put = ({ button }: Shelved, row: number): void => {
       const top = start + row * step;
       const seen = row < this.rows.length && top < foot && top + tall > y;
