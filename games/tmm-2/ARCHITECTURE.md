@@ -211,7 +211,7 @@ For his voice, list moments under `voice`, put clips in `public/audio/voice`, an
 
 ## Tips and touch
 
-Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and explains only where there is nothing to press. Give a button a spot with `press: true` through `stage.tips.add` and press it through `stage.tips.tap(pointer, act)`, which acts when the finger lifts and explains instead if it stays. A second tap soon after the first acts at once, so tap and then hold keeps buying. For something that cannot be had yet, `tips.tell(spot)` explains it after a press or a key.
+Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and explains only where there is nothing to press. Give a button a spot with `press: true` through `stage.tips.add` and press it through `stage.tips.tap(pointer, act)`, which acts when the finger lifts and explains instead if it stays. A second tap soon after the first acts at once, so tap and then hold keeps buying. For something that cannot be had yet, `tips.tell(spot)` explains it after a press or a key. A click of the mouse puts the explanation away, and that one thing stays quiet for as long as the mouse is on it and it is what it was. As soon as something else is under the mouse, even if the mouse has not moved, it is explained. Call `tips.take` or `tips.tap` before the press does anything, because that is when it is noted what was there.
 
 ## His voice
 

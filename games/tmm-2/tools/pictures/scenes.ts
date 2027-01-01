@@ -672,6 +672,18 @@ export const SCENES = {
     },
     shows: nothingUp,
   },
+  "tip-after-tab": {
+    about: "What a row has to say, straight after a press on its tab",
+    save: halfway("second-term"),
+    async steps(game) {
+      await start(game);
+      const { x, y, width } = game.spots.shop;
+      await game.tap({ x: x + width * 0.4, y: y + 4, width: width * 0.2, height: 10 });
+      await game.play(0.5);
+      await game.ask({ x, y: y + 44, width, height: 20 });
+    },
+    shows: nothingUp,
+  },
   finale: {
     about: "What ends the era is for sale, and he is shown where",
     save: halfway("casinos", { cash: 1e12, mechanics: { works: { done: bought("casinos", 1) } } }),
