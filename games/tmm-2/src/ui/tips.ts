@@ -236,12 +236,15 @@ export class Tips {
   /** Says no more until somebody points at something else. */
   hush(): void {
     this.open(null);
-    this.silence(this.scene.input.mousePointer);
+    const { mousePointer } = this.scene.input;
+    this.silence(mousePointer, this.at(mousePointer, "mouse"));
   }
 
-  /** In the middle of a press nothing may ask what else is under the mouse, or a button would hear of it twice. So this looks at the labels alone. */
-  private silence(pointer: Phaser.Input.Pointer): void {
-    const spot = this.labelAt(pointer, "mouse");
+  /**
+   * While Phaser is still telling buttons of a press, asking it what else is under the mouse makes one hear of it twice.
+   * A button covers anything on the map anyway, so unless told otherwise this looks at the labels alone.
+   */
+  private silence(pointer: Phaser.Input.Pointer, spot = this.labelAt(pointer, "mouse")): void {
     this.quiet = { spot, title: spot?.tip().title ?? "" };
     this.quietFrom = pointer.downTime;
   }
