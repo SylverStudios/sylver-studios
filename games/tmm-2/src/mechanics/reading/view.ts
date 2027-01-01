@@ -4,6 +4,8 @@ import type { FontKey } from "../../art/art.ts";
 import type { VoiceMoment } from "../../audio/voice.ts";
 import { person } from "../../economy/cronies.ts";
 import { DEPTH } from "../../juice/juice.ts";
+import { Leaf } from "../../ui/leaf.ts";
+import { BAR as SCROLL_BAR, Scroller } from "../../ui/scroller.ts";
 import { between } from "../../ui/typography.ts";
 import { centerOf, dockButton, grown, overlap } from "../../layout.ts";
 import type { Layout, Rect } from "../../layout.ts";
@@ -14,7 +16,7 @@ import type { Moment, Place } from "./moments.ts";
 import { chapterOf, readingOf } from "./readings.ts";
 import type { Item, Reading } from "./readings.ts";
 import { read, reading } from "./model.ts";
-import { PAPER, print } from "./sheet.ts";
+import { PAPER, print, strip as heading, STRIP } from "./sheet.ts";
 import type { Sheet } from "./sheet.ts";
 import { write } from "./paper.ts";
 import { spotFor } from "./spot.ts";
@@ -81,11 +83,12 @@ interface Room extends Rect {
   whole: boolean;
 }
 
-/** A story printed to fit its place. */
+/** A story in the first place that has room for it. In the last there may be more of it than fits. */
 interface Fitted {
   area: Room;
-  page: Sheet["root"];
+  sheet: Sheet;
   height: number;
+  long: boolean;
 }
 
 /** Finds something of his on the screen. Null if it is not there. */
@@ -140,6 +143,13 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   let parting: VoiceMoment | undefined;
   /** What he wants to see in RECEIPTS. It opens with the next frame, so that the press goes no further than this. */
   let filing: Item | null = null;
+  const scroller = new Scroller(scene, {
+    audio,
+    settings,
+    leaf: new Leaf(scene, () => settings.reducedMotion),
+    behind: () => floor.closed || floor.taken,
+  });
+  const take = (pointer: Phaser.Input.Pointer): void => tips.take(pointer);
   const paper = strip(stage, {
     file: (item) => file(item),
     uncrowd: () => live.forEach((each) => leave(each)),
@@ -306,13 +316,18 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
   const fitted = (words: Reading, foot: number): Fitted => {
     const all = rooms(layout!);
     for (const [i, area] of all.entries()) {
-      const sheet = print(scene, words, area.width, area.height - foot);
-      const { root } = sheet;
-      const height = sheet.height + foot;
-      if (height <= area.height || i === all.length - 1) {
-        return { area, page: root, height: area.whole ? area.height : height };
+      for (const small of [false, true]) {
+        const sheet = print(scene, words, area.width, small);
+        const height = sheet.height + foot;
+        if (height <= area.height) {
+          return { area, sheet, height: area.whole ? area.height : height, long: false };
+        }
+        sheet.root.destroy();
       }
-      root.destroy();
+      if (i === all.length - 1) {
+        const narrow = print(scene, words, area.width - SCROLL_BAR);
+        return { area, sheet: narrow, height: area.height, long: true };
+      }
     }
     throw new Error("There is no room to read");
   };
@@ -323,9 +338,12 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
     if (!words || !layout) {
       return false;
     }
+    if (open?.item.id !== item.id) {
+      scroller.reset();
+    }
     close();
     const foot = chapterOf(item.id) ? FOOT : 0;
-    const { area, page, height } = fitted(words, foot);
+    const { area, sheet, height, long } = fitted(words, foot);
     const wide = area.width;
     const shy = { ...layout.cash, height: layout.map.y - layout.cash.y };
     const bounds = spotFor(area, { width: wide, height }, target, [
@@ -349,7 +367,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
       .bitmapText(wide - CROSS / 2 - 2, CROSS / 2, "label", "X", FONT_SIZE.label)
       .setOrigin(0.5);
     const all = scene.add.zone(0, 0, wide, height).setOrigin(0).setInteractive();
-    all.on("pointerdown", (pointer: Phaser.Input.Pointer) => tips.take(pointer));
+    all.on("pointerdown", take);
     const shut = scene.add
       .zone(wide - 38, -10, 48, 40)
       .setOrigin(0)
@@ -379,9 +397,20 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
                 filing = item;
               }),
           ];
-    const root = scene.add
-      .container(bounds.x, bounds.y, [back, page, cross, x, all, shut, ...link])
-      .setDepth(LAYER.sheet);
+    const root = scene.add.container(bounds.x, bounds.y, [back, all]).setDepth(LAYER.sheet);
+    if (long) {
+      const page = scene.add.container(0, 0);
+      const window = { x: 0, y: STRIP, width: wide, height: height - STRIP - foot };
+      const parts = [sheet.root.setY(-STRIP)];
+      scroller.show(root, page, window, { parts, tall: sheet.height - STRIP, presses: [] });
+      page.list
+        .filter(({ type }) => type === "Zone")
+        .forEach((zone) => zone.on("pointerdown", take));
+      root.add([page, heading(scene, words.kicker, wide)]);
+    } else {
+      root.add(sheet.root);
+    }
+    root.add([cross, x, shut, ...link]);
     open = { item, at: scene.time.now, root, bounds };
     stage.reads((state) => read(state, item.id));
     return true;
@@ -667,6 +696,7 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
             overlap(framed(each), place),
           ),
       );
+      scroller.update(realMs);
       // Behind a curtain or a page nothing runs out, and what happened there comes up afterward.
       if (floor.closed || stage.look !== state.era) {
         return;
@@ -740,6 +770,9 @@ export function moments(stage: Stage, book: Book, find: Find): Moments {
 
     firstKey(key, repeat) {
       if (key === "enter" && !open && !floor.closed && !repeat && paper.tear()) {
+        return true;
+      }
+      if (open && key !== " " && scroller.window !== null && scroller.key(key)) {
         return true;
       }
       if (!open || floor.taken || (key !== "enter" && key !== "escape")) {

@@ -495,12 +495,19 @@ export class Card {
     }
   }
 
-  /** What changed for him, one row each, in the lettering of his money. Says how tall it came out. */
-  private print({ changes }: Told, era: EraId, y: number, room: number): number {
+  /** What changed for him, one row each, in the lettering of his money. They stand two abreast if there is room for the longest. Says how tall it came out. */
+  private print(
+    told: Told,
+    era: EraId,
+    y: number,
+    room: number,
+    columns = room > WIDEST ? 2 : 1,
+  ): number {
     const { scene, outcome } = this;
+    const { changes } = told;
     outcome.removeAll(true).setPosition(PAD, y);
     const { tall, icon: from } = ROW;
-    const columns = room > WIDEST ? 2 : 1;
+    let widest = 0;
     const width = Math.floor((room - APART * (columns - 1)) / columns);
     changes.forEach((each, i) => {
       const { good, what, icon, red } = each;
@@ -534,9 +541,13 @@ export class Card {
       );
       const of = print(from + Math.ceil(sum.width) + 5, 0, unit.join("\n"), ink);
       of.setY(tall - 8 - Math.ceil(of.height));
+      widest = Math.max(widest, of.x + of.width, says.x + says.width);
       const [x, y] = [(i % columns) * (width + APART), Math.floor(i / columns) * (tall + APART)];
       outcome.add(scene.add.container(x, y, [plate, picture, sum, of, says]));
     });
+    if (columns > 1 && widest > width - 6) {
+      return this.print(told, era, y, room, 1);
+    }
     if (changes.length > 0) {
       return Math.ceil(changes.length / columns) * (tall + APART);
     }

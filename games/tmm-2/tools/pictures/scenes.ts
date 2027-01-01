@@ -373,6 +373,24 @@ export const SCENES = {
     shows: ({ story }) => story === "hired/fred-trump",
   },
 
+  "story-longest": {
+    about: "A story that is too long for its place on a small screen, scrolled to its end",
+    save: halfway("second-term", {
+      cronies: { "kristi-noem": { served: 320 } },
+      working: ["kristi-noem"],
+      mechanics: { reading: UNTOLD, works: { quiet: 1e6 } },
+    }),
+    async steps(game) {
+      await start(game);
+      await game.until(({ moments }) => moments.includes("left/kristi-noem/second-term"), 90);
+      await game.play(1);
+      await game.more("left/kristi-noem/second-term");
+      await game.press("End");
+      await game.play(1);
+    },
+    shows: ({ story }) => story === "left/kristi-noem/second-term",
+  },
+
   "receipt-none": receipts("The printer with nothing in it", 0, 0),
   "receipt-one": receipts("A receipt, and nothing behind it", 1, 1),
   "receipt-three": receipts("Two more wait behind it", 3, 3),

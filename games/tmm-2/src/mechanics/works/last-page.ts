@@ -49,7 +49,12 @@ export class LastPage {
           : pace === PACE
             ? "THAT IS YOUR BEST TIME"
             : "YOUR NEXT GAME IS A LONGER ONE";
-    const record = add(time.y + time.height + 1, "label", closing, PALETTE.green);
+    const record = add(
+      Math.round(time.y + time.height) + between("paragraph", "cash", "label"),
+      "label",
+      closing,
+      PALETTE.green,
+    );
     const from = Math.round(record.y + record.height) + between("section", "label", "label");
     const rows = reckoning(state).flatMap(([label, value], i) => {
       const y = from + i * ROW;

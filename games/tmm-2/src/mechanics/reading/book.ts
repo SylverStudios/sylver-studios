@@ -269,11 +269,11 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
       };
       const most = view.height + STRIP - need;
       let across = inner.width;
-      let story = print(scene, words, across, Infinity);
+      let story = print(scene, words, across);
       if (story.end > most) {
         story.root.destroy();
         across -= BAR;
-        story = print(scene, words, across, Infinity);
+        story = print(scene, words, across);
       }
       const end = story.end - STRIP;
       const { art, presses } = cite(end + OVER, across);
@@ -359,7 +359,7 @@ export function receipts(stage: Stage, holds: (id: string) => boolean): Book {
     });
   };
   overlays.fill("receipts", page, {
-    key: (key) => scroller.key(key),
+    key: (key) => void scroller.key(key),
     unread: () => unreadNow().length,
     // At the list he looked at last, unless only another has something new.
     opens: () => {
