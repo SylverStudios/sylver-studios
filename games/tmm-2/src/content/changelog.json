@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.24.9",
+    "version": "0.24.8",
     "date": "2027-01-01",
     "lines": [
       "The shop's list no longer races under a trackpad. It goes as far as you push it, and a notch of a mouse wheel is still one row."
+    ]
+  },
+  {
+    "version": "0.24.7",
+    "date": "2027-01-01",
+    "lines": [
+      "What you posted about a columnist in 2022 runs on the news ticker with the escalator in it again."
     ]
   },
   {
