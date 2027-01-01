@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import type { Plugin } from "vite-plus";
 import { ERAS } from "../../src/economy/eras.ts";
 import about from "../../package.json" with { type: "json" };
+import { readNotes } from "./background.ts";
 import { GAME, pieceOf, readCatalog } from "./catalog.ts";
 import { entriesOf, KINDS } from "./entries.ts";
 import { rewritten } from "./reader.ts";
@@ -50,8 +51,10 @@ export function copyPlugin(): Plugin {
     enforce: "pre",
     load(id) {
       if (id === ENTRIES) {
-        const all = entriesOf(readCatalog().pieces.map(pieceOf), GAME);
+        const notes = readNotes();
+        const all = entriesOf(readCatalog().pieces.map(pieceOf), GAME, notes);
         const rest = {
+          notes,
           kinds: KINDS,
           eras: ERAS.map((each) => ({ id: each.id, name: each.name })),
           version,

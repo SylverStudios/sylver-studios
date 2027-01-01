@@ -4,7 +4,9 @@ import { join, resolve } from "node:path";
 import { createServer } from "vite-plus";
 import { Mistake, print, read, reason } from "../command.ts";
 import { apply, readExport } from "./apply.ts";
-import { GAME, readCatalog } from "./catalog.ts";
+import { coverageOf, readNotes } from "./background.ts";
+import { GAME, pieceOf, readCatalog } from "./catalog.ts";
+import { entriesOf, KINDS } from "./entries.ts";
 import { check, find, make } from "./find.ts";
 import type { Checked } from "./find.ts";
 
@@ -13,6 +15,7 @@ const HELP = `Every word in the game, to read and rewrite as the game draws it.
   pnpm copy                     opens the desk at http://127.0.0.1:5275/copy.html
   pnpm copy build [folder]      makes the desk as two pages, beside a build of the game. The folder is dist if none is given
   pnpm copy apply <file>        writes what the desk exported into the game's files
+  pnpm copy notes               says which copy that tells of something real has no note yet about what happened, and what is in doubt
   pnpm copy find                plays the game to find where everything that the code says comes up, and then does what check does. It takes hours
   pnpm copy check [words]       looks at every preview at every size, and says where something is in front of the words. With words, only at pieces with those in their name
 
@@ -49,6 +52,27 @@ function bringIn(file: string, dry: boolean): void {
   }
 }
 
+function notes(): void {
+  const written = readNotes();
+  const entries = entriesOf(readCatalog().pieces.map(pieceOf), GAME, written);
+  const coverage = coverageOf(entries);
+  const explained = entries.flatMap(({ lines }) =>
+    lines.filter(({ background }) => background.length > 0),
+  ).length;
+  print(`${written.length} notes, about ${explained} pieces.`);
+  coverage.forEach(({ kind, entries: all, pieces, lacking }) =>
+    print(
+      `  ${KINDS[kind] ?? kind}: ${all - lacking.length} of ${all} entries, which have ${pieces} pieces`,
+    ),
+  );
+  const doubted = written.filter(({ doubts }) => doubts.length > 0);
+  print(`\nSomething is in doubt in ${doubted.length}:`);
+  doubted.forEach(({ id, doubts }) => print(`  ${id}\n    ${doubts.join("\n    ")}`));
+  const lacking = coverage.flatMap((each) => each.lacking);
+  print(`\n${lacking.length} have no note yet:`);
+  lacking.forEach((id) => print(`  ${id}`));
+}
+
 function report({ name, previews, covered, strays, lost, failed }: Checked): void {
   print(
     `${name}: ${previews} previews. ${covered.length} have something in front of the words, ${lost.length} are not on the screen at this size and ${failed.length} broke. In ${strays} the same words are somewhere else too, and are not marked there.`,
@@ -83,6 +107,8 @@ async function main(): Promise<void> {
       throw new Mistake("Which file? The desk's Export button makes one");
     }
     bringIn(where, values.dry === true);
+  } else if (what === "notes") {
+    notes();
   } else if (what === "find") {
     const missing = await find();
     print(`${readCatalog().pieces.length} pieces. ${missing.length} have no place:`);
