@@ -21,6 +21,7 @@ The fraud is in the judge's finding: a lawsuit with one side, used to move publi
 - `cases/case-pay-me/text`: The claims rest on two investigations.
 - `cases/case-pay-me/answers/0/says`: The $230 million is the sum of the two claims, by _The New York Times_ as CNN reports it.
 - `cases/case-pay-me/answers/0/outcomes/0/result`: This is CNN's point.
+- `cases/case-pay-me/answers/0/outcomes/0/stamp`: He said so on October 21, 2025, in the Oval Office: "And you know that decision would have to go across my desk, and it's awfully strange to make a decision where I'm paying myself."
 - `cases/case-pay-me/answers/1/says`: The lawsuit against the tax office, as the Associated Press reports it.
 - `cases/case-pay-me/answers/1/outcomes/0/result`: "Your lawyers settle with your lawyers" is the judge's "only one party."
 - `cases/case-pay-me/after`: The claims were filed in 2023 and 2024, before he returned to office. In 2025 they were reported to be still alive, with his own appointees to decide them. The Associated Press's word for the judge's ruling is self-dealing.
@@ -35,4 +36,5 @@ The fraud is in the judge's finding: a lawsuit with one side, used to move publi
 ## Sources
 
 - [CNN, October 22, 2025](https://www.cnn.com/2025/10/22/politics/trump-doj-request-230-mil-explained)
+- [NBC News, October 21, 2025](https://www.nbcnews.com/politics/donald-trump/trump-money-damages-doj-rcna239020)
 - [The Associated Press, 2026, on the judge's ruling](https://apnews.com/article/trump-irs-justice-department-61adebe5de8982eb214b30889ad4f251)

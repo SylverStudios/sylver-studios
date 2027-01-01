@@ -21,6 +21,8 @@ The fraud, if there was one, is unproven. What is on the record is the order: th
 - `cases/case-liberation/text`: "Penguins included" is the Heard and McDonald Islands.
 - `cases/case-liberation/answers/0/says`: This is what he did, in that order, on April 9, 2025.
 - `cases/case-liberation/answers/0/outcomes/1/result`: This is the senators' question. The post was public, which was the defense.
+- `cases/case-liberation/answers/0/outcomes/1/stamp`: A question, as the senators' was. Adam Schiff's, in NBC News's report: "Who in the administration knew about Trump's latest tariff flip flop ahead of time?" That anybody bought early is not established.
+- `cases/case-liberation/answers/1/outcomes/1/stamp`: What the answer does in the game: the card about Canada pays double.
 - `cases/case-liberation/after`: The quote is exact. 1:18 in the afternoon is by the archive of his posts; NBC News says "just before 1:30 p.m." CNN called it "the best day for the S&P 500 since October 2008."
 - `cases/case-liberation/byline`: NBC News and CNN, April 9, 2025.
 

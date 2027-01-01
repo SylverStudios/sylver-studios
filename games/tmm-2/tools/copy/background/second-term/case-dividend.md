@@ -20,6 +20,7 @@ The fraud is the unpaid promise raised, not paid: $2,000 that never came, answer
 
 - `cases/case-dividend/text`: The $2,000 is his post of November 9, 2025.
 - `cases/case-dividend/answers/0/says`: This is what he did.
+- `cases/case-dividend/answers/0/outcomes/0/stamp`: The promise "drew raucous applause in the hall," the BBC reported.
 - `cases/case-dividend/answers/2/says`: The dolls are from another story. See "In doubt."
 - `cases/case-dividend/after`: "Ten months later" and the $5,000 are ABC News's. "They lost both" is the Associated Press's report that the Democrats "will take control of Congress."
 - `cases/case-dividend/byline`: ABC News, September 2026.
@@ -32,4 +33,5 @@ The fraud is the unpaid promise raised, not paid: $2,000 that never came, answer
 ## Sources
 
 - [ABC News, September 2026](https://abcnews.com/Politics/trump-promised-2000-tariff-dividends-materialized-10-months/story?id=136329468)
+- [BBC News, September 2026](https://www.bbc.com/news/articles/c62kzr1jg0jo)
 - [The Associated Press, 2026, after the midterm elections](https://apnews.com/article/elon-musk-maga-donald-trump-midterm-elections-b8bb6796cad315517dec4b31a4715c05)

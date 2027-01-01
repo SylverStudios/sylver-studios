@@ -29,7 +29,7 @@ The fraud is the trade: a threat from the government, lifted in exchange for nea
 - Why the orders were issued is not in the parts of these three sources that we could read.
 - "In the spring of 2025" rests on the Wisconsin summary's "nearly five months" before August 15, 2025.
 - The Wisconsin page is a short summary of other reports. Law.com's and Bloomberg Law's pages opened only in part.
-- The second and third answers are the game's invention.
+- The second and third answers are the game's invention. Their stamps, "VERY SORRY" and "NO DEAL," are labels of the game's and claim nothing.
 
 ## Sources
 

@@ -23,6 +23,7 @@ The absurdity is the speed of the answer. The court said that he had never had t
 - `cases/case-tariff-ruling/text`: This is the court's holding.
 - `cases/case-tariff-ruling/answers/0/says`: This is what he did, under section 122 of the Trade Act.
 - `cases/case-tariff-ruling/answers/1/says`: His words were "I'm ashamed of certain members of the Court."
+- `cases/case-tariff-ruling/answers/1/outcomes/0/stamp`: His own two words, from the same sentence. See "In his words."
 - `cases/case-tariff-ruling/after`: February 20, 2026, is the date on the opinion and the day on which he announced the new tariff. It began on February 24, by China Briefing's table. $130.94 billion is MarketStory's figure for November 24, 2026.
 - `cases/case-tariff-ruling/byline`: The Supreme Court's opinion; MarketStory, 2026.
 
