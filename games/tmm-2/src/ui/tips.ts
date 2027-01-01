@@ -103,8 +103,13 @@ export class Tips {
   private hoverMs = 0;
   /** How much longer an explanation stays that nobody asked for, which press it came from and where the mouse was then. */
   private told: { ms: number; press: number; x: number; y: number } | null = null;
-  /** Someone clicking wants the button, not the explanation, until they point at something else. */
-  private quiet = false;
+  /**
+   * Someone clicking wants the button, not the explanation. This is what they clicked, as it was before that.
+   * Once anything else is under the mouse, because it has moved or because the click changed what is there, it is explained again.
+   */
+  private quiet: { spot: TipSpot | null; title: string } | null = null;
+  /** The press that is from. */
+  private quietFrom = 0;
   private readonly touches = new Map<number, Touch>();
   private readonly taken = new Set<number>();
   private lastTap: { spot: TipSpot; at: number } | null = null;
@@ -145,7 +150,11 @@ export class Tips {
         }
         const spot = this.at(pointer, "mouse");
         const found = spot?.find || spot?.clickToAsk ? spot : null;
-        this.quiet = found === null;
+        if (found) {
+          this.quiet = null;
+        } else if (this.quietFrom !== pointer.downTime) {
+          this.silence(pointer);
+        }
         this.open(found);
         return;
       }
@@ -227,13 +236,21 @@ export class Tips {
   /** Says no more until somebody points at something else. */
   hush(): void {
     this.open(null);
-    this.quiet = true;
+    this.silence(this.scene.input.mousePointer);
+  }
+
+  private silence(pointer: Phaser.Input.Pointer): void {
+    const spot = this.at(pointer, "mouse");
+    this.quiet = { spot, title: spot?.tip().title ?? "" };
+    this.quietFrom = pointer.downTime;
   }
 
   /** This press is spoken for, so no label near it answers. */
-  take({ id, wasTouch }: Phaser.Input.Pointer): void {
-    if (wasTouch) {
-      this.taken.add(id);
+  take(pointer: Phaser.Input.Pointer): void {
+    if (pointer.wasTouch) {
+      this.taken.add(pointer.id);
+    } else {
+      this.silence(pointer);
     }
   }
 
@@ -302,7 +319,7 @@ export class Tips {
         // From here on it is up to whatever the mouse points at.
         this.pinned = false;
         this.told = null;
-        this.quiet = false;
+        this.quiet = null;
       }
     }
   }
@@ -321,12 +338,10 @@ export class Tips {
     const { mousePointer, isOver } = this.scene.input;
     const mouse = mousePointer && isOver && !mousePointer.wasTouch;
     const spot = mouse ? this.at(mousePointer, "mouse") : null;
-    if (!spot) {
-      this.quiet = false;
-    }
-    if (this.quiet) {
+    if (this.quiet && spot && spot === this.quiet.spot && spot.tip().title === this.quiet.title) {
       return;
     }
+    this.quiet = null;
     this.hoverMs = spot ? this.hoverMs + deltaMs : 0;
     if (!spot || this.shown || this.hoverMs >= HOVER_MS) {
       this.open(spot);
@@ -379,6 +394,7 @@ export class Tips {
       return;
     }
     this.shown = spot;
+    document.body.dataset["tip"] = spot?.tip().title ?? "";
     this.root.setVisible(spot !== null);
     if (spot) {
       this.refresh();

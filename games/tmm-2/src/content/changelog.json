@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.24.3",
+    "date": "2027-01-01",
+    "lines": [
+      "After you click a tab or a row in the shop, whatever you point at next explains itself again right away."
+    ]
+  },
+  {
     "version": "0.24.2",
     "date": "2027-01-01",
     "lines": [
