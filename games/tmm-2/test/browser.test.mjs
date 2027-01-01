@@ -640,13 +640,13 @@ test("a finger sends a post once it is written, and not before", { timeout: 90_0
   const tap = async (x, y) => {
     await page.touchscreen.tap(x, y);
     await play(page, 0.1);
-    const { typed, posts } = (await savedState(page)).mechanics.posting;
-    return [typed, posts];
+    const { clicks, mechanics } = await savedState(page);
+    return [mechanics.posting.typed, mechanics.posting.posts, clicks];
   };
-  assert.deepEqual(await tap(180, 368), [139, 0], "his phone is still a place to press him");
-  assert.deepEqual(await tap(250, 420), [140, 0]);
-  assert.deepEqual(await tap(207, 368), [141, 0], "beside it is him");
-  assert.deepEqual(await tap(201, 368), [0, 1], "and it is 44 pixels wide");
+  assert.deepEqual(await tap(180, 368), [139, 0, 1], "his phone is still a place to press him");
+  assert.deepEqual(await tap(250, 420), [140, 0, 2]);
+  assert.deepEqual(await tap(207, 368), [140, 0, 3], "beside it is him, and it waits to be sent");
+  assert.deepEqual(await tap(201, 368), [0, 1, 3], "and it is 44 pixels wide");
   assert.deepEqual(errors, []);
   await context.close();
 });

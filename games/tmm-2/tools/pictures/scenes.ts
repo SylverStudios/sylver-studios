@@ -339,8 +339,15 @@ export const SCENES = {
   },
   "phone-half": drafting("A post on his phone, half typed", 60),
   "phone-ready": drafting("A post that has just become long enough to send", 140),
-  "phone-typed-on": drafting("He has typed on, toward the first exclamation mark", 163),
-  "phone-loudest": drafting("A post with all three exclamation marks", 350),
+  "phone-held": {
+    ...drafting("He has clicked on with a finished post, and it waits to be sent", 139),
+    async steps(game) {
+      await start(game);
+      await game.press("Space", 12);
+      await game.play(2);
+    },
+    shows: ({ state }) => state.mechanics["posting"]?.["typed"] === 140,
+  },
   "phone-truth": drafting("A post on Truth Social, half typed", 60, { era: "second-term" }),
   "phone-tip": {
     ...drafting("What his phone says while he types", 60),
@@ -351,7 +358,7 @@ export const SCENES = {
     },
   },
   "phone-tip-ready": {
-    ...drafting("What his phone says once the post can be sent", 163),
+    ...drafting("What his phone says once the post can be sent", 140),
     async steps(game) {
       await start(game);
       const { x, y } = game.spots.trump;

@@ -8,7 +8,6 @@ import { Spring } from "../../juice/spring.ts";
 import type { Rect } from "../../layout.ts";
 import type { Brand } from "./card.ts";
 import { drawCount, drawMoon, STRIP } from "./count.ts";
-import type { Count } from "./count.ts";
 import { lay, typedSoFar } from "./draft.ts";
 import type { Laid, Print } from "./draft.ts";
 import type { Spot } from "./spot.ts";
@@ -45,9 +44,10 @@ export interface Face {
   text: string;
   /** How much of it he has typed, from 0 to 1. */
   progress: number;
-  count: Count;
-  /** Null until it can be sent. Then with this many exclamation marks. */
-  send: number | null;
+  /** The letters of it he has typed, as the count says. */
+  typed: number;
+  /** It can be sent. */
+  ready: boolean;
   /** Everybody is reading the last one. */
   frenzy: boolean;
   /** He has no account to post from. */
@@ -135,8 +135,8 @@ export class Phone {
 
   update(deltaMs: number, face: Face): void {
     this.time += deltaMs;
-    const { progress, send, frenzy, banned, waits } = face;
-    const nervous = frenzy || send !== null ? 1 : Math.max(0, progress - 0.7) / 0.3;
+    const { progress, ready, frenzy, banned, waits } = face;
+    const nervous = frenzy || ready ? 1 : Math.max(0, progress - 0.7) / 0.3;
     const still = this.calm() || banned || waits;
     const shiver = still ? 0 : Math.round(Math.sin(this.time * 0.05) * 1.4 * nervous);
     const { x, y } = this.middle;
@@ -153,12 +153,11 @@ export class Phone {
     return this.area.narrow;
   }
 
-  /** It takes a second line for the exclamation marks where there is no room beside the word. */
-  private buttonFor(send: number | null): number {
-    return this.narrow ? (send ? SMALL_BUTTON + SMALL_PRINT.lead : SMALL_BUTTON) : BUTTON;
+  private get button(): number {
+    return this.narrow ? SMALL_BUTTON : BUTTON;
   }
 
-  private drawBody({ brand, send, frenzy, banned, asleep, count, night }: Face): void {
+  private drawBody({ brand, ready, frenzy, banned, asleep, typed, night }: Face): void {
     const { width, height } = this.area;
     const left = -width / 2;
     const top = -height / 2;
@@ -185,7 +184,7 @@ export class Phone {
       this.cross();
       return;
     }
-    const hot = (send !== null && !asleep) || frenzy;
+    const hot = (ready && !asleep) || frenzy;
     box(hot && lit ? brand.color : DARK, side, 5, w, h);
     box(brand.color, side, 5, w, 1);
     if (frenzy) {
@@ -194,14 +193,14 @@ export class Phone {
     // Dark even while the rest of the screen flashes, so that it can be read.
     box(DARK, side, 6, w, STRIP);
     const margin = this.narrow ? THIN : EDGE + MARGIN - 1;
-    const at = { x: left + margin, y: top + 8, ready: send !== null && !asleep };
-    drawCount(this.body, count, at);
+    const at = { x: left + margin, y: top + 8, ready: ready && !asleep };
+    drawCount(this.body, typed, at);
     if (night) {
       drawMoon(this.body, left + width - margin, at.y);
     }
-    const button = this.buttonFor(send);
+    const button = this.button;
     const y = height - 5 - button;
-    if (send === null || asleep) {
+    if (!ready || asleep) {
       box(0x2b_34_44, side + 1, y + 1, w - 2, button - 2);
     } else {
       box(lit ? 0xff_e2_7a : PALETTE.gold, side, y, w, button);
@@ -218,7 +217,7 @@ export class Phone {
       .lineBetween(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7);
   }
 
-  private write({ text, progress, send, frenzy, banned, brand, asleep }: Face): void {
+  private write({ text, progress, ready, frenzy, banned, brand, asleep }: Face): void {
     const { width, height } = this.area;
     const writes = !frenzy && !banned;
     this.draft.setVisible(writes);
@@ -237,7 +236,7 @@ export class Phone {
     }
     const inside = {
       width: this.narrow ? width - THIN * 2 + 1 : width - (EDGE + MARGIN) * 2 + 2,
-      height: height - 9 - this.buttonFor(send) - MARGIN - STRIP,
+      height: height - 9 - this.button - MARGIN - STRIP,
     };
     const key = `${brand.name} ${inside.height} ${text}`;
     if (this.laid?.key !== key) {
@@ -256,7 +255,7 @@ export class Phone {
     const letters = Math.ceil(progress * text.length);
     const typed = typedSoFar(draft, letters, inside.height).join("\n");
     const words = draft.print.font === SMALL_PRINT.font ? inCapitals(typed) : typed;
-    const caret = this.time % 700 < 350 && send === null ? "_" : "";
+    const caret = this.time % 700 < 350 && !ready ? "_" : "";
     this.draft.setText(`${words}${caret}`);
     // After a full line there is no room for it on the screen of the phone.
     if (this.draft.width > inside.width) {
@@ -267,15 +266,13 @@ export class Phone {
       -height / 2 + 7 + STRIP,
     );
     const { narrow } = this;
-    const marks = "!".repeat(send ?? 0);
-    const post = narrow && marks !== "" ? `POST\n${marks}` : `POST${marks}`;
     this.label
       .setFont(narrow ? SMALL_PRINT.font : "label", narrow ? SMALL_PRINT.size : FONT_SIZE.label)
-      .setText(post)
-      .setTint(send === null || asleep ? 0x6b_76_88 : 0xff_ff_ff);
+      .setText("POST")
+      .setTint(!ready || asleep ? 0x6b_76_88 : 0xff_ff_ff);
     // Whole pixels from the corner, or these small letters lose their middles.
     const { width: wide, height: tall } = this.label;
-    const button = this.buttonFor(send);
+    const button = this.button;
     this.label.setPosition(
       Math.round((width - wide) / 2) - width / 2,
       height / 2 - 5 - button + Math.round((button - tall) / 2) + Number(narrow),

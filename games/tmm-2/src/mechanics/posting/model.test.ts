@@ -7,20 +7,7 @@ import type { GameEvent } from "../../economy/mechanic.ts";
 import { install } from "../../economy/mechanics.ts";
 import { works } from "../works/model.ts";
 import { object } from "valibot";
-import {
-  FRENZY,
-  frenzy,
-  FULL,
-  goal,
-  MARK_PAYS,
-  marks,
-  MOST_MARKS,
-  nextPost,
-  PER_MARK,
-  post,
-  postedAtNight,
-  posting,
-} from "./model.ts";
+import { FRENZY, frenzy, FULL, nextPost, post, postedAtNight, posting } from "./model.ts";
 import type { Post } from "./model.ts";
 import posts from "./posts.json";
 
@@ -51,21 +38,16 @@ describe("the meter", () => {
     expect(post(click(during("apprentice", FULL - 1)), NOON)).not.toBeNull();
   });
 
-  it("adds exclamation marks if he keeps typing, up to three", () => {
-    expect(marks(during("apprentice", FULL + PER_MARK - 1))).toBe(0);
-    expect(marks(during("apprentice", FULL + PER_MARK))).toBe(1);
-    const shouting = clicks(during("exile", FULL), 500);
-    expect(marks(shouting)).toBe(MOST_MARKS);
-    expect(frenzy(post(shouting, NOON)!)?.multiplier).toBe(
-      FRENZY.multiplier + MARK_PAYS * MOST_MARKS,
-    );
+  it("holds a full post until it is sent, however long he clicks", () => {
+    const full = clicks(during("exile", FULL - 1), 100);
+    expect(posting.of(full)).toMatchObject({ typed: FULL, posts: 0 });
+    expect(click(full).cash).toBeGreaterThan(full.cash);
   });
-});
 
-describe("the count", () => {
-  it("is toward a post, and then toward the next exclamation mark", () => {
-    const goals = [0, 140, 141, 210, 211, 281, 350].map((typed) => goal(during("exile", typed)));
-    expect(goals).toEqual([140, 140, 210, 210, 280, 350, 350]);
+  it("pays no more for a longer draft from an older game", () => {
+    const sent = post(during("exile", 350), NOON)!;
+    expect(frenzy(sent)?.multiplier).toBe(FRENZY.multiplier);
+    expect(posting.of(sent).typed).toBe(0);
   });
 });
 
@@ -89,7 +71,7 @@ describe("a post", () => {
     expect([23, 0, 4, 5].map(pays)).toEqual([2.5, 5, 5, 2.5]);
   });
 
-  it("tells the other mechanics, louder for more exclamation marks", () => {
+  it("tells the other mechanics", () => {
     const heard: Array<GameEvent> = [];
     const uninstall = install(
       defineMechanic(defineSlot("ear", {}, object({})), {
@@ -101,7 +83,7 @@ describe("a post", () => {
       }),
     );
     post(during("apprentice", FULL), NOON);
-    post(during("first-term", FULL + PER_MARK), NOON);
+    post(during("first-term", FULL), NOON);
     uninstall();
     expect(heard).toEqual([{ type: "mechanic", from: "posting", what: "posted" }]);
   });

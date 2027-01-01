@@ -20,15 +20,8 @@ export interface Post {
   likes?: number;
 }
 
-/** What fits in a tweet, as it was when he learned to type. */
+/** What fits in a tweet, as it was when he learned to type. He types no further, and it waits until it is sent. */
 export const FULL = 140;
-/**
- * Every this many more adds an exclamation mark, and this much to the multiplier. Waiting for one
- * pays about as well as posting at once, so it depends on what else is going on.
- */
-export const PER_MARK = 70;
-export const MARK_PAYS = 0.5;
-export const MOST_MARKS = 3;
 /** Posts sent while the rest of the country sleeps pay this much better. */
 export const NIGHT = { from: 0, until: 5, bonus: 2 };
 /** What he really posted while they were counting the votes of 2020. */
@@ -56,21 +49,9 @@ export const postedAtNight = ({ posted }: Post): boolean => isNight(Number(poste
 export const isReady = (state: GameState): boolean =>
   posting.of(state).typed >= FULL && !isResting(state);
 
-export function marks(state: GameState): number {
-  const extra = Math.floor((posting.of(state).typed - FULL) / PER_MARK);
-  return Math.min(MOST_MARKS, Math.max(0, extra));
-}
-
-/** How many letters he is typing toward: a post, and after that its next exclamation mark. */
-export function goal(state: GameState): number {
-  const more = Math.ceil((posting.of(state).typed - FULL) / PER_MARK);
-  return FULL + PER_MARK * Math.min(MOST_MARKS, Math.max(0, more));
-}
-
 /** What the frenzy multiplies everything by if he posts now. */
-export function strength(state: GameState, hour: number): number {
-  return (FRENZY.multiplier + MARK_PAYS * marks(state)) * (isNight(hour) ? NIGHT.bonus : 1);
-}
+export const strength = (hour: number): number =>
+  FRENZY.multiplier * (isNight(hour) ? NIGHT.bonus : 1);
 
 function postsOf(state: GameState): ReadonlyArray<Post> {
   return posts.filter((post) => post.era === state.era);
@@ -118,7 +99,7 @@ export function post(state: GameState, hour: number): GameState | null {
     posts: sent + 1,
     nightPosts: nightPosts + (isNight(hour) ? 1 : 0),
     seen: [...(ranOut ? seen.filter((each) => !mine.includes(each)) : seen), url],
-    pays: strength(state, hour),
+    pays: strength(hour),
     left: FRENZY.seconds,
   });
   return emit(sentNow, {
@@ -141,9 +122,8 @@ export default defineMechanic(posting, {
     if (type !== "click" || isResting(state)) {
       return state;
     }
-    const most = FULL + PER_MARK * MOST_MARKS;
     const { typed } = posting.of(state);
-    return posting.put(state, { typed: Math.min(most, typed + perClick(state)) });
+    return posting.put(state, { typed: Math.min(FULL, typed + perClick(state)) });
   },
   advance(state, seconds) {
     const { left } = posting.of(state);

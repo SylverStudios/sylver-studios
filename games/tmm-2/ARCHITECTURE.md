@@ -58,9 +58,9 @@ While `stage` is "alpha" the settings page also has PLAYTEST: SWITCH ERAS. See "
 
 `src/mechanics/posting`, from The Apprentice on. Every click types a letter of something he really posted (`posts.json`), and sending it starts a frenzy.
 
-- **The numbers** are in `model.ts` and `slot.ts`: `FULL` letters make a post, `PER_MARK` more add an exclamation mark, `FRENZY` is what it pays and for how long, and `NIGHT` doubles it.
+- **The numbers** are in `model.ts` and `slot.ts`: `FULL` letters make a post, `FRENZY` is what it pays and for how long, and `NIGHT` doubles it.
 - **The frenzy** is in the slot and not in `effects`, because a card holds it up along with the draft. `running` in `buffs.ts` lists it with the others, and `PLACES` has one place more than cards can fill.
-- **The count** (`count.ts`) is along the top of the screen: 60/140 until it can be sent, and then, in gold, toward the next exclamation mark, as 163/210. `goal` in `model.ts` says toward what. The moon is beside it at night.
+- **The count** (`count.ts`) is along the top of the screen: 60/140 while he types. A full post is 140/140 in gold and waits until the player sends it. Clicks pay as always then, and type nothing. The moon is beside it at night.
 - **The draft** is under it. `draft.ts` prints the whole post as large as fits, so that a full screen can be sent, and there is no bar. A word is broken only if it is wider than the screen.
 - **Where the phone is** is in `spot.ts`: over his hair, or beside his head and behind him. With hardly any room it stands in front of the edge of his hair, clear of his eye, and uses the letters in `small-print.ts`. Buffs keep clear of it, and money in the air passes on its right (`keepRightOf`).
 - **The post** lands on the map, leaves by itself, and is in RECEIPTS under POSTED as `post/<number>`. It is not one of the moments and has no MORE.

@@ -9,12 +9,9 @@ import {
   isBanned,
   isNight,
   isReady,
-  marks,
-  MOST_MARKS,
   NIGHT,
   nextPost,
   onTruthSocial,
-  PER_MARK,
   postedAtNight,
   posting,
   strength,
@@ -58,7 +55,7 @@ export const counted = ({ reposts, likes }: Post): string =>
 
 /** What posting it would add to what he makes in a second. */
 const brings = (state: GameState, hour: number): string =>
-  shortMoney(rates(state).perSecond * (strength(state, hour) - 1));
+  shortMoney(rates(state).perSecond * (strength(hour) - 1));
 
 /** What the phone says when you ask it. */
 export function phoneTip(state: GameState, hour: number): Tip {
@@ -80,16 +77,10 @@ export function phoneTip(state: GameState, hour: number): Tip {
   const night = isNight(hour)
     ? ` It is after midnight, so it pays double.${alsoAtNight}`
     : ` Between midnight and ${NIGHT.until} a.m. a post pays double.`;
-  const { typed } = posting.of(state);
   if (isReady(state)) {
-    const next = FULL + PER_MARK * (marks(state) + 1);
-    const more =
-      marks(state) < MOST_MARKS
-        ? ` At ${next} letters it gets an exclamation mark, and pays more: ${next - typed} to go.`
-        : " There is no room for another exclamation mark.";
     return {
       title: "Ready to post",
-      body: `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${more}${night}`,
+      body: `It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
     };
   }
   const speed = onTruthSocial(state)
@@ -97,6 +88,6 @@ export function phoneTip(state: GameState, hour: number): Tip {
     : "It types as you click yourself.";
   return {
     title: onTruthSocial(state) ? "Truth Social" : "Your phone",
-    body: `${speed} At ${FULL} letters you can post it: ${Math.max(0, FULL - typed)} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
+    body: `${speed} At ${FULL} letters you can post it: ${Math.max(0, FULL - posting.of(state).typed)} to go. It brings you ${brings(state, hour)} more a second for ${FRENZY.seconds} seconds.${night}`,
   };
 }

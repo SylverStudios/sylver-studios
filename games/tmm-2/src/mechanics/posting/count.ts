@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
+import { FULL } from "./model.ts";
 
 /** As tall as its strip of the screen has room for, and narrow, so that seven fit beside the moon on any phone. Each row is one digit, as in `small-print.ts`. */
 const DIGITS = new Map(
@@ -22,24 +23,18 @@ const ADVANCE = 4;
 const MOON = ["..##.", ".##..", "##...", "##...", "##...", ".##.#", "..##."];
 /** The strip along the top of the screen that it has to itself, and the draft begins under it. */
 export const STRIP = 12;
-const COLORS = { typed: 0xff_ff_ff, goal: 0x8e_9a_ad, ready: PALETTE.gold };
-
-/** How many letters he has typed, and how many he is typing toward. */
-export interface Count {
-  typed: number;
-  goal: number;
-}
+const COLORS = { typed: 0xff_ff_ff, full: 0x8e_9a_ad, ready: PALETTE.gold };
 
 /** "60/140", with its left top corner there. All gold once the post can be sent. */
 export function drawCount(
   to: Phaser.GameObjects.Graphics,
-  { typed, goal }: Count,
+  typed: number,
   { x, y, ready }: { x: number; y: number; ready: boolean },
 ): void {
   const digits = `${typed}`.length;
-  Array.from(`${typed}/${goal}`).forEach((sign, i) => {
+  Array.from(`${typed}/${FULL}`).forEach((sign, i) => {
     const rows = DIGITS.get(sign) ?? "";
-    to.fillStyle(ready ? COLORS.ready : i < digits ? COLORS.typed : COLORS.goal);
+    to.fillStyle(ready ? COLORS.ready : i < digits ? COLORS.typed : COLORS.full);
     Array.from(rows).forEach((row, down) => {
       for (let dot = 0; dot < 3; dot++) {
         if (Number(row) & (4 >> dot)) {
