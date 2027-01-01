@@ -3073,10 +3073,23 @@
     "name": "The Fund",
     "place": "Palm Beach",
     "year": "2021",
-    "text": "People gave it money to save America. It paid your lawyers, and it paid Melania's dress designer for \"strategy consulting.\"",
+    "what": "Save America, the political fund that paid your lawyers.",
+    "text": "Your supporters gave to Save America, the fund that you set up after the 2020 election. It paid your lawyers. It also paid your wife Melania's stylist at least $132,000 for \"Strategy Consulting.\"",
+    "story": [
+      "Save America is a political action committee. Much of its money came from small donors, and by February 2022 it said that it had $122 million. CNN called it \"the main fundraising vehicle for Trump's political operation immediately after he left the White House in 2021.\"",
+      "It is a \"leadership PAC.\" Such a fund may not spend directly on its owner's campaign, and the rules on what else it may pay for are, in the words of The New York Times, \"dizzying and somewhat in dispute.\" From 2022 it paid lawyers: yours, and those of your sons, your aides and your employees, in the investigations and trials that followed you out of office.",
+      "In the first six months of 2023 more than 70 percent of what it spent, some $21 million, went on legal bills, to more than three dozen law firms. It began that July with $3.6 million. It had earlier given $60 million to a super PAC that supported you, and it asked for the money back.",
+      "Over the whole of 2023 your political committees spent more than $50 million on lawyers. The Times wrote that the fund \"allowed Mr. Trump to have his small donors pay for his legal expenses, rather than paying for them himself.\" It paid for other things too: staff, your political travel and gifts to other candidates.",
+      "One of the other things was Hervé Pierre Braillard, a fashion designer. The fund's report for 2022 shows eight payments to him, of $18,000 and $6,000, each marked \"Strategy Consulting.\" Fox News called him Melania's stylist and \"former hairdresser,\" and said that another count put the payments at $152,500. His spokesman called him \"a world-renowned artist\" whose \"expertise is utilized for special projects and events.\""
+    ],
     "date": "2023-07-31",
     "source": "https://www.cnn.com/2023/07/31/politics/trump-operation-spending-legal-troubles",
     "second_source": "https://www.foxnews.com/politics/trump-political-pac-paid-melanias-hair-stylist-least-132k-strategy-consulting",
+    "sources": [
+      "https://www.nytimes.com/2023/06/25/us/politics/trump-donations-legal-fees.html",
+      "https://abcnews.com/US/trump-spent-50m-pac-super-pac-money-legal/story?id=106843612",
+      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees"
+    ],
     "art": "fund",
     "at": {
       "x": 291,
@@ -3092,10 +3105,20 @@
     "name": "The Blog",
     "place": "America",
     "year": "2021",
-    "text": "You started a blog. More people went to a website for finding pets, so you closed it after 29 days.",
+    "what": "A blog on your website, started after Twitter banned you.",
+    "text": "Banned from Twitter, where you had more than 88 million followers, you started a blog in 2021. It drew fewer readers than a site for adopting pets. You closed it after 29 days.",
+    "story": [
+      "After the attack on the Capitol on January 6, 2021 you were banned from Twitter, and from Facebook, where you had 35 million followers. Your advisers let it be known that you would start a platform of your own.",
+      "What came, on May 4, was a page on your website called \"From the Desk of Donald J. Trump.\" It was announced with a trailer in the style of an action film: \"In a time of silence and lies, a beacon of freedom arises.\" It was a list of your statements, with no place for comments.",
+      "Late in May The Washington Post looked at the numbers. The site was drawing fewer people than Petfinder, a service for adopting pets, and Delish, a recipe site. Three days later you put out a statement that your \"very basic site\" had \"received 36.7 million views over the past month alone,\" and that it was \"not a 'platform.'\" The figure was your own, for the whole website and not for the blog. Nobody else has confirmed it.",
+      "On Tuesday, June 1 you ordered it closed. By the Post's account you were upset by the reports of its \"measly readership\" and did not like being mocked. On its last day its posts were shared or commented on, on Facebook and Twitter, 1,500 times. Your spokesman Jason Miller said that it \"was just auxiliary to the broader efforts we have and are working on,\" and that it \"will not be returning.\""
+    ],
     "date": "2021-06-02",
     "source": "https://www.seattletimes.com/nation-world/trump-ends-blog-after-29-days-infuriated-by-measly-readership/",
     "second_source": "https://abc7chicago.com/post/trump-blog-jason-miller-website-45office-from-the-desk-of-donald-j/10733582/",
+    "sources": [
+      "https://www.forbes.com/sites/markjoyella/2021/05/29/ari-melber-trumps-blog-a-colossal-failure-less-traffic-than-petfinder/"
+    ],
     "art": "the-blog",
     "at": {
       "x": 78,
@@ -3111,10 +3134,17 @@
     "name": "The Offical Card",
     "place": "America",
     "year": "2021",
-    "text": "You asked your fans to carry a gold and red card with your name on it. One design said \"Trump Offical Card.\"",
+    "what": "A card in red and gold for your supporters to carry.",
+    "text": "In August 2021 your fund emailed supporters four designs for a card to carry as \"a sign of your dedicated support.\" Three said \"Official Trump Card.\" The fourth said \"Trump Offical Card.\"",
+    "story": [
+      "On Wednesday, August 4, 2021 your fund, Save America, sent its supporters two emails about \"OFFICIAL TRUMP CARDS.\" The four designs were each in deep red and gold, each with your signature and a place for the supporter's name and a number. They looked something like credit cards. The supporters were asked to vote for one.",
+      "One email was in your voice: \"The card you select will be carried by Patriots all around the Country. They will be a sign of your dedicated support to our movement to SAVE AMERICA, and I'm putting my full trust in you.\" It ended: \"I'll look for your response first thing tomorrow, Friend. Will I see it?\" The other said that your team had shown you the four in your Florida office, and that you had said: \"These are BEAUTIFUL. We should let the American People decide - they ALWAYS know best!\"",
+      "The misspelled design was the one with the flag. A click on a design led to a page that said \"RESPONSE RECORDED!\" and then to a form for giving money. The emails did not say what the card was for, how to get one, or when."
+    ],
     "date": "2021-08-04",
     "source": "https://thehill.com/homenews/campaign/566623-trump-encourages-supporters-to-buy-misspelled-trump-offical-card/",
     "second_source": "https://www.newsweek.com/fact-check-donald-trump-supporters-carry-trump-cards-1616443",
+    "sources": [],
     "art": "offical-card",
     "at": {
       "x": 114,
@@ -3130,10 +3160,18 @@
     "name": "Cullman",
     "place": "Alabama",
     "year": "2021",
-    "text": "You brought your man for the Senate on stage, and the crowd booed him. Later you called him \"woke\" and dropped him.",
+    "what": "A rally in Cullman, Alabama, with your candidate for the Senate.",
+    "text": "Mo Brooks, your candidate for the Senate in Alabama, told your rally in 2021 to put the 2020 election behind it. The crowd booed. Seven months later you called him \"woke\" and dropped him.",
+    "story": [
+      "Brooks was a congressman from Alabama and one of your most loyal men. CNN called him \"the first Republican congressman to vote against certifying the 2020 election results,\" and he spoke at the rally outside the White House on January 6, 2021. That year he ran for the Senate seat of Richard Shelby, who was retiring, and you endorsed him.",
+      "The rally was in Cullman on August 21, 2021. Brooks told the crowd that they should look beyond the last election: \"Put that behind you, put that behind you.\" The crowd booed him loudly. For seven months nothing came of it.",
+      "Then the polls showed Brooks far behind, in third place. On Wednesday, March 23, 2022 you withdrew the endorsement. Your statement said that he \"made a horrible mistake recently when he went 'woke' and stated, referring to the 2020 Presidential Election Scam, 'Put that behind you, put that behind you.'\" The mistake was seven months old.",
+      "Brooks answered the same day. He said that you had asked him, more than once and after September 1, 2021, \"to rescind the 2020 elections, immediately remove Joe Biden from the White House, immediately put President Trump back in the White House, and hold a new special election for the presidency.\" He said that he had told you that neither the Constitution nor the law allowed it."
+    ],
     "date": "2021-08-21",
     "source": "https://www.cnbc.com/2022/03/23/trump-withdraws-mo-brooks-endorsement-in-alabama-senate-race.html",
     "second_source": "https://www.cnn.com/2022/03/23/politics/donald-trump-endorsement-mo-brooks",
+    "sources": [],
     "art": "cullman",
     "at": {
       "x": 190,
@@ -3149,10 +3187,17 @@
     "name": "The Photo Book",
     "place": "America",
     "year": "2021",
-    "text": "It cost $75. You chose the pictures of yourself and wrote the captions. It took in $20 million in two months.",
+    "what": "A $75 book of photographs of your presidency.",
+    "text": "Former presidents usually write a memoir. Yours was a $75 book of about 300 photographs of your presidency, with captions by you. It grossed $20 million in under two months, CNN reported.",
+    "story": [
+      "\"Our Journey Together\" went on sale in late November 2021. It cost about $75, or $230 with your signature. It was published by Winning Team Publishing, a company founded that fall to publish it. One of its two founders was your son Donald Trump Jr. The other, Sergio Gor, said that the first printing was of 200,000 copies and that 300,000 more had been ordered.",
+      "You wrote every caption yourself, some of them in your own hand, in thick black marker. One reads: \"Attempting to listen to crazy Nancy Pelosi in the Oval Office – such natural disagreement.\" Another, beside the British prime minister: \"Boris is one of a kind!\"",
+      "The $20 million is gross sales, by the account of two people familiar with the publishing of the book. It is not what you were paid. CNN reported that the deal included an advance of several million dollars for you."
+    ],
     "date": "2021-12-07",
     "source": "https://www.cnn.com/2022/02/07/politics/donald-trump-coffee-table-book",
     "second_source": "https://www.axios.com/2021/11/19/trump-book-coffee-table",
+    "sources": [],
     "art": "photo-book",
     "at": {
       "x": 147,
@@ -3168,10 +3213,19 @@
     "name": "The History Tour",
     "place": "Texas",
     "year": "2021",
-    "text": "You and Bill O'Reilly toured arenas to talk about you. In Florida they closed the top level. Then you came to Texas.",
+    "what": "A tour of four sports arenas with Bill O'Reilly.",
+    "text": "In 2021 you and Bill O'Reilly, the former Fox News host, toured four sports arenas to talk about your presidency. The top level was closed in Florida, and the upper sections in Houston.",
+    "story": [
+      "It was called \"The History Tour.\" The two of you sat on a stage and talked about your presidency, the 2020 election and January 6. The cheapest ticket was $106. A \"VIP Meet & Greet\" ticket was $7,500. Politico had reported in July that the tickets were selling slowly.",
+      "The first night was December 11 in Sunrise, Florida, in the arena of the Florida Panthers. The South Florida Sun Sentinel wrote: \"Many seats remained empty in the cavernous arena. The top level was closed and ticket buyers were 'upgraded' to the lower bowl.\" The next night, in Orlando, 5,406 tickets were sold for an arena listed at 8,700, and again people were moved down.",
+      "The last two nights were in Texas: Houston on Saturday, December 18, where the upper sections were blocked off, and Dallas on Sunday. After Dallas you put out a statement, with a photograph in which the arena looked full: \"Lots of energy and enthusiasm!\" A reporter for Rolling Stone moved from the cheap seats to a center row that was \"half-empty.\"",
+      "The crowds did not like everything. When O'Reilly said that both of you had had booster shots of the Covid vaccine, they booed. When you said that you liked Barack Obama, they booed again.",
+      "In Sunrise you said of January 6, 2021, the day of the attack on the Capitol: \"There was love in the air.\""
+    ],
     "date": "2021-12-18",
     "source": "https://www.businessinsider.com/donald-trump-bill-oreilly-tour-empty-seats-orlando-panthers-2021-12",
     "second_source": "https://www.newsweek.com/donald-trump-bill-oreilly-history-tour-over-1661025",
+    "sources": [],
     "art": "history-tour",
     "at": {
       "x": 163,
@@ -3187,10 +3241,21 @@
     "name": "Truth Social",
     "place": "America",
     "year": "2022",
-    "text": "You built a Twitter of your own. On the first day a reporter tried to join, and was number 401,477 in the line.",
+    "what": "Your own social network, after Twitter banned you.",
+    "text": "Your own social network, opened in 2022 after Twitter banned you. Most who signed up on the first day were told: \"We love you, and you're not just another number to us. But your waitlist number is below.\"",
+    "story": [
+      "Twitter, Facebook and YouTube banned you in January 2021, after the attack on the Capitol. That October you announced a network of your own, Truth Social, to be run by the Trump Media & Technology Group. Its chief executive was Devin Nunes, who left Congress for the job. On it a post is a \"truth\" and a repost is a \"retruth.\"",
+      "People who looked at the test version that October found that it was built on Mastodon, with the look changed. Mastodon is free software. Anybody may use it, on one condition: a service that runs it must publish its own version of the code. Truth Social's terms said the opposite, that \"all source code\" was its own \"proprietary property,\" and Mastodon was mentioned nowhere.",
+      "On October 26, 2021 Mastodon sent a formal letter to Truth Social's chief legal officer asking that the code be published. It gave the company 30 days, after which its license would be revoked. Mastodon's founder, Eugen Rochko, wrote that \"of course we would prefer if people so antithetical to our values did not use and benefit from our labour,\" but that free software means not choosing who uses it.",
+      "The app came out for the iPhone on Monday, February 21, 2022, and went to the top of the App Store's list of free apps. Most people who signed up could not get in. The message began: \"Thank you for joining! Due to massive demand, we have placed you on our waitlist.\" Others saw only \"Something went wrong. Please try again.\" A reporter for the New York Post who tried the next morning was number 387,392. Nunes said that the service would be \"fully operational\" by the end of March."
+    ],
     "date": "2022-02-21",
     "source": "https://edition.cnn.com/2022/02/22/politics/donald-trump-truth-social-media-app",
     "second_source": "https://nypost.com/2022/02/22/donald-trumps-truth-social-launches-with-long-iphone-waitlist/",
+    "sources": [
+      "https://blog.joinmastodon.org/2021/10/trumps-new-social-media-platform-found-using-mastodon-code/",
+      "https://techcrunch.com/2021/10/29/mastodon-issues-30-day-ultimatum-to-trumps-social-network-over-misuse-of-its-code/"
+    ],
     "art": "truth-social",
     "at": {
       "x": 267,
@@ -3206,10 +3271,19 @@
     "name": "Selma",
     "place": "North Carolina",
     "year": "2022",
-    "text": "You told the crowd, \"I think I'm the most honest human being, perhaps, that God ever created.\"",
+    "what": "A rally in Selma, North Carolina, for Republican candidates.",
+    "text": "You told a rally in North Carolina in 2022: \"I think I'm the most honest human being, perhaps, that God ever created.\" Two days earlier New York's attorney general had asked a court to hold you in contempt.",
+    "story": [
+      "The rally was on Saturday, April 9, 2022, for Republican candidates in the state, among them Ted Budd, who was running for the Senate, and Representative Madison Cawthorn. You were under several investigations at the time, of your taxes, of your company and of your attempt to overturn the 2020 election.",
+      "You told the crowd what a friend had said to you, by your own account: \"You know, you've been investigated years and years, millions and millions of pages of documents, they found nothing. You are the cleanest on Earth when you think about it.\" You added: \"I've got to be the cleanest sheriff.\" Then came the most honest human being. The crowd laughed, and you said: \"Perhaps.\"",
+      "You also said that the Democrats had investigated you more than Billy the Kid, Jesse James and Al Capone combined.",
+      "Two days before, on Thursday, April 7, the attorney general of New York had asked a court to hold you in contempt, and to fine you $10,000 a day, for not handing over documents that a judge had ordered you to produce by March 31. Her lawyers called your answer \"simply more delay and obfuscation.\"",
+      "Business Insider set your line beside The Washington Post's count: 30,573 false or misleading claims in your four years as president."
+    ],
     "date": "2022-04-09",
     "source": "https://nypost.com/2022/04/12/donald-trump-says-he-is-perhaps-the-most-honest-human-ever/",
     "second_source": "https://www.businessinsider.com/north-carolina-selma-rally-trump-most-honest-human-god-created-2022-4",
+    "sources": [],
     "art": "selma",
     "at": {
       "x": 250,
@@ -3225,10 +3299,18 @@
     "name": "Greenwood",
     "place": "Nebraska",
     "year": "2022",
-    "text": "You had endorsed J.D. Vance in Ohio, who was running against Josh Mandel. You told Nebraska about \"J.D. Mandel.\"",
+    "what": "A rally at a speedway in Greenwood, Nebraska.",
+    "text": "You had endorsed J.D. Vance for the Senate in Ohio, against Josh Mandel. At a rally in Nebraska in 2022 you boasted of acing a cognitive test, then called your man \"JD Mandel.\"",
+    "story": [
+      "In the spring of 2022 the Republicans of Ohio were choosing a candidate for the Senate. The primary was on Tuesday, May 3. J.D. Vance was running against Josh Mandel and Mike Gibbons, and you had endorsed Vance.",
+      "On Sunday, May 1 you held a rally at a speedway in Greenwood, Nebraska, for Charles Herbster, a candidate for governor. You showed the crowd a clip of President Biden stumbling over a word, and said that he should take a cognitive test and publish the result. Biden has spoken openly about his stutter. Of your own test you said: \"I aced it. Every question right. One person said 'I've never seen anybody ace it before.'\"",
+      "Then you listed the people you had endorsed: \"You know, we've endorsed Dr. Oz, we've endorsed JP, right? JD Mandel, and he's doing great. They're all doing good.\"",
+      "You had joined the first name of your candidate to the last name of the man your candidate was running against."
+    ],
     "date": "2022-05-01",
     "source": "https://thehill.com/blogs/blog-briefing-room/news/campaigns/3473563-trump-fumbles-jd-vances-name-at-rally/",
     "second_source": "https://www.newsweek.com/trump-touts-perfect-cognitive-test-then-misspeaks-endorsing-jd-mandel-1702540",
+    "sources": [],
     "art": "greenwood",
     "at": {
       "x": 172,
@@ -3244,10 +3326,18 @@
     "name": "Casper",
     "place": "Wyoming",
     "year": "2022",
-    "text": "You flew to Wyoming to get rid of Liz Cheney. She had won three times by a landslide. She lost by 37 points.",
+    "what": "A rally in Casper, Wyoming, against Congresswoman Liz Cheney.",
+    "text": "Liz Cheney, Wyoming's Republican congresswoman, voted with you more than 90 percent of the time, then voted to impeach you. In 2022 you held a rally in Casper against her. She lost by about 37 points.",
+    "story": [
+      "Cheney, the daughter of the former vice president Dick Cheney, held Wyoming's only seat in the House of Representatives. She was elected in 2016, the year you were. In January 2021 she was one of ten House Republicans who voted to impeach you over the attack on the Capitol, and she became one of your fiercest critics.",
+      "You endorsed a challenger, Harriet Hageman, a lawyer who had once opposed you and now called you \"the greatest president of my lifetime.\" On May 28, 2022 you flew to Casper and spoke for an hour and a half to several thousand people. \"Over the next six months the people of Wyoming are going to vote to dump your RINO Congresswoman Liz Cheney,\" you said. RINO means \"Republican in name only.\" You called her a \"warmonger.\" The crowd booed at her name.",
+      "Cheney had won each of her three elections by a landslide. In the primary of 2020 she took 73 percent. On August 16, 2022 she lost to Hageman by about 37 points. Wyoming had given you 70 percent in 2020, your widest margin anywhere.",
+      "She said that night: \"Two years ago, I won this primary with 73 per cent of the vote. I could've done so again. The path was clear. But it would've required that I went along with president Trump's lie about the 2020 election.\""
+    ],
     "date": "2022-05-28",
     "source": "https://www.wyomingpublicmedia.org/politics-government/2022-05-31/trump-reiterates-support-for-hageman-slams-cheney-at-save-america-rally-in-casper",
     "second_source": "https://www.abc.net.au/news/2022-08-18/liz-cheney-took-on-trump-and-lost-her-wyoming-seat/101336878",
+    "sources": [],
     "art": "casper",
     "at": {
       "x": 129,
@@ -3263,10 +3353,18 @@
     "name": "Anchorage",
     "place": "Alaska",
     "year": "2022",
-    "text": "You flew to Alaska for Sarah Palin and two others. Palin lost, and a Democrat won.",
+    "what": "A rally in Anchorage, Alaska, for three Republican candidates.",
+    "text": "In 2022 you flew to Alaska to campaign against its Republican senator, Lisa Murkowski, and for Sarah Palin, who was running for the House. Murkowski won. Palin lost to a Democrat, twice.",
+    "story": [
+      "Murkowski had voted against you at your impeachment trial, after the attack on the Capitol. You promised to come to Alaska and campaign against her. In 2020 you had already said of her seat: \"Get any candidate ready, good or bad, I don't care, I'm endorsing. If you have a pulse, I'm with you!\"",
+      "On Saturday, July 9, 2022 you came. You spoke for 90 minutes in an arena in Anchorage to almost 5,100 people. The rally was for three candidates: Kelly Tshibaka, who was running against Murkowski; Sarah Palin, the former governor and candidate for vice president in 2008, who was running for Alaska's one seat in the House; and Governor Mike Dunleavy, who was not there. A spokesman said that the governor was out of the state on official business. When you praised him, some of the crowd booed.",
+      "Of Murkowski you said: \"She voted to impeach me. And I did more for this state than any president in history.\" You went on, \"And that piece of,\" stopped, and mouthed the word \"garbage.\"",
+      "Palin lost twice in three months to Mary Peltola, a Democrat. In the special election in August Peltola won by three points. In November she won again, 55 percent to 45. The seat had been Republican for nearly five decades, in a state that you had won by ten points. Murkowski beat Tshibaka by more than seven points."
+    ],
     "date": "2022-07-09",
     "source": "https://alaskapublic.org/news/2022-07-10/trump-rallies-alaska-faithful-against-murkowski-for-tshibaka-and-palin",
     "second_source": "https://www.bbc.com/news/world-us-canada-63738895",
+    "sources": [],
     "art": "anchorage",
     "at": {
       "x": 89,
@@ -3283,10 +3381,22 @@
     "name": "The Saudi Tour",
     "place": "Bedminster",
     "year": "2022",
-    "text": "The Saudis started a golf tour and played it on your courses. You told the best players in the world to \"take the money now.\"",
+    "what": "A golf tour paid for by Saudi Arabia, on your courses.",
+    "text": "A professional golf tour paid for by Saudi Arabia's sovereign wealth fund. In 2022 it played two of its eight tournaments at your clubs. You told golfers who had not joined to \"take the money now.\"",
+    "story": [
+      "The tour is LIV Golf. It began in 2022 and drew players away from the PGA Tour with very large payments. Critics called it \"sportswashing\" for a government accused of many abuses of human rights.",
+      "You had your own quarrel with golf's old powers. After the attack on the Capitol on January 6, 2021 the PGA of America took the 2022 PGA Championship away from your course at Bedminster, New Jersey. LIV came to you instead, and one of its two tournaments at your clubs that year was at Bedminster, at the end of July.",
+      "On Sunday, July 17 a group of families of the victims of September 11, 9/11 Justice, wrote to ask you to cancel it: \"The Saudi nation is largely responsible for the death of our loved ones and for the horrific attack on America. And you know it.\" One of them, Brett Eagleson, whose father died in the attacks, said: \"The former President correctly speculated in 2016 that Saudi Arabia knocked down the towers,\" and \"yet he is choosing money over America. So much for America First.\"",
+      "Your answer came the next day, on Truth Social. Golfers who stayed with the PGA, you wrote, \"will pay a big price when the inevitable MERGER with LIV comes.\" Then: \"If you don't take the money now, you will get nothing after the merger takes place, and only say how smart the original signees were.\" Forbes wrote that no merger of the two tours had been proposed when you called it inevitable.",
+      "The tour kept coming. In 2023 it played three tournaments on your courses, more than on any other brand's. In April 2024 it was at Doral, your resort near Miami, where amateurs paid more than $9,000 each to play a round beside the professionals. The reports do not say what the tour paid you. Its spokesman denied that it chose your courses as a political favor."
+    ],
     "date": "2022-07-18",
     "source": "https://www.theguardian.com/sport/2022/jul/19/donald-trump-urges-golfers-to-take-liv-money-despite-protests-from-911-groups",
     "second_source": "https://www.forbes.com/sites/dereksaul/2022/07/19/trump-urges-golfers-to-join-saudi-backed-liv-tour-take-the-money/",
+    "sources": [
+      "https://www.nytimes.com/2024/04/04/us/politics/trump-golf-saudi-arabia.html",
+      "https://truthsocial.com/@realDonaldTrump/108668385062171695"
+    ],
     "art": "saudi-golf",
     "at": {
       "x": 292,
@@ -3302,10 +3412,21 @@
     "name": "Two Erics",
     "place": "Missouri",
     "year": "2022",
-    "text": "Two men called Eric wanted to be the senator for Missouri. The night before the vote you endorsed \"ERIC.\"",
+    "what": "Your endorsement in Missouri's Republican primary for the Senate.",
+    "text": "In 2022 two of the leading Republicans for a Senate seat in Missouri were named Eric, and both wanted your endorsement. The day before the vote you endorsed \"ERIC.\"",
+    "story": [
+      "Missouri's Republicans were choosing a candidate for the Senate seat of Roy Blunt, who was retiring. More than 20 people ran. Two of the leaders were Eric Greitens, a former governor who had resigned in 2018 amid accusations that he denied, and Eric Schmitt, the state's attorney general, who led most polls. Both had worked hard for your endorsement, which mattered in a state that you had won twice by a wide margin.",
+      "The primary was on Tuesday, August 2. At 10:31 on Monday morning you posted: \"I will be Endorsing in The Great State of Missouri Republican race (Nomination) for Senate sometime today!\" That afternoon, as the reports quote it, you did: \"I trust the Great People of Missouri, on this one, to make up their own minds, much as they did when they gave me landslide victories in the 2016 and 2020 Elections, and I am therefore proud to announce that ERIC has my Complete and Total Endorsement!\"",
+      "Both men claimed it. Greitens: \"Honored to have the support of President Trump! We will MAGA!\" Schmitt: \"I'm grateful for President Trump's endorsement.\" Both said that you had telephoned them personally.",
+      "There was a third Eric on the Republican ballot: Eric McElroy, a comedian. Another candidate, Representative Vicky Hartzler, whom you had refused to endorse in July, said: \"Congrats to Eric McElroy. He's having a big night.\""
+    ],
     "date": "2022-08-01",
     "source": "https://www.stlpr.org/government-politics-issues/2022-08-01/trump-endorses-eric-in-a-gop-senate-primary-that-has-two-of-them-greitens-and-schmitt",
     "second_source": "https://www.theguardian.com/us-news/2022/aug/02/trump-endorses-eric-greitens-schmitt-missouri-republican-primary",
+    "sources": [
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html",
+      "https://truthsocial.com/@realDonaldTrump/108748098853910743"
+    ],
     "art": "two-erics",
     "at": {
       "x": 192,
@@ -3322,10 +3443,21 @@
     "name": "Oman",
     "place": "Oman",
     "year": "2022",
-    "text": "The government of Oman owns the land, and a Saudi firm is building on it. You were paid more than $5 million for your name.",
+    "what": "A resort in Oman that will carry your name.",
+    "text": "A Trump hotel, golf course and villas, built by a Saudi firm on land that Oman's government owns. The deal was signed in November 2022, just before you announced another run for president.",
+    "story": [
+      "Yiti is a village on the coast of Oman, east of the capital, Muscat. The government of Oman has set aside nearly 3,000 acres there for a new resort city, worth several billion dollars. It owns the land, it is paying for the roads and utilities, and it will take a share of the profits. It gave the second phase to Dar Al Arkan, a Saudi real estate firm with close ties to the Saudi government. Dar Al Arkan brought in your company.",
+      "The deal was closed in New York. Executives of the Saudi firm came to Trump Tower, and your son Eric signed the papers, with you on hand. There will be a Trump hotel, a Trump golf course and club, and more than 200 \"Trump branded residential villas,\" some offered at up to $13 million.",
+      "The New York Times read hundreds of pages of the project's financial papers and reported on June 20, 2023. Your company puts in no money, and had already been paid at least $5 million. It will help to design the hotel and the golf course, and will be paid to manage them for up to 30 years. Neither side would say what the whole would come to. The reporter, Eric Lipton, told PBS that it would be \"in the tens of millions of dollars.\"",
+      "In your other foreign deals you sold your name to a developer. Here, the paper wrote, you are in business with a government, and one that matters to American policy: Oman is an ally that keeps relations with both Saudi Arabia and Iran. The ethics counsel of a watchdog group, Virginia Canter, said: \"This is as blatant as it comes.\" Lipton, who had studied your family's foreign deals since 2016, said that he had \"never seen anything like the Oman deal.\" Your company declined to comment."
+    ],
     "date": "2022-11",
     "source": "https://www.pbs.org/newshour/show/trumps-business-deal-with-oman-raises-new-ethical-questions",
     "second_source": "https://www.nytimes.com/2023/06/20/us/politics/trump-real-estate-deal-oman.html",
+    "sources": [
+      "https://www.salon.com/2023/06/20/blatant-as-it-comes-ethics-experts-sound-alarm-over-hotel-deal-with-oman_partner/",
+      "https://www.nytimes.com/2024/04/04/us/politics/trump-golf-saudi-arabia.html"
+    ],
     "art": "oman",
     "at": {
       "x": 302,
@@ -3341,10 +3473,22 @@
     "name": "Trading Cards",
     "place": "America",
     "year": "2022",
-    "text": "You promised a \"MAJOR ANNOUNCEMENT.\" It was pictures of you as a superhero and an astronaut, for $99 each.",
+    "what": "Digital pictures of you in costume, at $99 each.",
+    "text": "A month after you began your third run for president you posted: \"AMERICA NEEDS A SUPERHERO! I will be making a MAJOR ANNOUNCEMENT tomorrow.\" It was digital pictures of you in costume, at $99 each.",
+    "story": [
+      "You posted it on Wednesday, December 14, 2022, and people guessed at a running mate. The announcement came the next morning: \"MAJOR ANNOUNCEMENT! My official Donald Trump Digital Trading Card collection is here!\" The cards, you wrote, were \"very much like a baseball card, but hopefully much more exciting,\" and one \"Would make a great Christmas gift.\"",
+      "They were pictures of you made by computer: as a superhero, an astronaut, a race car driver, a fighter pilot, a sheriff in a white coat. In the video you tear open your shirt to show a costume with a T on it, and lasers come out of your eyes. There were 45,000 cards. Anybody who bought 45 was promised a ticket to a dinner with you, and every buyer was entered in a draw for prizes such as an hour of golf with you or a group call on Zoom.",
+      "The website said that the cards were \"not political and have nothing to do with any political campaign,\" and that the company selling them was \"not owned, managed or controlled by Donald J. Trump.\" The money, it said, would not go to your campaign. A year later CNBC wrote that you had \"reported earning between $100,001 and $1 million in income from the sale.\"",
+      "Your own side groaned. Steve Bannon, who had been your chief strategist, said on his podcast: \"I can't do this anymore.\" A host at a conservative outlet wrote: \"We have a nation going down the toilet, and Donald Trump is selling Pokémon cards. No thanks.\" Within a day the website said that the cards had sold out."
+    ],
     "date": "2022-12-15",
     "source": "https://www.bbc.com/news/business-63995563",
     "second_source": "https://www.yahoo.com/entertainment/trump-major-announcement-scammy-superhero-173604555.html",
+    "sources": [
+      "https://www.cnbc.com/2023/12/12/trump-sells-mugshot-suit-mar-a-lago-dinner-in-latest-nft-promotion.html",
+      "https://truthsocial.com/@realDonaldTrump/109512779948693200",
+      "https://truthsocial.com/@realDonaldTrump/109518512543023262"
+    ],
     "art": "trading-cards",
     "at": {
       "x": 179,
@@ -3360,10 +3504,22 @@
     "name": "The Champion",
     "place": "Florida",
     "year": "2023",
-    "text": "You missed the first day of your own club's championship. You won it.",
-    "date": "2023-01-24",
+    "what": "The senior championship at your own golf club in Florida.",
+    "text": "In 2023 your own golf club in Florida held its senior championship over two days. You missed the first and won. You announced that the win \"serves as a physical exam, only MUCH tougher.\"",
+    "story": [
+      "Trump International Golf Club, near West Palm Beach, is yours. Its Senior Club Championship was played on Saturday, January 21, 2023 and the Sunday after. On the Saturday you were in Fayetteville, North Carolina, at a service for Lynette Hardaway, a supporter known as Diamond of the pair Diamond and Silk.",
+      "By the Daily Mail's account, which the golf press repeated, members arrived for the second day and found you at the top of the board, five points ahead. You had told the organizers that you had played a strong round on the course on Thursday, two days before the tournament began, and that it would count as your Saturday score. It was 40 points by the Stableford method, five better than anybody had managed on the day itself.",
+      "You won. At 8:11 that evening you posted: \"A great honor to have won the Senior Club Championship at Trump International Golf Club, one of the best courses in the Country, in Palm Beach County, Florida. Competed against many fine golfers, and was hitting the ball long and straight. The reason that I announce this on fabulous TRUTH is that, in a very real way, it serves as a physical exam, only MUCH tougher. You need strength and stamina to WIN, & I have strength & stamina - most others don't. You also need strength & stamina to GOVERN!\"",
+      "Asked about the score, your spokesman did not dispute it. \"In addition to being an excellent golfer, President Trump is an even better human being,\" he said."
+    ],
+    "date": "2023-01-22",
     "source": "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/",
     "second_source": "https://www.golfmonthly.com/news/donald-trump-claims-tournament-win-after-missing-opening-round",
+    "sources": [
+      "https://www.amateurgolf.com/golf-tournament-news/despite-missed-round-donald-trump-declared-winner-of-his-club-championship-29523",
+      "https://www.businessinsider.com/trump-claimed-victory-senior-championship-missing-day-diamond-funeral-2023-1",
+      "https://truthsocial.com/@realDonaldTrump/109735856217526501"
+    ],
     "art": "club-champion",
     "at": {
       "x": 247,
@@ -3379,10 +3535,21 @@
     "name": "Pickens",
     "place": "South Carolina",
     "year": "2023",
-    "text": "Senator Lindsey Graham grew up in this county. He came on your stage, and the crowd booed him from start to finish.",
+    "what": "A rally in Pickens, South Carolina, in Lindsey Graham's home county.",
+    "text": "A rally in Pickens, South Carolina, in 2023. Senator Lindsey Graham, who spoke before you, was born in the county. The crowd booed him on, booed while he spoke, and booed him off.",
+    "story": [
+      "The rally was on Saturday, July 1, 2023, in downtown Pickens. Graham, a senator from the state since 2003, was among the speakers before you. \"I was born in this county,\" he told the crowd. \"I live 15 miles down the road.\" He grew up in Central, in Pickens County.",
+      "The crowd booed him when he came on, booed over what he said, and booed him off. He spoke for five or six minutes. \"Calm down for just a second. I think you'll like this,\" he said, and told them that the county had more Medal of Honor winners for its size than any place in the nation. The booing went on. He told them that you would be the nominee and that he would help you \"all over this country.\" They gave him a thumbs down as he left.",
+      "People in the crowd told the Greenville newspaper why. One, who had voted for Graham, said that he was using you to give his own career \"a new lease of life.\" Another was tired of his \"wishy-washiness.\"",
+      "Then you spoke. Early on you defended him by half. \"We're going to love him. We're going to love him,\" you said, and then, as Fox News heard it: \"I know, it's half-and-half. But when I need some of those liberal votes, he's always there to help me get 'em, okay?\" Much later you named him again, and the crowd booed again. \"I'm going to have to work on these people,\" you said."
+    ],
     "date": "2023-07-01",
     "source": "https://www.greenvilleonline.com/story/news/politics/2023/07/01/lindsey-graham-booed-at-donald-trump-rally-in-pickens-sc-heres-why-updates/70375959007/",
     "second_source": "https://www.foxnews.com/politics/trump-ally-lindsey-graham-booed-off-stage-south-carolina-maga-rally-near-his-hometown",
+    "sources": [
+      "http://www.washingtonexaminer.com/news/1705875/trump-pokes-fun-at-graham-after-boos-when-we-need-those-liberal-votes-we-need-him/",
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-pickens-south-carolina-july-1-2023/"
+    ],
     "art": "pickens",
     "at": {
       "x": 218,
@@ -3399,10 +3566,24 @@
     "name": "The Campaign Jet",
     "place": "America",
     "year": "2023",
-    "text": "You flew to your rallies in your own jet. Your campaign paid your company $4.2 million for the rides.",
+    "what": "Your own Boeing 757, which flies you to your rallies.",
+    "text": "By June 2024 your campaign had paid your own aviation company $4.2 million to fly you to rallies in your own Boeing 757. The campaign's money came from donors. None of it came from you.",
+    "story": [
+      "You have owned the 757 since 2011. It was the backdrop of your rallies in 2016, and it was called \"Trump Force One.\" When you became president you flew on the government's planes, and your own sat for two years at an airport in New York.",
+      "In March 2022 a jet lent to you by a donor lost an engine over the Gulf of Mexico and had to land again in New Orleans. On the Wednesday after, your political committee sent its supporters an email signed by you. \"I have a very important update on my plane, but I need to trust that you won't share it with anyone: my team is building a BRAND NEW Trump Force One.\" It went on: \"The construction of this plane has been under wraps — not even the fake news media knows about it — and I can't wait to unveil it for everyone to see.\" The links in it led to a page asking for donations of up to $2,500 a month.",
+      "On March 14 you told The Hill that \"the story was incorrect.\" \"I already have a plane, the same one I used on the 2016 campaign,\" you said, \"owned by me and financed by me, with no debt.\" What appeared in October 2022 was the 757, now 31 years old, after nearly a year of work in Louisiana: new paint, a flag on the tail, and \"TRUMP\" in gold letters on a black body.",
+      "Your campaign paid your company for the flights. Forbes read the campaign's filings in June 2024 and found that it had paid $4.2 million to Tag Air, your aviation company, since the campaign began in November 2022. About $800,000 of that, by the reports, was for the travel of the Secret Service agents who must fly with you. In all, your businesses had taken in $4.6 million from the campaign, including $332,000 for events at Mar-a-Lago, your club in Florida.",
+      "Such payments are legal if the price is a fair one. Asked about them, the campaign pointed out that you had given away your $400,000 salary as president. Forbes answered that Trump \"has charged his campaign far more than he donated in salary,\" and that you had given the campaign none of your own money."
+    ],
     "date": "2024-06-12",
     "source": "https://www.newser.com/story/351629/46m-in-campaign-funds-went-to-trump-businesses.html",
     "second_source": "https://www.yahoo.com/news/trump-campaign-just-scammy-money-181624951.html",
+    "sources": [
+      "https://www.businessinsider.com/trumps-boeing-757-private-jet-flying-again-new-paint-job-2022-10",
+      "https://www.businessinsider.com/trump-fundraises-trump-force-one-after-plane-makes-emergency-landing-2022-3",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-plane-engine-failure-new-jet-pac-b2032725.html",
+      "https://thehill.com/homenews/administration/597673-trump-asking-supporters-to-fund-new-plane-after-emergency-landing/"
+    ],
     "art": "jet",
     "at": {
       "x": 285,
@@ -3418,10 +3599,20 @@
     "name": "Rapid City",
     "place": "South Dakota",
     "year": "2023",
-    "text": "The governor stood beside you, and a screen said \"Trump Noem 2024.\" Then she wrote a book about shooting her dog.",
+    "what": "A rally in Rapid City, South Dakota, with Governor Kristi Noem.",
+    "text": "At a rally in South Dakota in 2023 the governor, Kristi Noem, endorsed you, and the big screen briefly read \"Trump Noem 2024.\" Her book of 2024 tells how she shot her dog.",
+    "story": [
+      "The rally was on Friday, September 8, 2023, in an arena a few miles from Mount Rushmore. \"He has my full and complete endorsement for President of the United States of America,\" Noem said. She had once been spoken of as a candidate herself. Now the talk was that she wanted to be your running mate.",
+      "NPR's reporter saw this: \"As Noem and Trump appeared on stage together Friday night, a 'Trump Noem 2024' sign briefly appeared on the arena's big screen.\" Some people on the stage held signs for the two of you as well. You spoke for nearly two hours and said nothing about whom you would choose.",
+      "In April 2024, while she was \"a strong contender\" to be your running mate, The Guardian got hold of her book, No Going Back, which was to be published the next month. In it she tells how she shot her dog. Cricket was a wirehair pointer of about 14 months, which she had taken on a pheasant hunt. The dog ruined the hunt and then killed a local family's chickens. \"I hated that dog,\" Noem writes. She led her to a gravel pit and shot her. Then she fetched a goat that she thought \"nasty and mean\" and shot it in the same pit.",
+      "She put the story in the book, she writes, to show that she will do anything \"difficult, messy and ugly\" if it has to be done. When the report came out she answered: \"We love animals, but tough decisions like this happen all the time on a farm.\""
+    ],
     "date": "2023-09-08",
     "source": "https://www.npr.org/2023/09/09/1198615350/trump-visits-south-dakota-picking-up-an-endorsement-from-gov-kristi-noem",
     "second_source": "https://apnews.com/article/kristi-noem-book-dog-killing-081bd1d6e73fba046ea7fb534da1c79e",
+    "sources": [
+      "https://www.theguardian.com/books/2024/apr/26/trump-kristi-noem-shot-dog-and-goat-book"
+    ],
     "art": "rapid-city",
     "at": {
       "x": 156,
@@ -3437,10 +3628,18 @@
     "name": "The Suit",
     "place": "America",
     "year": "2023",
-    "text": "Anybody who bought 47 of your $99 pictures got a small piece of the suit from the mug shot.",
+    "what": "Pieces of the suit that you wore for your mug shot.",
+    "text": "The suit that you wore for your mug shot in Atlanta in 2023 was cut into 2,024 pieces. Anybody who bought 47 of your $99 digital trading cards got a piece, and a dinner with you.",
+    "story": [
+      "On August 24, 2023 you were booked at the Fulton County jail in Atlanta on charges of conspiring to overturn your defeat in Georgia in 2020, and your photograph was taken. You pleaded not guilty. Your campaign put the photograph on mugs, T-shirts and Christmas stockings.",
+      "On Tuesday, December 12, 2023 you announced the third series of your digital trading cards. The new prize was a real card with a piece of the suit in it, and the dinner was at Mar-a-Lago, your club in Florida. The Guardian says that some of the pieces were of the tie. \"It was a great suit, believe me, a really good suit,\" you said in the video. \"It's all cut up, and you're gonna get a piece of it.\"",
+      "The website called the suit \"the most historically significant artifact in United States history\" and \"priceless.\" It said again that the cards were \"not political and have nothing to do with any political campaign.\" CNBC pointed out what the dinner meant: a meeting with the leading candidate for president, sold outside the rules for campaign money.",
+      "Of the pictures on the cards you said: \"They give me muscles where, believe me, I don't have them.\""
+    ],
     "date": "2023-12-12",
     "source": "https://www.cnbc.com/2023/12/12/trump-sells-mugshot-suit-mar-a-lago-dinner-in-latest-nft-promotion.html",
     "second_source": "https://www.theguardian.com/us-news/2023/dec/13/donald-trump-mugshot-suit-for-sale",
+    "sources": [],
     "art": "the-suit",
     "at": {
       "x": 208,
@@ -3456,10 +3655,21 @@
     "name": "Mason City",
     "place": "Iowa",
     "year": "2024",
-    "text": "You told the crowd all you know about magnets. \"Give me a glass of water, let me drop it on the magnets, that's the end of the magnets.\"",
+    "what": "A rally in Mason City, Iowa, days before the 2024 caucuses.",
+    "text": "At a rally in Iowa in 2024 you said of a Navy ship's magnets: \"Give me a glass of water. Let me drop it on the magnets. That's the end of the magnets.\" Magnets work underwater.",
+    "story": [
+      "It was Friday, January 5, 2024, days before the Iowa caucuses. You had been telling the crowd how you got your way with Mexico and with France by threatening tariffs. \"I could tell you 200 things like that,\" you said, and came to an old subject of yours: the aircraft carrier Gerald R. Ford.",
+      "The ship launches its planes with an electromagnetic system that relies on very large magnets. Older carriers, as you tell it, used steam, and the new ship's elevators run on magnets as well. You told the story as you have told it for years. You visited the ship, refused to meet the admiral and asked for \"the catapulters.\" A sailor, whom you called Bill Jones, told you that the electric system was no good and that the steam one could be fixed \"with a hammer and a blowtorch.\"",
+      "Then came the magnets. \"Think of it, magnets. Now, all I know about magnets is this,\" you said, and asked for the glass of water. You went on: \"Why didn't they use John Deere? Why didn't they bring in the John Deere people?\"",
+      "ABC News wrote that you \"falsely claimed during a rant about magnetic elevators that magnets don't work underwater.\" Business Insider wrote: \"That is, of course, not how magnets work. They work just fine underwater.\" It found you saying the same in July 2021: \"Give me a cup of water, throw it on the magnets, you totally short out the system. They said, 'How did you know that?' I said, 'Because I know that.'\" It allowed that you were right about one thing: the new catapults had been unreliable.",
+      "Ron DeSantis, who was running against you, pointed to the speech as a sign that you had \"lost some zip.\""
+    ],
     "date": "2024-01-05",
     "source": "https://abcnews.com/Politics/trump-sounds-off-civil-war-after-john-mccain/story?id=106201606",
     "second_source": "https://www.businessinsider.com/trump-magnets-iowa-rally-insane-clown-posse-meme-2024-1",
+    "sources": [
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-mason-city-iowa-january-5-2024/"
+    ],
     "art": "mason-city",
     "at": {
       "x": 193,
@@ -3475,10 +3685,18 @@
     "name": "Gold Sneakers",
     "place": "America",
     "year": "2024",
-    "text": "The day after a judge ordered you to pay $355 million, you sold gold shoes for $399. All 1,000 pairs went in hours.",
+    "what": "Gold high-top sneakers with a T on the side, $399.",
+    "text": "On a Friday in February 2024 a New York judge ordered you to pay about $355 million in a civil fraud case. On the Saturday you were at a sneaker convention in Philadelphia, selling gold high-tops for $399.",
+    "story": [
+      "The state of New York had accused you, your two eldest sons and others of inflating the value of your properties for gain. The judgment against you and your company came on Friday, February 16, 2024.",
+      "On Saturday, February 17 you walked onto the stage of Sneaker Con and held up a gold high-top with an American flag on the back and a capital T on the side. It was called the Never Surrender High-Top Sneaker. \"This is something I've been talking about for 12 years, 13 years, and I think it's going to be a big success,\" you said. \"That's the real deal.\" The crowd both cheered and booed.",
+      "The website offered 1,000 pairs. It also had a gold-and-white low-top and a red pair at $199 each, and a cologne and a perfume called \"Victory 47\" at $99. The gold ones sold out, within hours by one report. One report did the sum: 1,000 pairs at $399 is $399,000, and to pay the judgment in gold sneakers you would have to sell 1,127,820 pairs.",
+      "President Biden's campaign said: \"Donald Trump showing up to hawk bootleg Off-Whites is the closest he'll get to any Air Force Ones ever again for the rest of his life.\" Air Force 1 is a shoe by Nike."
+    ],
     "date": "2024-02-17",
     "source": "https://www.npr.org/2024/02/19/1232438349/donald-trump-golden-high-top-sneakers",
     "second_source": "https://www.yahoo.com/news/many-399-sneakers-trump-sell-161806536.html",
+    "sources": [],
     "art": "sneakers",
     "at": {
       "x": 242,
@@ -3494,10 +3712,20 @@
     "name": "The Caucuses",
     "place": "Idaho",
     "year": "2024",
-    "text": "Idaho got rid of its primary by mistake, so it held a caucus. You won every delegate there, and in North Dakota two days later.",
+    "what": "Idaho's Republican caucus for president, held in place of a primary.",
+    "text": "Idaho's legislature meant to move its presidential primary and, a state senator says, dropped it by mistake. So in March 2024 its Republicans held a caucus. You won every delegate, as in North Dakota two days later.",
+    "story": [
+      "For the last two elections Idaho's Republicans had chosen their candidate for president in a primary in March. In 2023 the state's legislature passed a bill to move that primary to May, to hold it with the other primaries. \"But inadvertently in the Bill, they actually ended up dropping the presidential primary election altogether,\" a state senator, Scott Herndon, told a Boise television station.",
+      "Legislators knew of the mistake before the session ended and did not fix it. \"And I honestly can't explain how we ended up leaving for the session and didn't fix that problem,\" he said. An attempt in the fall to call a special session failed, and the party's deadline of October 1 passed. NBC News tells it another way: the legislators meant to move the primary to May 21 \"but ultimately declined to do so.\"",
+      "So the party held a caucus, on Saturday, March 2, 2024. You beat Nikki Haley, who was running against you for the Republican nomination, and took all 32 of the state's delegates. In 2016, when Idaho still had a primary, you had come a distant second there to Ted Cruz. On the same Saturday you won in Missouri and in Michigan.",
+      "Two days later, on Monday, March 4, North Dakota's Republicans held their caucus. You got 84 percent of the vote and all 29 delegates. A little more than 1,900 people voted, at 12 sites. Super Tuesday was the next day."
+    ],
     "date": "2024-03-02",
     "source": "https://www.kivitv.com/downtown-boise/how-a-legislative-misstep-led-to-saturdays-republican-caucus",
     "second_source": "https://www.nbcnews.com/politics/2024-election/idaho-republican-caucus-trump-win-rcna140419",
+    "sources": [
+      "https://northdakotamonitor.com/2024/03/04/trump-wins-all-29-north-dakota-delegates-during-republican-caucus-monday/"
+    ],
     "art": "idaho",
     "at": {
       "x": 94,
@@ -3513,10 +3741,17 @@
     "name": "Super Tuesday",
     "place": "The West and South",
     "year": "2024",
-    "text": "Fifteen states voted on the same day, and you won 14 of them. The other one was Vermont.",
+    "what": "The day in March 2024 when 15 states held primaries.",
+    "text": "On March 5, 2024, the biggest day of the primaries, 15 states voted on the Republican nominee for president. You won 14. The other was Vermont, which went to Nikki Haley.",
+    "story": [
+      "NPR called it \"this biggest voting day of the primaries,\" and counted 15 states for the Republicans. Its running account that night ended: \"Trump has won both Alaska and Utah, clinching the Republican nomination in 14 out of the 15 states that held their primary elections Tuesday.\"",
+      "The fifteenth was Vermont. It was Haley's \"only win of the night.\" Vermont's primary is open, and a reporter for Vermont Public told NPR that she had done well in parts of the state that usually vote for Democrats. The state's Republican governor, Phil Scott, had campaigned for her. \"In my opinion,\" he said, \"there's no one less equipped, no one more incapable of healing the huge divide we have in this country than Donald Trump.\"",
+      "You had not yet won the nomination by the count of delegates. The Associated Press reckoned that you could do so as early as the following Tuesday."
+    ],
     "date": "2024-03-05",
     "source": "https://www.npr.org/live-updates/super-tuesday-2024-states-results",
     "second_source": "https://www.reuters.com/world/us/trump-seeks-knockout-super-tuesday-states-choose-nominees-2024-03-05/",
+    "sources": [],
     "art": "super-tuesday",
     "at": {
       "x": 115,
@@ -3532,10 +3767,22 @@
     "name": "The Party",
     "place": "Washington",
     "year": "2024",
-    "text": "Your daughter-in-law now helps to run the Republican Party. When rich donors give, the fund that pays your lawyers is paid before the party.",
+    "what": "The Republican Party's national committee, which you took over.",
+    "text": "You took over the Republican Party's national committee in 2024, and your daughter-in-law Lara became its co-chair. A big donor's check pays your campaign first, the fund that pays your lawyers second, and the party third.",
+    "story": [
+      "By March 2024 you were the party's presumptive nominee for president. The chair of the Republican National Committee, Ronna McDaniel, stepped aside. The new chairman was Michael Whatley, the choice you had blessed, and the new co-chair was Lara Trump. One of your two campaign managers, Chris LaCivita, became the committee's chief of staff as well.",
+      "Before she took the job, Lara Trump had told Newsmax that \"every single penny will go to the number one and the only job of the RNC — that is electing Donald J. Trump,\" and had said that Republican voters would like to see the party pay your legal bills. LaCivita said the opposite to the Associated Press: \"not a penny of the RNC's money or, for that matter, the campaign's money has gone or will go to pay legal fees.\" She later told NBC News why donors could trust the party: \"Trust me, I am the daughter-in-law of Donald Trump. I will ensure that every penny of every dollar is going to causes that Republican voters care about.\"",
+      "The campaign and the party then formed a joint fund, the Trump 47 Committee, which could take a single check of more than $800,000. The Associated Press got hold of the invitation to its first big dinner, in Palm Beach on April 6, where a seat at your table cost $814,600. The small print set out where a donor's money goes. First the campaign, up to the legal limit of $6,600. Next Save America, up to $5,000. Then the party, and after it the state parties. Most of a large check, then, goes to the party.",
+      "Save America is the political committee that had been paying your lawyers. Legal costs were about 89 percent of what it spent in 2023, and your lawyers had been paid at least $76 million in two years. A campaign-finance lawyer, Adav Noti, said: \"No other candidate has used a leadership PAC the way the Trump campaign has.\" The campaign answered that Save America has other costs, and that its share of the largest check is \"less than 1% (.006%).\" It is about 0.6 percent.",
+      "On April 15, the day your criminal trial began in New York, your two campaign managers wrote to the firms that raise money for Republican candidates. Anybody who used your \"name, image, and likeness\" to raise money was asked to \"split a minimum of 5% of all fundraising solicitations\" with your committee. \"Any split that is higher than 5% will be seen favorably by the RNC and President Trump's campaign and is routinely reported to the highest levels of leadership within both organizations.\" The campaign said that the purpose was to stop \"scammers.\""
+    ],
     "date": "2024-03-21",
     "source": "https://www.cbsnews.com/news/trump-invitation-to-donors-prioritizes-his-legal-bills-over-rnc/",
     "second_source": "https://www.nbcnews.com/politics/2024-election/lara-trump-2020-election-rnc-mail-voting-rcna144984",
+    "sources": [
+      "https://www.politico.com/news/2024/04/17/trump-campaign-fundraising-five-percent-00152830",
+      "https://www.cnn.com/2024/04/17/politics/trump-campaign-republicans-fundraising"
+    ],
     "art": "the-party",
     "at": {
       "x": 309,
@@ -3552,10 +3799,24 @@
     "name": "Ticker DJT",
     "place": "New York",
     "year": "2024",
-    "text": "Your company sold $4.1 million of advertising in a year, and lost $58 million. The stock market said it was worth billions.",
+    "what": "Shares in the company that owns Truth Social.",
+    "text": "Shares in Trump Media, which owns your social network Truth Social, trade as DJT. In 2023 the company took in $4.1 million and lost $58.2 million. In April 2024 the stock market valued it at nearly $6.6 billion.",
+    "story": [
+      "Trump Media & Technology Group became a public company in March 2024 by merging with Digital World Acquisition Corp., a blank-check company. Its shares began to trade on the Nasdaq market on Tuesday, March 26, and passed $79 in the first days.",
+      "On Monday, April 1 the company told the Securities and Exchange Commission what it had done in 2023. The $4.1 million was all of its revenue, up from $1.5 million the year before. The shares fell by more than 21 percent that day, to $48.66. You owned 57.3 percent of the company, and at that price your shares were worth about $3.8 billion. Analysts compared the stock to the \"meme stocks\" of 2021, such as GameStop.",
+      "In the prospectus that it filed on June 14, 2024, among the risks to a buyer of its shares, Trump Media listed you. One heading reads: \"A number of companies that were associated with President Donald J. Trump have filed for bankruptcy. There can be no assurances that TMTG will not also become bankrupt.\" Under it are the Taj Mahal in 1991, the Trump Plaza, the Trump Castle and the Plaza Hotel in 1992, your casino company in 2004 and the same company under a new name in 2009. The next heading reads: \"A number of companies that had license agreements with President Donald J. Trump have failed. There can be no assurances that TMTG will not also fail.\" Under it are the Trump Shuttle, Trump University, Trump Vodka, Trump Mortgage, GoTrump.com and Trump Steaks, which \"discontinued sales two months after its launch.\"",
+      "Insiders were barred from selling their shares for six months. For you that ended on September 19, 2024. In the week before, the price fell to its lowest since the merger, for fear that you would sell. On Friday, September 13, at your golf club in California, you told reporters: \"I'm not selling.\" \"I have absolutely no intention of selling,\" you said. The shares jumped within minutes, trading was halted twice, and they ended the day up 11.8 percent. The day before, your stake had been worth about $1.85 billion.",
+      "On December 22, 2026, after a merger with another company that month, the shares closed at $2.42, the lowest price in the company's history."
+    ],
     "date": "2024-03-26",
     "source": "https://www.cnbc.com/2024/04/01/trump-media-lost-58-million-last-year-sec-filing-shows.html",
     "second_source": "https://www.pbs.org/newshour/politics/trump-media-stock-falls-more-than-21-percent-after-company-discloses-58-million-loss-for-2023",
+    "sources": [
+      "https://www.sec.gov/Archives/edgar/data/1849635/000114036124030114/ny20026576x31_s1a.htm",
+      "https://www.cnbc.com/2024/09/13/trump-media-djt-not-selling-stock-pops.html",
+      "https://www.ksat.com/business/2024/09/13/trump-media-stock-jumps-after-former-president-says-he-wont-sell-shares-when-lockup-expires/",
+      "https://247wallst.com/investing/2026/12/23/truth-social-could-be-sold-or-spun-off-and-trump-media-stock-is-down-to-a-record-low/"
+    ],
     "art": "ticker",
     "at": {
       "x": 313,
@@ -3571,10 +3832,22 @@
     "name": "The Oil Dinner",
     "place": "Palm Beach",
     "year": "2024",
-    "text": "You had about 20 oil bosses to dinner at Mar-a-Lago. You asked them for $1 billion.",
+    "what": "A dinner for oil and gas bosses at Mar-a-Lago.",
+    "text": "In April 2024 you gave a dinner at Mar-a-Lago, your Florida club, for about 20 heads of oil and gas companies. You told them to raise $1 billion to return you to the White House.",
+    "story": [
+      "The dinner was on April 11, 2024. It was called an \"Energy Round Table,\" and an oil magnate, Harold Hamm, had organized it. Chopped steak was served.",
+      "The Washington Post reported on May 9 what you said. \"You all are wealthy enough,\" you told them, and \"you should raise $1 billion to return me to the White House.\" Giving $1 billion, you said, would be a \"deal,\" because of the taxes and the regulation that they would avoid if you won. You promised particular things: to end the freeze on permits for new exports of liquefied natural gas, to auction more leases for drilling in the Gulf of Mexico, and to cancel the rules that cut emissions from cars. Of the gas permits you said, by a column in the Los Angeles Times: \"You'll get it on the first day.\"",
+      "Your campaign's spokeswoman neither confirmed nor denied the figure. A person who had knowledge of the dinner told The Hill that the talk \"was not framed as any sort of quid pro quo,\" and that you had scolded the executives before for not giving enough. Jamie Raskin, the senior Democrat on the House oversight committee, wrote to the chiefs of nine oil companies who appeared to have been there and demanded answers.",
+      "They did not give $1 billion. The Brennan Center later put the industry's gifts to your campaign and its allied committees at \"at least $75 million,\" which made it \"a top corporate backer.\" Some executives who had not given to you in earlier elections gave large sums after such fundraisers."
+    ],
     "date": "2024-04-11",
     "source": "https://www.politico.com/news/2024/05/09/trump-asks-oil-executives-campaign-finance-00157131",
     "second_source": "https://oversightdemocrats.house.gov/news/press-releases/ranking-member-raskin-probes-donald-trumps-offer-change-us-energy-policy",
+    "sources": [
+      "https://thehill.com/policy/energy-environment/4654557-trump-big-oil-1b-campaign-cash-request/",
+      "https://www.latimes.com/opinion/story/2024-05-19/big-oil-mar-a-lago-trump-campaing-finance-climate-change",
+      "https://www.brennancenter.org/our-work/analysis-opinion/fossil-fuel-industry-donors-see-major-returns-trumps-policies"
+    ],
     "art": "oil-dinner",
     "at": {
       "x": 271,
@@ -3590,10 +3863,17 @@
     "name": "The Runner-Up",
     "place": "Indiana",
     "year": "2024",
-    "text": "Nikki Haley gave up in March. In May 128,000 people in Indiana voted for her anyway.",
+    "what": "Indiana's Republican primary for president, in May 2024.",
+    "text": "Nikki Haley, who ran against you for the 2024 Republican nomination, gave up in March. In May, in Indiana's primary, more than 128,000 people voted for her anyway: one voter in five.",
+    "story": [
+      "Haley, a former governor of South Carolina and a former ambassador to the United Nations, ended her campaign in early March, after losing almost every state on Super Tuesday. She did not endorse you. \"It is now up to Donald Trump to earn the votes of those in our party and beyond it who did not support him,\" she said, \"and I hope he does that.\"",
+      "She had qualified for Indiana's ballot before she left, and her name stayed on it. The primary was on Tuesday, May 7, 2024, two months after she left. You won with 78.3 percent. She got 21.7 percent. In Indianapolis's Marion County she got 35 percent, and in suburban Hamilton County more than a third. Late in April she had had more than 150,000 votes in Pennsylvania in the same way.",
+      "Your campaign said, without evidence, that her votes had come from Democrats. The Associated Press called it \"persistent discontent among party voters.\" You were spending much of your time in a courtroom in New York."
+    ],
     "date": "2024-05-07",
     "source": "https://thehill.com/homenews/campaign/4650805-nikki-haley-indiana-gop-primary-2024/",
     "second_source": "https://apnews.com/article/nikki-haley-presidential-primary-election-indiana-8b73a23568e054ce33163e2ca23b8fb3",
+    "sources": [],
     "art": "runner-up",
     "at": {
       "x": 217,
@@ -3609,10 +3889,18 @@
     "name": "The Commandments",
     "place": "Louisiana",
     "year": "2024",
-    "text": "Louisiana put the Ten Commandments in every classroom. You asked a crowd, \"Has anyone read the 'Thou shalt not steal'?\"",
+    "what": "A speech to evangelical Christians about the Ten Commandments in schools.",
+    "text": "In 2024 Louisiana put the Ten Commandments in every public school classroom. \"Has anyone read the 'Thou shalt not steal'?\" you asked a crowd. A jury had convicted you of falsifying business records the month before.",
+    "story": [
+      "In June 2024 a law was signed in Louisiana that made it the first state to require the Ten Commandments to be displayed in every public school classroom, colleges included. The American Civil Liberties Union said at once that it would sue.",
+      "On Friday, June 21 you endorsed the law on Truth Social, your own social network: \"I LOVE THE TEN COMMANDMENTS IN PUBLIC SCHOOLS, PRIVATE SCHOOLS, AND MANY OTHER PLACES, FOR THAT MATTER. READ IT — HOW CAN WE, AS A NATION, GO WRONG???\"",
+      "The next day you spoke in Washington to the Faith & Freedom Coalition, a gathering of more than 1,000 evangelical Christians. You came to the law again, and the crowd cheered. \"Has anyone read the 'Thou shalt not steal'? I mean, has anybody read this incredible stuff? It's just incredible,\" you said. \"They don't want it to go up. It's a crazy world.\"",
+      "The month before, a jury in New York had found you guilty of falsifying business records, in what prosecutors said was an attempt to cover up hush money paid just before the election of 2016. In February a judge there had ordered you and your company to pay hundreds of millions of dollars in a civil fraud case. CBS News, reporting the speech, recalled that evangelical voters had at first been wary of \"the twice-divorced New York City tabloid celebrity.\""
+    ],
     "date": "2024-06-22",
     "source": "https://www.cbsnews.com/news/trump-supports-louisiana-ten-commandments-law-in-schools-evangelicals/",
     "second_source": "https://nypost.com/2024/06/22/us-news/trump-backs-displaying-the-ten-commandments-in-all-us-schools-following-louisianas-controversial-mandate-its-just-incredible/",
+    "sources": ["https://www.npr.org/2024/02/19/1232438349/donald-trump-golden-high-top-sneakers"],
     "art": "commandments",
     "at": {
       "x": 191,
@@ -3628,10 +3916,21 @@
     "name": "The Fight Shoes",
     "place": "Butler, Pennsylvania",
     "year": "2024",
-    "text": "Somebody shot at you and hit your ear. You asked for your shoes, and then put up your fist. Four days later you were selling shoes with the picture on them, for $299.",
+    "what": "White high-top sneakers showing you with your fist raised.",
+    "text": "A gunman shot at you at a rally in Butler, Pennsylvania, in July 2024, and a bullet hurt your ear. Four days later your shoe website offered $299 high-tops with the picture of your raised fist.",
+    "story": [
+      "It was Saturday, July 13, 2024, a little after 6:11 in the evening, and you were speaking. One man in the crowd was killed and two were critically injured.",
+      "Secret Service agents piled onto you. The microphones picked up what was said. An agent: \"Sir, we got to get moving.\" You answered: \"Let me get my shoes.\" You said it more than once. When the agents had you on your feet you said, \"Wait, wait, wait,\" raised your fist to the crowd, and mouthed \"fight\" three times. The picture of that moment, with blood on your cheek, is the one on the shoes.",
+      "They were offered on Wednesday, July 17, during the Republican convention in Milwaukee: white high-tops called \"FIGHT FIGHT FIGHT High-Tops.\" There were to be 5,000 pairs, ten of them signed, shipped in September or October. \"These limited edition high-tops, featuring Trump's iconic image with his fist raised, honor his unwavering determination and bravery,\" the site said. By 10 that morning the five largest sizes were listed as unavailable.",
+      "The website is run by CIC Ventures LLC, a company that you reported owning in your financial disclosure of 2023, and which had sold a gold pair in February. Its small print says that another company, 45Footwear, LLC, uses your name \"under a license agreement.\" The reports do not say what you were paid."
+    ],
     "date": "2024-07-17",
     "source": "https://apnews.com/article/trump-fight-sneakers-04527b269e1883da1ee9575f16a712c5",
     "second_source": "https://www.axios.com/2024/07/17/trump-sneakers-shooting-pre-order",
+    "sources": [
+      "https://www.floridatoday.com/story/news/2024/07/14/trump-shoes-what-secret-service-said-assassination-attempt/74402137007/",
+      "https://www.usnews.com/news/national-news/articles/2024-07-15/transcript-what-did-trump-say-after-he-was-shot"
+    ],
     "art": "fight-shoes",
     "at": {
       "x": 240,
@@ -3647,10 +3946,22 @@
     "name": "Trump Tower Jeddah",
     "place": "Saudi Arabia",
     "year": "2024",
-    "text": "A Saudi firm will put your name on a tower by the Red Sea. The deal was announced four months before the election.",
+    "what": "A tower with your name, planned for Jeddah, Saudi Arabia.",
+    "text": "A tower with your name on it in Jeddah, Saudi Arabia, announced four months before the 2024 election. Its developer's page says: \"Trump Tower Jeddah is not owned, developed or sold by The Trump Organization.\"",
+    "story": [
+      "Your company announced the tower on Monday, July 1, 2024. The builder is Dar Global, the foreign arm of Dar Al Arkan, the Saudi developer that is your partner in Oman. CNN wrote that it would be the company's first major project in Saudi Arabia. Your son Eric said: \"We are thrilled to expand our footprint in the Middle East and bring the Trump standard of luxury to the region.\"",
+      "The developer's page offers apartments by the sea on the Jeddah Corniche, a \"Trump Private Club\" and a cigar lounge, to be finished in December 2029. The tower is to have 47 floors. The developer, the page says, \"uses the 'Trump' name and mark under license.\"",
+      "A watchdog group, Citizens for Responsibility and Ethics in Washington, told CNN that the project raised \"perilous national security, corruption and constitutional concerns,\" most of all in Saudi Arabia, \"whose government has a long history of apparently seeking to influence Donald Trump.\" The same year your son-in-law's investment firm was under inquiry in the Senate over $2 billion from the Saudi state fund.",
+      "The city's name had been in your papers before. On August 21, 2015 you drew the biggest crowd of your young campaign, 30,000 people, at a rally in Mobile, Alabama. On the same day, BuzzFeed News found in your financial disclosure, you incorporated four companies with names like THC Jeddah Hotel Advisor and DT Jeddah Technical Services Advisor. That month you set up eight companies with Jeddah in the name, and four were dissolved within months. You named hotel companies after the cities where the hotels were to be, and BuzzFeed took these for a hotel project. Your campaign did not answer its questions. Whether they had anything to do with the tower of 2024 is not known."
+    ],
     "date": "2024-07-01",
     "source": "https://thehill.com/business/4750179-trump-org-announces-new-project-in-saudi-arabia/",
     "second_source": "https://darglobal.co.uk/trump-tower-jeddah",
+    "sources": [
+      "https://www.buzzfeednews.com/article/danielwagner/trumps-saudi-business",
+      "https://www.cnn.com/2024/07/01/business/trump-tower-saudi-arabia",
+      "https://thehill.com/blogs/blog-briefing-room/news/306990-trump-appeared-to-register-eight-companies-in-saudi-arabia/"
+    ],
     "art": "jeddah",
     "at": {
       "x": 313,
@@ -3667,10 +3978,22 @@
     "name": "The Front Door",
     "place": "Palm Beach",
     "year": "2024",
-    "text": "Joining Mar-a-Lago was about to cost $1 million. \"We are not desperate,\" said the manager.",
+    "what": "Membership of Mar-a-Lago, your private club in Palm Beach.",
+    "text": "In 2024 the manager of Mar-a-Lago, your club in Palm Beach, said that joining would cost $1 million from October, a month before the presidential election. The club was \"not desperate\" for members, he said.",
+    "story": [
+      "The manager, Bernd Lembcke, spoke in an interview that Bloomberg published in July 2024. \"In October we're going up to $1m because we have four memberships to sell,\" he said. The fee then was $700,000. It was said to have been $200,000 when you became president in 2017.",
+      "Robert Weissman of the group Public Citizen called you \"the ultimate grifter,\" and recalled that members of the club had been given government posts during your first term. The Guardian put it this way: \"a million-dollar price tag for the ability to whisper in his ear.\"",
+      "Mar-a-Lago was a private house when you bought it in the mid-1980s. In 1993 you asked the town of Palm Beach to let you turn it into a private club, and the town agreed, on conditions. One was that no member of the club might stay there more than three weeks a year. Your lawyer of the time told the Town Council that you would not live there.",
+      "When you left office in 2021 you claimed the right to live there full time. Neighbors asked the town to enforce the agreement. Your new lawyer, John Marion, answered that you were not staying as a member. You were an employee, and the town's zoning code lets a private club house a \"bona fide employee.\" Your duties, he wrote, \"include overseeing the property, evaluating the performance of employees, suggesting improvements to the club's operations, reviewing the club's financials, attending events, greeting guests and recommending candidates for membership.\"",
+      "The town's attorney, John Randolph, agreed in a memo in February 2021, and gave it as his final word in May: the agreement does not forbid it, and the owner \"is a bona fide employee of Mar-a-Lago.\""
+    ],
     "date": "2024-07-16",
     "source": "https://www.miaminewtimes.com/news/florida-mar-a-lago-club-membership-cost-to-jump-to-1m-20839209/",
     "second_source": "https://www.theguardian.com/us-news/article/2024/aug/05/trump-mar-a-lago-membership-price-hike",
+    "sources": [
+      "https://www.palmbeachdailynews.com/story/news/2021/05/07/trump-maralago-florida-employee/4944038001/",
+      "https://www.iowapublicradio.org/2021-02-03/palm-beach-town-attorney-says-trump-can-live-at-mar-a-lago-full-time"
+    ],
     "art": "front-door",
     "at": {
       "x": 244,
@@ -3686,10 +4009,18 @@
     "name": "Nashville",
     "place": "Tennessee",
     "year": "2024",
-    "text": "You had said that bitcoin \"just seems like a scam.\" Here you promised to make America the \"crypto capital\" of the world.",
+    "what": "Your speech to a bitcoin conference in Nashville, Tennessee.",
+    "text": "In 2021 you said that bitcoin \"just seems like a scam.\" In 2024 you told a bitcoin conference in Nashville that America would be \"the crypto capital of the planet.\"",
+    "story": [
+      "As president, in 2019, you said that you were \"not a fan of Bitcoin and other cryptocurrencies, which are not money, and whose value is highly volatile and based on thin air.\" In 2021 you said on Fox, as UPI quotes you: \"bitcoin just seems like a scam. I don't like it because it's another currency competing against the dollar.\" You went on: \"I want the dollar to be the currency of the world.\"",
+      "On Saturday, July 27, 2024 you were the main speaker at Bitcoin 2024, the year's biggest conference of the trade, in Nashville, Tennessee. \"This afternoon I'm laying out my plan to ensure that the United States will be the crypto capital of the planet and the bitcoin superpower of the world,\" you said. You promised that the government would never sell the bitcoin it held: \"For too long our government has violated the cardinal rule that every bitcoiner knows by heart: Never sell your bitcoin.\"",
+      "You promised a national reserve of it, an advisory council, and no digital dollar from the central bank. You promised to dismiss the chairman of the Securities and Exchange Commission, Gary Gensler, \"on day one.\" The hall applauded loudly. \"I didn't know he was that unpopular,\" you said.",
+      "You were there, UPI wrote, \"while he seeks to gather the funding and support for a win in November.\" It called the speech \"a 180-degree turn.\""
+    ],
     "date": "2024-07-27",
     "source": "https://fortune.com/crypto/2024/07/27/donald-trump-bitcoin-2024-conference-kamala-harris-national-stockpile-gary-gensler-cbdc/",
     "second_source": "https://www.upi.com/Top_News/US/2024/07/27/donald-trump-bitcoin-conference-nashville/1711722117511/",
+    "sources": [],
     "art": "bitcoin",
     "at": {
       "x": 216,
@@ -3705,10 +4036,19 @@
     "name": "Bozeman",
     "place": "Montana",
     "year": "2024",
-    "text": "Your plane broke down on the way. You came anyway, and said that Montana's senator had \"the biggest stomach I have ever seen.\"",
+    "what": "A rally in Bozeman, Montana, against the state's Democratic senator.",
+    "text": "A rally in Montana in 2024 against its Democratic senator, Jon Tester. You said: \"I don't speak badly about somebody's physical disability, but he's got the biggest stomach I have ever seen.\"",
+    "story": [
+      "The rally was on Friday, August 9, 2024. Your plane had a mechanical fault on the way and landed in Billings, about 150 miles to the east. The airport said that it \"landed without incident.\" You went on to Bozeman in another private jet. The rally was to begin at 8 in the evening, local time. You came on stage about an hour and a half late.",
+      "You were there to help defeat Tester, who was seeking a fourth term in a state that you had won easily. You called him a \"radical left lunatic\" and went through his votes. Then you turned to how the man looks.",
+      "After the stomach you went on: \"I have never seen a stomach like that because he doesn't look that heavy. You're not allowed to use the word fat.\""
+    ],
     "date": "2024-08-09",
     "source": "https://www.cbsnews.com/news/donald-trump-plane-diverted-montana/",
     "second_source": "https://thehill.com/homenews/campaign/4821726-trum-tester-radical-left-lunatic-montana-rally/",
+    "sources": [
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-bozeman-montana-august-9-2024/"
+    ],
     "art": "bozeman",
     "at": {
       "x": 120,
@@ -3724,10 +4064,17 @@
     "name": "The $100,000 Watch",
     "place": "America",
     "year": "2024",
-    "text": "It is gold, with 122 diamonds. The small print says that the pictures \"may not be an exact representation of the product.\"",
+    "what": "A gold watch with your name on the dial, $100,000.",
+    "text": "A gold watch with 122 diamonds and your name on the dial, sold for $100,000 from September 2024. The website says that the pictures \"may not be an exact representation of the product.\" There are no refunds.",
+    "story": [
+      "You announced a line of watches in a video on Truth Social in late September 2024, weeks before the presidential election. \"Hi everyone, it's your favorite president, Donald J. Trump,\" it begins. The cheaper ones are called \"Fight Fight Fight\" and cost $499 to $799. The grand one is the \"Victory Tourbillon\": about 200 grams of 18-karat gold, with the diamonds on the case. Only 147 are to be made. \"That's a lot of diamonds,\" you say in the video. \"I love gold, I love diamonds.\"",
+      "The watches are made by a company called TheBestWatchesonEarth LLC, which pays to use your name. The website says that they are \"not political and have nothing to do with any political campaigns,\" and that the money does not go to your campaign. Everything is sold by advance order.",
+      "A writer on watches for Forbes looked closer. The $100,000 model is described as Swiss-made. The cheaper watches \"do not say 'Swiss made' on the dial or case back because the movement inside is the Japanese-made TMI NH36 caliber by Seiko.\""
+    ],
     "date": "2024-09-26",
     "source": "https://www.gq.com/story/donald-trump-100000-tourbillon-watches",
     "second_source": "https://www.forbes.com/sites/robertanaas/2024/09/27/trump-touts-100000-tourbillon-victory-watches-in-his-name/",
+    "sources": [],
     "art": "watch",
     "at": {
       "x": 312,
@@ -3743,10 +4090,18 @@
     "name": "The Bible",
     "place": "Oklahoma",
     "year": "2024",
-    "text": "It costs $59.99. Oklahoma wanted 55,000 Bibles for its schools, and yours was one of the few that fitted its rules.",
+    "what": "The God Bless the USA Bible, which you endorse, at $59.99.",
+    "text": "You are paid to endorse a Bible that sells for $59.99. In 2024 Oklahoma's schools chief sought 55,000 Bibles for classrooms. A bookstore chain that carries 2,900 Bibles had none that met his rules. Yours did.",
+    "story": [
+      "Earlier in 2024 you had urged your supporters to buy the \"God Bless the USA Bible,\" named for the song by the country singer Lee Greenwood. Besides the Bible it holds the Declaration of Independence and the Constitution. You reported $300,000 from the endorsement in the financial disclosure released that August.",
+      "Ryan Walters, Oklahoma's state superintendent of schools, a Republican, wanted a Bible in every classroom. At the end of September 2024 his department opened bidding for 55,000 of them, and set aside $3 million. The bid papers said what kind. It must be the King James Version. It must contain the Pledge of Allegiance, the Declaration of Independence, the Constitution and the Bill of Rights. It must be bound \"in leather or leather-like material.\"",
+      "The search of the bookstore's stock was made for The Oklahoman, by a salesperson at Mardel Christian & Education. Two Bibles that did fit were yours and the \"We the People Bible,\" at $90, which is endorsed by your son Donald Trump Jr. Colleen McCarty, the director of the Oklahoma Appleseed Center for Law and Justice, said: \"there are very few Bibles on the market that would meet these criteria, and all of them have been endorsed by former President Donald Trump.\"",
+      "The paper did two sums. The state has only 43,000 classroom teachers. And 55,000 Bibles at $60 each is $3.3 million, more than the sum set aside. The department's spokesman said that the bidding was open to anybody: \"There are hundreds of Bible publishers and we expect a robust competition for this proposal.\""
+    ],
     "date": "2024-10-04",
     "source": "https://www.oklahoman.com/story/news/2024/10/04/donald-trump-supported-bible-one-of-few-that-meets-ryan-walters-criteria-for-ok-classrooms/75510021007/",
     "second_source": "https://fortune.com/2024/10/05/trump-bible-oklahoma-public-schools-god-bless-the-usa-bible-lee-greenwood/",
+    "sources": [],
     "art": "bible",
     "at": {
       "x": 281,
@@ -3762,10 +4117,19 @@
     "name": "The Playlist",
     "place": "Pennsylvania",
     "year": "2024",
-    "text": "You stopped taking questions. \"Let's just listen to music,\" you said, and you swayed to your favorite songs for 39 minutes.",
+    "what": "A town hall in Oaks, Pennsylvania, three weeks before the election.",
+    "text": "At a town hall in Pennsylvania three weeks before the 2024 election, you stopped taking questions. \"Let's just listen to music,\" you said. You swayed to your playlist for more than half an hour.",
+    "story": [
+      "It was Monday, October 14, 2024, in Oaks, outside Philadelphia. Kristi Noem, the governor of South Dakota, was the moderator. Your campaign said that 5,000 to 6,000 people were there. The room was hot.",
+      "Twice somebody in the crowd needed a medic, and the evening stopped. During the first pause the crowd sang \"God Bless America,\" and you asked for \"Ave Maria\" to be played. During the second a man shouted, \"It's steaming in here!\" and \"Ave Maria\" played again. Then you asked for it a third time, in Luciano Pavarotti's recording, and stood on the stage until it was over.",
+      "After that you ended the questions. They had lasted nearly an hour. \"Let's not do any more questions. Let's just listen to music. Let's make it into our music. Who the hell wants to hear questions? Right?\" you said. You also told the crowd that they need not hurry away: \"Some of you will be a little warm, but that's OK. It's not a bad thing.\"",
+      "For \"nearly 40 minutes\" more, by NBC News's count, you stayed on the stage while your playlist ran: the Village People's \"YMCA,\" Sinead O'Connor's \"Nothing Compares 2 U,\" \"Memory\" from Cats. You swayed, and now and then punched the air. You did not make the letters of \"YMCA\" with your arms. Noem did.",
+      "The campaign of Kamala Harris, your opponent, said that you \"looked confused\" and had \"stood frozen and silent on stage as music played for 30+ minutes and the crowd poured out of the venue.\" Your spokesman said that it showed \"something special\" was happening."
+    ],
     "date": "2024-10-14",
     "source": "https://www.npr.org/2024/10/15/g-s1-28276/trump-town-hall-ends-with-extended-musical-fest-while-he-stands-on-stage",
     "second_source": "https://www.nbcnews.com/politics/2024-election/trump-turns-political-event-surreal-listening-party-rcna175442",
+    "sources": ["https://people.com/donald-trump-town-hall-plays-music-39-minutes-8728085"],
     "art": "playlist",
     "at": {
       "x": 265,
@@ -3781,10 +4145,22 @@
     "name": "The 2024 Election",
     "place": "America",
     "year": "2024",
-    "text": "You have spent four years saying that you won the last one. The forecasts say that this one could go either way.",
+    "what": "The presidential election of 2024, against Kamala Harris.",
+    "text": "The presidential election of November 5, 2024, against Vice President Kamala Harris. You had spent four years saying that you won the last one. One last forecast called it a coin flip.",
+    "story": [
+      "At 6 that morning the forecasters at 538 published their last run. Their model played the election 1,000 times. Harris won 50 times in 100 and you won 49. \"Practically speaking, those odds are virtually indistinguishable,\" they wrote, \"about the same as flipping a coin and getting heads versus tails.\" In all seven of the states that would decide it, the two of you were within 2.1 points of each other in the polls. In Pennsylvania, the likeliest to settle it, Harris led by 0.2. It \"may be the closest presidential election in over a century.\"",
+      "At 4:39 that afternoon you posted on Truth Social, your own social network: \"A lot of talk about massive CHEATING in Philadelphia. Law Enforcement coming!!!\"",
+      "Nobody knew of any. The Philadelphia police told CNN that they were not aware of anything that had brought a police response. The district attorney called the claim \"unfounded\": \"There is no factual basis whatsoever within law enforcement to support this wild allegation.\" A Republican member of the city's election board, Seth Bluestein, wrote: \"There is absolutely no truth to this allegation. It is yet another example of disinformation.\" Your campaign did not answer FactCheck.org's questions about where the cheating was.",
+      "Then you won. You took Pennsylvania's 19 electoral votes. The National Archives' record is 312 electoral votes to 226. The forecasters had said that the two of you were \"a normal polling error away from an Electoral College blowout.\""
+    ],
     "date": "2024-11-05",
     "source": "https://abcnews.com/538/538s-final-forecasts-2024-election/story?id=115511051",
     "second_source": "https://www.npr.org/2024/11/09/g-s1-33582/donald-trump-wins-nevada",
+    "sources": [
+      "https://www.newsweek.com/who-win-election-forecasts-polls-1979675",
+      "https://www.factcheck.org/2024/11/trump-makes-unsupported-claim-about-massive-cheating-in-philadelphia/",
+      "https://www.archives.gov/electoral-college/2024"
+    ],
     "art": "election-2024",
     "at": {
       "x": 279,

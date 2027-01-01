@@ -2279,7 +2279,7 @@
   {
     "thing": "fund",
     "heading": "Who pays the lawyers?",
-    "text": "Your lawyers have sent their bills. Your fund is full of money from people who want you to save America.",
+    "text": "Save America is the fund that you set up after the 2020 election. Your supporters, many of them small donors, gave to it. Now your lawyers have sent their bills.",
     "answers": [
       {
         "says": "I do",
@@ -2325,17 +2325,18 @@
         "really": true
       }
     ],
-    "after": "In 2023 your political funds spent more than $50 million of their donors' money on legal bills.",
+    "after": "In 2023 your political committees spent more than $50 million on lawyers, most of it from Save America. It paid yours, and those of your sons, your aides and your employees.",
     "byline": "ABC NEWS AND THE GUARDIAN, 2024",
     "sources": [
       "https://abcnews.com/US/trump-spent-50m-pac-super-pac-money-legal/story?id=106843612",
-      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees"
+      "https://www.theguardian.com/us-news/2024/feb/01/trump-pac-money-spent-legal-fees",
+      "https://www.cnn.com/2023/07/31/politics/trump-operation-spending-legal-troubles"
     ]
   },
   {
     "thing": "two-erics",
     "heading": "Which Eric?",
-    "text": "Missouri votes tomorrow. Both Erics want your blessing, and both have telephoned.",
+    "text": "Missouri's Republicans choose a candidate for the Senate tomorrow. Two of the leaders are named Eric. Both want your endorsement, and you have promised to give one today.",
     "answers": [
       {
         "says": "Choose one",
@@ -2368,7 +2369,7 @@
             "odds": 10,
             "stamp": "NEITHER ERIC",
             "good": false,
-            "result": "They both ask you which one you meant.",
+            "result": "Neither Eric can use it, and it costs you.",
             "effects": {
               "money": -15
             }
@@ -2377,17 +2378,18 @@
         "really": true
       }
     ],
-    "after": "Both men thanked you. There was a third Eric on the ballot too, a comedian.",
+    "after": "You endorsed \"ERIC.\" Eric Greitens and Eric Schmitt each claimed it, and each said that you had telephoned him. A third Eric was on the ballot, a comedian.",
     "byline": "THE GUARDIAN AND THE INDEPENDENT, 2022",
     "sources": [
       "https://www.theguardian.com/us-news/2022/aug/02/trump-endorses-eric-greitens-schmitt-missouri-republican-primary",
-      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html"
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-missouri-senate-endorsement-b2136074.html",
+      "https://www.stlpr.org/government-politics-issues/2022-08-01/trump-endorses-eric-in-a-gop-senate-primary-that-has-two-of-them-greitens-and-schmitt"
     ]
   },
   {
     "thing": "club-champion",
     "heading": "You missed a day",
-    "text": "The championship at your own club started yesterday, and you were not there. Everybody else has a score.",
+    "text": "Your golf club in Florida is holding its senior championship, over two days. You missed the first, a Saturday. Everybody else has a score for it.",
     "answers": [
       {
         "says": "Wait for next year",
@@ -2429,17 +2431,19 @@
         "really": true
       }
     ],
-    "after": "You posted that you needed \"strength and stamina to WIN, & I have strength & stamina.\"",
+    "after": "You had a round from Thursday counted, by one report, and won. You posted: \"You need strength and stamina to WIN, & I have strength & stamina - most others don't.\"",
     "byline": "AMATEURGOLF.COM AND USA TODAY, 2023",
     "sources": [
       "https://www.amateurgolf.com/golf-tournament-news/despite-missed-round-donald-trump-declared-winner-of-his-club-championship-29523",
-      "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/"
+      "https://www.usatoday.com/story/sports/golf/2023/01/24/donald-trump-declares-himself-winner-of-his-own-golf-championship/11112610002/",
+      "https://truthsocial.com/@realDonaldTrump/109735856217526501",
+      "https://www.golfmonthly.com/news/donald-trump-claims-tournament-win-after-missing-opening-round"
     ]
   },
   {
     "thing": "pickens",
     "heading": "They are booing Lindsey",
-    "text": "The crowd has booed your friend off the stage. Now it is your turn to speak.",
+    "text": "Your rally in Pickens, South Carolina, has booed Lindsey Graham, the state's senator and your ally, off the stage in his home county. Now it is your turn to speak.",
     "answers": [
       {
         "says": "Tell them to stop",
@@ -2462,7 +2466,7 @@
             "odds": 90,
             "stamp": "HALF AND HALF",
             "good": true,
-            "result": "They laugh. He laughs too, a little late.",
+            "result": "Later you name him again, and they boo again. \"I'm going to have to work on these people,\" you say.",
             "effects": {
               "pays": 1.3
             },
@@ -2481,16 +2485,18 @@
         "really": true
       }
     ],
-    "after": "\"We're going to love him,\" you said. \"He's half and half. When we need those liberal votes, we need him.\"",
-    "byline": "WASHINGTON EXAMINER, 2023",
+    "after": "You said: \"We're going to love him.\" Then: \"I know, it's half-and-half. But when I need some of those liberal votes, he's always there to help me get 'em, okay?\"",
+    "byline": "FOX NEWS, 2023",
     "sources": [
+      "https://www.foxnews.com/politics/trump-ally-lindsey-graham-booed-off-stage-south-carolina-maga-rally-near-his-hometown",
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-pickens-south-carolina-july-1-2023/",
       "http://www.washingtonexaminer.com/news/1705875/trump-pokes-fun-at-graham-after-boos-when-we-need-those-liberal-votes-we-need-him/"
     ]
   },
   {
     "thing": "ticker",
     "heading": "You may sell next week",
-    "text": "You own more than half of the company. Next week you are allowed to sell. Everybody is watching you.",
+    "text": "You own more than half of Trump Media, the company that owns Truth Social. Next week you may sell your shares for the first time, and the price has fallen for fear that you will.",
     "answers": [
       {
         "says": "Sell them",
@@ -2533,7 +2539,7 @@
         "really": true
       }
     ],
-    "after": "The shares shot up when you said it. In December 2026 they cost $2.42.",
+    "after": "You told reporters \"I'm not selling,\" and the shares ended the day up 11.8 percent. In December 2026, after a merger with another company, they closed at $2.42, the lowest price in the company's history.",
     "byline": "CNBC, 2024; 24/7 WALL ST., 2026",
     "sources": [
       "https://www.cnbc.com/2024/09/13/trump-media-djt-not-selling-stock-pops.html",
@@ -2544,7 +2550,7 @@
   {
     "thing": "oil-dinner",
     "heading": "After the chopped steak",
-    "text": "About 20 oil bosses have eaten your dinner. You could change a lot of rules for them if you win.",
+    "text": "You are running for president in 2024. About 20 heads of oil and gas companies have eaten dinner at Mar-a-Lago, your Florida club. If you win, you could change a lot of rules for them.",
     "answers": [
       {
         "says": "Thank them for coming",
@@ -2577,7 +2583,7 @@
             "odds": 15,
             "stamp": "SILENCE",
             "good": false,
-            "result": "Somebody asks if there is any dessert.",
+            "result": "They give you nothing at all.",
             "effects": {
               "money": -10
             }
@@ -2590,8 +2596,8 @@
       "$1 billion": "2024",
       "$75 million": "2024"
     },
-    "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and the rules that they would not have. The Times counted about $75 million from oil and gas.",
-    "byline": "POLITICO AND THE NEW YORK TIMES, 2024",
+    "after": "You told them that $1 billion would be a \"deal,\" because of the taxes and regulation that they would avoid. By the Brennan Center's count, the industry gave your campaign and its allies at least $75 million.",
+    "byline": "THE WASHINGTON POST, 2024; THE BRENNAN CENTER",
     "sources": [
       "https://thehill.com/policy/energy-environment/4654557-trump-big-oil-1b-campaign-cash-request/",
       "https://www.latimes.com/opinion/story/2024-05-19/big-oil-mar-a-lago-trump-campaing-finance-climate-change",
@@ -2602,7 +2608,7 @@
     "thing": "election-2024",
     "shows_odds": true,
     "heading": "Who will win?",
-    "text": "The last forecast ran the election 1,000 times. You win 49 times in 100. Kamala Harris wins 50.",
+    "text": "It is Election Day, November 5, 2024. You are running for president against Kamala Harris. The forecasters at 538 ran the election 1,000 times: she wins 50 times in 100, you 49.",
     "answers": [
       {
         "says": "Say that they are cheating",
@@ -2646,7 +2652,7 @@
         ]
       }
     ],
-    "after": "That afternoon you posted about \"massive CHEATING in Philadelphia.\" You won Pennsylvania, and the election, by 312 to 226.",
+    "after": "That afternoon you posted: \"A lot of talk about massive CHEATING in Philadelphia. Law Enforcement coming!!!\" The police knew of none. You won Pennsylvania, and the election, by 312 to 226.",
     "byline": "538 AND FACTCHECK.ORG, 2024; NATIONAL ARCHIVES",
     "sources": [
       "https://abcnews.com/538/538s-final-forecasts-2024-election/story?id=115511051",

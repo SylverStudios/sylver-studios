@@ -247,7 +247,7 @@
     "era": "exile",
     "name": "Be There, Will Be Landscaped",
     "hint": "Lose an election.",
-    "fact": "Your lawyers held their election press conference at a landscaping firm called Four Seasons, on the same block as a sex shop and across from a crematorium.",
+    "fact": "Four days after the 2020 election you announced a lawyers' press conference \"at Four Seasons, Philadelphia.\" It was at Four Seasons Total Landscaping, next to a sex shop and across from a crematorium.",
     "date": "2020-11-07",
     "sources": [
       "https://www.inquirer.com/news/philadelphia/trump-four-seasons-total-landscaping-what-happened-20201201.html",
@@ -260,7 +260,7 @@
     "era": "exile",
     "name": "Petfinder",
     "hint": "Have your phone taken away.",
-    "fact": "The blog you started after Twitter banned you drew fewer visitors than a pet adoption site, and closed in under a month.",
+    "fact": "Banned from Twitter in 2021, you started a blog. It drew fewer readers than Petfinder, a site for adopting pets, and you closed it after 29 days.",
     "date": "2021-06",
     "sources": [
       "https://www.seattletimes.com/nation-world/trump-ends-blog-after-29-days-infuriated-by-measly-readership/",
@@ -273,7 +273,7 @@
     "era": "exile",
     "name": "Beautiful Blue Eyes",
     "hint": "Leave yourself alone until you fall asleep.",
-    "fact": "You were reported to have dozed off in court on the first day of your criminal trial. You said you were closing your eyes to listen.",
+    "fact": "On the first day of your criminal trial, in April 2024, reporters saw you appear to nod off. You later posted: \"I simply close my beautiful blue eyes, sometimes, listen intensely, and take it ALL in!!!\"",
     "date": "2024-05-02",
     "sources": [
       "https://truthsocial.com/@realDonaldTrump/112372819456433498",
@@ -288,7 +288,7 @@
     "era": "exile",
     "name": "Shark or Battery",
     "hint": "Choose the battery.",
-    "fact": "At rallies you described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
+    "fact": "At rallies in 2023 and 2024 you told of an electric boat that sinks with a shark ten yards away. Stay and be electrocuted, or jump in with the shark? You chose electrocution every time.",
     "date": "2024-06-09",
     "sources": [
       "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/",
@@ -302,11 +302,12 @@
     "era": "exile",
     "name": "One More Than We Have",
     "hint": "Find 11,780 clicks.",
-    "fact": "In an hour-long call on January 2, 2021 you pressed Georgia's secretary of state to find 11,780 votes.",
+    "fact": "You lost Georgia in 2020 by 11,779 votes. On January 2, 2021 you told the official in charge of its elections: \"I just want to find 11,780 votes, which is one more than we have.\"",
     "date": "2021-01-02",
     "sources": [
       "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html",
-      "https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post"
+      "https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post",
+      "https://www.cfr.org/articles/2020-election-numbers"
     ],
     "art": "achievements/jan-6-indictment"
   },
