@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { readBank } from "../../src/content/news.ts";
 import type { EraId } from "../../src/economy/eras.ts";
 import type { Rect } from "../../src/layout.ts";
 import type { Game, Seen } from "./game.ts";
@@ -31,6 +33,23 @@ const rests = (era: EraId, about: string): Scene => ({
   steps: (game) => start(game, 3),
   shows: nothingUp,
 });
+
+/** One quote from the news bank on the ticker, and no other, after it has run for so many seconds. */
+const onTicker = (era: EraId, quote: string, seconds: number): Scene => {
+  const file = new URL("../../public/content/news-bank.json", import.meta.url);
+  const bank = readBank(JSON.parse(readFileSync(file, "utf8")));
+  const only = JSON.stringify(bank.filter(({ id }) => id === quote));
+  return {
+    about: `A long quote on the ticker in ${era}`,
+    save: halfway(era),
+    says: [
+      "content/news-bank.json",
+      `data:application/json,${encodeURIComponent(only).replaceAll("'", "%27")}`,
+    ],
+    steps: (game) => start(game, seconds),
+    shows: nothingUp,
+  };
+};
 
 /** What he makes in a second, halfway through. It is what the answers on a card cost. */
 const MAKES: Readonly<Record<EraId, number>> = {
@@ -319,6 +338,7 @@ export const SCENES = {
     },
     shows: ({ state }) => Number(state.mechanics["posting"]?.["left"]) > 0,
   },
+  "ticker-quote": onTicker("exile", "q-20220527-ever-since-my-wild-ride-down", 2),
   buffs: {
     about: "As much as can be running at once from cards, good and bad",
     save: halfway("casinos", {
