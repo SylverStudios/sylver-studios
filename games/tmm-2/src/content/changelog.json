@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.24.4",
+    "version": "0.24.5",
     "date": "2027-01-01",
     "lines": [
       "After you click a tab or a row in the shop, whatever you point at next explains itself again right away."
+    ]
+  },
+  {
+    "version": "0.24.4",
+    "date": "2027-01-01",
+    "lines": [
+      "Some places, dates and last words were wrong or stopped too soon, and now agree with their sources. Trump Steaks are in New York, and the hotel where the Air Force stopped is in Scotland."
     ]
   },
   {

@@ -20,13 +20,13 @@ The hypocrisy is the quotation. In 2022 nobody should read the magazine and it s
 
 ## Line by line
 
-- `ticker/q-20221118-couldnt-shine-the-shoes-of-bill`: the last eight words of the second sentence of a longer post. The game shortens it. The ones who "couldn't" are the "lightweights" who, he says, lead the magazine.
+- `ticker/q-20221118-couldnt-shine-the-shoes-of-bill`: the first two sentences of a longer post.
 
 ## In his words
 
 ### `ticker/q-20221118-couldnt-shine-the-shoes-of-bill`
 
-He posted it at 3:02 in the afternoon of Friday, November 18, 2022, three days after he announced his campaign. This is the whole post. The game's line is the end of its second sentence.
+He posted it at 3:02 in the afternoon of Friday, November 18, 2022, three days after he announced his campaign. This is the whole post. The game's line is its first two sentences.
 
 > Trump: Why does anyone read the National Review? They are so negative to Conservatives and me, and are seen as being led by lightweights that couldn't shine the shoes of Bill Buckley. They have absolutely nothing going, it is failing fast, and my only question is, who is paying for the losses—when it loses plenty of money and serves no purpose at all. People are tired of haters—let the National Review die peacefully!
 

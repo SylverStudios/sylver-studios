@@ -19,7 +19,7 @@ The hypocrisy is the post. He had "nothing to do with" an airport with which he 
 
 ## Line by line
 
-- `things/stopover/place`: Alaska is where the crew came from. The hotel is in Scotland.
+- `things/stopover/place`: The hotel is in Scotland. The crew came from Alaska, which is why that state turns gold on the map.
 - `things/stopover/text`: "Nowhere nearer had room" is the Air Force's statement to the Associated Press. On the way home, the Air Force said, it appears that the crew stayed at a Marriott near Glasgow.
 - `upgrades/stopover/text`: This is the _Times_'s finding. An airport manager wrote to the resort in June 2015 that Turnberry "was always last on the list, based on price," and that a new offer put it "in a favorable position."
 

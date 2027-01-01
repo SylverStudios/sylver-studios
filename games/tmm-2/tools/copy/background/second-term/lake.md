@@ -13,7 +13,7 @@ In August 2026 his tariffs of 50 percent on a long list of Canadian goods took e
 
 Two days later, on August 27, he signed the order. The interior secretary ordered the lake renamed in the government's records at once. By early September Apple's and Google's maps showed "Lake America" to users in the United States.
 
-Canada and the state of New York rejected the name. The largest American city on the lake, Rochester, New York, and its county sued. They said that Congress gave the power to name such things to a board, in 1947, with rules for features on the borders, and that the order skipped all of it. "Canada still refers to it as Lake Ontario, we frankly still refer to it as Lake Ontario, because that's what it should be," the county's executive said.
+Canada and the state of New York rejected the name. The largest American city on the lake, Rochester, New York, and its county sued on December 18. They said that Congress gave the power to name such things to a board, in 1947, with rules for features on the borders, and that the order skipped all of it. "Canada still refers to it as Lake Ontario, we frankly still refer to it as Lake Ontario, because that's what it should be," the county's executive said.
 
 The absurdity is the reason, given in his own words: the name of a lake as a penalty in a trade dispute.
 
@@ -21,13 +21,14 @@ The absurdity is the reason, given in his own words: the name of a lake as a pen
 
 - `things/lake/text`: The quotation is his.
 - `things/lake/date`: August 27, 2026, the day of the order.
-- `upgrades/lake/text`: Rochester, "the largest American city on Lake Ontario," sued with Monroe County.
+- `upgrades/lake/text`: Rochester, "the largest American city on Lake Ontario," sued with Monroe County on Friday, December 18, 2026.
 
 ## In doubt
 
-- The day of the lawsuit: the report says "Friday." Our copy of the page carries the date December 21, 2026, which may be the page's and not the article's. The game dates it September 2026.
 - How the court ruled is not in this report.
 
 ## Sources
 
+- [Associated Press, December 2026, on the lawsuit](https://apnews.com/article/trump-lake-ontario-america-lawsuit-cc6327ecb47a356e5dcb906949d7657e)
+- [The complaint, December 18, 2026](https://storage.courtlistener.com/recap/gov.uscourts.nywd.167082/gov.uscourts.nywd.167082.1.0.pdf)
 - [CNN, through ABC7 New York, 2026](https://abc7ny.com/story/trump-administration-hit-lawsuit-renaming-lake-ontario-heres-what-know/20184330/)
