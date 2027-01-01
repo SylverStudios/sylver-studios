@@ -24,10 +24,10 @@ The fraud is the route of the money: a payment over harm done to children, spent
 
 - `things/arch/text`: The exchange is as _TIME_ reports it.
 - `things/arch/date`: October 15, 2025.
-- `upgrades/arch/text`: NPR, December 7, 2026. "Paid $300 million over children's privacy" is the settlement of August 2026. "You want to spend it" is the White House's confirmation.
+- `upgrades/arch/text`: NPR, December 7, 2026. The settlement is of August 2026.
 - `judges/arch/text`: The two courts are Judge Brinkema's in Virginia and Judge Chutkan's in Washington. "A rushed job" is Brinkema, at the hearing of November 20, 2026.
 - `judges/arch/happened`: November 20, 2026, the day of Brinkema's hearing.
-- `judges/arch/ended`: The filing to the appeals court was made late on Monday, December 14, 2026. "About national security" is its own claim: "This is a Military and National Security Emergency."
+- `judges/arch/ended`: The filing to the appeals court was made late on Monday, December 14, 2026. It also said: "This is a Military and National Security Emergency."
 - `judges/arch/end`: No source that we opened says how the appeals court answered.
 
 ## In doubt

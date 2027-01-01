@@ -22,7 +22,7 @@ The absurdity is the care with which a man running for president works out a cho
 ## Line by line
 
 - `visitors/shark/fact`: This is the story as he told it in Las Vegas, Kissimmee and Ottumwa.
-- `achievements/shark-or-battery/fact`: The same sentence. The achievement's date, June 9, 2024, is the Las Vegas rally.
+- `achievements/shark-or-battery/fact`: The same story. The achievement's date, June 9, 2024, is the Las Vegas rally.
 - `achievements/shark-or-battery/hint`: "Choose the battery" is his own choice, every time he told it.
 
 ## In his words

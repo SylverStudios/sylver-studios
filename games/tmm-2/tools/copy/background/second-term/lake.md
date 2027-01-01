@@ -19,7 +19,7 @@ The absurdity is the reason, given in his own words: the name of a lake as a pen
 
 ## Line by line
 
-- `things/lake/text`: "You stopped getting on with Ontario" is his "we don't expect to be doing much business with Ontario any longer."
+- `things/lake/text`: The quotation is his.
 - `things/lake/date`: August 27, 2026, the day of the order.
 - `upgrades/lake/text`: Rochester, "the largest American city on Lake Ontario," sued with Monroe County.
 

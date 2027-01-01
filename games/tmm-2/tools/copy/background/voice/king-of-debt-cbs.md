@@ -48,7 +48,7 @@ It is the sentence before the clip.
 ## In doubt
 
 - There is no published transcript. Factba.se has a page for the interview, but it is empty. The words are from the film's captions, with our punctuation. _Politico_ printed part of the answer, and the clip is the same there.
-- The date in the game is that of the broadcast. CBS says that the interview was on the Tuesday, June 21.
+- The interview was broadcast on Wednesday, June 22. CBS says that it was held on the Tuesday, June 21, the date in the game.
 
 ## Sources
 

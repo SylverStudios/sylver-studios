@@ -21,7 +21,7 @@ The hypocrisy is Eagleson's point. In 2016 he had said that Saudi Arabia was beh
 
 ## Line by line
 
-- `things/saudi-golf/text`: "Played it on your courses" is right for two of the eight events of 2022. "Take the money now" is from his post, where the words are "If you don't take the money now, you will get nothing." He wrote to all golfers who stayed with the PGA Tour, and by name only to Cameron Smith, who had just won the British Open.
+- `things/saudi-golf/text`: The two were among the eight events of 2022. "Take the money now" is from his post, where the words are "If you don't take the money now, you will get nothing." He wrote to all golfers who stayed with the PGA Tour, and by name only to Cameron Smith, who had just won the British Open.
 - `things/saudi-golf/date`: The post is of Monday, July 18, 2022. Bedminster is where the tournament was played the week after.
 - `upgrades/saudi-golf/text`: _The New York Times_, April 4, 2024: "The asking price for hotel rooms at the Doral more than doubled as the tournament approached, reaching nearly $1,000 a night for a basic room."
 

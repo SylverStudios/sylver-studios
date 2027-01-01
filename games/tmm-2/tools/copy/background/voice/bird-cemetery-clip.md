@@ -29,10 +29,6 @@ It comes a moment after the clip.
 
 > Trump: And you have birds -- you want to see a bird cemetery? Just go under a windmill. You see thousands of birds dead. The bald eagle, if you kill an eagle, they put you in jail for years. And yet, these windmills knock them out like nothing. And nothing happens to the people. Now, it's a green scam. It's a shame.
 
-## In doubt
-
-- The game gives the date as August 16, 2024, approximate, and the event as "Remarks on energy." The words are in the transcript of August 15.
-
 ## Sources
 
 - [The news conference, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-bedminster-new-jersey-august-15-2024/)

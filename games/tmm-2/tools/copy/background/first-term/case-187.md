@@ -20,7 +20,7 @@ The hypocrisy is in the video. It took him three hours to say "go home," and whe
 
 ## Line by line
 
-- `cases/case-187/text`: "Everybody you know" is close to the report: his family, members of his administration, Republican officials and Fox News hosts.
+- `cases/case-187/text`: The report names his family, members of his administration, Republican officials and Fox News hosts.
 - `cases/case-187/answers/0/outcomes/0/result`: This is what a rioter told the committee did happen, once the video came out.
 - `cases/case-187/answers/1/outcomes/0/result`: "You are on" is true in a sense: the television was showing his own supporters. The Diet Coke is from the report.
 - `cases/case-187/after`: The 187 minutes run from 1:10, the end of his speech, to 4:17, the video. "Twitter closed your account two days later" is January 8, 2021.

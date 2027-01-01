@@ -17,7 +17,7 @@ The absurdity is "Why not?" as an answer about tens of millions of dollars. The 
 
 ## Line by line
 
-- `upgrades/miss-universe/text`: "It was your best year" means the best for the pageant, not for him.
+- `upgrades/miss-universe/text`: The best year is the pageant's, not his own.
 
 ## Sources
 

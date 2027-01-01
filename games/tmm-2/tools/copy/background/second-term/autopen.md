@@ -22,7 +22,7 @@ The hypocrisy is in his own answer of March 17, 2025: he uses the machine too.
 
 ## Line by line
 
-- `visitors/autopen/fact`: "A portrait of every president" and the photograph in Biden's place are ABC News's and _The Hill_'s reports of the unveiling. They are on the West Wing Colonnade.
+- `visitors/autopen/fact`: The portraits and the photograph in Biden's place are ABC News's and _The Hill_'s reports of the unveiling. They are on the West Wing Colonnade.
 - `visitors/autopen/happened`: Wednesday, September 24, 2025, the day of the unveiling.
 
 ## In his words
@@ -60,7 +60,6 @@ He posted it at 2:37 in the afternoon of November 28, 2025, almost six months af
 
 ## In doubt
 
-- "A portrait of every president": the reports say "portraits of all the presidents." None of them counts the frames.
 - The words from _The Daily Caller_ are as ABC News quotes them. We did not open the interview.
 - No source that we opened says what came of the investigation that he ordered on June 4, 2025.
 

@@ -21,7 +21,7 @@ The absurdity is the color sequence: blue for the flag, then green, at eleven ti
 
 - `things/pool/text`: "Blue" is his "American Flag Blue." "Green" is the algae of June 2026.
 - `things/pool/date`: April 2026, when he announced it.
-- `upgrades/pool/text`: "At least 85 places" is the inspection report, as _The Washington Post_ described it. "Done again" is the repair under warranty, finished in October 2026.
+- `upgrades/pool/text`: The 85 points are in the inspection report, as _The Washington Post_ described it. The repair was done under warranty and finished in October 2026.
 
 ## In doubt
 

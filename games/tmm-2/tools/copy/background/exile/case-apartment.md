@@ -21,10 +21,10 @@ The fraud is a matter of record, and it is the simplest kind: he lived in the ap
 
 ## Line by line
 
-- `cases/case-apartment/text`: 10,996 square feet is the attorney general's figure. "The banks lend you more if you are worth more" is her account of the motive.
+- `cases/case-apartment/text`: 10,996 square feet is the attorney general's figure. That banks lend on better terms to a richer man is her account of the motive.
 - `cases/case-apartment/answers/1/says`: This is what his statements said.
 - `cases/case-apartment/answers/1/outcomes/0/result`: The attorney general's office did.
-- `cases/case-apartment/after`: $355 million is NPR's "almost $355 million." The gold shoes are in the note on the sneakers. "Kept the fraud and threw out the fine" is CNBC's report of August 21, 2025.
+- `cases/case-apartment/after`: $355 million is NPR's "almost $355 million." The gold shoes are in the note on the sneakers. That the fine went and the finding of fraud stayed is CNBC's report of August 21, 2025.
 - `cases/case-apartment/byline`: The attorney general's statement, September 2022; NPR, February 16, 2024; CNBC, August 21, 2025.
 - `facts/triplex/text`: The figures are the attorney general's, and the judge's decision repeats them. His company used the larger one in its statements to lenders. `facts/triplex/date` is the day of that decision.
 

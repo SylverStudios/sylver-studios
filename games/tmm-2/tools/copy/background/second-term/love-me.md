@@ -18,7 +18,7 @@ The fraud is the bill. Campaign advertising before an election was charged to th
 
 ## Line by line
 
-- `things/love-me/text`: The advertisements and the song are in both reports. "About how good you are" is _Mother Jones_'s "promoting the virtues of President Donald Trump."
+- `things/love-me/text`: The advertisements and the song are in both reports. _Mother Jones_ has them "promoting the virtues of President Donald Trump."
 - `things/love-me/date`: September 2026.
 
 ## In doubt

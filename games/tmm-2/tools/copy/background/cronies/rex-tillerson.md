@@ -22,13 +22,11 @@ The absurdity is that the man in charge of the country's diplomacy learned from 
 - `cronies/rex-tillerson/turned/0`: Reported by NBC News. The State Department's spokeswoman denied it. He did not.
 - `cronies/rex-tillerson/left/news/1`: Three people who knew about the meeting told _The Daily Beast_ that General Kelly had told the story in an off-the-record meeting with reporters.
 - `cronies/rex-tillerson/ended/text`: The tweet begins "Mike Pompeo, Director of the CIA, will become our new Secretary of State. He will do a fantastic job! Thank you to Rex Tillerson for his service!"
-- `achievements/learned-it-from-a-tweet/fact`: This is the State Department's account of March 13, 2018. White House officials said that he had been warned days before. See "In doubt."
+- `achievements/learned-it-from-a-tweet/fact`: This is the State Department's account of March 13, 2018. White House officials said that he had been warned days before.
 
 ## In doubt
 
 Whether he was warned is disputed. White House officials said that Kelly had told him days before that he should step down. The State Department said that he learned it from the tweet.
-
-"You sent it from your phone. He read it on his." We found no source for either phone.
 
 There are strong words of Trump's own about him that the game does not use, from December 7, 2018: "He was dumb as a rock and I couldn't get rid of him fast enough. He was lazy as hell." In October 2017 he had been "our wonderful Secretary of State."
 

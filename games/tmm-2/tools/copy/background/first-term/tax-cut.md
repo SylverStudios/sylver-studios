@@ -24,7 +24,7 @@ The hypocrisy took 23 days. He told the crowd that it would cost him a fortune, 
 
 - `things/tax-cut/text`: The words in St. Charles were: "This is going to cost me a fortune, this thing — believe me. Believe me, this is not good for me." The words at Mar-a-Lago, on December 22, are as two guests reported them to _CBS News_. There is no recording, and no fuller version. Two other things that he said in St. Charles could stand beside them. One is: "I think my accountants are going crazy right now. It's all right. Hey, look, I'm President." After the laughter he added: "I don't care. I don't care anymore." (It fits because it is the same claim, made as a joke about his own taxes.) The other is: "I have some very wealthy friends — not so happy with me, but that's okay." (It fits because 23 days later he told friends at his club the opposite.)
 - `things/tax-cut/date`: November 29, 2017 is the speech in St. Charles. The dinner was on December 22.
-- `upgrades/tax-cut/text`: "Leave 20 percent of the profit untaxed" is the 20 percent deduction. "Property owners with few staff" is how the experts described who gained from the late change.
+- `upgrades/tax-cut/text`: The late change is the 20 percent deduction. Firms with few employees and much property are how the experts described who gained from it.
 - `cards/tax-cut/text`: Nobody in the crowd asked. He brought it up himself.
 - `cards/tax-cut/answers/0/says`: He did not say this in public.
 - `cards/tax-cut/answers/1/says`: This is what he said.

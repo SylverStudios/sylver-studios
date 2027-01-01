@@ -18,7 +18,7 @@ The hypocrisy is the word "recently." The mistake was seven months old when he f
 
 ## Line by line
 
-- `things/cullman/text`: The boos and the reason for them are in CNN and CNBC. "Later" is seven months later. "Woke" is his word.
+- `things/cullman/text`: The boos and the reason for them are in CNN and CNBC. "Woke" is his word.
 - `things/cullman/date`: August 21, 2021 is the rally. The endorsement was withdrawn on March 23, 2022.
 
 ## In doubt

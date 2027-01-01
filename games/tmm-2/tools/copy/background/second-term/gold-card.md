@@ -18,13 +18,12 @@ The absurdity is the gap between $1.3 billion in days and three cards in eight m
 
 ## Line by line
 
-- `things/gold-card/text`: $1 million is the price in the order of September 19, 2025. The price announced in February was $5 million. "With your face on it" is the government's record of April 3, 2025.
+- `things/gold-card/text`: $1 million is the price in the order of September 19, 2025. The price announced in February was $5 million. The card gives the right to live and work in the country and, as he put it, "a route to citizenship."
 - `things/gold-card/date`: February 25, 2025, the day he announced it.
 
 ## In doubt
 
 - Whether the cards that were issued in the end carry his face is not in these sources. The card that he held up in April 2025 did.
-- "America with it": the card gives the right to live and work in the country and, as he put it, "a route to citizenship."
 - The figures of 2026 are from IMI Daily, a trade publication, which takes them from declarations filed in court. NBC News's report on the same subject did not open beyond its first lines.
 
 ## Sources

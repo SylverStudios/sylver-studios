@@ -22,7 +22,7 @@ The hypocrisy is the post. The wall was built by his supporters, for his promise
 
 ## Line by line
 
-- `things/private-wall/text`: "Helped pay" is right, and it was a small part. The Texas wall cost $42 million. We Build the Wall gave $1.5 million and Fisher paid the rest.
+- `things/private-wall/text`: The supporters' money was a small part. The Texas wall cost $42 million. We Build the Wall gave $1.5 million and Fisher paid the rest.
 - `upgrades/private-wall/text`: The contract was $1.275 billion, awarded on May 6, 2020. By July his company's federal contracts since December came to $1.7 billion.
 - `cards/private-wall/answers/1/outcomes/0/result`: "A much better one" is his own point: it "should have been built like rest of Wall, 500 plus miles."
 - `cards/private-wall/after`: "The next month" is August 20, 2020. Bannon was pardoned. The judge who dismissed the indictment against him wrote that a pardon does not make a defendant innocent.

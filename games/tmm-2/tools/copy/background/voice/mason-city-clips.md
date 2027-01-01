@@ -116,7 +116,7 @@ He is still on the same ship.
 
 ## In doubt
 
-- The game marks the date of `voice/magnets` as approximate. It is January 5, 2024. That film is a program with the passage shown inside it.
+- The film of `voice/magnets` is a program with the passage shown inside it.
 
 ## Sources
 

@@ -19,8 +19,7 @@ The absurdity is the masks. The hypocrisy is that he stood behind the city in th
 
 ## Line by line
 
-- `things/new-orleans/text`: "Days before" is four days. The card is dated 2007 because that is when the council approved it.
-- `upgrades/new-orleans/text`: The children are Don Jr. and Ivanka.
+- `things/new-orleans/text`: The card is dated 2007 because that is when the council approved it.
 
 ## In doubt
 

@@ -16,7 +16,7 @@ The reason they gave rested on the old limit on profits, which was gone by then.
 ## Line by line
 
 - `things/tysens-park-3/text`: The return was filed by the children, of whom Donald was one of three in charge of the estate.
-- `upgrades/tysens-park-3/text`: "You" is the family. In 1998 Fred was still alive, and very old.
+- `upgrades/tysens-park-3/text`: In 1998 Fred was still alive, and very old.
 
 ## Sources
 

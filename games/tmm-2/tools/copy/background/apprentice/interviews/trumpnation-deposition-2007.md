@@ -105,7 +105,7 @@ The lawyer had asked for a yes or a no.
 
 ### `ticker/q-20071219-but-do-i-have-crazy-written`
 
-Take care with this one. The words were read to him out of a newspaper, which said that he had used them to turn down a hotel in Moscow. He is repeating them to deny them.
+It is his answer to a quotation. The lawyer read to him out of a newspaper, which said that he had turned down a hotel in Moscow with the words "do I have 'crazy' written on my forehead?" He denied it at length. This is the end of the denial.
 
 > Andrew Ceresney: Even Donald Trump, fearless in risk taking, won't go get his big toe wet. When a famous Moscow hotel was looking for investors, Mr. Trump reportedly said, do I have "crazy" written on my forehead? Did you say that?
 > Trump: I have never heard of that expression in my life, I have never used that expression. It's ridiculous that I wouldn't be investing in Russia. Russia is one of the hottest places in the world for investment. Somebody quoted me. I have never heard that expression in my life. It's not an expression -- I might say I wouldn't invest some place.
@@ -113,22 +113,18 @@ Take care with this one. The words were read to him out of a newspaper, which sa
 > Andrew Ceresney: So you don't believe you said this?
 > Trump: I didn't say it. I never said, do I have "crazy" written on my forehead. I've never heard that expression in my life. It would be an expression that I use. People give many quotes to me unbeknownst to me.
 
-#### People give many quotes to me unbeknownst to me.
+#### It would be an expression that I use.
 
 - Date: 2007-12-19
 - Where: A sworn deposition
 - Source: https://rollcall.com/factbase/trump/transcript/donald-trump-deposition-trumpnation-book-lawsuit-december-19-2007/
 
-Why it fits: Absurdity: his answer to the same question.
+Why it fits: Absurdity: in the middle of swearing that he has never heard the expression, he says that it would be one that he uses. The transcript may have lost a "not."
 
-He was denying that he had said the line in the game.
+It is the sentence before the line in the game.
 
 > Andrew Ceresney: So you don't believe you said this?
 > Trump: I didn't say it. I never said, do I have "crazy" written on my forehead. I've never heard that expression in my life. It would be an expression that I use. People give many quotes to me unbeknownst to me.
-
-## In doubt
-
-The game shows "But do I have 'crazy' written on my forehead?" as his own words. He is quoting a newspaper, and says twice that he never said it.
 
 ## Sources
 

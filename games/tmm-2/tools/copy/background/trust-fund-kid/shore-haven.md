@@ -15,12 +15,12 @@ That is why the game starts here. The first money in his life came from being th
 
 ## Line by line
 
-- `things/shore-haven/text`: "His landlords" is the newspaper's own phrase. The children owned the ground, not the buildings.
-- `upgrades/shore-haven/text`: The idea is right. A loan under this program had a ceiling for each project, so a builder with one big complex set it up as several companies, each with its own loan. The number three is what is in doubt; see below.
+- `things/shore-haven/text`: The newspaper calls the children "his landlords." The children owned the ground, not the buildings.
+- `upgrades/shore-haven/text`: The numbers are from his testimony of March 14, 1988.
 
 ## In doubt
 
-That Shore Haven was split into three on paper was not borne out by anything opened for this note. In testimony of March 14, 1988 he was read a list of family companies that included Shore Haven Apartments No. 1, No. 2, No. 3 and No. 6, which suggests at least six. The two books that the game gives as its sources could not be read in full online. In 1954 his father's side described exactly this trick to federal investigators, but about Beach Haven, which was six companies.
+The upgrade is called "Three on Paper," and the number three was not borne out by anything opened for this note. In testimony of March 14, 1988 he was read a list of family companies that included Shore Haven Apartments No. 1, No. 2, No. 3 and No. 6, which suggests at least six. The two books that the game gives as its sources could not be read in full online. In 1954 his father's side described exactly this trick to federal investigators, but about Beach Haven, which was six companies.
 
 ## Sources
 

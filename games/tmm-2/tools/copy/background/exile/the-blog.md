@@ -19,9 +19,9 @@ The absurdity is the measure. A man whose every post had drawn hundreds of thous
 
 ## Line by line
 
-- `things/the-blog/text`: All from the _Post_'s report, as printed by _The Seattle Times_. "So you closed it" is the paper's account of his reason, from advisers who were not named.
+- `things/the-blog/text`: All from the _Post_'s report, as printed by _The Seattle Times_. Its account of why he closed the blog is from advisers who were not named.
 - `things/the-blog/date`: June 2, 2021 is the day on which the closing was reported. He gave the order on Tuesday, June 1.
-- `achievements/petfinder/fact`: The same. "Under a month" is 29 days, May 4 to June 2.
+- `achievements/petfinder/fact`: The same. The 29 days are May 4 to June 2.
 - `achievements/petfinder/hint`: "Have your phone taken away" is the game's way of saying that Twitter banned him.
 
 ## In doubt

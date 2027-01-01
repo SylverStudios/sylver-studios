@@ -21,13 +21,13 @@ The fraud is what the fee buys. Nobody pays $1 million for a pool. The absurdity
 
 ## Line by line
 
-- `things/front-door/text`: "About to cost $1 million" is the manager's "In October we're going up to $1m." "We are not desperate" is the _Miami New Times_'s headline; _The Guardian_ has the two words "not desperate" in quotation marks.
+- `things/front-door/text`: The price is the manager's "In October we're going up to $1m." _The Guardian_ has the two words "not desperate" in quotation marks.
 - `things/front-door/date`: July 16, 2024, the date of the Bloomberg interview as the game has it.
-- `upgrades/front-door/text`: "The town's lawyer" is John Randolph, the town attorney. "You greet the guests" is from his lawyer's list of his duties.
+- `upgrades/front-door/text`: The town's attorney is John Randolph. Greeting guests is on his own lawyer's list of his duties.
 
 ## In doubt
 
-- Bloomberg's interview was not opened, and the _Miami New Times_ page came through without its text. The manager's whole sentence with "We are not desperate" in it is not in our sources. If the game keeps the four words as a quote, they should be checked against Bloomberg.
+- Bloomberg's interview was not opened, and the _Miami New Times_ page came through without its text. So the manager's whole sentence about not being desperate is not in our sources, only the two words that the game quotes.
 - _The Guardian_ says that the new fee is "a 43% hike." The _Miami New Times_ says that it is "quintuple the cost in 2017."
 
 ## Sources

@@ -63,7 +63,7 @@ He had been joking about what WikiLeaks had shown.
 
 ## In doubt
 
-The game's two lines are jokes written for the evening. Read alone, they look like boasts. Clinton's charge about his temperament is in the note first-term/speeches/general-election-2016, from his own words, and the debate about his hands is in first-term/speeches/small-hands.
+The game's two lines are jokes written for the evening. Read without the name of the dinner they look like boasts. Clinton's charge about his temperament is in the note first-term/speeches/general-election-2016, from his own words, and the debate about his hands is in first-term/speeches/small-hands.
 
 ## Sources
 

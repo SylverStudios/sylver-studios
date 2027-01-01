@@ -18,7 +18,7 @@ The absurdity is the crown. He announced his victory and hailed himself as king 
 
 ## Line by line
 
-- `fights/New York/line`: "Ended" is his claim. The toll never stopped. The words are from his post of February 19, 2025.
+- `fights/New York/line`: The words are from his post of February 19, 2025.
 - `fights/New York/happened`: February 19, 2025.
 - `fights/New York/ended`: Judge Liman's ruling of March 3, 2026.
 

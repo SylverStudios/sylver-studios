@@ -53,7 +53,6 @@ It is the sentence around the one in the game.
 
 ## In doubt
 
-- The game says that `voice/hand-picked` is from a Trump University commercial, and links to a documentary about the school, made years later, that opens with the clip. The words are in the promotional video, 69 seconds in.
 - The year is the game's. The video does not give it.
 
 ## Sources

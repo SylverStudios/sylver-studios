@@ -19,9 +19,9 @@ The fraud, in the old sense of the word, is the conflict. A man running for pres
 
 ## Line by line
 
-- `things/oman/text`: All three facts are the _Times_'s. "More than $5 million" is from a filing that Lipton quoted: "Opening payment to Trump: more than $5 million." The article says "at least $5 million," and a later article gives the first payment as $5.4 million.
+- `things/oman/text`: The facts are the _Times_'s. So is the first payment to him, which the game leaves out: "more than $5 million," by a filing that Lipton quoted, and $5.4 million by a later article.
 - `things/oman/date`: November 2022 is when the deal was signed.
-- `upgrades/oman/text`: The _Times_: his company "will not put up any money for the development" and "will be paid to manage them for up to 30 years." "Hotel and golf" is the hotel, the golf course and the golf club.
+- `upgrades/oman/text`: The _Times_: his company "will not put up any money for the development" and "will be paid to manage them for up to 30 years."
 
 ## In doubt
 

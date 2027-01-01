@@ -54,7 +54,6 @@ He posted it at 8:02 in the evening of May 29, 2022. This is the whole post.
 ## In doubt
 
 - Reuters wrote that he posted "late Thursday." The archive has the post at 5:29 in the afternoon, Eastern time.
-- The second link that the game keeps for the `posts/` piece, trumpstruth.org/statuses/22289, is not this post. It is his own repost of it, made on June 6, 2022 at 8:58 in the evening, with a different post number (108433474149001285). The words are the same. The first link is the original.
 - _Forbes_ counts this as his second post on the network, after the one of February. Reuters calls it his first since the launch. Both are right.
 
 ## Sources

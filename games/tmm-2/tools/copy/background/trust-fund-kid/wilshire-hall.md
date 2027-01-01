@@ -17,7 +17,7 @@ The lobby is from the lawsuit that followed ten years later. In 1973 the Justice
 ## Line by line
 
 - `cards/wilshire-hall/after`: She went to the city's commission on human rights in 1963, and moved in in the spring of 1964.
-- `things/wilshire-hall/text`: The nurse is Maxine Brown, and "Father said" is Leibowitz's recollection, given when he was 88.
+- `things/wilshire-hall/text`: "Father said" is Leibowitz's recollection, given when he was 88.
 - `upgrades/wilshire-hall/text`: He was arguing against children, not directly about race, though it was in a race discrimination case.
 
 ## In doubt

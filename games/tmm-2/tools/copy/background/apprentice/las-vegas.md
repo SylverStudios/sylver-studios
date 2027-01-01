@@ -20,7 +20,7 @@ A hotel in Las Vegas with no gambling is absurd enough. The upgrade is about som
 ## Line by line
 
 - `things/las-vegas/text`: The gold is a thin coating on the glass.
-- `upgrades/las-vegas/text`: "It" is the hotel, which he owned with Ruffin.
+- `upgrades/las-vegas/text`: He owned the hotel with Ruffin.
 
 ## In doubt
 

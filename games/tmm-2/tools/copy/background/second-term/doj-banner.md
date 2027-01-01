@@ -25,7 +25,6 @@ The hypocrisy is the building. The department is supposed to decide whom to char
 
 ## In doubt
 
-- "Many floors high": NBC News and CNN call it "large" and "giant." Neither gives its size.
 - Politico's page of July 24, 2026, on what the banners cost, would not open.
 
 ## Sources

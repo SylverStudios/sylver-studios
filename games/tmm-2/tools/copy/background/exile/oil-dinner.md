@@ -25,12 +25,11 @@ The fraud is that the price was said out loud. Policies were named, a sum was na
 - `cards/oil-dinner/answers/1/says`: This is what he did.
 - `cards/oil-dinner/answers/1/outcomes/0/result`: They gave at least $75 million, by the Brennan Center's count.
 - `cards/oil-dinner/after`: "Deal," with the taxes and the rules, is the _Post_'s report as _The Hill_, Raskin and the Brennan Center repeat it.
-- `cards/oil-dinner/byline`: See "In doubt."
+- `cards/oil-dinner/byline`: The _Post_ for the dinner, the Brennan Center for the money.
 
 ## In doubt
 
-- The byline names Politico and _The New York Times_. In the sources that we could open, the report of the $1 billion and of the word "deal" is _The Washington Post_'s, of May 9, 2024. _The Hill_ says that the _Post_ and the _Times_ both reported the request. Politico's page would not open.
-- "The Times counted about $75 million": the figure in our sources is the Brennan Center's "at least $75 million." We did not open the _Times_ article that it may rest on.
+- _The Hill_ says that the _Post_ and _The New York Times_ both reported the request for $1 billion. The report of the word "deal" is the _Post_'s, of May 9, 2024. Politico's page would not open.
 - None of the three articles of the _Post_, the _Times_ or Politico was opened. His words are as others quote the _Post_.
 
 ## Sources

@@ -19,12 +19,12 @@ The hypocrisy runs both ways. Graham came home to be booed by the voters of the 
 
 ## Line by line
 
-- `things/pickens/text`: "Grew up in this county" is the Greenville paper's and Graham's own. "From start to finish" is Fox News's account: booed when he took the stage, drowned out while he spoke, and booed as he left.
+- `things/pickens/text`: That he is from the county is the Greenville paper's and Graham's own. The booing from start to finish is Fox News's account: when he took the stage, while he spoke, and as he left.
 - `things/pickens/date`: July 1, 2023.
 - `cards/pickens/text`: Graham was one of the speakers before him.
 - `cards/pickens/answers/1/says`: This is what he did.
-- `cards/pickens/after`: The words are as the _Washington Examiner_ and the Greenville paper print them. The recording, as Fox News and the transcript have it, is different. See "In doubt."
-- `cards/pickens/byline`: The _Washington Examiner_, July 1, 2023.
+- `cards/pickens/after`: The words are as Fox News heard them. See "In doubt."
+- `cards/pickens/byline`: Fox News, July 2023.
 
 ## In his words
 
@@ -38,7 +38,7 @@ Much later in the speech he thanked the governor and then came back to Graham.
 
 ## In doubt
 
-- The card has "We're going to love him. He's half and half. When we need those liberal votes, we need him." The _Washington Examiner_ and the Greenville paper print those words. The transcript has "I know it's half and half, but when I need some of those liberal votes, he's always there to help be get them," and Fox News heard the same: "I know, it's half-and-half. But when I need some of those liberal votes, he's always there to help me get 'em, okay?" On the tape "half and half" may be the crowd, not the senator.
+- The _Washington Examiner_ and the Greenville paper print the words differently: "We're going to love him. He's half and half. When we need those liberal votes, we need him." The game has what Fox News heard. The transcript has nearly the same: "I know it's half and half, but when I need some of those liberal votes, he's always there to help be get them." On the tape "half and half" may be the crowd, not the senator.
 - The Greenville paper says that the booing lasted "just over six minutes." Fox News says that Graham spoke "for about five minutes."
 
 ## Sources

@@ -26,10 +26,6 @@ The fraud question is the contract: a serving federal prosecutor signed for $50 
 
 ## In doubt
 
-The game's ending stops in the fall of 2023. Everything since is missing: the White House post, the prosecutor's job that judges said she held unlawfully, the $50 million contract, and Trump's public break with it.
-
-"She talks as loud as you do" is the game's own judgment. ABC News calls her his voice in and out of court.
-
 Trump's words about the contract are from Fox News, which quotes Reuters. The Reuters and _New York Times_ reports themselves would not open, and neither would _The Hill_.
 
 Whether she is still at the Justice Department is not clear from what we opened. The _New York Post_ calls her a former official.

@@ -20,7 +20,7 @@ The absurdity is the speed of the forgiveness. The party that called him a deadb
 
 ## Line by line
 
-- `things/huntington/text`: It says a little more than happened. At the end of his speech he was a Democrat who had promised to change his registration "tomorrow." _Reuters_ still called him the state's Democratic governor in its caption of that night.
+- `things/huntington/text`: At the end of his speech he was a Democrat who had promised to change his registration "tomorrow." _Reuters_ still called him the state's Democratic governor in its caption of that night.
 
 ## In doubt
 

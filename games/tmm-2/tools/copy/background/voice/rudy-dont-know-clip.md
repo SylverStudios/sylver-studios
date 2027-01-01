@@ -32,7 +32,7 @@ It follows the clip.
 
 ## In doubt
 
-- The film is a talk show by David Pakman with the answer shown inside it, posted on October 15. The game marks its date as approximate. October 11 is right.
+- The film is a talk show by David Pakman with the answer shown inside it, posted on October 15. The answer itself is of October 11.
 
 ## Sources
 

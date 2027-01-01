@@ -16,7 +16,7 @@ The trick matches the one that got him the hotel. There he had sent the city a p
 
 ## Line by line
 
-- `cards/grand-hyatt/after`: "They sued" is right: the city and the transit authorities sued him, and he still came away with the money.
+- `cards/grand-hyatt/after`: It was the city and the transit authorities that sued him, and he still came away with the money.
 
 ## Sources
 

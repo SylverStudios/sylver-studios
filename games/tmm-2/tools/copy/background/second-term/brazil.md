@@ -21,13 +21,13 @@ The hypocrisy is the reason on the paper. An emergency law for threats to the Am
 
 ## Line by line
 
-- `things/brazil/text`: Fifty percent and the trial are the Associated Press's report and the White House's fact sheet. For the orange juice see "In doubt."
+- `things/brazil/text`: Fifty percent and the trial are the Associated Press's report and the White House's fact sheet.
 - `things/brazil/date`: July 30, 2025, the day of the order.
 - `upgrades/brazil/text`: The order of November 20, 2025, which the White House published.
 
 ## In doubt
 
-- Orange juice is not named in the sources that we could open. Bloomberg's report of July 30, 2025, and Reuters's page would not open.
+- Bloomberg's report of July 30, 2025, and Reuters's page would not open.
 - Which farm goods were let off in November is in an annex that we did not read.
 - How the trial ended is not in these sources.
 

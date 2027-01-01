@@ -18,14 +18,14 @@ The hypocrisy needs no help: she was let go for getting famous from the show and
 
 ## Line by line
 
-- `cronies/carolyn-kepcher/hired/1`: "Say it" is "You're fired." Her part was to advise on who should hear it.
+- `cronies/carolyn-kepcher/hired/1`: Her part was to advise on who should hear "You're fired."
 - `cronies/carolyn-kepcher/turned/0`: Her book was _Carolyn 101_.
 - `cronies/carolyn-kepcher/fired`: "The line" is "You're fired."
 - `cronies/carolyn-kepcher/left/news/1`: Trump's spokesman said only that she was no longer with the company and that he wished her the best.
 
 ## In doubt
 
-Nothing that opened says that she helped him to practice the line, or that she sat on his right. NBC News says that she "was often seated beside Trump." _The New Yorker_ says that he made up "You're fired" on the spot. Both lines read as jokes, but they are not facts.
+NBC News says that she "was often seated beside Trump." _The New Yorker_ says that he made up "You're fired" on the spot.
 
 She says 11 years with him. The reports say 10, "more than 10" and 12.
 

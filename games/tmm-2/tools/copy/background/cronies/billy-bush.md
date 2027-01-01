@@ -21,11 +21,9 @@ The hypocrisy is that the man who laughed lost his job, and the man who said it 
 - `cronies/billy-bush/hired/0`: On the tape both men were wearing microphones.
 - `cronies/billy-bush/turned/0`: He did not turn on Trump. The recording was 11 years old when it came out.
 - `cronies/billy-bush/fired`: Two men on the tape, and one of them lost his job for it.
-- `cronies/billy-bush/ended/text`: The job that "you got" is the presidency.
+- `cronies/billy-bush/ended/text`: The job that he got is the presidency.
 
 ## In doubt
-
-Nothing here suggests that Trump had Bush fired, or could have. NBC did it. The game's "fired" line is spoken as if he had.
 
 Melania Trump said on the day of the firing that her husband was "egged on" by Bush. The transcript has Trump doing most of the talking.
 

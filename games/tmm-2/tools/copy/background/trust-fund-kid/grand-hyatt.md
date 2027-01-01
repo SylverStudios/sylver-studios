@@ -18,8 +18,8 @@ The auditor general, Karen Burstein, called the accounting "aberrant and distort
 
 ## Line by line
 
-- `things/grand-hyatt/text`: This is his own confession, told as a clever trick, and the best source for it is his own book.
-- `upgrades/grand-hyatt/text`: "1986 books" are the accounts for that year. The auditors asked for them later, from 1987 on. The room was a storeroom in New Jersey, not one in the hotel.
+- `things/grand-hyatt/text`: The promise about the subway is told in the note on the subway entrance.
+- `upgrades/grand-hyatt/text`: The auditors asked for the books of 1986 later, from 1987 on. The room was a storeroom in New Jersey, not one in the hotel.
 
 ## Sources
 

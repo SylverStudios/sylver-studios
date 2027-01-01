@@ -25,7 +25,7 @@ If the network veteran is right, it is absurd: the star of the show was jealous 
 
 ## In doubt
 
-The game gives only the network's story. Ross's own is that he did not want to go to Los Angeles, and he said so to a newspaper in Utah that November. A line that keeps "somebody from the network says" is safe. One that states the jealousy as a fact is not.
+The jealousy is one person's story. Ross's own is that he did not want to go to Los Angeles, and he said so to a newspaper in Utah that November. The game gives both.
 
 ## Sources
 

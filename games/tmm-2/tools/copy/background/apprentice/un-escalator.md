@@ -16,7 +16,7 @@ It is absurd from start to finish, and it makes a pair with the escalator of 201
 
 ## Line by line
 
-- `facts/escalator`: The United Nations said that the videographer "may have" set it off. "Someone from your own party" is a member of his delegation, not of the Republican Party.
+- `facts/escalator`: The United Nations said that the videographer "may have" set it off. He was a member of his own delegation.
 
 ## Sources
 

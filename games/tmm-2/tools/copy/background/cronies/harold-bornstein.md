@@ -23,7 +23,6 @@ The fraud is the letter: by the doctor's own account, voters were shown the pati
 - `cronies/harold-bornstein/turned/0`: He talked to _The New York Times_ about the hair drug.
 - `cronies/harold-bornstein/fired`: "Don't call anybody" is about his talking to newspapers.
 - `cronies/harold-bornstein/left/news/1`: The hair medicine is finasteride, sold as Propecia. It "is out" in the sense that the public knows.
-- `cronies/harold-bornstein/left/text`: The newspaper is _The New York Times_.
 
 ## In doubt
 

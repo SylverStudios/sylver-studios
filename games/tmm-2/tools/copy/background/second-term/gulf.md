@@ -21,7 +21,7 @@ The absurdity is the size of the fight. The president changed a name on a map, a
 
 ## Line by line
 
-- `things/gulf/text`: The renaming is the order of January 2025. "Louisiana changed what it teaches" is the vote of March 12, 2025, as the state's own release tells it.
+- `things/gulf/text`: The renaming is the order of January 2025. Louisiana's vote is of March 12, 2025, as the state's own release tells it.
 - `things/gulf/date`: January 20, 2025, is the game's date for the order. Our sources say "in January" and "shortly after his inauguration."
 - `upgrades/gulf/text`: The AP kept "Gulf of Mexico" and was shut out of the Oval Office from February 11, 2025.
 

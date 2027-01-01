@@ -19,13 +19,12 @@ The fraud is the venue. The meeting of the world's largest economies was held at
 
 ## Line by line
 
-- `things/statue/text`: Fifteen feet, the gold and the golf course are _USA Today_'s. "Some people selling a coin paid for it" is the group $PATRIOT.
+- `things/statue/text`: Fifteen feet, the gold and the golf course are _USA Today_'s. The group is $PATRIOT.
 - `things/statue/date`: May 2026. The statue went up about a week before the tournament, which ended on May 3.
-- `upgrades/statue/text`: The G20 of December 2026 at Doral. "Not all of them wanted to sleep there" is the _National Post_'s list of leaders who stayed elsewhere.
+- `upgrades/statue/text`: The G20 of December 2026 at Doral. The _National Post_ lists the leaders who stayed elsewhere.
 
 ## In doubt
 
-- "Met at its feet" is the game's picture. _The Guardian_ puts the statue by the first tee.
 - Why each leader stayed elsewhere is not reported here. Politico's page on it would not open.
 
 ## Sources

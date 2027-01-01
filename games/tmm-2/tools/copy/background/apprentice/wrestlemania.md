@@ -16,7 +16,7 @@ It is pure absurdity: a future president with a pair of clippers.
 
 ## Line by line
 
-- `things/wrestlemania/text`: Wrestling shows are scripted, so "beat" is what the story called for. The bet was Trump's hair against McMahon's.
+- `things/wrestlemania/text`: Wrestling shows are scripted, so "won" is what the story called for. The bet was Trump's hair against McMahon's.
 
 ## Sources
 

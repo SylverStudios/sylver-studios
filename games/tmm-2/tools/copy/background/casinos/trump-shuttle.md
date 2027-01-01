@@ -22,7 +22,7 @@ It is absurdity from beginning to end.
 
 ## Line by line
 
-- `cards/trump-shuttle/after`: "The lenders" were a group of banks led by Citibank. USAir ran it for them.
+- `cards/trump-shuttle/after`: The banks were a group led by Citibank. USAir ran the airline for them.
 
 ## Sources
 

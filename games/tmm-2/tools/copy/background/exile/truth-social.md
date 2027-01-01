@@ -19,13 +19,13 @@ The absurdity is the message: "you're not just another number to us," followed b
 
 ## Line by line
 
-- `things/truth-social/text`: The reporter is Chris Cillizza of CNN. See "In doubt" for his number. A reporter for the _New York Post_ who tried the next morning was number 387,392.
+- `things/truth-social/text`: The message is as Chris Cillizza of CNN got it.
 - `things/truth-social/date`: February 21, 2022, the day the app came out.
-- `upgrades/truth-social/text`: From Mastodon's own account and TechCrunch. "Had to write and ask" is the letter of October 26, 2021.
+- `upgrades/truth-social/text`: From Mastodon's own account and TechCrunch. The letter is of October 26, 2021.
 
 ## In doubt
 
-- CNN's article, as we saved it, gives two numbers. It says that an email told the reporter that he "was 321,477 on the waitlist," and a few paragraphs later that "at least 401,476 other people" were ahead of him. The game's 401,477 fits the second. One of the two is a slip in the article or in our copy, and we cannot tell which.
+- CNN's article, as we saved it, gives two numbers. It says that an email told the reporter that he "was 321,477 on the waitlist," and a few paragraphs later that "at least 401,476 other people" were ahead of him. One of the two is a slip in the article or in our copy, and we cannot tell which.
 - What Truth Social did about Mastodon's letter is not in these two sources, which are both of October 2021.
 - The month of the announcement, October 2021, is from the date of Mastodon's post, which calls the platform new and not yet launched.
 

@@ -18,7 +18,7 @@ The fraud is the trade: a threat from the government, lifted in exchange for nea
 
 ## Line by line
 
-- `cases/case-lawyers/text`: "Once worked for people you do not like" is the reason for the orders. See "In doubt."
+- `cases/case-lawyers/text`: The orders are of the spring of 2025.
 - `cases/case-lawyers/answers/0/says`: The nine deals.
 - `cases/case-lawyers/answers/0/outcomes/1/result`: Four firms sued.
 - `cases/case-lawyers/after`: Nine firms, $940 million and four wins are the University of Wisconsin's summary of August 15, 2025. The appeals are _The American Lawyer_'s report of December 22, 2026.
@@ -26,7 +26,7 @@ The fraud is the trade: a threat from the government, lifted in exchange for nea
 
 ## In doubt
 
-- Why the orders were issued is not in the parts of these three sources that we could read. "People whom he counted as enemies" is the game's account and should be checked against a fuller report.
+- Why the orders were issued is not in the parts of these three sources that we could read.
 - "In the spring of 2025" rests on the Wisconsin summary's "nearly five months" before August 15, 2025.
 - The Wisconsin page is a short summary of other reports. Law.com's and Bloomberg Law's pages opened only in part.
 - The second and third answers are the game's invention.

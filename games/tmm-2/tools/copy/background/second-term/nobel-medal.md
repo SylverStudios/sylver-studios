@@ -20,7 +20,7 @@ The absurdity is the trade: he took the medal and kept his opinion of the woman 
 
 ## Line by line
 
-- `tributes/nobel/line`: "Gave you the medal" is her own account and his. "You still had not won it" is the game's short form of the committee's statement that a prize cannot be "shared, or transferred to others."
+- `tributes/nobel/line`: That she gave him the medal is her own account and his. The quoted words are the committee's.
 - `tributes/nobel/happened`: January 15, 2026.
 
 ## In doubt

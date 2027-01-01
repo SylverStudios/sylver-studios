@@ -28,8 +28,6 @@ The absurdity is that he fired them on television, built a company on their idea
 
 The month of the pitch differs. Business Insider, citing _The New York Times_, _The Guardian_ and Reuters, says January 2021, as the game does. CNBC says February 2021.
 
-The game says only that his company sued them. They had sued first, in Delaware, a month earlier.
-
 By the time of the settlement there was little left to take back. They had sold all but 100 of their shares in September 2024.
 
 The story about shares for Melania Trump is one former executive's account, as told to _The Washington Post_ and repeated by CNN. The company denied it. The game does not use it.

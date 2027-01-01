@@ -28,18 +28,6 @@ He posted it at 10:54 at night on Tuesday, October 31, 2023, the night the compa
 
 > Trump: Congratulations to a truly great Congressman, Jeff Van Drew, for his perseverance and success in defeating the horrendous Orsted Ocean Wind One & Two projects, which were to be built off the coast of South Jersey. This monstrosity required massive government subsidies, and ultimately, just didn't work. The whales, which are dying in record numbers because of these wind scams, are very happy tonight. Way to go Jeff. The people of New Jersey love ❤️ you!
 
-#### Windmills are killing all of our beautiful Bald Eagles!
-
-- Date: 2025-12-30
-- Where: Truth Social
-- Source: https://truthsocial.com/@realDonaldTrump/115810938895873142
-
-Why it fits: Fraud: the bird in his picture was not a bald eagle and was not in America. By AFP it was photographed in Israel in 2017 and is most likely a kestrel.
-
-He posted it at 5:44 in the afternoon of December 30, 2025, over the picture. This is the whole post.
-
-> Trump: Windmills are killing all of our beautiful Bald Eagles!
-
 #### Windmills are an economic and environmental disaster. I don't want even one built during my Administration. The thousands of dead and broken ones should be ripped down ASAP. Most expensive energy, only work with massive government subsidies, which we will no longer pay!
 
 - Date: 2025-01-15
@@ -58,7 +46,7 @@ He posted it at 11:03 in the morning of January 15, 2025, with a video. This is 
 - NOAA's page is undated as we saved it and may have been revised since 2023. E&E News's sentence, of November 2023, says the same.
 - What Van Drew did against the projects is not in the pages that we saved.
 - How many turbines are "dead and broken" is his figure. We did not watch the video with that post.
-- Two of his other posts about windmills are already in the game.
+- His other posts about windmills, the one about the bald eagles among them, are already in the game.
 
 ## Sources
 

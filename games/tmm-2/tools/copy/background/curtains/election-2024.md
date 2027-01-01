@@ -14,7 +14,7 @@ Early reports called it a landslide. The Council on Foreign Relations worked out
 
 ## Line by line
 
-- `code/content/story/TRANSITIONS/second-term/fact/text`: Both numbers are right. What the second one says without saying it is that slightly more people voted for somebody else than voted for him.
+- `code/content/story/TRANSITIONS/second-term/fact/text`: Both numbers are right. Slightly more people voted for somebody else than voted for him.
 
 ## Sources
 

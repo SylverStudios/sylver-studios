@@ -16,7 +16,7 @@ This one he won without a fight. The hypocrisy, if there is one, is in the phras
 
 ## Line by line
 
-- `fights/Delaware/line`: "A founder who had owned slaves" is Caesar Rodney. It was the city of Wilmington that took the statue down, not the state. "You put it up" is his administration: the announcement was the interior secretary's.
+- `fights/Delaware/line`: The founder is Caesar Rodney. The announcement in Washington was the interior secretary's.
 - `fights/Delaware/happened`: April 25, 2026.
 - `fights/Delaware/ended`: No source that we opened reports any attempt to stop it.
 

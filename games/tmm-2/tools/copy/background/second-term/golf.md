@@ -15,11 +15,11 @@ The absurdity is the argument: a flood as a legal filing, with God as the party 
 
 ## Line by line
 
-- `things/golf/text`: "A public golf course knocked down for a better one" is his plan for a championship course. "A storm wrecked it" is his own account, and the report calls the damage "alleged." "An act of God" is his post.
+- `things/golf/text`: The one course is his plan for a championship course. The storm's damage is his own account, and the report calls it "alleged."
 - `things/golf/date`: 2026. The post is of November 28, 2026.
-- `judges/golf/text`: Judge Ana Reyes's order of late Saturday, December 12, 2026. It requires the government to keep the course "open and accessible to the public" and in play by its usual seasons. "Give the old course back" is the game's way of putting it.
+- `judges/golf/text`: Judge Ana Reyes's order of late Saturday, December 12, 2026. It requires the government to keep the course "open and accessible to the public" and in play by its usual seasons.
 - `judges/golf/happened`: December 12, 2026.
-- `judges/golf/ended`: "The White House expects to win on appeal" is not in the report that we opened, which says that there "was no immediate comment from the White House."
+- `judges/golf/ended`: The report says that there "was no immediate comment from the White House."
 
 ## In doubt
 

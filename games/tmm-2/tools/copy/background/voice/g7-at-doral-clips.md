@@ -54,7 +54,7 @@ It comes just before the clip.
 
 ## In doubt
 
-- `voice/g7-in-miami`: the game and the transcript have "It'll probably be in Miami." On the recording it sounds like "They'll probably be."
+- `voice/g7-in-miami`: the transcript has "It'll probably be in Miami." On the recording it sounds like "They'll probably be," as the game has it.
 
 ## Sources
 

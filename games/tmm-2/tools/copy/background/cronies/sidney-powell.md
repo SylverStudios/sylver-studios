@@ -93,7 +93,7 @@ He was thanking supporters for the rallies planned for that weekend. This is the
 
 ## In doubt
 
-The game's ending stops in 2023. It leaves out that the Georgia case was dismissed, that Dominion settled, and that Trump pardoned her by name in 2025.
+The game leaves out that the Georgia case was dismissed and that Dominion settled.
 
 Whether she was ever his lawyer is disputed. He says never. His campaign said in 2020 only that she was not on its legal team and was not his lawyer "in his personal capacity." Reuters and _The New York Times_ call her a former Trump lawyer.
 

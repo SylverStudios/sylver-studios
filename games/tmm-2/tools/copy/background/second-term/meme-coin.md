@@ -20,7 +20,7 @@ The fraud is the shape of the thing. The buyers hold a token that fell by about 
 
 ## Line by line
 
-- `things/meme-coin/text`: "Three days before you became president" is January 17, 2025. "From about $75 to about a dollar" is _The Independent_'s "about 97 cents, down from $74."
+- `things/meme-coin/text`: The launch was on January 17, 2025. The fall is _The Independent_'s "about 97 cents, down from $74."
 - `things/meme-coin/date`: January 17, 2025. The post is stamped 9:00 in the evening, Eastern time.
 
 ## In doubt

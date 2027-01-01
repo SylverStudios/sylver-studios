@@ -22,7 +22,7 @@ The hypocrisy is the complaint. The court that he calls a kangaroo court had tol
 
 ## Line by line
 
-- `posts/2024-05-21T08:50`: the whole post. The second source that the game gives for it is the archive's page for his re-post of 9:42, not for the post of 8:50. The words and the day are right.
+- `posts/2024-05-21T08:50`: the whole post.
 
 ## In his words
 

@@ -23,13 +23,13 @@ The hypocrisy is the exemption. He announced the rule with this pipeline as his 
 ## Line by line
 
 - `things/keystone/text`: The fuller words, from the conference on February 24, 2017, are in the second paragraph above. They go on: "If they want a pipeline in the United States, they're going to use pipe that's made in the United States, do we agree?" Another thing that he said could stand here. The day before, at the White House, he told the head of U.S. Steel: "We put you heavy into the pipeline business because we approved, as you know, the Keystone pipeline and Dakota, but they have to buy, meaning steel, so I'll say U.S. steel, but steel made in this country and pipelines made in this country." (It fits because he said it to a steel executive eight days before the exemption.)
-- `things/keystone/date`: The game has March 24, 2017. Harvard's record, which is the game's source, says that the permit was signed on March 23.
-- `upgrades/keystone/text`: "At once" is his word "immediately." The $250,000 is _The Guardian_'s "at least $250,000," from his disclosure of July 2015. His spokesman said in December 2016 that he had sold all his stocks in June 2016.
-- `cards/keystone/text`: "Lying in a field" stands for the spokeswoman's "literally sitting there." Half of the pipe was to be American-made, by TransCanada's own account of 2012.
+- `things/keystone/date`: Harvard's record, which is the game's source, says that the permit was signed on March 23.
+- `upgrades/keystone/text`: "Immediately approve" are his words. The $250,000 is _The Guardian_'s "at least $250,000," from his disclosure of July 2015. His spokesman said in December 2016 that he had sold all his stocks in June 2016.
+- `cards/keystone/text`: Half of the pipe was to be American-made, by TransCanada's own account of 2012.
 - `cards/keystone/answers/0/says`: He did not do this.
 - `cards/keystone/answers/1/says`: This is nearer to what happened. He did not announce it. A spokeswoman said it to reporters on Air Force One.
 - `cards/keystone/answers/1/outcomes/0/result`: This is the White House's reason, in its own terms: the rule was "specific to new pipelines or those that are being repaired."
-- `cards/keystone/after`: The quotation is exact. "Never finished" is true of Keystone XL. It is now out of date in one respect: in April 2026 he approved a new pipeline that would revive part of the route.
+- `cards/keystone/after`: The quotation is exact. The company gave up in 2021, but in April 2026 he approved a new pipeline that would revive part of the route.
 - `cards/keystone/byline`: _ABC News_ of March 3, 2017 has the quotation. Harvard Law School's record of the pipeline has its end.
 
 ## In doubt

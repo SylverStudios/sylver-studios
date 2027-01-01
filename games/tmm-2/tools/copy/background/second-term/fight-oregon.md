@@ -16,7 +16,7 @@ The absurdity is the picture: an army was called out against a war zone, and the
 
 ## Line by line
 
-- `fights/Oregon/line`: "War zone" is his administration's phrase as NBC News reports it. "Full of people dressed as frogs" is the game's; NBC saw three frogs and a number of other animals.
+- `fights/Oregon/line`: "War zone" is his administration's phrase as NBC News reports it. NBC saw three frogs and a number of other animals.
 - `fights/Oregon/happened`: October 2025, the month of NBC's report.
 - `fights/Oregon/ended`: The government dropped its appeal on February 17, 2026.
 

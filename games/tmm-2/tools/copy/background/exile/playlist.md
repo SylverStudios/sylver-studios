@@ -19,7 +19,7 @@ The absurdity is the plain fact of it: a candidate for president, three weeks fr
 
 ## Line by line
 
-- `things/playlist/text`: "Let's just listen to music" is in both reports. "Swayed" is NBC's. For "39 minutes," see "In doubt."
+- `things/playlist/text`: "Let's just listen to music" is in both reports. "Swayed" is NBC's. NBC News says "nearly 40 minutes."
 - `things/playlist/date`: October 14, 2024.
 
 ## In his words

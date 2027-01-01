@@ -20,7 +20,7 @@ The absurdity is the calendar. On Friday a court ordered him to pay a third of a
 
 ## Line by line
 
-- `things/sneakers/text`: "The day after" and "$355 million" are NPR's. "In hours" is the Yahoo report's: "All 1,000 pairs of the high-tops sold out within hours of Trump unveiling them." NPR says only that they "were sold out just days after their debut."
+- `things/sneakers/text`: The two days and the $355 million are NPR's. By the Yahoo report, "All 1,000 pairs of the high-tops sold out within hours of Trump unveiling them." NPR says only that they "were sold out just days after their debut."
 - `things/sneakers/date`: February 17, 2024, the Saturday of the convention.
 
 ## In doubt

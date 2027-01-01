@@ -9,7 +9,7 @@
 
 These two lines on the ticker are one remark. _People_ printed it first, on November 16, 1981, in a profile by Lee Wohlfert-Wihlborg called "In the Manhattan Real Estate Game, Billionaire Donald Trump Holds the Winning Cards." He was 35, and the article had him planning a casino in Atlantic City and bidding for the World Trade Center for an insurance company.
 
-The first half turned up again ten months later, in the first _Forbes_ list of the 400 richest Americans, on September 13, 1982. That is the date the game shows for it.
+The first half turned up again ten months later, in the first _Forbes_ list of the 400 richest Americans, on September 13, 1982. The game gives both halves to _People_.
 
 It came back in 2016, when he was running for president. He had complained of being "viciously attacked" by the father of a soldier killed in Iraq, and the linguists of Language Log went looking for what the word means to him.
 
@@ -66,8 +66,6 @@ He was speaking about his buildings to _Forbes_, which left something out betwee
 > What I have done is build the most beautiful buildings in the best locations.... What good is it if no one knows about it?
 
 ## In doubt
-
-The game dates the first line to _Forbes_ in 1982. _People_ had it in 1981, so the earlier date is the better one if it stays.
 
 The _People_ article itself was not opened for this note. The words are from a long extract at Language Log.
 

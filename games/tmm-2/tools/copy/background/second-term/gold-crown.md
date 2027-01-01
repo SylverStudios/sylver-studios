@@ -23,7 +23,6 @@ The absurdity is the choice of present. While protesters at home and in Korea ch
 
 ## In doubt
 
-- "An ancient king's": the reports say that the crown is from an ancient kingdom and from the Cheonmachong tomb. They do not name a king.
 - _Time_ calls the copy "specially gilded." Neither report says what it is made of or what it cost.
 
 ## Sources

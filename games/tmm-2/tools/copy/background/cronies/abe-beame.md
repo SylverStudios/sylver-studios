@@ -18,7 +18,7 @@ There is some absurdity here. A city that was closing hospitals gave away hundre
 
 - `cronies/abe-beame/hired/1`: This paraphrases "Whatever my friends Fred and Donald want in this town, they get." The game does not print it as a quote.
 - `cronies/abe-beame/left/news/1`: The primary was on September 8, 1977.
-- `cronies/abe-beame/fired`: The key to the city is a figure of speech here, not something that he is known to have been given.
+- `cronies/abe-beame/fired`: The game's joke. The voters had put him third.
 
 ## In doubt
 

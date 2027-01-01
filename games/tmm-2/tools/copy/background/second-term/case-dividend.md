@@ -26,7 +26,6 @@ The fraud is the unpaid promise raised, not paid: $2,000 that never came, answer
 
 ## In doubt
 
-- "Every American": the first promise left out "high income people," and the second was for "every adult citizen."
 - "Two dolls" and "30" refer to a remark of his about children's dolls and tariffs. It is not in this source.
 - The second answer is the game's invention.
 

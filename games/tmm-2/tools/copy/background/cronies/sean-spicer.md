@@ -25,8 +25,6 @@ The absurdity is that he used his first statement from the White House podium to
 
 ## In doubt
 
-"Sean hates the new guy" is stronger than the sources, which say that he objected to the hiring.
-
 "The largest firing ever witnessed" is a joke on his words. He was not fired. The game's "left" lines say so correctly.
 
 ## Sources

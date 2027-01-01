@@ -31,7 +31,7 @@ It is the sentence before.
 
 ## In doubt
 
-- The game gives the year only. _Today_, on March 7, 2006, says that the program was on Monday, which was March 6.
+- _Today_, on March 7, 2006, says that the program was on Monday, which was March 6.
 - The words are from the film's captions, with our punctuation.
 
 ## Sources

@@ -18,7 +18,7 @@ The absurdity is the nickname. He gave himself the name of another country's ref
 
 ## Line by line
 
-- `things/mr-brexit/text`: "You brought" says more than the sources. Farage was invited to Mississippi by Governor Phil Bryant, and by the account in Banks's book it was Bryant who proposed the speech. Trump introduced him on stage; by the account in _Mississippi Today_ he had the rally's schedule rearranged so that he could do so himself. The post about Mr. Brexit was six days before the rally.
+- `things/mr-brexit/text`: He introduced Farage on stage himself; by the account in _Mississippi Today_ he had the rally's schedule rearranged so that he could. Farage was invited to Mississippi by Governor Phil Bryant, and by the account in Banks's book it was Bryant who proposed the speech. The post about Mr. Brexit was six days before the rally.
 
 ## In doubt
 

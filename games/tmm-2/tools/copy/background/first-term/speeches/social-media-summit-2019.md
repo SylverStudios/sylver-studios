@@ -50,10 +50,9 @@ It is the sentence before the quote.
 
 ### `ticker/q-20190711-iran-and-they-learn-its-my`
 
-He was talking about his speech in the rain on the Fourth of July. The transcript that the game cites has "Iran and they learn." The White House's own transcript has "I ran, and they learned."
+He was talking about his speech in the rain on the Fourth of July. The game has the White House's own transcript. Factba.se's, which a machine made from the sound, has "Iran and they learn."
 
-> Trump: It's not even a contest. They won't even say that. They never will say that. We had on the mall just the other day the fourth of July a tremendous success it was pouring. The weather was just -- it was beautiful in one way. Orlando was my [Inaudible] that day.
-> Trump: Because I was drenched. Well, that is the one good thing. Iran and they learn it's my hair because I've been through every windstorm, sandstorm. Let's go over here, let's go this one, that one, this desert, let's go to this ocean and get out of the plane sir the wind is blowing about 70 miles an hour. I said boy, it's got to be mine But we've seen it all.
+> Trump: We had, on the Mall, just the other day — 4th of July — a tremendous success. It was pouring. The weather was just — it was beautiful, in one way. They learned it was my real hair that day — (laughter) — because I was drenched. Well, that is the one good thing. I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm. Let's go over here. Let's go this one, that one — this desert. Let's go to this ocean and get out of the plane. "Sir, the wind is blowing at about 70 miles an hour." I said, "Boy, it's got to be — it's got to be mine."
 
 #### They learned it was my real hair that day
 
@@ -68,21 +67,8 @@ It is two sentences before the quote.
 
 > Trump: We had, on the Mall, just the other day — 4th of July — a tremendous success. It was pouring. The weather was just — it was beautiful, in one way. They learned it was my real hair that day — (laughter) — because I was drenched. Well, that is the one good thing. I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm. Let's go over here. Let's go this one, that one — this desert. Let's go to this ocean and get out of the plane. "Sir, the wind is blowing at about 70 miles an hour." I said, "Boy, it's got to be — it's got to be mine."
 
-#### I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm.
-
-- Date: 2019-07-11
-- Where: The same remarks, as the White House wrote them down
-- Source: https://trumpwhitehouse.archives.gov/briefings-statements/remarks-president-trump-presidential-social-media-summit/
-
-Why it fits: This is the game's own quote as the White House took it down. It makes sense, and "Iran" does not.
-
-It is the same passage.
-
-> Trump: Well, that is the one good thing. I ran, and they learned it's my hair, because I've been through every windstorm, sandstorm.
-
 ## In doubt
 
-- The quote in the game begins "Iran and they learn." That is a mistake of the transcript, which was made by machine from the sound. The White House has "I ran, and they learned it's my hair." We would use the White House's words.
 - "The East Room" is from the White House transcript.
 
 ## Sources

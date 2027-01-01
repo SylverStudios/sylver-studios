@@ -18,7 +18,7 @@ It is fair to say that he won this one. Wyoming gave him 70 percent in 2020, his
 
 ## Line by line
 
-- `things/casper/text`: "Three times by a landslide" is Wyoming Public Media's "landslide margins in each of her previous three elections to the House." "Lost by 37 points" is the Australian Broadcasting Corporation's "roughly 37 percentage points."
+- `things/casper/text`: The 37 points are the Australian Broadcasting Corporation's "roughly 37 percentage points."
 - `things/casper/date`: May 28, 2022 is the rally. The primary was on August 16.
 
 ## In doubt

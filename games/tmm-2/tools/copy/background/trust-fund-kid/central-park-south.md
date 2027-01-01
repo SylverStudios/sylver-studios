@@ -20,10 +20,9 @@ It is his generosity that is funny. He had one charitable idea in the whole affa
 
 ## Line by line
 
-- `things/central-park-south/text`: He made the offer. No homeless person ever moved in. A later article that says otherwise is contradicted by his own book and by the _Times_.
 - `upgrades/central-park-south/text`: "For security" was the explanation that his side gave.
 - `cards/central-park-south/text`: Some sources speak of ten empty apartments, and he wrote of more than a dozen.
-- `cards/central-park-south/after`: "Five years" is the newspaper's count, from 1981 to 1986.
+- `cards/central-park-south/after`: He made the offer. No homeless person ever moved in. A later article that says otherwise is contradicted by his own book and by the _Times_.
 
 ## In doubt
 

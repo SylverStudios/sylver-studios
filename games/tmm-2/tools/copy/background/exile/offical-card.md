@@ -18,7 +18,7 @@ The absurdity is the word. The one thing that the card had to say about itself w
 
 ## Line by line
 
-- `things/offical-card/text`: "Asked your fans to carry" is the email's "will be carried by Patriots all around the Country." "Gold and red" is _Newsweek_'s "deep red and gold." The misspelled design is in _The Hill_ and _Newsweek_.
+- `things/offical-card/text`: The email says that the cards "will be carried by Patriots all around the Country." The misspelled design is in _The Hill_ and _Newsweek_.
 - `things/offical-card/date`: August 4, 2021, the day of the two emails.
 
 ## In doubt

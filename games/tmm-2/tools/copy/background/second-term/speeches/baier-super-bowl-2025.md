@@ -51,7 +51,7 @@ Baier has just said that no one loves the soggy straw.
 
 ## In doubt
 
-- The game dates the quote February 9, 2025, the day the first part aired. By the transcript's note he said it on February 8, and this part aired on February 10.
+- By the transcript's note he said it on February 8, the date in the game. The first part of the interview aired on February 9, and this part on February 10.
 - "Last night" would be February 7. The Associated Press says only that his post came "over the weekend." We did not read the post.
 
 ## Sources

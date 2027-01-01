@@ -25,8 +25,6 @@ There is fraud in Sater's record, and hypocrisy in Trump's: he says that he surr
 
 ## In doubt
 
-"Once convicted of fraud" leaves out the stabbing. ABC calls him "twice-convicted." His plea was to racketeering, for a stock fraud.
-
 The game says that he left in 2010. In 2016 he told a Russian publication that he had advised Trump until about 2011. Trump's lawyer said that he had never been employed by the company or on its payroll.
 
 Bloomberg on the first verdict would not open. The amounts are therefore left out, because the only full account that opened for the second trial is by the lawyers who won it.

@@ -18,7 +18,7 @@ The point of paying more was that the extra went to his children without the 55 
 ## Line by line
 
 - `things/beach-haven/text`: "Officials" are those of the federal housing agency, in testimony to the Senate Banking Committee in the summer of 1954.
-- `upgrades/beach-haven/text`: "Your new company" is All County. He owned a fifth of it, as did each of his two sisters, his brother Robert and their cousin John Walter.
+- `upgrades/beach-haven/text`: He owned a fifth of All County, as did each of his two sisters, his brother Robert and their cousin John Walter.
 
 ## In doubt
 

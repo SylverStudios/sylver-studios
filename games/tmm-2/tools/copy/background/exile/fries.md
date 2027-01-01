@@ -23,7 +23,7 @@ The fraud is the staging. He went to expose a job as invented, and did it with c
 
 ## Line by line
 
-- `visitors/fries/fact`: "Closed for the occasion" is NBC News's "closed for normal business." "Chosen, screened and searched" is what "a person familiar with the event" told NBC.
+- `visitors/fries/fact`: That it was closed is NBC News's "closed for normal business." What is said of the customers and their cars is what "a person familiar with the event" told NBC.
 
 ## In his words
 

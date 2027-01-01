@@ -18,7 +18,7 @@ The absurdity is the bill. Thirty-four felonies brought in $52.8 million in a da
 
 ## Line by line
 
-- `cases/case-34-counts/text`: "The actress, the money, and 34 pieces of paperwork" is the case as NPR sums it up: "34 felony counts of falsifying business records to conceal a payment to an adult film star."
+- `cases/case-34-counts/text`: NPR sums up the case as "34 felony counts of falsifying business records to conceal a payment to an adult film star."
 - `cases/case-34-counts/answers/1/outcomes/0/result`: The website that broke was WinRed, by CBS News.
 - `cases/case-34-counts/after`: $52.8 million within a day is the campaign's own figure. "Nothing at all" is the unconditional discharge. "Ten days before" is NPR's.
 - `cases/case-34-counts/byline`: CBS News, May 31, 2024; NPR, January 10, 2025.

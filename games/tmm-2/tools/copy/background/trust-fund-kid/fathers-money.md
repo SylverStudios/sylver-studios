@@ -19,7 +19,7 @@ Fraud is the heart of this one, and hypocrisy the joke. It is also where the ope
 
 ## Line by line
 
-- `achievements/self-made/fact`: "Income streams" is the newspaper's count over five decades. In most cases his brother and sisters got the same.
+- `achievements/self-made/fact`: The count is the newspaper's, over five decades. In most cases his brother and sisters got the same.
 - `achievements/a-small-loan/fact`: $60.7 million is the sum as it was lent. In 2018 dollars it is $140 million.
 - `achievements/millionaire-at-eight/fact`: A millionaire in 2018 dollars, from what his father had passed to him by then.
 - `facts/father/text`: The newspaper's own sum. It counts everything that came to him from the company, not gifts of cash alone.

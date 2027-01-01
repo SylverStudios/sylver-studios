@@ -21,7 +21,7 @@ It is absurd that he asked historians whether they were there. It is the same co
 ## Line by line
 
 - `upgrades/lowes-island/text`: The words are from his statement for 2014, about this club among others.
-- `cards/lowes-island/after`: The question was "How would they know that? Were they there?"
+- `cards/lowes-island/after`: The question is exact.
 
 ## In doubt
 

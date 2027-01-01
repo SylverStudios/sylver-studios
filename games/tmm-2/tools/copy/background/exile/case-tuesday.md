@@ -18,7 +18,6 @@ The fraud is the false mug shot, sold as "Official." The absurdity is that he ra
 
 ## Line by line
 
-- `cases/case-tuesday/text`: "An actress" is Stormy Daniels.
 - `cases/case-tuesday/answers/1/says`: This is what he did, on Saturday, March 18, 2023.
 - `cases/case-tuesday/answers/1/outcomes/0/result`: He was charged in April.
 - `cases/case-tuesday/after`: $1.5 million in three days is the campaign's figure, given to Fox News. The T-shirt and its price are _Variety_'s.

@@ -18,7 +18,7 @@ The hypocrisy is the order of the speech. The slip came after he had mocked anot
 
 ## Line by line
 
-- `things/greenwood/text`: As _Newsweek_ reports it. He said "JP, right? JD Mandel." The game writes it "J.D. Mandel."
+- `things/greenwood/text`: As _Newsweek_ reports it. He said "JP, right? JD Mandel."
 - `things/greenwood/date`: May 1, 2022, a Sunday, two days before the Ohio primary.
 
 ## In doubt

@@ -52,7 +52,7 @@ He has asked how Biden did.
 
 ## In doubt
 
-- The game dates the quote April 25, 2025, the day _Time_ published the transcript. The interview was on April 22.
+- _Time_ published the transcript on April 25, 2025. The interview was on April 22, the date in the game.
 - _Time_ calls its transcript "lightly edited" and does not say which of its two journalists asked which question.
 - The Factba.se copy drops the first word of the answer ("I am indeed"); _Time_'s page has it.
 

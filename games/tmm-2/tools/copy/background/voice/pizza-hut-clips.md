@@ -55,7 +55,7 @@ It is from another program, because nothing else in the commercial is his own.
 
 ## In doubt
 
-- The words are from the captions of two uploads of the commercial, which differ in small ways. In one he says "Do you really think", in the other "You really think." The game has the first. A speech program hears the first in the game's recording too, but not the name "Ivana" at the end.
+- The words are from the captions of two uploads of the commercial, which differ in small ways. In one he says "Do you really think", in the other "You really think." A speech program hears the first in the game's recording, as the game has it. The captions end the line with the name "Ivana," which cannot be heard in the recording.
 
 ## Sources
 

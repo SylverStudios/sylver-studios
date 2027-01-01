@@ -23,7 +23,6 @@ The absurdity is the kind of book. It is a memoir with no text: 300 pictures of 
 
 ## In doubt
 
-- "You chose the pictures" is not in CNN's article, which says only that he wrote the captions. The game's other source, Axios of November 19, 2021, would not open.
 - We could not confirm the game's date of December 7, 2021 from the article that opened, which says "late November."
 - The $20 million is gross sales, by "two people familiar with the publishing of the book." It is not what he was paid.
 

@@ -19,8 +19,8 @@ He had promised his voters that Mexico would pay for the wall. The hypocrisy is 
 
 ## Line by line
 
-- `things/yuma-wall/text`: "Army bases" is loose. The money came from 127 Pentagon construction projects. The one in Arizona that the source names was at an Army base.
-- `upgrades/yuma-wall/text`: "At least $500 million" is _The Washington Post_'s figure, from contracting estimates that the _Post_ saw. CNN's source put it at "roughly $500 million" for 450 miles.
+- `things/yuma-wall/text`: The money came from 127 Pentagon construction projects. The one in Arizona that the source names was at an Army base.
+- `upgrades/yuma-wall/text`: The _Washington Post_ has "at least $500 million," from contracting estimates that it saw. CNN's source put it at "roughly $500 million" for 450 miles.
 
 ## In doubt
 

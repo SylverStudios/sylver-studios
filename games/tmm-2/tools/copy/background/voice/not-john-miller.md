@@ -36,7 +36,7 @@ Why it fits: Fraud: he had admitted under oath to using a false name with report
 
 ## In doubt
 
-- The game says "Interview on ABC." The film is ABC's report of that evening, but CNN's transcript of the same night has these words and says that he told them to NBC's _Today_.
+- The film is ABC's report of that evening. CNN's transcript of the same night has these words and says that he told them to NBC's _Today_, as the game does.
 
 ## Sources
 

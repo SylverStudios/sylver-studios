@@ -20,7 +20,7 @@ The fraud alleged here is a simple number told wrongly, which is why it works as
 
 ## Line by line
 
-- `things/trump-soho/text`: "Looking after the hotel" is a management contract.
+- `things/trump-soho/text`: He ran the hotel under a management contract.
 - `upgrades/trump-soho/text`: June 5, 2006. The city's first, limited permit came in late September.
 - `cards/trump-soho/text`: 16 percent is the buyers' figure, from their lawsuit.
 

@@ -18,7 +18,7 @@ The absurdity is the picture: three rulers with their hands on a glowing ball, t
 
 ## Line by line
 
-- `visitors/orb/fact`: "Two rulers" are King Salman and President el-Sisi. "A minute and a half" is NPR's figure. "Which hid it" is Hubbard's account, which says that it was put into storage at the embassy.
+- `visitors/orb/fact`: The two others are King Salman and President el-Sisi. "A minute and a half" is NPR's figure. That the embassy hid it is Hubbard's account, which says that it was put into storage there.
 
 ## In doubt
 

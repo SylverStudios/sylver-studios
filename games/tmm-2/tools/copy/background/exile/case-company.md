@@ -22,7 +22,7 @@ The fraud was found by a jury, 17 times. The absurdity is the fine. For a scheme
 
 - `cases/case-company/text`: Apartments and cars are CBS News's list of the perks.
 - `cases/case-company/answers/1/says`: This is what the defense did. The lawyers blamed Weisselberg, the chief financial officer, before the jury. At the sentencing the judge scolded them "for continuing to blame the company's accountant."
-- `cases/case-company/answers/1/outcomes/1/result`: He did go to jail. ABC says that he "was sent to jail on Rikers Island earlier this week."
+- `cases/case-company/answers/1/outcomes/1/result`: This did not happen. The jury convicted the company, and the judge fined it.
 - `cases/case-company/after`: The quote is CBS's, and so are the 17 counts. The fine and "the maximum allowable" are ABC's.
 - `cases/case-company/byline`: CBS News, December 6, 2022; ABC News, January 13, 2023.
 

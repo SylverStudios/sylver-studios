@@ -47,7 +47,7 @@ He has just said that he was only kidding.
 
 ## In doubt
 
-- The game's quote is _The Independent_'s rendering: "Can you believe it? The one thing I'm not allowed to do — I would give it to myself." The government's official text has "Can you believe it? It's the one thing I'm not allowed to do. I would give myself—so it would make it instead of 15, we'd have 16, but I'm not allowed to do that." The words "I would give it to myself" are his, but from two sentences earlier, where the official text has "I will give it to myself."
+- The game has the official text. _The Independent_ put it in fewer words: "Can you believe it? The one thing I'm not allowed to do — I would give it to myself."
 - The passage here is from the official text. We found no Factba.se transcript of this speech.
 - The recipients of the medal, living and dead, are no part of the joke.
 

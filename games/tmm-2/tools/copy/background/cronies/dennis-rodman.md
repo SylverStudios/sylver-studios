@@ -26,8 +26,6 @@ The absurdity is that a man whom Trump fired on television over a spelling mista
 
 ## In doubt
 
-"DENNIS MISSPELLED MELANIA" is loose. His team did, and he signed it off. The game's other lines have this right.
-
 Reuters on the rallies of October 2026 would not open. _USA Today_ is used instead.
 
 ## Sources

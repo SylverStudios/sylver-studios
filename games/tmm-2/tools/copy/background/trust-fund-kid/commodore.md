@@ -19,7 +19,6 @@ Richard Ravitch, who headed the state agency that had to carry it out, remembers
 ## Line by line
 
 - `cards/commodore/after`: How he sent the option that only he had signed is told in the note on the Grand Hyatt.
-- `things/commodore/text`: "By 2016" is when the sum was done, not when the tax break ended.
 - `upgrades/commodore/text`: The $1 was only the rent for the land on paper. The partners also owed the city a yearly share of the profits, which is what the later quarrel over the hotel's books was about.
 
 ## In doubt

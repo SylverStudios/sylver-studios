@@ -29,7 +29,7 @@ The fraud is in the name and in the small print. People were asked to give in or
 
 ## In doubt
 
-- The game says "dress designer," and Fox News says "hair stylist" in its headline and "former hairdresser" in its text. Hervé Pierre told _Women's Wear Daily_, as Fox quotes it, that he had worked "in prestigious houses" and designed costumes for ballets. A fashion designer is the better description. Fox adds that another count put the payments at $152,500.
+- The game says "stylist." Fox News says "hair stylist" in its headline and "former hairdresser" in its text. Hervé Pierre told _Women's Wear Daily_, as Fox quotes it, that he had worked "in prestigious houses" and designed costumes for ballets. A fashion designer is the better description. Fox adds that another count put the payments at $152,500.
 - The fund paid for other things too: staff, his political travel, and gifts to other candidates. The note does not say that all of it went to lawyers.
 
 ## Sources

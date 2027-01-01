@@ -16,7 +16,7 @@ This is absurdity at its purest: a man who had the world's most famous living ar
 
 ## Line by line
 
-- `cronies/andy-warhol/fired`: Gold is the game's joke. What he wanted, by the diary, was a match for pink and orange.
+- `cronies/andy-warhol/fired`: What he wanted, by the diary, was a match for pink and orange.
 - `cronies/andy-warhol/turned/0`: "Paid" is fair only up to a point. There was no contract. Warhol had painted them in the hope of a sale.
 - `cronies/andy-warhol/left/news/1`: He kept the paintings. What went home without a check is right.
 

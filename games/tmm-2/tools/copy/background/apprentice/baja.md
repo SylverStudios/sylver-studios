@@ -20,7 +20,7 @@ It is the Tampa story again, with more people in it. He was the developer until 
 
 ## Line by line
 
-- `things/baja/text`: "188 homes" are apartments, not houses.
+- `things/baja/text`: These are apartments in towers, not houses.
 - `upgrades/baja/text`: His lawyer was asked by reporters why buyers were told that the children had bought there, and did not answer directly.
 - `cards/baja/text`: $32 million is everybody's deposits. The $7.25 million went to a group of 198 people who said that they had lost $22 million.
 

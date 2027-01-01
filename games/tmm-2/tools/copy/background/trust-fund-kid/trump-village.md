@@ -19,8 +19,8 @@ The question on the card is about the land. Fred had put its price $1.2 million 
 ## Line by line
 
 - `cards/trump-village/after`: He did have to give back all $1.2 million. What he kept was the shopping center, bought without a nickel of his own.
-- `things/trump-village/text`: "Billed the state to lease" means that his own hidden company rented the truck to a project that the state was paying for.
-- `upgrades/trump-village/text`: "Your appraiser" is Robert Von Ancken, who was hired by the family. He told _The New York Times_ that he did not recall which method he had used, and that a comparison with later values was pointless.
+- `things/trump-village/text`: The hidden company rented the truck to a project that the state was paying for.
+- `upgrades/trump-village/text`: The appraiser is Robert Von Ancken, who was hired by the family. He told _The New York Times_ that he did not recall which method he had used, and that a comparison with later values was pointless.
 
 ## Sources
 

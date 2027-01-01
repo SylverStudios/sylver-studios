@@ -19,7 +19,7 @@ The absurdity is double. The dead man whom he praises never lived, and when that
 
 ## Line by line
 
-- `visitors/hannibal/fact`: "Rally after rally" is NBC News's account of 2024. "As president said he was not fictional" is the dinner of April 8, 2025.
+- `visitors/hannibal/fact`: "Rally after rally" is NBC News's account of 2024. "He's actually not" is from the dinner of April 8, 2025.
 
 ## In his words
 

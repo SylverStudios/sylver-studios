@@ -50,10 +50,6 @@ He is explaining why the vodka troubles him.
 > Don Imus: ...and that a shame, because this could drive me back to and I used to like vodka.
 > Trump: I'm very mixed, because I'm a non-drinker. I'm lucky in that respect. I'm a non-drinker, nonsmoker. It's probably two of the only good habits I have.
 
-## In doubt
-
-The game dates this September 1, 2005. The transcript is of December 1, 2005.
-
 ## Sources
 
 - [The show, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-interview-imus-in-the-morning-december-1-2005/)

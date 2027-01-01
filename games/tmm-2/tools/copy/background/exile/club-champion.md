@@ -22,11 +22,11 @@ The fraud is small and perfect: the owner of the club handed in a score from a d
 ## Line by line
 
 - `things/club-champion/text`: Both sentences are as _Golf Monthly_ and AmateurGolf.com tell it.
-- `things/club-champion/date`: January 24, 2023, is the date of the newspaper reports. The tournament ended on Sunday, January 22, and he posted that evening.
-- `cards/club-champion/text`: "Started yesterday" puts the card on the Sunday.
+- `things/club-champion/date`: The tournament ended on Sunday, January 22, and he posted that evening. The newspaper reports are of January 24.
+- `cards/club-champion/text`: The card is set on the Sunday.
 - `cards/club-champion/answers/1/says`: This is what he did, by the _Daily Mail_'s account.
 - `cards/club-champion/answers/1/outcomes/0/result`: The Thursday round was five points better than the best round of Saturday.
-- `cards/club-champion/after`: These are his words, from the post below. The game leaves out "You" at the start.
+- `cards/club-champion/after`: The words are his, from the post below.
 - `cards/club-champion/byline`: AmateurGolf.com's report is the one that Golfweek and _USA Today_ ran.
 
 ## In his words

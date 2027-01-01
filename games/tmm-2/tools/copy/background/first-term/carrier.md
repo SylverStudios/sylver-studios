@@ -23,7 +23,7 @@ The absurdity is the arithmetic. A deal announced as jobs saved came with 1,300 
 
 - `things/carrier/text`: The $7 million is tax credits and training grants together, spread over ten years. "About 1,300" is the estimate in _Reuters_.
 - `things/carrier/date`: December 1, 2016 is the day he visited the factory.
-- `upgrades/carrier/text`: The promise of $16 million was the company's, and it was part of the deal with the state. "The boss" is Greg Hayes of United Technologies, speaking to CNBC.
+- `upgrades/carrier/text`: The promise of $16 million was the company's, and it was part of the deal with the state. The chief executive is Greg Hayes of United Technologies, speaking to CNBC.
 
 ## In doubt
 

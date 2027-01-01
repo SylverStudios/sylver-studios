@@ -17,7 +17,7 @@ The sales went well. The family was paid three times over, as the paper put it: 
 ## Line by line
 
 - `cards/park-briar/after`: The $100,000 is what the tax office's auditor wanted added to the value, not the tax. It made $3 million.
-- `things/park-briar/text`: "Your brother" is Fred Jr., known as Freddy. The joke is on the paperwork, and is best kept well away from his death.
+- `things/park-briar/text`: The joke is on the paperwork, and is best kept well away from the death of his brother Fred Jr., known as Freddy.
 - `upgrades/park-briar/text`: It describes all eight buildings. Nothing in the report ties each of the three to Park Briar alone.
 
 ## In doubt

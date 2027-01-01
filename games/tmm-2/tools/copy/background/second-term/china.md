@@ -25,7 +25,7 @@ The absurdity is the arithmetic. The promise was 60. The number went to 145 in t
 - `things/china/text`: Sixty percent is the campaign promise, as PolitiFact records it. The five steps are PolitiFact's.
 - `things/china/date`: February 1, 2025, is the game's date for the first tariff. PolitiFact says "less than two weeks into his second term."
 - `upgrades/china/text`: The bulletin is stamped "04/11/2025 10:36 PM EDT." April 11, 2025, was a Friday.
-- `judges/china/text`: The Court of International Trade, May 28, 2025. "This one among them": the ruling covered the tariffs on China that he had laid under the emergency law, not those under other laws, which stayed.
+- `judges/china/text`: The Court of International Trade, May 28, 2025. The ruling covered the tariffs on China that he had laid under the emergency law, not those under other laws, which stayed.
 - `judges/china/happened`: May 28, 2025.
 - `judges/china/ended`: The appeals court's stay is of May 29, 2025. The Supreme Court's ruling is of February 20, 2026.
 - `judges/china/end`: The same stay of May 29, 2025.

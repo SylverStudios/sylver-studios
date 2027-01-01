@@ -20,7 +20,7 @@ The absurdity is the price and the loophole together: $61 for $25, with the face
 
 ## Line by line
 
-- `things/coin/text`: "A roll of 25 costs $61" is the Mint's price, as CNN gives it.
+- `things/coin/text`: $61 is the Mint's price, as CNN gives it.
 - `things/coin/date`: September 2, 2026, the first day of sale.
 
 ## In doubt

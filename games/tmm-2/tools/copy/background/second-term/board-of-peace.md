@@ -18,7 +18,7 @@ The fraud is in the structure: an international body that sells permanent seats,
 
 ## Line by line
 
-- `things/board-of-peace/text`: "For good, for $1 billion" is the charter's price for permanent membership. "By name" is the charter's "Donald J. Trump."
+- `things/board-of-peace/text`: The $1 billion is the charter's price for permanent membership. "By name" is the charter's "Donald J. Trump."
 - `things/board-of-peace/date`: January 19, 2026, the day of NPR's report.
 
 ## In doubt

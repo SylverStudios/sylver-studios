@@ -19,7 +19,7 @@ The absurdity is the boast. The test is a screening for illness, and he offers i
 
 ## Line by line
 
-- `visitors/five-words/fact`: "Reciting it" is exact: he said the five words four times in one answer.
+- `visitors/five-words/fact`: He said the five words four times in one answer.
 
 ## In his words
 

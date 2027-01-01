@@ -25,7 +25,7 @@ The fraud is the map: an official forecast was altered by hand to match a mistak
 - `things/sharpie-map/text`: The date on the card, September 4, is the day of the map. The post was three days earlier.
 - `cards/sharpie-map/answers/0/says`: He never did this. The second answer is what happened.
 - `cards/sharpie-map/answers/1/outcomes/0/result`: This is NOAA's statement of September 6.
-- `cards/sharpie-map/after`: "Two days later" counts from the map. "Did take your side" leaves out how: the inspector general found that the statement was written under pressure from the White House and the Commerce Department.
+- `cards/sharpie-map/after`: The two days count from the map. The inspector general found that the statement was written under pressure from the White House and the Commerce Department.
 - `visitors/sharpie-map/fact`: "Three days later" is September 4. The loop was drawn on a forecast dated August 29.
 
 ## In his words

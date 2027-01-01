@@ -25,7 +25,7 @@ The fraud is the queue: the lawyers' fund stands in front of the party that he h
 
 ## Line by line
 
-- `things/the-party/text`: "Helps to run" is her post as co-chair. "Paid before the party" is the order in the invitation's small print. "The fund that pays your lawyers" is Save America, and it gets at most $5,000 of each large gift.
+- `things/the-party/text`: The order in which a check is paid is in the invitation's small print. The fund that pays his lawyers is Save America, and it gets at most $5,000 of each large gift.
 - `things/the-party/date`: March 21, 2024, when the Associated Press reported the invitation.
 - `upgrades/the-party/text`: The letter is dated April 15, 2024. "Asked" is right. It is a request, with a warning to the firms whose clients ignore the letter's other rules.
 

@@ -32,7 +32,7 @@ Brokaw had asked whether he could not have saved at least the sculptures.
 
 ## In doubt
 
-- The game dates the clip only "1980", and the person who uploaded the film says October 1980. The words are those of the interview that Factba.se dates August 21, 1980, so we take it to be that one.
+- The person who uploaded the film says October 1980. The words are those of the interview that Factba.se dates August 21, 1980, so we take it to be that one, as the game does.
 
 ## Sources
 

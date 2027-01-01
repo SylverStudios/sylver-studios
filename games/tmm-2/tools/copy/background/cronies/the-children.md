@@ -23,13 +23,11 @@ The hypocrisy is in the family's whole working life: Trump sold himself on telev
 - `cronies/the-children/deeds/1/note`: The company wrote off about $26 million in "consulting fees" from 2010 to 2018. _The New York Times_ found that one of the sums, $747,622, was exactly what Ivanka had reported receiving from a consulting firm that she part owned. She was already an executive on the same hotel projects. A company may deduct a fee only if it is an ordinary and necessary cost.
 - `cronies/the-children/deeds/2/note`: A trademark is the sole right to use a name on goods. The approvals were provisional, and included handbags, shoes and voting machines. The last 16 came in October 2018, three months after she had said that she was closing the brand, during her father's trade war with China. Her side said that they were to stop others from using her name.
 - `cronies/the-children/deeds/3/note`: The Fifth Amendment lets people refuse to answer if the answer could be used to convict them. He did it on October 5, 2020, when the attorney general of New York questioned him about the company's finances.
-- `cronies/the-children/deeds/4/note`: "His firm" is Jared Kushner's, the husband of Ivanka. Six months after he left the White House, a fund led by the crown prince of Saudi Arabia agreed to put $2 billion into his new investment firm. The fund's own advisers had objected, and called the firm's operations "unsatisfactory in all aspects." The crown prince's board overruled them.
+- `cronies/the-children/deeds/4/note`: Six months after Kushner left the White House, a fund led by the crown prince of Saudi Arabia agreed to put $2 billion into his new investment firm. The fund's own advisers had objected, and called the firm's operations "unsatisfactory in all aspects." The crown prince's board overruled them.
 - `cronies/the-children/deeds/5/note`: The first half of 2025. Reuters worked out $802 million. Most of it came from selling tokens in the family's firm, World Liberty Financial, and a coin named after Trump. The rest of the business brought in $62 million in the same time.
 - `cronies/the-children/ended/text`: Ivanka is not part of it. The ban was on hold during the first appeal, which is one reason why they are still there.
 
 ## In doubt
-
-Deed 5 never says that "his firm" is Kushner's. He is not one of the three, and a player will take it to be Eric's, because Eric is in the line before.
 
 The $747,622 is a match that _The New York Times_ made between two documents. The tax records do not name her, and the company's lawyer said that most of the paper's facts "appear to be inaccurate."
 

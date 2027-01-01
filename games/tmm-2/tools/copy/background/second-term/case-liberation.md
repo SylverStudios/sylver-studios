@@ -20,8 +20,8 @@ The fraud, if there was one, is unproven. What is on the record is the order: th
 
 - `cases/case-liberation/text`: "Penguins included" is the Heard and McDonald Islands.
 - `cases/case-liberation/answers/0/says`: This is what he did, in that order, on April 9, 2025.
-- `cases/case-liberation/answers/0/outcomes/1/result`: "People ask who knew" is the senators' question. "Everybody could read it" is the game's summary of the defense. The post was public.
-- `cases/case-liberation/after`: The quote is exact. "By lunchtime" is 1:18 in the afternoon, by the archive of his posts; NBC News says "just before 1:30 p.m." "One of its best days since 2008" is CNN's "the best day for the S&P 500 since October 2008."
+- `cases/case-liberation/answers/0/outcomes/1/result`: This is the senators' question. The post was public, which was the defense.
+- `cases/case-liberation/after`: The quote is exact. 1:18 in the afternoon is by the archive of his posts; NBC News says "just before 1:30 p.m." CNN called it "the best day for the S&P 500 since October 2008."
 - `cases/case-liberation/byline`: NBC News and CNN, April 9, 2025.
 
 ## In his words

@@ -20,7 +20,7 @@ This is fraud and absurdity in one man. The part that mattered was not the gossi
 
 ## Line by line
 
-- `cronies/john-barron/turned/0`: The game's joke. What came was a question under oath in a lawsuit, not a subpoena for Barron.
+- `cronies/john-barron/turned/0`: It was a question under oath in a lawsuit.
 - `cronies/john-barron/left/text`: Barron stopped, but the habit did not. "John Miller" called _People_ in 1991. In 2016 Trump denied that that was him.
 - `cronies/john-barron/ended/text`: Whether the boy was named after the spokesman is not known. The game says only that it is the same name.
 - `achievements/john-barron/fact`: The papers spelled it both "Baron" and "Barron."
@@ -48,22 +48,21 @@ He was on the telephone to Jonathan Greenberg, pretending to be Barron, to be mo
 
 ### `visitors/john-barron/quotes/0`
 
-"It" is the World Trade Center. On May 7, 1980 a news agency reported that it might be sold for $1 billion, and "John Barron, vice president of Trump Organization," was asked about it. This is the first time the name is known to have been in print. He was 33 and had not finished a single building of his own. No sale followed. The article itself would not open for this note, so the words are taken from Wikipedia, which cites it.
-
-> The alias first appeared in a May 7, 1980, article where "John Barron, vice president of Trump Organization" spawned rumors of a $1 billion deal to buy the World Trade Center: "I don't know if it's going to happen or not, but it is a possibility."
-
-#### It sure is easier to get a large commission on a $105 million sale than to put up a building
-
-- Date: 1984-08-13
-- Where: as John Barron, to New York magazine
-- Source: https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/
-- Cut: end
-
-Why it fits: Fraud and absurdity: his own invention, explaining why not building the building was a triumph.
-
-He and a partner had just sold a site on Madison Avenue instead of building "Trump Castle" on it.
+He and a partner had just sold a site on Madison Avenue instead of building "Trump Castle" on it. Barron explained to _New York_ magazine why not building the building was a triumph. It printed the words in its issue of August 13, 1984. The passage is _The Washington Post_'s account, as _The Seattle Times_ printed it.
 
 > When the original plan to build Trump Castle (in New York, instead of Atlantic City) fell apart in 1984, Barron spun the failure as a business win: "It sure is easier to get a large commission on a $105 million sale than to put up a building," New York magazine quoted Barron as saying in its Aug. 13 issue that year
+
+#### I don't know if it's going to happen or not, but it is a possibility.
+
+- Date: 1980-05-07
+- Where: as John Barron, to a news agency
+- Source: https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump
+
+Why it fits: Fraud: an invented spokesman, on a deal for the World Trade Center that never followed.
+
+"It" is a sale of the World Trade Center for $1 billion. This is the first time the name is known to have been in print. He was 33 and had not finished a single building of his own. The article itself would not open for this note, so the words are taken from Wikipedia, which cites it.
+
+> The alias first appeared in a May 7, 1980, article where "John Barron, vice president of Trump Organization" spawned rumors of a $1 billion deal to buy the World Trade Center: "I don't know if it's going to happen or not, but it is a possibility."
 
 ## Sources
 

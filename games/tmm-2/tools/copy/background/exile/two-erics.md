@@ -19,10 +19,10 @@ The absurdity is the endorsement that cannot lose. He waited until the last even
 
 ## Line by line
 
-- `things/two-erics/text`: The two Erics are Greitens and Schmitt. "The night before the vote" is Monday, August 1, 2022. St. Louis Public Radio puts the post in the afternoon.
+- `things/two-erics/text`: The two Erics are Greitens and Schmitt. The vote was on Tuesday, August 2, 2022. St. Louis Public Radio puts the post in the afternoon of the Monday.
 - `cards/two-erics/text`: By St. Louis Public Radio, both men said that he had called them. By _The Guardian_, "Both men said they thanked Trump by phone."
 - `cards/two-erics/answers/1/says`: This is what he did.
-- `cards/two-erics/after`: "Both men thanked you" is in _The Guardian_ and _The Independent_. The third Eric, "a comedian," is _The Independent_'s.
+- `cards/two-erics/after`: _The Guardian_ and _The Independent_ say that both men thanked him. The third Eric, "a comedian," is _The Independent_'s.
 - `cards/two-erics/byline`: Both articles are of August 2, 2022.
 
 ## In doubt

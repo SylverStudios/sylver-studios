@@ -22,7 +22,7 @@ The fraud is the gap between the two rooms. He told a reporter what the virus wa
 ## Line by line
 
 - `things/the-briefings/text`: The date on the card, March 29, 2020, is the day of the two posts about the ratings.
-- `cards/the-briefings/text`: "Deadly stuff" is from the conversation of February 7. "He is recording" was no secret from Trump: CNN reported that Woodward taped the interviews with his permission.
+- `cards/the-briefings/text`: "Deadly stuff" is from the conversation of February 7. The tape was no secret from Trump: CNN reported that Woodward taped the interviews with his permission.
 - `cards/the-briefings/answers/1/says`: "It will go away" is the game's wording for what he said in New Hampshire on February 10, that the virus "miraculously goes away."
 - `cards/the-briefings/after`: "President Trump is a ratings hit" is a sentence of _The New York Times_, which he posted inside quotation marks. The words are the paper's, and the choice to post them is his.
 

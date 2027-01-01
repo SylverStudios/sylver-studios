@@ -21,7 +21,7 @@ The fraud alleged was simple. A nonprofit paid 35 times the morning's price for 
 
 ## Line by line
 
-- `things/inauguration/text`: "For the party" means the official events of the inauguration. The figure paid to the hotel in the lawsuit is $1.03 million.
+- `things/inauguration/text`: The figure paid to the hotel in the lawsuit is $1.03 million.
 - `cards/inauguration/text`: The prayer breakfast and the committee had the same ballroom on the same day, January 20.
 - `cards/inauguration/answers/0/says`: This is not what happened.
 - `cards/inauguration/answers/1/says`: This is what happened: $175,000 a day.

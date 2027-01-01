@@ -94,8 +94,6 @@ He was speaking at an event about the children's savings accounts, a week after 
 
 The 130 days did not run out on May 30. _The Guardian_ says that the limit had passed two days before, and the BBC counts 129 days. May 30 was the farewell.
 
-"After the midterms he backed away again" is already out of date. He did say that he was not MAGA. By December 21 he had been to Mar-a-Lago and Trump was thanking him.
-
 The $8 billion was a claim on DOGE's website. The sources do not put the figure in Musk's own mouth.
 
 How they made up in 2025 is left out of this note. The September 2026 lunch is from Teslarati, a site for Tesla owners, which cites an Associated Press reporter.

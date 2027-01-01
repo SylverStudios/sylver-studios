@@ -14,9 +14,9 @@ It was the third lawsuit against the arch. On November 20, 2026, Judge Leonie Br
 
 ## Line by line
 
-- `fights/Virginia/line`: The reports place the site "in the monumental core of the capital," on an island in the Potomac; none says in so many words that it is outside Virginia. "You would see it from there" is the game's. Virginia's complaint, as _The Guardian_ quotes it, is about traffic, pollution, runoff and emergency services.
+- `fights/Virginia/line`: Virginia's complaint, as _The Guardian_ quotes it, is about traffic, pollution, runoff and emergency services. The reports place the site "in the monumental core of the capital," on an island in the Potomac; none says in so many words that it is outside Virginia.
 - `fights/Virginia/happened`: October 31, 2026, the day of the suit.
-- `fights/Virginia/ended`: Judge Brinkema's hearing of November 20, 2026.
+- `fights/Virginia/ended`: Judge Brinkema's hearing was on November 20, 2026. The second judge is Judge Chutkan, in Washington.
 
 ## In doubt
 
