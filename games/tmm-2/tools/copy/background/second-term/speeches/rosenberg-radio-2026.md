@@ -19,7 +19,7 @@ The checks came in over the next month. The Obama administration spent "at least
 He has reached the pool.
 
 > Trump: I'm gonna get it fixed for a couple of million bucks I'm gonna fill. [Laughter] It's not very complicated.
-> Trump: I got my swimming pool people. I said, "Take a look. What can we do here?" [Laughter] And they recommended us and it is so beautiful. It's under construction now and, uh, it's, uh, it's just amazing. We'll get no credit for it. This is the Waldman rink on steroids, okay?
+> Trump: I got my swimming pool people. I said, "Take a look. What can we do here?" [Laughter] And they recommended us and it is so beautiful. It's under construction now and, uh, it's, uh, it's just amazing. We'll get no credit for it. This is the Wollman Rink on steroids, okay?
 
 #### This is gonna take two weeks, okay?
 
@@ -48,12 +48,13 @@ It opens the passage with the quote.
 
 ## In doubt
 
-- The game has "the Waldman rink," as the Factba.se transcript spells it. The rink is the Wollman Rink; _The New York Times_ of 1986 has the name.
+- Factba.se spells it "the Waldman rink." The rink in Central Park is the Wollman Rink, as _The New York Times_ of 1986 has it. The recording does not settle how he says it: one speech program hears "Wollman" and a larger one "Waldman." The rink that he means is not in doubt, so the game spells its name.
 - _Politico_ says "call-in"; we take it that he spoke by telephone.
 - He says the pool was built in 1922. The Associated Press says "originally built in the 1920s."
 
 ## Sources
 
+- [The interview on film](https://www.youtube.com/watch?v=2CMP1H-uD_g)
 - [The interview, Factba.se](https://rollcall.com/factbase/trump/transcript/donald-trump-interview-sid-rosenberg-wabc-radio-may-12-2026/)
 - [Politico on the interview](https://www.politico.com/news/2026/05/12/trump-mamdani-home-tax-00917399)
 - [The Associated Press fact check, through ABC13](https://abc13.com/post/fact-focus-trump-says-obama-biden-spent-hundreds-millions-reflecting-pool-did-not/19199476/)
