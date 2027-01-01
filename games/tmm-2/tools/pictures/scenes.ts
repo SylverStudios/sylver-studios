@@ -633,12 +633,12 @@ export const SCENES = {
   "shop-tip": {
     about: "What a row of the shop has to say, under the mouse or a finger",
     save: halfway("first-term", {
-      mechanics: { works: { done: [...bought("foxconn", 1), "tax-cut"] } },
+      mechanics: { works: { done: [...bought("foxconn", 1), "tax-cut", "sage-grouse"] } },
     }),
     async steps(game) {
       await start(game);
       const { x, y, width } = game.spots.shop;
-      await game.ask({ x, y: y + 44, width, height: 20 });
+      await game.ask({ x, y: y + 30, width, height: 20 });
     },
     shows: nothingUp,
   },
