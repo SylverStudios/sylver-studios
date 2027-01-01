@@ -159,11 +159,11 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
   {
     type: "quote",
     id: "classic-ivanka",
-    text: "I've said if Ivanka weren't my daughter, perhaps I'd be dating her.",
+    text: "I've said that if Ivanka weren't my daughter, perhaps I'd be dating her.",
     speaker: "Donald Trump",
     platform: "The View",
     date: "2006-03-06",
-    source_url: "https://www.today.com/popculture/trump-jokes-he-d-date-daughter-wbna11714379",
+    source_url: "https://www.snopes.com/fact-check/trump-the-view-ivanka-date/",
     era: "apprentice",
     topics: [],
     excerpt: false,
