@@ -980,6 +980,47 @@ test(
   },
 );
 
+test(
+  "a trackpad moves a page of RECEIPTS as far as it says, and a notch of a mouse wheel glides",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await openStill(
+      { width: 1280, height: 720 },
+      { version: 1, savedAt: Date.now(), state: SCENES["page-story"].save },
+    );
+    const scrolled = () => page.evaluate(() => Number.parseInt(document.body.dataset.scrolled));
+    await page.keyboard.press("Enter");
+    await play(page, 1);
+    await page.mouse.click(...(await dock(page, "receipts")).at);
+    await play(page, 0.5);
+    await page.mouse.click(340, 232);
+    await play(page, 0.5);
+    assert.equal(await scrolled(), 0);
+    // A pixel of the game is two of the page here.
+    const turn = async (by) => {
+      await page.mouse.wheel(0, by);
+      await play(page, 0);
+      return scrolled();
+    };
+    const push = Array.from({ length: 30 }, (_, i) => 1 + (i % 4));
+    const momentum = Array.from({ length: 30 }, (_, i) => 4 * 0.9 ** i);
+    let sum = 0;
+    for (const by of [...push, ...momentum]) {
+      sum += by;
+      assert.equal(await turn(by), Math.round(sum / 2));
+    }
+    await play(page, 1);
+    const from = Math.round(sum / 2);
+    assert.equal(await scrolled(), from, "it stops when the trackpad does");
+    const begun = (await turn(100)) - from;
+    assert.ok(begun > 0 && begun < 30, `a notch glides, and begins with ${begun}`);
+    await play(page, 1);
+    assert.equal(await scrolled(), Math.round(sum / 2 + 50));
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 const PHONE = [
   { width: 390, height: 664 },
   { scale: 3, hasTouch: true, isMobile: true },
