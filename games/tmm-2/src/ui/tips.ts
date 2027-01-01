@@ -239,8 +239,9 @@ export class Tips {
     this.silence(this.scene.input.mousePointer);
   }
 
+  /** In the middle of a press nothing may ask what else is under the mouse, or a button would hear of it twice. So this looks at the labels alone. */
   private silence(pointer: Phaser.Input.Pointer): void {
-    const spot = this.at(pointer, "mouse");
+    const spot = this.labelAt(pointer, "mouse");
     this.quiet = { spot, title: spot?.tip().title ?? "" };
     this.quietFrom = pointer.downTime;
   }
@@ -360,6 +361,11 @@ export class Tips {
   }
 
   private at(pointer: Phaser.Input.Pointer, by: "mouse" | "touch"): TipSpot | null {
+    const label = this.labelAt(pointer, by);
+    return label ?? (this.enabled ? this.under(pointer, REACH[by].find) : null);
+  }
+
+  private labelAt(pointer: Phaser.Input.Pointer, by: "mouse" | "touch"): TipSpot | null {
     if (!this.enabled) {
       return null;
     }
@@ -384,7 +390,7 @@ export class Tips {
         least = far;
       }
     }
-    return closest ?? this.under(pointer, reach.find);
+    return closest;
   }
 
   private open(spot: TipSpot | null, pinned = false): void {
