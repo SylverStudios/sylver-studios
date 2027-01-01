@@ -51,6 +51,11 @@ async function take(
   return picture;
 }
 
+const zoneOf = (id: SceneId): string | undefined => {
+  const scene: Scene = SCENES[id];
+  return scene.zone;
+};
+
 /** Stops waiting after so many seconds. */
 async function within<T>(seconds: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -92,7 +97,7 @@ export async function shoot(
       if (!browser.isConnected()) {
         browser = await launch();
       }
-      const context = await room(browser, shot.size, script);
+      const context = await room(browser, shot.size, script, zoneOf(shot.scene));
       try {
         const url = servers.get(shot.dist)?.url ?? "";
         return { ...shot, picture: await within(LIMIT, take(context, url, shot, looks)) };

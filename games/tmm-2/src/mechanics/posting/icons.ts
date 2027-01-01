@@ -23,7 +23,6 @@ const ICONS = {
     ".#######.",
     "..#####..",
   ],
-  moon: ["..###..", ".##....", "##.....", "##.....", "##.....", ".##...#", "..####."],
 };
 
 export const icon = (key: keyof typeof ICONS): string => `posting-${key}`;

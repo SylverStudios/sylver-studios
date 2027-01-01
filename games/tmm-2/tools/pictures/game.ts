@@ -55,13 +55,14 @@ export async function room(
   browser: Browser,
   { width, height, ratio, touch }: Size,
   script: string,
+  zone = ZONE,
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: ratio,
     hasTouch: touch,
     isMobile: touch,
-    timezoneId: ZONE,
+    timezoneId: zone,
     locale: "en-US",
   });
   await context.addInitScript({ content: script });

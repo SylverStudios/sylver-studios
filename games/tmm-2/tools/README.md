@@ -32,6 +32,7 @@ A scene is a few lines in `pictures/scenes.ts`: what there is to see, the save i
 
 - `halfway(era, changes)` is a good player's game halfway through an era, with nothing about to happen. `bought("taj-mahal")` is everything up to that thing.
 - `steps` gets a `Game` (`pictures/game.ts`) with `press`, `tap`, `play(seconds)`, `until` and the like. Time passes only in `play`. Without steps, the opening card is put away and two seconds go by.
+- `zone` is where he is, for a scene at night: it is noon in New York, and two in the morning in "Asia/Tokyo".
 - `says` puts other words in place of the game's own, for a text of a length that nobody has written yet.
 - `shows` gets what the game says about itself. A scene that does not get there fails by name, and says what came up instead.
 - `pnpm pictures <name> --check` only sees whether it comes up. Then look at the sheet, at every size.

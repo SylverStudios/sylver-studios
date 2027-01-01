@@ -16,7 +16,6 @@ import {
   isBanned,
   isNight,
   isReady,
-  marks,
   nextPost,
   onTruthSocial,
   post,
@@ -69,7 +68,6 @@ const view: MakeView = (stage) => {
     const { state } = stage;
     const now = new Date();
     const next = nextPost(state, now.getHours());
-    const loud = marks(state);
     const before = rates(state).perSecond;
     if (!stage.act((current) => post(current, now.getHours()))) {
       audio.play("denied", 0.3);
@@ -97,7 +95,7 @@ const view: MakeView = (stage) => {
       audio.play("posting/frenzy", 0.55);
       juice.hitPause(130);
       juice.flash(color, 0.75, 360);
-      juice.shake(0.8 + loud * 0.07);
+      juice.shake(0.8);
       juice.ring(x, y, 190, color);
       juice.burst(x, y, {
         frame: billOf(state),
@@ -151,7 +149,9 @@ const view: MakeView = (stage) => {
       brand: brand(),
       text: nextPost(state, hour()).text,
       progress,
-      send: isReady(state) ? marks(state) : null,
+      // One that was saved when he could still type further counts as full.
+      typed: Math.min(FULL, typed),
+      ready: isReady(state),
       frenzy: frenzy(state) !== null,
       banned: isBanned(state),
       waits: isHeld(state),
@@ -171,8 +171,8 @@ const view: MakeView = (stage) => {
     const progress = Math.min(1, typed / FULL);
     audio.play("posting/type", 0.12 + progress * 0.3, 0.85 + progress * 0.5);
     phone.tap(progress);
-    if ((was < FULL && typed >= FULL) || marks(state) > marks(before)) {
-      audio.play("posting/ready", 0.5, 1 + marks(state) * 0.12);
+    if (was < FULL && typed >= FULL) {
+      audio.play("posting/ready", 0.5);
       phone.jolt();
       const { x, y } = phone.middle;
       juice.ring(x, y, 60, brand().color);
@@ -245,7 +245,7 @@ const view: MakeView = (stage) => {
       if (stage.look === state.era || !face) {
         face = faceOf(state);
       }
-      const area = reachOf(face.send !== null);
+      const area = reachOf(face.ready);
       phone.zone.setPosition(area.x, area.y).setSize(area.width, area.height);
       phone.update(deltaMs, face);
     },

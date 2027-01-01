@@ -111,7 +111,7 @@ const WAKE: Record<Nap, { right: number; up: number }> = {
   "C-head-back": { right: 6, up: 110 },
 };
 /** On a phone it goes under his arms, and needs this much there. Where there is less, the words stand beside him. */
-const WAKE_NEAR = { under: 61, needs: 47, beside: { x: 19, up: 129 } };
+const WAKE_NEAR = { under: 61, needs: 47, beside: { x: 19, up: 117 } };
 
 const SHOULDER = { right: 78, up: 74 };
 

@@ -15,6 +15,8 @@ export interface Scene {
   save: Save | null;
   /** Words of the game, and what it says in place of them, for what nobody has written yet. */
   says?: readonly [was: string, now: string];
+  /** Where he is, if the hour matters. It is noon in New York, and two in the morning in "Asia/Tokyo". */
+  zone?: string;
   /** From the opening card to the moment itself. Unless given, he presses it away and looks around for a second. */
   steps?: (game: Game) => Promise<void>;
   /** Whether that is really what came up. The era is looked at anyway. */
@@ -69,11 +71,15 @@ const card = (
   about: string,
   said: { answer: number; outcome: number; cash: number; gain: number } | null = null,
   more: Save = {},
+  mechanics: Save["mechanics"] = {},
 ): Scene => ({
   about,
   save: halfway(era, {
     ...more,
-    mechanics: { works: { done: bought(thing), open: { thing, rate: MAKES[era], said } } },
+    mechanics: {
+      ...mechanics,
+      works: { done: bought(thing), open: { thing, rate: MAKES[era], said } },
+    },
   }),
   shows: (seen) => seen.card,
 });
@@ -162,6 +168,18 @@ const NOBODY = halfway("trust-fund-kid", {
   working: [],
   cronies: {},
   mechanics: { reading: UNTOLD, works: { quiet: 1e6 } },
+});
+
+/** His phone with so many letters typed. */
+const drafting = (
+  about: string,
+  typed: number,
+  { era = "apprentice", ...more }: Save & { era?: EraId } = {},
+): Scene => ({
+  about,
+  save: halfway(era, { ...more, mechanics: { ...more.mechanics, posting: { typed } } }),
+  shows: ({ state, ...seen }) =>
+    nothingUp({ state, ...seen }) && state.mechanics["posting"]?.["typed"] === typed,
 });
 
 /** What he has yet to buy for the receipts. The jet is on the first tab, and the rest come one after another at the top of the second. */
@@ -340,6 +358,53 @@ export const SCENES = {
     },
     shows: ({ state }) => Number(state.mechanics["posting"]?.["left"]) > 0,
   },
+  "phone-half": drafting("A post on his phone, half typed", 60),
+  "phone-ready": drafting("A post that has just become long enough to send", 140),
+  "phone-held": {
+    ...drafting("He has clicked on with a finished post, and it waits to be sent", 139),
+    async steps(game) {
+      await start(game);
+      await game.press("Space", 12);
+      await game.play(2);
+    },
+    shows: ({ state }) => state.mechanics["posting"]?.["typed"] === 140,
+  },
+  "phone-truth": drafting("A post on Truth Social, half typed", 60, { era: "second-term" }),
+  "phone-tip": {
+    ...drafting("What his phone says while he types", 60),
+    async steps(game) {
+      await start(game);
+      const { x, y } = game.spots.trump;
+      await game.ask({ x: x + 16, y: y + 50, width: 0, height: 0 });
+    },
+  },
+  "phone-tip-ready": {
+    ...drafting("What his phone says, when the last letter is typed while somebody asks", 139),
+    async steps(game) {
+      await start(game);
+      const { x, y } = game.spots.trump;
+      await game.ask({ x: x + 16, y: y + 50, width: 0, height: 0 });
+      await game.press("Space");
+      await game.play(1);
+    },
+    shows: ({ state }) => state.mechanics["posting"]?.["typed"] === 140,
+  },
+  "phone-night": {
+    ...drafting("A half-typed post after midnight, with the moon out", 60),
+    zone: "Asia/Tokyo",
+  },
+  "phone-dead": drafting("Twitter has closed his account, and there is no Truth Social yet", 0, {
+    era: "exile",
+    mechanics: { works: { done: bought("cullman") } },
+  }),
+  "phone-waits": card(
+    "apprentice",
+    "chicago",
+    "A finished post waits while there is a question",
+    null,
+    {},
+    { posting: { typed: 140 } },
+  ),
   "ticker-quote": onTicker("exile", "q-20220527-ever-since-my-wild-ride-down", 2),
   buffs: {
     about: "As much as can be running at once from cards, good and bad",
