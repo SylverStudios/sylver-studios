@@ -30,6 +30,7 @@ import {
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { clock, factor, rate, shortMoney } from "../economy/format.ts";
+import { paragraphs } from "../ui/typography.ts";
 
 export interface Tip {
   /** For something that runs out: what it does to him now, how long it has left and where it came from. */
@@ -157,10 +158,15 @@ export const TIPS = {
     const list =
       names.length === 0
         ? ""
-        : ` Waiting: ${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
+        : `Waiting: ${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
     return {
       title: "YOUR CRONIES",
-      body: `${open > 0 ? `You have room for ${open} more.` : `Only ${placesIn(state.era)} people fit. To bring in somebody new, fire somebody.`}${list}`,
+      body: paragraphs(
+        open > 0
+          ? `You have room for ${open} more.`
+          : `Only ${placesIn(state.era)} people fit. To bring in somebody new, fire somebody.`,
+        list,
+      ),
     };
   },
 
@@ -176,7 +182,7 @@ export const TIPS = {
       raises === 0
         ? "No raise yet"
         : `${raises} ${raises === 1 ? "raise" : "raises"} of ${RAISE.most} in this era`;
-    return { title: def.name, body: `${had}.\n\n${deedOf(state, def) ?? truth}` };
+    return { title: def.name, body: paragraphs(`${had}.`, deedOf(state, def) ?? truth) };
   },
 
   /** What somebody at work does for him, or to him. */
@@ -335,7 +341,10 @@ export const TIPS = {
     }
     return {
       title: def.name,
-      body: `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}${kept(state, id)}.${def.intro ? ` ${def.intro.text}` : ""}`,
+      body: paragraphs(
+        `${served > 0 ? "Rehire" : "Hire"} ${them} for ${shortMoney(personPrice(state, id))}. ${pitch(def, strengthOf(def, raises))}${kept(state, id)}.`,
+        def.intro?.text,
+      ),
     };
   },
 

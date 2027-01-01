@@ -11,6 +11,7 @@ import { DEPTH } from "../../juice/juice.ts";
 import type { Layout, Rect } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { perkOf } from "../../ui/lineup.ts";
+import { between } from "../../ui/typography.ts";
 import { works } from "../works/model.ts";
 
 /** How long it is there, if nobody holds it, and how long after the purchase it comes. */
@@ -142,7 +143,10 @@ export const arrivals: MakeView = (stage) => {
     const pays = print("label", much, PALETTE.green);
     const oneLine = job.width + pays.width + 14 <= inner + PAD;
     const strip = oneLine ? STRIP.one : STRIP.two;
-    const height = Math.max(LEAST, Math.ceil(8 + name.height + 2 + intro.height + 4 + strip));
+    const title = name.font === "title-plain" ? "title-plain" : "label-plain";
+    const top = Math.ceil(8 + name.height) + between("tied", title, "body");
+    const end = Math.ceil(top + intro.height) + between("paragraph", "body", "body");
+    const height = Math.max(LEAST, end + strip);
     const label = print("label", labelFor(id, stage.state.era), 0xff_ff_ff).setOrigin(0.5);
     const half = LABEL / 2;
     const x = Math.round(from + (room - width) / 2);
@@ -165,7 +169,7 @@ export const arrivals: MakeView = (stage) => {
     const text = FACE + PAD;
     const foot = height - strip - 1;
     name.setPosition(text, 8);
-    intro.setPosition(text, 8 + name.height + 2);
+    intro.setPosition(text, top);
     job.setPosition(text, foot + 8);
     pays
       .setOrigin(oneLine ? 1 : 0, 0.5)

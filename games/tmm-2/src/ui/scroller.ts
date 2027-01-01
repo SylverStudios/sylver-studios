@@ -37,6 +37,8 @@ export class Scroller {
   private readonly settings: Readonly<Settings>;
   /** What it is on. A finger that goes across moves that. */
   private readonly leaf: Leaf;
+  /** Whether something is in front of it, so that it stays where it is. */
+  private readonly behind: () => boolean;
   private readonly roll = new Roll();
   private shown: Shown | null = null;
   /** The finger on the bar, and how far below the top of the thumb it is. */
@@ -44,12 +46,23 @@ export class Scroller {
 
   constructor(
     scene: Phaser.Scene,
-    { audio, settings, leaf }: { audio: AudioDirector; settings: Readonly<Settings>; leaf: Leaf },
+    {
+      audio,
+      settings,
+      leaf,
+      behind = () => false,
+    }: {
+      audio: AudioDirector;
+      settings: Readonly<Settings>;
+      leaf: Leaf;
+      behind?: () => boolean;
+    },
   ) {
     this.scene = scene;
     this.audio = audio;
     this.settings = settings;
     this.leaf = leaf;
+    this.behind = behind;
     const { input, time } = scene;
     input.on("pointermove", ({ id, worldY, wasTouch }: Phaser.Input.Pointer) => {
       if (!this.live) {
@@ -96,7 +109,7 @@ export class Scroller {
   }
 
   private get live(): Shown | null {
-    return this.shown?.body.active ? this.shown : null;
+    return this.shown?.body.active && !this.behind() ? this.shown : null;
   }
 
   /** Another page, from its top. */
@@ -156,23 +169,26 @@ export class Scroller {
     this.slide();
   }
 
-  key(key: string): void {
+  /** Whether that is a key that moves it. */
+  key(key: string): boolean {
     const { live, roll } = this;
     if (!live) {
-      return;
+      return false;
     }
     const by = {
-      ArrowDown: STEP,
-      ArrowUp: -STEP,
-      PageDown: this.page,
-      PageUp: -this.page,
+      arrowdown: STEP,
+      arrowup: -STEP,
+      pagedown: this.page,
+      pageup: -this.page,
       " ": this.page,
-      Home: -roll.last,
-      End: roll.last,
-    }[key];
-    if (by !== undefined) {
-      roll.by(by);
+      home: -roll.last,
+      end: roll.last,
+    }[key.toLowerCase()];
+    if (by === undefined) {
+      return false;
     }
+    roll.by(by);
+    return true;
   }
 
   update(deltaMs: number): void {
