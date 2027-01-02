@@ -18,8 +18,11 @@ export const MONEY: ReadonlyArray<{ name: string; from: number; isCoin?: true }>
   { name: "$250 bill", from: 1e23 },
 ];
 
-/** A click pays a cent and this share of what he makes in a second, in every era. */
-export const CLICK = { cent: 0.01, share: 0.03 };
+/**
+ * A click pays a cent and what he makes in this many seconds, in every era. What he owns pays little by itself, so
+ * that there is time to read, and clicking is how he gets to the next thing that he wants.
+ */
+export const CLICK = { cent: 0.01, share: 3 };
 
 /** There is no more money than this. It is where the names for it end, in `format.ts`. */
 export const ALL_THE_MONEY = 9.99e65;

@@ -195,12 +195,19 @@ export const STATES: States = {
     const crony = {
       served,
       earned: 5000,
-      raises: how === "raised" ? 5 : how === "raised-once" ? 1 : how === "raised-twice" ? 2 : 0,
+      raises:
+        how === "raised"
+          ? 5
+          : how === "raised-once"
+            ? 1
+            : how === "raised-twice" || how === "kept"
+              ? 2
+              : 0,
       ...(how === "unpaid" && { unpaid: 30 }),
       ...(how === "promoted" && { transition: { left: 8, perSecond: 100 } }),
     };
     const save =
-      how === "away" || how === "new" || how === "rehire"
+      how === "away" || how === "new" || how === "rehire" || how === "kept"
         ? chair(
             who,
             when,

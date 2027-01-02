@@ -108,6 +108,7 @@ export const MOMENTS: ReadonlyArray<string> = [
         "unpaid",
         "away",
         "rehire",
+        "kept",
         "old",
         "promoted",
       ].map((how) => `${who}/${how}`),

@@ -205,7 +205,11 @@ function neglecter(seed: number, given: Partial<Neglect>, habits: Partial<Habits
         const hidden = Object.fromEntries(
           unseen.map((id) => [id, { ...cronyOf(state, id), away: Infinity }]),
         );
-        const after = shop({ ...state, cronies: { ...cronies, ...hidden } }, his);
+        const before = { ...state, cronies: { ...cronies, ...hidden } };
+        const after = shop(before, his);
+        if (after === before) {
+          return state;
+        }
         const shown = Object.entries(after.cronies).flatMap(([id, crony]) =>
           id in hidden
             ? id in cronies
@@ -315,12 +319,13 @@ const MAKE: Readonly<Record<PlayerId, (seed: number) => Player>> = {
   "reads-clicks-three": () => single(3),
   "reads-clicks-four": () => single(4),
   "skips-clicks-three": () => single(3, { skips: true }),
-  "reads-grabs": (seed) => single(0, { like: MAKE.grabs(seed) }),
-  "reads-careless": (seed) => single(0, { like: MAKE.careless(seed) }),
-  "reads-all-raises": (seed) => single(0, { like: MAKE["all-raises"](seed) }),
-  "reads-no-raises": (seed) => single(0, { like: MAKE["gives-no-raise"](seed) }),
-  "reads-neglects": (seed) => single(0, { like: MAKE.neglects(seed) }),
-  "reads-ignores": (seed) => single(0, { like: MAKE.ignores(seed) }),
+  "reads-grabs": (seed) => single(3, { like: MAKE.grabs(seed) }),
+  "reads-careless": (seed) => single(3, { like: MAKE.careless(seed) }),
+  "reads-all-raises": (seed) => single(3, { like: MAKE["all-raises"](seed) }),
+  "reads-no-raises": (seed) => single(3, { like: MAKE["gives-no-raise"](seed) }),
+  "reads-neglects": (seed) => single(3, { like: MAKE.neglects(seed) }),
+  "reads-ignores": (seed) => single(3, { like: MAKE.ignores(seed) }),
+  "reads-no-posts": () => single(3, { like: [SHREWD, { posts: false }] }),
   "in-order": () => [SHREWD, { buys: "order" }],
   "only-new": () => [SHREWD, { buys: "new" }],
   "as-he-did": () => [AS_HE_DID, {}],

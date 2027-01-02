@@ -1,47 +1,47 @@
 {
-  "cash": 163.04048646429283,
-  "lifetimeEarned": 5114.440486464281,
-  "clicks": 744,
+  "cash": 1275.3446394545488,
+  "lifetimeEarned": 6260.714639454547,
+  "clicks": 356,
   "cronies": {
     "fred-trump": {
-      "served": 131.5,
+      "served": 34.5,
       "earned": 0,
-      "raises": 1,
-      "away": 0
+      "raises": 0,
+      "away": 15.5
     },
     "john-barron": {
-      "served": 43.5,
+      "served": 77,
       "earned": 0,
-      "raises": 1,
-      "away": 0
+      "raises": 5,
+      "away": 86.5
     },
     "roy-cohn": {
       "served": 5,
-      "earned": 1065.3571473485326,
-      "raises": 3,
+      "earned": 1386.0562672527521,
+      "raises": 5,
       "away": 0
     },
     "louise-sunshine": {
-      "served": 5,
-      "earned": 558.2868612595096,
-      "raises": 2,
+      "served": 3.5,
+      "earned": 239.96781256481563,
+      "raises": 5,
       "away": 0
     }
   },
   "working": ["roy-cohn", "louise-sunshine"],
   "gone": [
     {
-      "id": "john-barron",
+      "id": "fred-trump",
       "how": "fired"
     },
     {
-      "id": "fred-trump",
+      "id": "john-barron",
       "how": "fired"
     }
   ],
   "effects": [],
   "era": "trust-fund-kid",
-  "seconds": 265.5,
+  "seconds": 147,
   "idle": 0,
   "eraStarts": [0],
   "mechanics": {
@@ -67,8 +67,8 @@
     "works": {
       "seed": 1,
       "done": [
-        "shore-haven",
         "beach-haven",
+        "shore-haven",
         "grymes-hill",
         "trump-village",
         "sunnyside-towers",
@@ -80,11 +80,11 @@
       ],
       "runs": {},
       "more": {
-        "beach-haven": 6,
+        "beach-haven": 7,
         "trump-village": 4,
         "commodore": 2
       },
-      "upgraded": ["beach-haven", "trump-village"],
+      "upgraded": ["beach-haven", "trump-village", "commodore"],
       "shares": {
         "trump-village": 1.4
       },
@@ -96,7 +96,7 @@
           "thing": "trump-village",
           "answer": 1,
           "outcome": 0,
-          "red": 77
+          "red": 54
         },
         {
           "thing": "wilshire-hall",
@@ -115,13 +115,13 @@
       "returned": null,
       "left": false,
       "news": [],
-      "told": 24,
+      "told": 26,
       "won": null,
       "best": null,
-      "pace": 1
+      "pace": 2
     },
     "statistics": {
-      "clicks": 744,
+      "clicks": 356,
       "bought": 10,
       "hired": 4,
       "fired": 2,
@@ -138,6 +138,10 @@
           "paid": 0
         },
         {
+          "id": "thing/beach-haven",
+          "paid": 0
+        },
+        {
           "id": "hired/john-barron",
           "paid": 0
         },
@@ -146,12 +150,8 @@
           "paid": 0
         },
         {
-          "id": "thing/beach-haven",
-          "paid": 0
-        },
-        {
-          "id": "fired/john-barron/trust-fund-kid",
-          "paid": 0.04840345011265323
+          "id": "fired/fred-trump/trust-fund-kid",
+          "paid": 0.24379321097351406
         },
         {
           "id": "hired/roy-cohn",
@@ -167,18 +167,18 @@
         },
         {
           "id": "decision/trump-village/1/0",
-          "paid": 77
+          "paid": 54
+        },
+        {
+          "id": "golden/beach-haven",
+          "paid": 0
         },
         {
           "id": "thing/sunnyside-towers",
           "paid": 0
         },
         {
-          "id": "fired/fred-trump/trust-fund-kid",
-          "paid": 2.523446580661946
-        },
-        {
-          "id": "hired/louise-sunshine",
+          "id": "golden/trump-village",
           "paid": 0
         },
         {
@@ -206,6 +206,18 @@
           "paid": 0
         },
         {
+          "id": "golden/commodore",
+          "paid": 0
+        },
+        {
+          "id": "fired/john-barron/trust-fund-kid",
+          "paid": 140.84007113381787
+        },
+        {
+          "id": "hired/louise-sunshine",
+          "paid": 0
+        },
+        {
           "id": "thing/convention-center",
           "paid": 0
         }
@@ -214,20 +226,23 @@
       "seen": [
         "first-cent",
         "hired/fred-trump",
+        "thing/beach-haven",
         "hired/john-barron",
         "thing/shore-haven",
-        "thing/beach-haven",
-        "fired/john-barron/trust-fund-kid",
+        "fired/fred-trump/trust-fund-kid",
         "hired/roy-cohn",
         "thing/grymes-hill",
         "thing/trump-village",
+        "golden/beach-haven",
         "thing/sunnyside-towers",
-        "fired/fred-trump/trust-fund-kid",
-        "hired/louise-sunshine",
+        "golden/trump-village",
         "thing/rail-yards",
         "thing/wilshire-hall",
         "thing/commodore",
         "thing/patio-gardens",
+        "golden/commodore",
+        "fired/john-barron/trust-fund-kid",
+        "hired/louise-sunshine",
         "thing/convention-center"
       ],
       "decided": 3,

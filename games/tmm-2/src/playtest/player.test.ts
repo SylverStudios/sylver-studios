@@ -5,7 +5,16 @@ import type { PlayerId } from "../../tools/simulate/roster.ts";
 import { PLAYED } from "../mechanics/works/balance.ts";
 
 const SEEDS = [1, 2, 3, 4];
-const PLAYERS = ["good", "as-he-did", "hopeless", "in-order", "only-new", "ignores"] as const;
+const PLAYERS = [
+  "good",
+  "as-he-did",
+  "hopeless",
+  "in-order",
+  "only-new",
+  "ignores",
+  "reads-clicks-three",
+  "never-clicks",
+] as const;
 
 const mean = (all: ReadonlyArray<number>): number =>
   all.reduce((sum, each) => sum + each, 0) / all.length;
@@ -27,13 +36,18 @@ test(
       // In the red there is nothing he can buy.
       expect(each.dull).toBeLessThan(150);
       each.eras.forEach((one) => {
-        expect(one.minutes).toBeGreaterThan(5);
+        expect(one.minutes).toBeGreaterThan(4);
         expect(one.minutes).toBeLessThan(hopeless.includes(each) ? 45 : 27);
       });
     }
-    // An hour and three quarters, or thereabouts.
-    expect(minutes(shrewd)).toBeGreaterThan(90);
-    expect(minutes(shrewd)).toBeLessThan(120);
+    // He never stops clicking, and reads nothing. Fifty minutes, or thereabouts.
+    expect(minutes(shrewd)).toBeGreaterThan(44);
+    expect(minutes(shrewd)).toBeLessThan(65);
+    // Whoever reads everything and clicks in between has a game of two hours and a half or so, and clicking is what carries it.
+    const reads = minutes(by("reads-clicks-three"));
+    expect(reads).toBeGreaterThan(140);
+    expect(reads).toBeLessThan(180);
+    expect(minutes(by("never-clicks")) / reads).toBeGreaterThan(2);
     expect(minutes(shrewd)).toBeLessThan(minutes(hopeless));
     expect(minutes(shrewd)).toBeLessThan(minutes(asHeDid));
     const careless = minutes(by("in-order"));
@@ -45,7 +59,8 @@ test(
     expect(alone).toBeLessThan(1.5);
     const never = by("only-new");
     PLAYED.forEach(({ id }, i) => {
-      expect(era(never, i) / era(shrewd, i), id).toBeLessThan(1.7);
+      // Putting more into what he has is most of what there is to do late in an era, so without it that takes twice as long.
+      expect(era(never, i) / era(shrewd, i), id).toBeLessThan(2.3);
     });
   },
 );

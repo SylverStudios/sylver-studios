@@ -445,7 +445,7 @@ export const UNSEEN: ReadonlyArray<readonly [name: RegExp, why: string]> = [
     "Only a wider window has room for it. At these sizes the game prints the short form.",
   ],
   [
-    /^code\/ui\/lineup\/Lineup\/showSeat#5$/,
+    /^code\/ui\/lineup\/Lineup\/showSeat#7$/,
     "Only a wider window has room for it, or a phone on its side.",
   ],
   [

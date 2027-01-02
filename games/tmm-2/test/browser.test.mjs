@@ -824,7 +824,7 @@ test("whoever never upgrades is brought to where that is", { timeout: 90_000 }, 
   const { page, errors, context } = await openStill(
     { width: 390, height: 664 },
     spree("casinos", has, {
-      cash: 2.2e6,
+      cash: 3e5,
       effects: [{ id: "x", target: "all", multiplier: 0.001, secondsLeft: 600 }],
     }),
     { hasTouch: true, scale: 3 },
@@ -1846,10 +1846,10 @@ test("the game wants its money first and hands over at once", { timeout: 90_000 
   for (let i = 0; i < 5; i++) {
     await page.mouse.click(150, 420);
   }
-  for (let i = 0; i < 105; i++) {
+  for (let i = 0; i < 37; i++) {
     await page.keyboard.press("Space");
   }
-  assert.equal((await savedState(page)).clicks, 110);
+  assert.equal((await savedState(page)).clicks, 42);
   await page.keyboard.press("3");
   const paid = await savedState(page);
   assert.deepEqual(paid.mechanics.works.done, ["shore-haven"]);

@@ -18,7 +18,7 @@ const office = (id: string, served = 0, from = base): GameState => ({
 
 test("the row says what somebody brings, what firing them pays and what comes of waiting", () => {
   const stay = person("roy-cohn").shelfLife;
-  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +17%: $0.014 a second");
+  expect(TIPS.job(office("roy-cohn"), "roy-cohn").body).toContain("Income +17%: $0.003 a second");
   expect(TIPS.loyalty(office("roy-cohn", stay + 10), "roy-cohn").body).toContain(
     "In 0:35 he flips",
   );

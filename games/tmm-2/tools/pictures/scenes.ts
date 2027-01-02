@@ -592,6 +592,25 @@ export const SCENES = {
     }),
     shows: ({ room }) => room.length === 3 && room.every((each) => each.endsWith("/loyal")),
   },
+  "crony-kept": {
+    about: "Somebody is gone who had raises, and the row says that they are kept",
+    save: halfway("casinos", {
+      cronies: { "allen-weisselberg": { served: 0, raises: 2 } },
+      gone: [{ id: "allen-weisselberg", how: "fired" }],
+      working: [],
+    }),
+    shows: ({ state }) =>
+      state.cronies["allen-weisselberg"]?.raises === 2 && state.working.length === 0,
+  },
+  "crony-kept-four": {
+    about: "The same where there are four places",
+    save: halfway("second-term", {
+      cronies: { "jd-vance": { served: 0, raises: 2 }, "kristi-noem": { served: 0, raises: 4 } },
+      gone: [{ id: "kristi-noem", how: "fired" }],
+      working: [],
+    }),
+    shows: ({ state }) => state.cronies["kristi-noem"]?.raises === 4,
+  },
   "crony-turned": {
     about: "Somebody has turned, and will talk",
     save: halfway("casinos", {
