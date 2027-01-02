@@ -9,8 +9,7 @@ type Asks = readonly [hire: number, first: number, last: number];
  * second, it costs 12% of what they add in one stay. The first raise costs at least 60% of hiring them, and the last
  * is for late in the era and at least three times the first, so that whoever gives every raise he can loses about as
  * much by it as whoever gives none. Whoever is around when an era opens is priced for its opening. Fred Trump's are
- * set by hand. Anthony Scaramucci is dear until the middle of his era: he costs about a third of what he brings
- * somebody who clicks for all of his 11 seconds. `pnpm simulate` says what a good player makes.
+ * set by hand. `pnpm simulate` says what a good player makes.
  */
 export const ASKS: Readonly<Record<EraId, Readonly<Record<string, Asks>>>> = {
   "trust-fund-kid": {
@@ -66,7 +65,7 @@ export const ASKS: Readonly<Record<EraId, Readonly<Record<string, Asks>>>> = {
     "michael-cohen": [1.1e11, 6.5e10, 1.9e11],
     "rex-tillerson": [1.5e11, 9e10, 2.7e11],
     "mike-pence": [2.4e11, 1.4e11, 4.3e11],
-    "anthony-scaramucci": [4.1e13, 2.5e13, 7.5e13],
+    "anthony-scaramucci": [3.2e10, 3.2e10, 7.6e11],
   },
   exile: {
     "walt-nauta": [1.1e12, 6.8e11, 1.1e15],
