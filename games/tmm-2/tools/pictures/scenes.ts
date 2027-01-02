@@ -552,6 +552,7 @@ export const SCENES = {
     "decision/the-jacket/1/1",
     async () => {},
   ),
+  "page-house": page("A page in RECEIPTS with a picture", "thing/grymes-hill", async () => {}),
   "page-story": page("The longest story in RECEIPTS", "thing/the-party", async () => {}),
   "page-story-middle": page("The same story, halfway down", "thing/the-party", async (game) => {
     const { x, y, width, height } = cardIn(game);

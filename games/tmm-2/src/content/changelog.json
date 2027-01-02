@@ -13,6 +13,13 @@
     ]
   },
   {
+    "version": "0.24.11",
+    "date": "2027-01-01",
+    "lines": [
+      "Letters are evenly thick at every window size. At some sizes they were thin in one place and heavy in another."
+    ]
+  },
+  {
     "version": "0.24.10",
     "date": "2027-01-01",
     "lines": [

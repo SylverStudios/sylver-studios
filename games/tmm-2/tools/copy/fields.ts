@@ -297,6 +297,7 @@ export const NAMED: ReadonlyArray<string> = ["code/mechanics/works/things/GROUPS
 
 /** What the code says that is no copy, by the beginning of its name, and why. */
 export const NOT_COPY: Reasons = {
+  "code/enlarge/": "what the graphics card runs",
   "code/audio/": "names of sounds",
   "code/map/growth/": "pictures drawn in letters",
   "code/mechanics/posting/small-print/": "the letters of a font",
