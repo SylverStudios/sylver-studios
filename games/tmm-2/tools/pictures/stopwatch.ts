@@ -280,19 +280,26 @@ Object.defineProperty(window, "AudioContext", { value: Silence });
 
 /** The drawing. In software it is nearly all that a frame costs, so only the frame that somebody looks at is drawn. */
 let drawn = false;
-const gl = WebGLRenderingContext.prototype;
-for (const name of ["clear", "drawArrays", "drawElements"] as const) {
-  around(
-    gl,
-    name,
-    (was: (...args: ReadonlyArray<never>) => void) =>
-      function (this: WebGLRenderingContext, ...args: ReadonlyArray<never>) {
-        if (drawn) {
-          was.call(this, ...args);
-        }
-      },
-  );
+/** What the game draws with, and what enlarge.ts does where a pixel of the game is no whole number of the screen's. */
+function skipped<N extends string>(
+  target: Record<N, (...args: ReadonlyArray<never>) => void>,
+  ...names: ReadonlyArray<N>
+): void {
+  for (const name of names) {
+    around(
+      target,
+      name,
+      (was) =>
+        function (this: unknown, ...args: ReadonlyArray<never>) {
+          if (drawn) {
+            was.call(this, ...args);
+          }
+        },
+    );
+  }
 }
+skipped(WebGLRenderingContext.prototype, "clear", "drawArrays", "drawElements");
+skipped(WebGL2RenderingContext.prototype, "drawArrays");
 
 const isReady = (): boolean => document.body?.dataset["ready"] === "true";
 function load(): void {

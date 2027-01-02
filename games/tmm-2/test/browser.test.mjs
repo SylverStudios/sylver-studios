@@ -2020,6 +2020,30 @@ test(
   },
 );
 
+test("letters are evenly thick where a pixel of the game is two and a half", async () => {
+  const size = sizeOf("1536x730@1.25");
+  assert.equal(size.scale, 2.5);
+  const [{ picture, problem }] = await shoot([{ dist: DIST, scene: "page-house", size }]);
+  assert.equal(problem, undefined);
+  const { width, data } = PNG.sync.read(picture);
+  const wide = new Map();
+  // The first lines of the story, beside its picture.
+  for (let y = 400; y < 540; y++) {
+    let run = 0;
+    for (let x = 845; x < 1370; x++) {
+      const at = (y * width + x) * 4;
+      if (data[at] + data[at + 1] + data[at + 2] < 330) {
+        run += 1;
+      } else if (run > 0) {
+        wide.set(run, (wide.get(run) ?? 0) + 1);
+        run = 0;
+      }
+    }
+  }
+  assert.ok(wide.get(3) > 1500, `strokes three wide: ${wide.get(3)}`);
+  assert.ok((wide.get(2) ?? 0) < wide.get(3) / 20, `strokes two wide: ${wide.get(2)}`);
+});
+
 test("fills its window after a resize onto a zoom of exactly 1", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await open({ width: 353, height: 429 }, null, { scale: 3 });
   await page.setViewportSize({ width: 369, height: 551 });
