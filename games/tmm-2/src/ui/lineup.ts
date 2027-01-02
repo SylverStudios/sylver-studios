@@ -923,11 +923,15 @@ export class Lineup {
             ? tight
               ? `${raises + 1}`
               : `LEVEL ${raises + 1}`
-            : tight
-              ? ""
-              : place === "away"
-                ? "GONE"
-                : "OPEN",
+            : raises > 0
+              ? tight
+                ? `${raises + 1}`
+                : `LEVEL ${raises + 1}`
+              : tight
+                ? ""
+                : place === "away"
+                  ? "GONE"
+                  : "OPEN",
       )
       .setTint(seated ? ink : alarm);
     const words = def.name.split(" ");
@@ -985,7 +989,9 @@ export class Lineup {
     // On a silhouette it is always on two lines, so that all of it is on the dark.
     seat.perk
       .setVisible(seated || seat.hiddenMs === 0)
-      .setText(tight && seated ? perk.replace("\n", " ") : perk)
+      .setText(
+        seated ? (tight ? perk.replace("\n", " ") : perk) : raises > 0 ? `${perk}\nKEPT` : perk,
+      )
       .setTint(turned ? PALETTE.red : PALETTE.gold);
     if (seat.perk.width > seat.width - 2) {
       seat.perk.setText(perk);

@@ -148,7 +148,7 @@ describe("each one does something else", () => {
   });
 
   it("wants the five million back, but only what is left of it", () => {
-    const pays = { id: "pays", target: "click", multiplier: 2000, secondsLeft: null } as const;
+    const pays = { id: "pays", target: "click", multiplier: 20_000, secondsLeft: null } as const;
     const state = during("apprentice", { cash: 10, working: [], effects: [pays] });
     const lent = pressed(meet("orangutan", state), 1);
     expect(lent.cash).toBeGreaterThan(1000);

@@ -17,6 +17,7 @@ import {
 import { rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineSlot } from "../../economy/mechanic.ts";
+import { CLICKS } from "../works/balance.ts";
 import { VISITORS } from "./visitors.ts";
 
 /** The seed of a game that has not been given one of its own yet. */
@@ -136,5 +137,5 @@ const SHARE = 0.25;
 /** What catching something is worth: a share of so many seconds of the game as it is now. */
 export function takings(state: GameState, seconds: number): number {
   const { perClick, perSecond } = rates(state);
-  return (Math.max(0, perSecond) + perClick * 2) * seconds * SHARE;
+  return (Math.max(0, perSecond) + perClick * CLICKS) * seconds * SHARE;
 }

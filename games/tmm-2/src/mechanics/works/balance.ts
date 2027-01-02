@@ -20,55 +20,55 @@ export const PLAYED: ReadonlyArray<EraDef> = [
     id: "trust-fund-kid",
     map: "Fred's New York",
     sheet: "new-york",
-    prices: [1, 2.4e5, 6e5],
-    payback: [26.9, 445],
+    prices: [0.4, 2.4e5, 6e5],
+    payback: [53.8, 1835],
     fame: 10,
   },
   {
     id: "casinos",
     map: "The East Coast",
     sheet: "east-coast",
-    prices: [4e5, 5.6e8, 9e8],
-    payback: [120, 434],
+    prices: [50_000, 5.6e8, 9e8],
+    payback: [210, 6445],
     fame: 20,
   },
   {
     id: "apprentice",
     map: "America",
     sheet: "america",
-    prices: [1.4e9, 1e11, 1.76e11],
-    payback: [690, 2360],
+    prices: [5e7, 1e11, 1.76e11],
+    payback: [828, 26_000],
     fame: 20,
   },
   {
     id: "first-term",
     map: "The map of 2016",
     sheet: "electoral-map",
-    prices: [1.8e11, 1.6e15, 3.2e15],
-    payback: [718, 6270],
+    prices: [1.5e9, 1e15, 2e15],
+    payback: [600, 36_000],
     fame: 30,
   },
   {
     id: "exile",
     map: "The map of 2020",
     sheet: "map-2020",
-    prices: [8e14, 6e18, 1.2e19],
-    payback: [1920, 6300],
+    prices: [3e13, 6e18, 1.2e19],
+    payback: [2020, 83_160],
     fame: 15,
   },
   {
     id: "second-term",
     map: "The map of 2024",
     sheet: "map-2024",
-    prices: [2e19, 4e24, 4.5e24],
-    payback: [550, 12_100],
+    prices: [1.5e17, 4e24, 4.5e24],
+    payback: [770, 99_825],
     fame: 15,
   },
 ];
 export const LAST_ERA: EraId = PLAYED.at(-1)!.id;
 
 /** Goes up when a game takes so much longer or shorter that the best time so far means nothing. */
-export const PACE = 1;
+export const PACE = 2;
 
 /** What becomes of the things that happen once. The share is how much of a moment's fame they give. */
 export const ONCE = {
@@ -77,7 +77,7 @@ export const ONCE = {
   /** It starts at this many times what a building of its price pays, and is down to nothing after so long. */
   product: { fame: 0.5, pays: 3, seconds: 240 },
   /** It brings this many times its price in one go, when it is over. */
-  stunt: { fame: 0.5, pays: 1.5, seconds: 60 },
+  stunt: { fame: 0.5, pays: 1.1, seconds: 60 },
 };
 /** What a building pays, in times what is usual for its price, if he did well or badly out of it. */
 export const DEALS = { steal: 4.8, good: 2.2, poor: 0.45, dud: 0.21 };
@@ -102,8 +102,8 @@ export const OPENS_AFTER = 1.5;
 export const QUIET = 20;
 /** Seconds after a visitor has gone. Long enough to see what came of it. */
 export const AFTER_VISITOR = 3;
-/** The clicks in a second that count as money he is making, when a card says what something costs. */
-export const CLICKS = 3;
+/** The clicks in a second that count as money he is making, where something costs or pays so many seconds of it. It is about what he comes to over a game of reading, and clicking in between. */
+export const CLICKS = 0.8;
 
 /** Losing a case makes the merchandise pay this many percent more for each step of infamy, and sell all over again. */
 export const INFAMY = 25;

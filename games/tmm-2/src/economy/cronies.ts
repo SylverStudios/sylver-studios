@@ -160,8 +160,8 @@ export const placesIn = (era: EraId): number => PLACES[era];
 
 /** The withdraw job takes one click's worth this often. */
 export const SECONDS_PER_WITHDRAWAL = 4;
-/** And how many of his own clicks one of them is worth. */
-export const CLICKS_PER_WITHDRAWAL = 4;
+/** And how much of one of his own clicks it is worth. */
+export const CLICKS_PER_WITHDRAWAL = 0.15;
 
 /** Someone who has turned sweats this long before they flip. */
 export const SWEAT_SECONDS = 45;

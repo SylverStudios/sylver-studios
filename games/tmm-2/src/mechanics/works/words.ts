@@ -577,7 +577,7 @@ export function rateTip(state: GameState): Tip {
     rent > 0 && `${perSecond(rent)} from what you own`,
     withdrawal !== 0 && `the rest from Father`,
   ].filter((part) => part !== false);
-  const click = `Each click on yourself pays ${shortMoney(perClick)}: a cent and ${Math.round(CLICK.share * 100)}% of a second's income.`;
+  const click = `Each click on yourself pays ${shortMoney(perClick)}: a cent and ${CLICK.share} seconds of your income.`;
   return { title, body: paragraphs(`${parts.join(", and ")}.`, click) };
 }
 

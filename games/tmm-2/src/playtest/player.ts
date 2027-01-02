@@ -27,8 +27,10 @@ import { post } from "../mechanics/posting/model.ts";
 import { RULES } from "../mechanics/visitors/rules.ts";
 import { visitors } from "../mechanics/visitors/slot.ts";
 import { dilemmaOf } from "../mechanics/works/dilemmas.ts";
+import { CLICK } from "../economy/balance.ts";
 import { MORE, UPGRADE } from "../mechanics/works/balance.ts";
 import { upgradeFor } from "../mechanics/works/upgrades.ts";
+import { buffOf } from "../mechanics/works/buffs.ts";
 import type { Answer, Effects, Outcome } from "../mechanics/works/dilemmas.ts";
 import {
   answer,
@@ -54,8 +56,8 @@ import { fightCost, nextFight, pickFight, take as accept } from "../mechanics/se
 import { isOffered } from "../mechanics/second-term/slot.ts";
 import type { Thing } from "../mechanics/works/things.ts";
 
-/** How somebody makes up his mind: the higher an answer scores, the sooner he gives it. */
-export type Mind = (state: GameState, answer: Answer) => number;
+/** How somebody who clicks so often makes up his mind: the higher an answer scores, the sooner he gives it. */
+export type Mind = (state: GameState, answer: Answer, clicksPerSecond: number) => number;
 
 /** How long a change to what a thing pays goes on counting. */
 const AHEAD = 120;
@@ -87,25 +89,40 @@ function sales(state: GameState, { infamy = 0 }: Effects): number {
     : 0;
 }
 
-/** What an outcome is worth to him, in dollars. */
-function worthOf(state: GameState, { effects }: Outcome): number {
+/** What a buff is worth, in seconds of what he owns. */
+function buffed({ buff }: Effects, clicked: number): number {
+  if (!buff) {
+    return 0;
+  }
+  const { target, multiplier: times } = buffOf(buff.id);
+  const share = target === "click" ? clicked : ["all", "works"].includes(target) ? 1 + clicked : 0;
+  return (times - 1) * buff.seconds * share;
+}
+
+/** What an outcome is worth to him, in dollars. What he owns pays once by itself, and again with every click. */
+function worthOf(state: GameState, { effects }: Outcome, clicksPerSecond: number): number {
+  const clicked = CLICK.share * clicksPerSecond;
   const { open } = works.of(state);
   const gains = open && isThing(open.thing) ? gainOf(state, thingOf(open.thing)) : 0;
-  return (
-    dollarsFor(state, effects) + sales(state, effects) + ((effects.pays ?? 1) - 1) * gains * AHEAD
-  );
+  const lasting = sales(state, effects) + ((effects.pays ?? 1) - 1) * gains * AHEAD;
+  const all = rates(state).mechanics[works.id] ?? 0;
+  return dollarsFor(state, effects) + lasting * (1 + clicked) + buffed(effects, clicked) * all;
 }
 
 /** What an answer is worth on average, given its odds. */
-export const chances: Mind = (state, { outcomes }) =>
-  outcomes.reduce((sum, each) => sum + (each.odds / 100) * worthOf(state, each), 0);
+export const chances: Mind = (state, { outcomes }, clicksPerSecond) =>
+  outcomes.reduce(
+    (sum, each) => sum + (each.odds / 100) * worthOf(state, each, clicksPerSecond),
+    0,
+  );
 
 /** Answers everything the way he really did. */
 export const AS_HE_DID: Mind = (_, { really }) => (really ? 1 : 0);
 /** Always takes the best odds. */
 export const SHREWD: Mind = chances;
 /** Always takes the worst. */
-export const HOPELESS: Mind = (state, each) => -chances(state, each);
+export const HOPELESS: Mind = (state, each, clicksPerSecond) =>
+  -chances(state, each, clicksPerSecond);
 /** Never gambles, if there is another way. */
 export const CAUTIOUS: Mind = (_, { outcomes }) => -outcomes.length;
 
@@ -336,7 +353,7 @@ function catches(state: GameState): GameState {
 }
 
 /** Gives the answer he likes best, whether he can pay for it or not, or puts the card away once he has seen the outcome. */
-export function decide(state: GameState, mind: Mind): GameState {
+export function decide(state: GameState, mind: Mind, clicksPerSecond: number): GameState {
   const card = onTheTable(state);
   if (!card) {
     return state;
@@ -346,7 +363,7 @@ export function decide(state: GameState, mind: Mind): GameState {
   }
   const { answers } = dilemmaOf(card.thing)!;
   const best = answers
-    .map((each, i) => ({ i, each, likes: mind(state, each) }))
+    .map((each, i) => ({ i, each, likes: mind(state, each, clicksPerSecond) }))
     .toSorted((a, b) => b.likes - a.likes)[0];
   return (best && answer(state, best.i)) ?? state;
 }
@@ -390,7 +407,7 @@ export function run(
     }
     if (open) {
       reading -= STEP;
-      state = reading > 0 ? state : decide(state, mind);
+      state = reading > 0 ? state : decide(state, mind, clicksPerSecond);
       continue;
     }
     if (SIMULATED && habits.reader) {
