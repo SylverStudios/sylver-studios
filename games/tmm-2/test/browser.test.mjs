@@ -2042,6 +2042,12 @@ test("letters are evenly thick where a pixel of the game is two and a half", asy
   }
   assert.ok(wide.get(3) > 1500, `strokes three wide: ${wide.get(3)}`);
   assert.ok((wide.get(2) ?? 0) < wide.get(3) / 20, `strokes two wide: ${wide.get(2)}`);
+
+  // Without a graphics card that would be too slow, and the game is blown up as it is.
+  const { page, errors, context } = await open({ width: 1536, height: 730 }, null, { scale: 1.25 });
+  assert.equal(await page.locator("canvas").count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
 });
 
 test("fills its window after a resize onto a zoom of exactly 1", { timeout: 90_000 }, async () => {

@@ -122,6 +122,16 @@ function program(gl: WebGL2RenderingContext, paint: string): WebGLProgram | null
   return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
 }
 
+/**
+ * Whether the browser draws without a graphics card. This would then take longer than all the rest of a frame.
+ * Chrome lets `failIfMajorPerformanceCaveat` through there, so it has to be asked what it draws with.
+ */
+function inSoftware(gl: WebGL2RenderingContext): boolean {
+  const named = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = named ? String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) : "";
+  return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
+}
+
 /** Draws a canvas on another, so many times as large. Null if the browser cannot. */
 function painter(
   gl: WebGL2RenderingContext,
@@ -212,7 +222,7 @@ export class Enlarger {
     renderer.blendModes[this.print]!.func = [ONE, ONE_MINUS_SRC_ALPHA, ZERO, ONE_MINUS_SRC_ALPHA];
     renderer.blendModes[Phaser.BlendModes.ADD]!.func = [ONE, ONE, ZERO, ONE];
     const gl = this.canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
-    this.paint = gl && painter(gl, this.game.canvas);
+    this.paint = gl && !inSoftware(gl) ? painter(gl, this.game.canvas) : null;
     this.fit(this.view);
   }
 

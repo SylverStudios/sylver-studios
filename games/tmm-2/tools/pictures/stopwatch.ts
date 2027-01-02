@@ -300,6 +300,8 @@ function skipped<N extends string>(
 }
 skipped(WebGLRenderingContext.prototype, "clear", "drawArrays", "drawElements");
 skipped(WebGL2RenderingContext.prototype, "drawArrays");
+// Without a graphics card enlarge.ts stays out of it. Here it is to be seen all the same, so nobody says that there is none.
+Object.assign(WebGL2RenderingContext.prototype, { getExtension: () => null });
 
 const isReady = (): boolean => document.body?.dataset["ready"] === "true";
 function load(): void {
