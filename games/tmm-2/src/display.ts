@@ -11,6 +11,9 @@ export const DISPLAY = {
 export interface View {
   width: number;
   height: number;
+  /** How many pixels of the screen one of the game's own is. */
+  scale: number;
+  /** How many of the page's it is. */
   zoom: number;
 }
 
@@ -22,6 +25,7 @@ export function fitView(cssWidth: number, cssHeight: number, dpr: number): View 
   return {
     width: Math.ceil((cssWidth * dpr) / scale),
     height: Math.ceil((cssHeight * dpr) / scale),
+    scale,
     zoom: scale / dpr,
   };
 }
